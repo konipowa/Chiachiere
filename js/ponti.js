@@ -101,8 +101,8 @@ function miniSvg(p) {
   const s = 108 / p.N, ns = 'http://www.w3.org/2000/svg', svg = document.createElementNS(ns, 'svg');
   svg.setAttribute('viewBox', '0 0 108 108'); svg.setAttribute('class', 'pt-mini');
   for (const [r, c, n] of p.isl) {
-    const ci = document.createElementNS(ns, 'circle'); ci.setAttribute('cx', (c + 0.5) * s); ci.setAttribute('cy', (r + 0.5) * s); ci.setAttribute('r', s * 0.42); ci.setAttribute('fill', '#fff'); ci.setAttribute('stroke', '#2a6f97'); ci.setAttribute('stroke-width', 1.2);
-    const tx = document.createElementNS(ns, 'text'); tx.setAttribute('x', (c + 0.5) * s); tx.setAttribute('y', (r + 0.5) * s + s * 0.18); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', s * 0.55); tx.setAttribute('font-weight', 800); tx.textContent = n;
+    const ci = document.createElementNS(ns, 'circle'); ci.setAttribute('cx', (c + 0.5) * s); ci.setAttribute('cy', (r + 0.5) * s); ci.setAttribute('r', s * 0.42); ci.setAttribute('fill', '#6cc35a'); ci.setAttribute('stroke', '#f1d48e'); ci.setAttribute('stroke-width', 1.6);
+    const tx = document.createElementNS(ns, 'text'); tx.setAttribute('x', (c + 0.5) * s); tx.setAttribute('y', (r + 0.5) * s + s * 0.18); tx.setAttribute('text-anchor', 'middle'); tx.setAttribute('font-size', s * 0.55); tx.setAttribute('font-weight', 800); tx.setAttribute('fill', '#fff'); tx.textContent = n;
     svg.append(ci, tx);
   }
   return svg;
@@ -210,25 +210,53 @@ function play(spec, saved = null) {
     }
     hints++; penalty += AIUTO_SEC; D.toast(`💡 Aiuto: +${AIUTO_SEC} secondi`); save(); draw(); check();
   }
+  function defs() {
+    const d = document.createElementNS(ns, 'defs');
+    d.innerHTML = `
+      <radialGradient id="pt-sand" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#fff1c4"/><stop offset="1" stop-color="#e8c47c"/></radialGradient>
+      <radialGradient id="pt-grass" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#8ed96b"/><stop offset="1" stop-color="#3f9a45"/></radialGradient>
+      <radialGradient id="pt-done" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ffe27a"/><stop offset="1" stop-color="#e0a92a"/></radialGradient>
+      <radialGradient id="pt-red" cx="40%" cy="30%" r="75%"><stop offset="0" stop-color="#ff9a8a"/><stop offset="1" stop-color="#d0463a"/></radialGradient>
+      <pattern id="pt-wood-h" width="1.6" height="10" patternUnits="userSpaceOnUse"><rect width="1.6" height="10" fill="#b97a43"/><rect width="1.25" height="10" fill="#d49a5c"/><rect x="0.15" width="0.4" height="10" fill="#e6b47a" opacity=".6"/></pattern>
+      <pattern id="pt-wood-v" width="10" height="1.6" patternUnits="userSpaceOnUse"><rect width="10" height="1.6" fill="#b97a43"/><rect width="10" height="1.25" fill="#d49a5c"/><rect y="0.15" width="10" height="0.4" fill="#e6b47a" opacity=".6"/></pattern>`;
+    return d;
+  }
   function draw() {
     const S = 10, ctr = (i) => [(isl[i][1] + 0.5) * S, (isl[i][0] + 0.5) * S];
-    const el = (t, a) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); return e; };
-    const kids = [];
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) kids.push(el('circle', { cx: (c + 0.5) * S, cy: (r + 0.5) * S, r: 0.5, fill: '#b9d6e6' }));
+    const el = (t, a, ...ch) => { const e = document.createElementNS(ns, t); for (const [k, v] of Object.entries(a)) e.setAttribute(k, v); e.append(...ch); return e; };
+    const kids = [defs()];
+    // mare: onde leggere, sempre uguali per lo stesso schema
+    let rnd = (spec.seed || 7) % 9973 + 11; const r01 = () => ((rnd = (rnd * 16807) % 2147483647) / 2147483647);
+    for (let k = 0; k < N * 1.6; k++) { const x = r01() * N * S, y = r01() * N * S;
+      kids.push(el('path', { d: `M${x} ${y} q1.2 -1 2.4 0 t2.4 0`, fill: 'none', stroke: '#ffffff', 'stroke-width': 0.35, 'stroke-linecap': 'round', opacity: 0.35 })); }
     for (const [k, n] of br) {
-      const [a, b] = k.split('-').map(Number), [x1, y1] = ctr(a), [x2, y2] = ctr(b), hz = y1 === y2, off = n === 2 ? 1.1 : 0;
-      const g = el('g', { class: 'pt-br' });
-      for (const o of n === 2 ? [-off, off] : [0]) g.append(el('line', { x1: x1 + (hz ? 0 : o), y1: y1 + (hz ? o : 0), x2: x2 + (hz ? 0 : o), y2: y2 + (hz ? o : 0), stroke: '#2a6f97', 'stroke-width': 0.9, 'stroke-linecap': 'round' }));
+      const [a, b] = k.split('-').map(Number), [x1, y1] = ctr(a), [x2, y2] = ctr(b), hz = y1 === y2;
+      const g = el('g', { class: 'pt-br' }), w = n === 2 ? 1.5 : 2.1;
+      for (const o of n === 2 ? [-1.25, 1.25] : [0]) {
+        const x = Math.min(x1, x2) + (hz ? 0 : o) - (hz ? 0 : w / 2), y = Math.min(y1, y2) + (hz ? o : 0) - (hz ? w / 2 : 0);
+        const L = hz ? Math.abs(x2 - x1) : Math.abs(y2 - y1), rw = hz ? L : w, rh = hz ? w : L;
+        g.append(el('rect', { x: x + (hz ? 0 : 0.35), y: y + (hz ? 0.35 : 0), width: rw, height: rh, fill: 'rgba(8,50,80,.25)' }), // ombra sull'acqua
+          el('rect', { x, y, width: rw, height: rh, fill: `url(#pt-wood-${hz ? 'h' : 'v'})` }),
+          el('line', hz ? { x1: x, y1: y, x2: x + L, y2: y } : { x1: x, y1: y, x2: x, y2: y + L }, ),
+          el('line', hz ? { x1: x, y1: y + w, x2: x + L, y2: y + w } : { x1: x + w, y1: y, x2: x + w, y2: y + L }));
+      }
+      g.querySelectorAll('line').forEach((l) => { l.setAttribute('stroke', '#5b3a1e'); l.setAttribute('stroke-width', 0.28); });
       const hit = el('line', { x1, y1, x2, y2, stroke: 'transparent', 'stroke-width': 5 });
       hit.addEventListener('click', () => cycle(a, b));
       g.append(hit); kids.push(g);
     }
-    if (sel >= 0) for (const [dr, dc] of DIRS) { const j = neighbor(sel, dr, dc); if (j >= 0) { const [x1, y1] = ctr(sel), [x2, y2] = ctr(j); kids.push(el('line', { x1, y1, x2, y2, stroke: '#ffb703', 'stroke-width': 0.6, 'stroke-dasharray': '1.2 1.2', opacity: 0.8 })); } }
+    if (sel >= 0) for (const [dr, dc] of DIRS) { const j = neighbor(sel, dr, dc); if (j >= 0) { const [x1, y1] = ctr(sel), [x2, y2] = ctr(j); kids.push(el('line', { x1, y1, x2, y2, stroke: '#fff6c9', 'stroke-width': 0.7, 'stroke-dasharray': '1.4 1.2', 'stroke-linecap': 'round', class: 'pt-guide' })); } }
     isl.forEach(([, , n], i) => {
-      const [x, y] = ctr(i), cnt = countOf(i);
-      const g = el('g', { class: 'pt-isl' });
-      g.append(el('circle', { cx: x, cy: y, r: 3.9, fill: i === sel ? '#ffe08a' : cnt === n ? '#c8f0d2' : cnt > n ? '#ffd0d0' : '#fff', stroke: i === sel ? '#f4a300' : cnt === n ? '#2e9e5b' : '#2a6f97', 'stroke-width': 0.7 }));
-      const t = el('text', { x, y: y + 1.6, 'text-anchor': 'middle', 'font-size': 4.6, 'font-weight': 800, fill: '#173f57' }); t.textContent = n; g.append(t);
+      const [x, y] = ctr(i), cnt = countOf(i), ok = cnt === n, over = cnt > n, me = i === sel;
+      const g = el('g', { class: 'pt-isl' + (me ? ' sel' : '') + (ok ? ' ok' : '') });
+      if (me) g.append(el('circle', { cx: x, cy: y, r: 4.9, fill: 'none', stroke: '#ffd54a', 'stroke-width': 0.8, class: 'pt-ring' }));
+      g.append(el('ellipse', { cx: x + 0.5, cy: y + 0.9, rx: 4.3, ry: 4, fill: 'rgba(8,50,80,.32)' }),
+        el('circle', { cx: x, cy: y, r: 4.25, fill: 'url(#pt-sand)', stroke: '#c9a25a', 'stroke-width': 0.3 }),
+        el('circle', { cx: x, cy: y - 0.25, r: 3.35, fill: `url(#pt-${over ? 'red' : ok ? 'done' : 'grass'})` }),
+        el('ellipse', { cx: x - 1.1, cy: y - 1.6, rx: 1.5, ry: 0.7, fill: '#fff', opacity: 0.28 }));
+      const t = el('text', { x, y: y + 1.35, 'text-anchor': 'middle', 'font-size': 4.1, 'font-weight': 900, fill: '#fff', stroke: over ? '#7a1f1f' : ok ? '#8a6a12' : '#1d5a2c', 'stroke-width': 0.9, 'paint-order': 'stroke', 'font-family': 'system-ui, sans-serif' });
+      t.textContent = n; g.append(t);
+      if (ok) g.append(el('circle', { cx: x + 2.9, cy: y - 2.9, r: 1.15, fill: '#2e9e5b', stroke: '#fff', 'stroke-width': 0.35 }), el('path', { d: `M${x + 2.35} ${y - 2.9} l0.45 0.45 l0.8 -0.85`, fill: 'none', stroke: '#fff', 'stroke-width': 0.35, 'stroke-linecap': 'round', 'stroke-linejoin': 'round' }));
       g.append(el('circle', { cx: x, cy: y, r: 5, fill: 'transparent' }));
       g.addEventListener('click', () => {
         if (sel === -1) { sel = i; draw(); return; }

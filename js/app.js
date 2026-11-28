@@ -1,15 +1,15 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=43';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=43';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=43';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=43';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=43';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=43';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=43';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=43';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=44';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=44';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=44';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=44';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=44';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=44';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=44';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=44';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '43';
+const VERSIONE = '44';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -88,7 +88,7 @@ if ('serviceWorker' in navigator) {
   // quando arriva una versione nuova: ricarica da solo se non stai facendo niente, altrimenti avvisa
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || document.querySelector('.bus-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
+    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || document.querySelector('.bus-root') || document.querySelector('.wt-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
     if (!busy) location.reload(); else toast('✨ Novità disponibili: riapri l\'app per vederle', 4000);
   });
 }
@@ -994,6 +994,19 @@ async function tabGiochi(root) {
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Scacchi'),
         h('div', { class: 'muted small' }, 'Sfida qualcuno della cerchia, anche a squadre. Gli altri fanno il tifo!'), credit()),
       h('span', { class: 'btn small' }, turni ? `👉 ${turni}` : 'Gioca'))));
+  // 🔤 Parole a Tessere: classifica per livello
+  const { data: wtProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'parole').in('user_id', ids).order('level', { ascending: false });
+  const wtLv = (wtProg || []).find((p) => p.user_id === S.me.id)?.level || 1;
+  root.append(h('div', { class: 'card topo-list' },
+    h('div', { class: 'game-card', onclick: openTessere },
+      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#e6f7d9,#7cc576)' }, '🔤'),
+      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Parole a Tessere'),
+        h('div', { class: 'muted small' }, 'Con le lettere date trova tutte le parole nascoste. Le parole bonus ti danno monete per gli aiuti.'), credit()),
+      h('span', { class: 'btn small' }, wtLv > 1 ? `Liv. ${wtLv}` : 'Gioca')),
+    (wtProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Classifica livelli'),
+      wtProg.map((p, i) => { const w = person(p.user_id);
+        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
+          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `livello ${p.level}`)); })) : null));
   // 🚌 Ingorgo di Bus: classifica per livello
   const { data: busProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'bus').in('user_id', ids).order('level', { ascending: false });
   const busLv = (busProg || []).find((p) => p.user_id === S.me.id)?.level || 1;
@@ -1451,11 +1464,27 @@ async function openProposte() {
   form, h('h3', { style: 'margin-top:22px' }, 'Le tue proposte'), mine));
 }
 
+async function openTessere() {
+  const key = `parole-${S.me.id}`;
+  const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
+  const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
+  const { startTessere } = await import('./tessere.js?v=44');
+  startTessere({
+    level,
+    onWin: async (next) => {
+      localStorage.setItem(key, next);
+      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'parole', level: next, updated_at: new Date().toISOString() });
+      if ((next - 1) % 10 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔤 Ho finito il livello ${next - 1} di Parole a Tessere! Chi mi batte?` }).then(() => {});
+    },
+    onClose: () => { if (S.tab === 'giochi') render(); },
+  });
+}
+
 async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=43');
+  const { startBus } = await import('./bus.js?v=44');
   startBus({
     level,
     onWin: async (next) => {
@@ -1471,7 +1500,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=43');
+  const { startTopolini } = await import('./topolini.js?v=44');
   startTopolini({
     level,
     onWin: async (next) => {

@@ -595,11 +595,17 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 /* 🌉 PONTI */
 .pt-root { background: linear-gradient(180deg, #eaf6fb, #d4ecf6); }
 .pt-main { max-width: 520px; margin: 0 auto; }
-.pt-wrap { background: linear-gradient(180deg, #8fd0ea, #5fb3d9); border-radius: 18px; padding: 8px; box-shadow: 0 6px 18px rgba(20, 70, 100, .2); }
+.pt-wrap { background: radial-gradient(120% 90% at 30% 20%, #6fd3e8 0%, #2fa6cf 45%, #1b7fb0 100%); border-radius: 22px; padding: 10px; box-shadow: 0 10px 26px rgba(15, 70, 110, .3), inset 0 0 0 3px rgba(255,255,255,.35), inset 0 0 40px rgba(0,40,80,.25); }
+.pt-isl { transition: transform .15s; transform-box: fill-box; transform-origin: center; }
+.pt-isl:active { transform: scale(.92); }
+.pt-ring { animation: ptpulse 1s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes ptpulse { 50% { transform: scale(1.12); opacity: .55; } }
+.pt-guide { animation: ptdash 1s linear infinite; }
+@keyframes ptdash { to { stroke-dashoffset: -2.6; } }
 .pt-board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
 .pt-board.win { animation: sdwin .8s ease 2; }
 .pt-isl, .pt-br { cursor: pointer; }
-.pt-mini { width: 108px; height: 108px; flex-shrink: 0; background: #8fd0ea; border-radius: 8px; }
+.pt-mini { width: 108px; height: 108px; flex-shrink: 0; background: radial-gradient(circle at 30% 20%, #6fd3e8, #1b7fb0); border-radius: 8px; }
 
 /* 🚌 INGORGO DI BUS */
 .bus-root { position: fixed; inset: 0; z-index: 45; background: linear-gradient(180deg, #f7fbff, #e3edf5); display: flex; flex-direction: column; padding: calc(env(safe-area-inset-top, 0px) + 6px) 8px calc(env(safe-area-inset-bottom, 0px) + 8px); }
@@ -613,3 +619,31 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .bus-sheet { position: absolute; inset: 0; background: rgba(0,0,0,.35); display: flex; align-items: center; justify-content: center; padding: 20px; }
 .bus-card { background: #fff; border-radius: 22px; padding: 22px; max-width: 340px; width: 100%; text-align: center; }
 .bus-card h2 { margin: 0 0 6px; } .bus-btns { display: flex; flex-direction: column; gap: 8px; margin-top: 12px; }
+
+/* 🔤 Parole a Tessere */
+.wt-root { position: fixed; inset: 0; z-index: 60; display: flex; flex-direction: column; align-items: center; padding: max(10px, env(safe-area-inset-top)) 12px max(14px, env(safe-area-inset-bottom)); background: linear-gradient(180deg, #2f6d4f 0%, #1f4f3a 100%); color: #fff; overflow: hidden; --wt: 40px; --wt2: 54px; }
+.wt-top { width: 100%; max-width: 520px; display: flex; align-items: center; gap: 10px; }
+.wt-top .topo-x { background: rgba(255,255,255,.15); color: #fff; }
+.wt-title { flex: 1; display: flex; flex-direction: column; } .wt-title span { font-size: 13px; opacity: .8; }
+.wt-coins { background: rgba(0,0,0,.25); border-radius: 999px; padding: 6px 12px; font-size: 15px; }
+.wt-rows { flex: 1; width: 100%; max-width: 520px; display: flex; flex-direction: column; justify-content: center; align-items: center; gap: 7px; padding: 10px 0; overflow-y: auto; }
+.wt-row { display: flex; gap: 5px; }
+.wt-cell { width: var(--wt); height: var(--wt); border-radius: 9px; background: rgba(255,255,255,.13); box-shadow: inset 0 2px 4px rgba(0,0,0,.25); display: grid; place-items: center; font-weight: 900; font-size: calc(var(--wt) * .55); color: #3a2a12; }
+.wt-cell.on { background: linear-gradient(180deg, #fff6dc, #f0d9a4); box-shadow: 0 3px 0 #b8935a; }
+.wt-cell.hint { background: rgba(255,255,255,.3); color: #fff; }
+.wt-row.pop .wt-cell { animation: wtpop .45s ease both; } .wt-row.pop .wt-cell:nth-child(2) { animation-delay: .04s } .wt-row.pop .wt-cell:nth-child(3) { animation-delay: .08s } .wt-row.pop .wt-cell:nth-child(4) { animation-delay: .12s } .wt-row.pop .wt-cell:nth-child(n+5) { animation-delay: .16s }
+@keyframes wtpop { 40% { transform: translateY(-6px) scale(1.12); } }
+.wt-msg { min-height: 22px; font-size: 15px; font-weight: 700; opacity: .9; } .wt-msg.ok { color: #ffe27a; } .wt-msg.err { color: #ffb3a8; }
+.wt-word { min-height: 46px; display: flex; gap: 4px; align-items: center; justify-content: center; background: rgba(0,0,0,.22); border-radius: 999px; padding: 6px 16px; margin: 4px 0 10px; min-width: 120px; }
+.wt-word.empty::after { content: 'Tocca le lettere'; opacity: .55; font-size: 14px; }
+.wt-word span { font-size: 24px; font-weight: 900; letter-spacing: 1px; }
+.wt-word.shake { animation: wtshake .35s; } @keyframes wtshake { 25% { transform: translateX(-8px) } 75% { transform: translateX(8px) } }
+.wt-pool { display: grid; gap: 8px; justify-content: center; margin-bottom: 12px; }
+.wt-tile { width: var(--wt2); height: var(--wt2); border: 0; border-radius: 14px; background: linear-gradient(180deg, #fff8e6, #f1d9a2); box-shadow: 0 4px 0 #b8935a; font-size: 28px; font-weight: 900; color: #3a2a12; transition: transform .08s, opacity .15s; }
+.wt-tile:active { transform: translateY(3px); box-shadow: 0 1px 0 #b8935a; }
+.wt-tile.used { opacity: .3; transform: translateY(3px); box-shadow: none; }
+.wt-tools { display: flex; gap: 8px; width: 100%; max-width: 420px; }
+.wt-tools button { flex: 1; border: 0; border-radius: 14px; padding: 8px 4px; background: rgba(255,255,255,.14); color: #fff; font-size: 20px; display: flex; flex-direction: column; align-items: center; gap: 2px; }
+.wt-tools button span { font-size: 11px; font-weight: 700; opacity: .85; }
+.wt-tools .wt-ok { background: #f4b63c; color: #3a2a12; }
+.wt-root .bus-sheet { color: #222; }
