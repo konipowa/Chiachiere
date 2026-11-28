@@ -1,15 +1,15 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=42';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=42';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=42';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=42';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=42';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=42';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=42';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=42';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=43';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=43';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=43';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=43';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=43';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=43';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=43';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=43';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '42';
+const VERSIONE = '43';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -88,7 +88,7 @@ if ('serviceWorker' in navigator) {
   // quando arriva una versione nuova: ricarica da solo se non stai facendo niente, altrimenti avvisa
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
+    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || document.querySelector('.bus-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
     if (!busy) location.reload(); else toast('✨ Novità disponibili: riapri l\'app per vederle', 4000);
   });
 }
@@ -994,6 +994,19 @@ async function tabGiochi(root) {
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Scacchi'),
         h('div', { class: 'muted small' }, 'Sfida qualcuno della cerchia, anche a squadre. Gli altri fanno il tifo!'), credit()),
       h('span', { class: 'btn small' }, turni ? `👉 ${turni}` : 'Gioca'))));
+  // 🚌 Ingorgo di Bus: classifica per livello
+  const { data: busProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'bus').in('user_id', ids).order('level', { ascending: false });
+  const busLv = (busProg || []).find((p) => p.user_id === S.me.id)?.level || 1;
+  root.append(h('div', { class: 'card topo-list' },
+    h('div', { class: 'game-card', onclick: openBus },
+      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#fff3c4,#ffb627)' }, '🚌'),
+      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Ingorgo di Bus'),
+        h('div', { class: 'muted small' }, 'Fai uscire i bus dal parcheggio e carica i passeggeri del colore giusto. Livelli infiniti!'), credit()),
+      h('span', { class: 'btn small' }, busLv > 1 ? `Liv. ${busLv}` : 'Gioca')),
+    (busProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Classifica livelli'),
+      busProg.map((p, i) => { const w = person(p.user_id);
+        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
+          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `livello ${p.level}`)); })) : null));
   // 🐭 Topolini Golosi: classifica per livello raggiunto
   const { data: prog } = await sb.from('game_progress').select('user_id,level').eq('game', 'topolini').in('user_id', ids).order('level', { ascending: false });
   const myLv = (prog || []).find((p) => p.user_id === S.me.id)?.level || 1;
@@ -1438,11 +1451,27 @@ async function openProposte() {
   form, h('h3', { style: 'margin-top:22px' }, 'Le tue proposte'), mine));
 }
 
+async function openBus() {
+  const key = `bus-${S.me.id}`;
+  const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
+  const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
+  const { startBus } = await import('./bus.js?v=43');
+  startBus({
+    level,
+    onWin: async (next) => {
+      localStorage.setItem(key, next);
+      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'bus', level: next, updated_at: new Date().toISOString() });
+      if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🚌 Ho finito il livello ${next - 1} di Ingorgo di Bus! Chi mi batte?` }).then(() => {});
+    },
+    onClose: () => { if (S.tab === 'giochi') render(); },
+  });
+}
+
 async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=42');
+  const { startTopolini } = await import('./topolini.js?v=43');
   startTopolini({
     level,
     onWin: async (next) => {
