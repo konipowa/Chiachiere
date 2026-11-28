@@ -1,13 +1,14 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=40';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=40';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=40';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=40';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=40';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=40';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=41';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=41';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=41';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=41';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=41';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=41';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=41';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '40';
+const VERSIONE = '41';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -113,6 +114,7 @@ initBalilla({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, 
 initBiliardo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
+initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initSudoku({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 boot();
 async function boot() {
@@ -280,6 +282,9 @@ async function afterLogin() {
   if ((apri || '').startsWith('biliardo:')) {
     localStorage.removeItem('apri'); S.tab = 'chat'; render(); openPoolGame({ mode: 'online', id: apri.slice(9) }); return;
   }
+  if ((apri || '').startsWith('evento:')) {
+    localStorage.removeItem('apri'); S.tab = 'giochi'; render(); openCalendario(apri.slice(7)); return;
+  }
   if ((apri || '').startsWith('paese:')) {
     localStorage.removeItem('apri'); S.tab = 'chat'; render(); openPaese(apri.slice(6)); return;
   }
@@ -434,6 +439,8 @@ function subscribe() {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'chess_games', filter: `circle_id=eq.${cid}` }, (p) => refreshChess(p.new.id))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'chess_cheers' }, (p) => refreshChess(p.new?.game_id || p.old?.game_id))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'pool_games', filter: `circle_id=eq.${cid}` }, (p) => refreshPool(p.new.id))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'events', filter: `circle_id=eq.${cid}` }, (p) => refreshCalendario(p.new?.id || p.old?.id))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'event_rsvp' }, (p) => refreshCalendario(p.new?.event_id || p.old?.event_id))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lupus_games', filter: `circle_id=eq.${cid}` }, (p) => refreshPaese(p.new.id))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lupus_actions' }, (p) => refreshPaese(p.new?.game_id || p.old?.game_id))
     .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'puzzle_results' }, (p) => { refreshPuzzle(p.new.msg_id); refreshSudoku(p.new.msg_id); })
@@ -879,7 +886,7 @@ function appendMsg(m, scroll) {
   document.getElementById('chat-empty')?.remove();
   const me = m.user_id === S.me.id, w = person(m.user_id);
   const imgUrl = m.image_path ? sb.storage.from('foto').getPublicUrl(m.image_path).data.publicUrl : null;
-  const bubble = m.lupus_id ? paeseChatCard(m.lupus_id) : m.file_path ? fileBubble(m) : m.sudoku ? sudokuChatCard(m) : m.puzzle ? puzzleChatCard(m) : m.game_id ? chessChatCard(m.game_id) : m.pool_id ? poolChatCard(m.pool_id) : m.foos_id ? torneoChatCard(m.foos_id) : m.audio_path ? audioBubble(m)
+  const bubble = m.event_id ? eventChatCard(m.event_id) : m.lupus_id ? paeseChatCard(m.lupus_id) : m.file_path ? fileBubble(m) : m.sudoku ? sudokuChatCard(m) : m.puzzle ? puzzleChatCard(m) : m.game_id ? chessChatCard(m.game_id) : m.pool_id ? poolChatCard(m.pool_id) : m.foos_id ? torneoChatCard(m.foos_id) : m.audio_path ? audioBubble(m)
     : imgUrl ? h('div', { class: 'bubble photo' }, h('img', { src: imgUrl, loading: 'lazy', alt: 'foto', onclick: () => openPhoto(imgUrl),
         onload: () => { if (scroll) window.scrollTo({ top: document.body.scrollHeight }); } }), m.body ? h('div', { class: 'cap' }, m.body) : null)
     : h('div', { class: 'bubble' }, m.body);
@@ -1020,7 +1027,12 @@ async function tabGiochi(root) {
 /* ============ UTILITÀ ============ */
 function tabUtilita(root) {
   const polls = h('div', { id: 'polls' }, h('p', { class: 'muted small' }, 'Carico…'));
-  root.append(
+  const nextEv = h('div', { class: 'small muted' }, 'Eventi, chi partecipa e collegamento al calendario del telefono.');
+  const calCard = h('div', { class: 'card game-card cal-entry', onclick: () => openCalendario() }, h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#fff3e0,#ffb74d)' }, '📅'),
+    h('div', { style: 'flex:1;min-width:0' }, h('h3', { style: 'margin:0' }, 'Calendario della cerchia'), nextEv, credit()),
+    h('span', { class: 'btn small' }, 'Apri'));
+  nextEvent().then((e) => { if (e) fill(nextEv, h('b', {}, '🔜 ' + e.title), ' · ' + new Date(e.starts_at).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', ...(e.all_day ? {} : { hour: '2-digit', minute: '2-digit' }) })); });
+  root.append(calCard,
     h('div', { class: 'card santa-card', onclick: openSanta }, h('div', { class: 'santa-card-ico' }, '🎅'),
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Babbo Natale segreto'),
         h('div', { class: 'small' }, 'Estrazione segreta, budget e idee regalo su Amazon.'), credit(null, true)),
@@ -1420,7 +1432,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=40');
+  const { startTopolini } = await import('./topolini.js?v=41');
   startTopolini({
     level,
     onWin: async (next) => {
