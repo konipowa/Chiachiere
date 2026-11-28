@@ -1,14 +1,15 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=41';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=41';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=41';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=41';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=41';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=41';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=41';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=42';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=42';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=42';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=42';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=42';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=42';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=42';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=42';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '41';
+const VERSIONE = '42';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -115,6 +116,7 @@ initBiliardo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet,
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
+initPonti({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initSudoku({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 boot();
 async function boot() {
@@ -443,7 +445,7 @@ function subscribe() {
     .on('postgres_changes', { event: '*', schema: 'public', table: 'event_rsvp' }, (p) => refreshCalendario(p.new?.event_id || p.old?.event_id))
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'lupus_games', filter: `circle_id=eq.${cid}` }, (p) => refreshPaese(p.new.id))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'lupus_actions' }, (p) => refreshPaese(p.new?.game_id || p.old?.game_id))
-    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'puzzle_results' }, (p) => { refreshPuzzle(p.new.msg_id); refreshSudoku(p.new.msg_id); })
+    .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'puzzle_results' }, (p) => { refreshPuzzle(p.new.msg_id); refreshSudoku(p.new.msg_id); refreshPonti(p.new.msg_id); })
     .on('postgres_changes', { event: '*', schema: 'public', table: 'pool_cheers' }, (p) => refreshPool(p.new?.game_id || p.old?.game_id))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'foos_tournaments', filter: `circle_id=eq.${cid}` }, (p) => refreshTorneo(p.new?.id || p.old?.id))
     .on('postgres_changes', { event: '*', schema: 'public', table: 'foos_players' }, (p) => refreshTorneo(p.new?.tournament_id || p.old?.tournament_id))
@@ -886,7 +888,7 @@ function appendMsg(m, scroll) {
   document.getElementById('chat-empty')?.remove();
   const me = m.user_id === S.me.id, w = person(m.user_id);
   const imgUrl = m.image_path ? sb.storage.from('foto').getPublicUrl(m.image_path).data.publicUrl : null;
-  const bubble = m.event_id ? eventChatCard(m.event_id) : m.lupus_id ? paeseChatCard(m.lupus_id) : m.file_path ? fileBubble(m) : m.sudoku ? sudokuChatCard(m) : m.puzzle ? puzzleChatCard(m) : m.game_id ? chessChatCard(m.game_id) : m.pool_id ? poolChatCard(m.pool_id) : m.foos_id ? torneoChatCard(m.foos_id) : m.audio_path ? audioBubble(m)
+  const bubble = m.ponti ? pontiChatCard(m) : m.event_id ? eventChatCard(m.event_id) : m.lupus_id ? paeseChatCard(m.lupus_id) : m.file_path ? fileBubble(m) : m.sudoku ? sudokuChatCard(m) : m.puzzle ? puzzleChatCard(m) : m.game_id ? chessChatCard(m.game_id) : m.pool_id ? poolChatCard(m.pool_id) : m.foos_id ? torneoChatCard(m.foos_id) : m.audio_path ? audioBubble(m)
     : imgUrl ? h('div', { class: 'bubble photo' }, h('img', { src: imgUrl, loading: 'lazy', alt: 'foto', onclick: () => openPhoto(imgUrl),
         onload: () => { if (scroll) window.scrollTo({ top: document.body.scrollHeight }); } }), m.body ? h('div', { class: 'cap' }, m.body) : null)
     : h('div', { class: 'bubble' }, m.body);
@@ -917,6 +919,7 @@ function credit(author, light) {
 const GAMES = {
   parola: { name: 'Parola del giorno', ico: '🔤', desc: 'Indovina la parola di 5 lettere in 6 tentativi.', unit: (s) => (s > 6 ? 'non trovata' : `${s}/6`) },
   riflessi: { name: 'Riflessi', ico: '⚡', desc: 'Tocca appena diventa verde. Chi è più veloce?', unit: (s) => `${s} ms` },
+  ponti: { name: 'Ponti del giorno', ico: '🌉', desc: 'Collega le isole: lo stesso schema per tutti. Chi fa prima?', unit: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
   sudoku: { name: 'Sudoku del giorno', ico: '🔢', desc: 'Livello medio, lo stesso schema per tutti. Chi lo risolve prima?', unit: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
   puzzle: { name: 'Puzzle del giorno', ico: '🧩', desc: '24 pezzi, la stessa immagine per tutti. Chi lo finisce prima?', unit: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
 };
@@ -937,7 +940,7 @@ async function tabGiochi(root) {
     const mine = scores.find((s) => s.user_id === S.me.id && s.game === key);
     const board = scores.filter((s) => s.game === key).sort((a, b) => a.score - b.score);
     root.append(h('div', { class: 'card' },
-      h('div', { class: 'game-card', onclick: () => (key === 'parola' ? gameParola() : key === 'puzzle' ? openPuzzleDaily() : key === 'sudoku' ? openSudokuDaily() : gameRiflessi()) },
+      h('div', { class: 'game-card', onclick: () => (key === 'parola' ? gameParola() : key === 'puzzle' ? openPuzzleDaily() : key === 'sudoku' ? openSudokuDaily() : key === 'ponti' ? openPontiDaily() : gameRiflessi()) },
         h('div', { class: 'gico' }, g.ico),
         h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, g.name), h('div', { class: 'muted small' }, g.desc), credit(g.author)),
         mine ? h('span', { class: 'done-tag' }, '✓ ' + g.unit(mine.score)) : h('span', { class: 'btn small' }, 'Gioca')),
@@ -953,6 +956,13 @@ async function tabGiochi(root) {
       h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#3a3f6b,#151833)' }, '🌙'),
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Notte in paese'),
         h('div', { class: 'muted small' }, 'Ruoli segreti: assassini, sceriffo, prostituta, medico. Di notte si agisce, di giorno si vota. Dai 4 giocatori in su.'), credit()),
+      h('span', { class: 'btn small' }, 'Gioca'))));
+  // 🌉 Ponti
+  root.append(h('div', { class: 'card topo-list' },
+    h('div', { class: 'game-card', onclick: openPontiMenu },
+      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#d7f0fa,#5fb3d9)' }, '🌉'),
+      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Ponti'),
+        h('div', { class: 'muted small' }, 'Collega le isole con 1 o 2 ponti senza incroci. Schemi sempre nuovi, ponte del giorno e sfide.'), credit()),
       h('span', { class: 'btn small' }, 'Gioca'))));
   // 🔢 Sudoku
   root.append(h('div', { class: 'card topo-list' },
@@ -1432,7 +1442,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=41');
+  const { startTopolini } = await import('./topolini.js?v=42');
   startTopolini({
     level,
     onWin: async (next) => {

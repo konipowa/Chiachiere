@@ -591,3 +591,12 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .cal-big { width: 64px; flex-shrink: 0; border-radius: 14px; overflow: hidden; text-align: center; background: #fff; border: 2px solid #ffb74d; display: flex; flex-direction: column; }
 .cal-big small:first-child { background: #ffb74d; color: #fff; font-weight: 800; text-transform: uppercase; font-size: .7rem; padding: 2px 0; }
 .cal-big b { font-size: 1.6rem; line-height: 1.2; } .cal-big small:last-child { font-size: .72rem; font-weight: 700; padding-bottom: 3px; }
+
+/* 🌉 PONTI */
+.pt-root { background: linear-gradient(180deg, #eaf6fb, #d4ecf6); }
+.pt-main { max-width: 520px; margin: 0 auto; }
+.pt-wrap { background: linear-gradient(180deg, #8fd0ea, #5fb3d9); border-radius: 18px; padding: 8px; box-shadow: 0 6px 18px rgba(20, 70, 100, .2); }
+.pt-board { display: block; width: 100%; height: auto; touch-action: manipulation; user-select: none; -webkit-user-select: none; }
+.pt-board.win { animation: sdwin .8s ease 2; }
+.pt-isl, .pt-br { cursor: pointer; }
+.pt-mini { width: 108px; height: 108px; flex-shrink: 0; background: #8fd0ea; border-radius: 8px; }
