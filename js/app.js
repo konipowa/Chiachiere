@@ -1,16 +1,16 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=55';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=55';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=55';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=55';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=55';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=55';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=55';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=55';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=55';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=56';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=56';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=56';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=56';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=56';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=56';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=56';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=56';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=56';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '55';
+const VERSIONE = '56';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -991,6 +991,10 @@ async function tabGiochi(root) {
   for (const [kind, ico, bg, title, desc] of [
     ['conquista', '🗺️', 'linear-gradient(135deg,#bfe0f5,#2b6a8f)', 'Conquista', 'Strategia a turni stile "conquista il mondo" sulla mappa delle nostre parti: rinforzi, dadi e alleanze… finché dura!'],
     ['delitto', '🔎', 'linear-gradient(135deg,#f0d8e0,#6a2a4a)', 'Delitto in Villa', 'Giallo a deduzione da 3 a 6: chi è stato, con che arma e in quale stanza? Le carte segrete le vede solo chi le ha.'],
+    ['navale', '🚢', 'linear-gradient(135deg,#cfe8f7,#1f5a8a)', 'Battaglia navale', 'Schiera di nascosto la flotta e spara nel mare dell\'avversario: se colpisci, spari ancora!'],
+    ['ludo', '🎲', 'linear-gradient(135deg,#fff0c8,#f2994a)', 'Non t\'arrabbiare', 'Il classico coi dadi da 2 a 4: esci col 6, fai il giro e porta a casa le pedine. Mangiare gli amici è il bello!'],
+    ['dama', '⚪', 'linear-gradient(135deg,#f5efe0,#8a5a3a)', 'Dama', 'La dama all\'italiana: presa obbligatoria, si mangia il più possibile e la pedina non mangia la dama.'],
+    ['forza', '🔴', 'linear-gradient(135deg,#ffe0e0,#2f6fd8)', 'Quattro in fila', 'Fai cadere i gettoni: vince chi ne mette 4 in fila. Partite veloci da fare in pausa!'],
     ['affari', '🏠', 'linear-gradient(135deg,#d8f5d0,#27ae60)', 'Affari a Trieste', 'Compra vie e piazze di Trieste, costruisci case e alberghi e fai pagare l\'affitto agli amici. Occhio alla Bora!'],
   ]) {
     const n = await myBoardTurns(kind).catch(() => 0);
@@ -1520,7 +1524,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=55');
+  const { startTessere } = await import('./tessere.js?v=56');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1586,7 +1590,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=55');
+  const { startGrotta } = await import('./grotta.js?v=56');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1602,7 +1606,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=55');
+  const { startAstro } = await import('./astro.js?v=56');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1617,7 +1621,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=55');
+  const { startRetro } = await import('./retro/hub.js?v=56');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1625,7 +1629,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=55');
+  const { startBus } = await import('./bus.js?v=56');
   startBus({
     level,
     onWin: async (next) => {
@@ -1641,7 +1645,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=55');
+  const { startTopolini } = await import('./topolini.js?v=56');
   startTopolini({
     level,
     onWin: async (next) => {
