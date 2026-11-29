@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=56'), affari: () => import('./affari.js?v=56'), delitto: () => import('./delitto.js?v=56'), forza: () => import('./forza.js?v=56'), dama: () => import('./dama.js?v=56'), navale: () => import('./navale.js?v=56'), ludo: () => import('./ludo.js?v=56') };
+const MODS = { conquista: () => import('./conquista.js?v=57'), affari: () => import('./affari.js?v=57'), delitto: () => import('./delitto.js?v=57'), forza: () => import('./forza.js?v=57'), dama: () => import('./dama.js?v=57'), navale: () => import('./navale.js?v=57'), ludo: () => import('./ludo.js?v=57') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -66,7 +66,7 @@ export async function newBoard(kind) {
       D.h('button', { class: 'btn block', disabled: chosen.length < M.min, onclick: create }, chosen.length < M.min ? `Scegli almeno ${M.min - chosen.length} ${M.min - chosen.length === 1 ? 'giocatore' : 'giocatori'}` : '🎲 Invia gli inviti'));
   }
   async function create() {
-    const state = M.initialState(chosen, opts);
+    const state = { ...M.initialState(chosen, opts), _nome: `${M.emoji} ${M.name}` };
     const { data: id, error } = await D.sb.rpc('bg_create', { p_circle: D.S.circleId, p_kind: kind, p_players: chosen, p_turn_secs: secs, p_state: state });
     if (error) return D.toast(D.errMsg(error));
     await D.sb.from('messages').insert({ circle_id: D.S.circleId, user_id: me, body: `${M.emoji} ${M.name}: nuova partita!`, board_id: id });

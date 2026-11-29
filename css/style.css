@@ -957,3 +957,57 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .ld-pawn.can { animation: ldjump .7s ease-in-out infinite; box-shadow: 0 0 0 3px #fff, 0 0 10px var(--pc); cursor: pointer; z-index: 2; } @keyframes ldjump { 50% { transform: translateY(-4px); } }
 .ld-center { aspect-ratio: 1; display: grid; place-items: center; font-size: 1.6rem; } .ld-die { font-size: 2rem; line-height: 1; }
 .ld-c, .ld-x { box-sizing: border-box; min-width: 0; } .ld-c { border-width: 1.5px; }
+
+/* 🏘️ Borgo Chiacchiere */
+.borgo-card { background: linear-gradient(180deg, #bfe6ff 0%, #e8f6ff 45%, #fff6e8 46%, #fff 100%); cursor: pointer; position: relative; overflow: hidden; }
+.borgo-mini { display: flex; gap: 10px; font-size: 1.5rem; margin-bottom: 8px; }
+.borgo-mini span { animation: bobounce 2.4s ease-in-out infinite; } .borgo-mini span:nth-child(2) { animation-delay: .2s } .borgo-mini span:nth-child(3) { animation-delay: .4s } .borgo-mini span:nth-child(4) { animation-delay: .6s } .borgo-mini span:nth-child(5) { animation-delay: .8s }
+@keyframes bobounce { 50% { transform: translateY(-4px); } }
+.bo-root { position: fixed; inset: 0; z-index: 45; background: #f6efe2; overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) 10px max(20px, env(safe-area-inset-bottom)); }
+.bo-root > * { max-width: 640px; margin-left: auto; margin-right: auto; }
+.bo-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+.bo-coins { background: #fff; border-radius: 999px; padding: 6px 12px; font-size: .95rem; box-shadow: 0 2px 8px rgba(0,0,0,.08); }
+.bo-scene { position: relative; height: 230px; border-radius: 20px; overflow: hidden; box-shadow: 0 8px 22px rgba(40,80,120,.25); background: linear-gradient(180deg, #8fd0f5 0%, #cdeeff 55%); }
+.bo-sky { position: absolute; inset: 0; } .bo-sun { position: absolute; right: 26px; top: 18px; width: 38px; height: 38px; border-radius: 50%; background: radial-gradient(circle, #fff6b0, #ffd23f); box-shadow: 0 0 30px #ffe680; }
+.bo-cloud { position: absolute; width: 70px; height: 20px; background: #fff; border-radius: 20px; opacity: .9; animation: bocloud 40s linear infinite; } .bo-cloud::before { content: ''; position: absolute; left: 14px; top: -10px; width: 34px; height: 24px; border-radius: 50%; background: #fff; }
+.bo-cloud.a { top: 22px; left: -80px; } .bo-cloud.b { top: 50px; left: -80px; animation-duration: 60s; animation-delay: -25s; transform: scale(.7); }
+@keyframes bocloud { to { left: 110%; } }
+.bo-gull { position: absolute; top: 40px; left: 40%; font-size: 14px; color: #456; animation: bogull 6s ease-in-out infinite; } @keyframes bogull { 50% { transform: translate(30px, -8px); } }
+.bo-sea { position: absolute; left: 0; right: 0; top: 46%; height: 30px; background: repeating-linear-gradient(90deg, #3a8ac8 0 16px, #4a9ad8 16px 32px); animation: bosea 4s linear infinite; } @keyframes bosea { to { background-position: 32px 0; } }
+.bo-site { position: absolute; left: 50%; top: 22px; transform: translateX(-50%); display: flex; flex-direction: column; align-items: center; cursor: pointer; z-index: 2; }
+.bo-site-ico { font-size: 40px; filter: drop-shadow(0 3px 2px rgba(0,0,0,.2)); } .bo-scaff { position: absolute; top: 6px; width: 56px; height: 40px; border: 2px dashed rgba(120,80,30,.6); border-radius: 4px; }
+.bo-prog { width: 70px; height: 7px; background: rgba(255,255,255,.7); border-radius: 4px; overflow: hidden; margin-top: 4px; } .bo-prog i { display: block; height: 100%; background: linear-gradient(90deg, #f2994a, #f2c94c); }
+.bo-site small { font-weight: 800; font-size: .7rem; color: #5a3a1a; }
+.bo-street { position: absolute; left: 0; right: 0; bottom: 0; height: 52%; background: linear-gradient(180deg, #e8d8b8, #d8c098); display: flex; align-items: flex-end; gap: 6px; padding: 0 8px 22px; overflow-x: auto; }
+.bo-street::after { content: ''; position: absolute; left: 0; right: 0; bottom: 0; height: 18px; background: repeating-linear-gradient(90deg, #b8a888 0 20px, #a89878 20px 22px); }
+.bo-house { position: relative; flex-shrink: 0; width: 64px; height: var(--hh); background: linear-gradient(180deg, color-mix(in srgb, var(--hc) 25%, #fff6e8), color-mix(in srgb, var(--hc) 35%, #f0e0c0)); border: 2px solid rgba(80,50,20,.35); border-radius: 4px 4px 0 0; padding: 0; cursor: pointer; z-index: 1; animation: bohouse .5s cubic-bezier(.3,1.5,.5,1) both; }
+@keyframes bohouse { from { transform: translateY(30px); opacity: 0; } }
+.bo-house.me { box-shadow: 0 0 0 3px #ffd23f; }
+.bo-roof { position: absolute; left: -6px; right: -6px; top: -20px; height: 22px; background: var(--hc); clip-path: polygon(50% 0, 100% 100%, 0 100%); filter: brightness(.85); }
+.bo-sign { position: absolute; top: 4px; left: 50%; transform: translateX(-50%); background: #fff; border-radius: 6px; padding: 0 4px; font-size: 15px; box-shadow: 0 1px 2px rgba(0,0,0,.2); }
+.bo-door { position: absolute; bottom: 0; left: 50%; transform: translateX(-50%); width: 14px; height: 20px; background: #7a4a24; border-radius: 6px 6px 0 0; }
+.bo-win { position: absolute; top: 30px; width: 11px; height: 11px; background: #bfe6ff; border: 2px solid #fff; } .bo-win.l { left: 7px; } .bo-win.r { right: 7px; }
+.bo-house small { position: absolute; bottom: -18px; left: 50%; transform: translateX(-50%); font-size: .62rem; font-weight: 800; white-space: nowrap; color: #4a3a2a; z-index: 2; }
+.bo-house em { position: absolute; top: -32px; right: -4px; background: #fff; border-radius: 8px; font-size: .58rem; font-style: normal; font-weight: 800; padding: 1px 4px; color: #b8860b; }
+.bo-full { position: absolute; top: -6px; left: -6px; width: 18px; height: 18px; border-radius: 50%; background: #e74c3c; color: #fff; font-style: normal; font-weight: 900; font-size: .7rem; display: grid; place-items: center; animation: cqtg 1s infinite; }
+.bo-lvl { position: absolute; left: 10px; top: 10px; background: rgba(255,255,255,.85); border-radius: 999px; padding: 4px 10px; font-weight: 800; font-size: .8rem; }
+.bo-tabs { display: flex; gap: 4px; margin: 12px 0 8px; overflow-x: auto; }
+.bo-tabs button { position: relative; flex: 1; border: 0; background: #fff; border-radius: 12px; padding: 7px 4px; font: inherit; font-size: .72rem; font-weight: 700; display: flex; flex-direction: column; align-items: center; gap: 2px; cursor: pointer; min-width: 62px; }
+.bo-tabs button span { font-size: 1.2rem; } .bo-tabs button.on { background: #ff8a3d; color: #fff; } .bo-dot { position: absolute; top: 4px; right: 8px; width: 8px; height: 8px; border-radius: 50%; background: #e74c3c; }
+.bo-card { background: #fff; border-radius: 16px; padding: 12px; margin-bottom: 10px; box-shadow: 0 3px 12px rgba(0,0,0,.05); }
+.bo-prod { display: flex; gap: 12px; align-items: center; background: #fff; border-radius: 18px; padding: 14px; border-left: 6px solid var(--gc); box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+.bo-prod-ico { font-size: 44px; animation: bobounce 2s ease-in-out infinite; }
+.bo-bar { height: 10px; background: #f0e8d8; border-radius: 6px; overflow: hidden; margin: 6px 0 4px; } .bo-bar i { display: block; height: 100%; background: linear-gradient(90deg, #6fcf97, #27ae60); border-radius: 6px; transition: width .4s; }
+.bo-collect { margin: 10px 0; font-size: 1.05rem; padding: 14px; } .bo-collect:not(:disabled) { animation: grpulse 1.6s infinite; }
+.bo-goods { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; } .bo-good { border: 2px solid var(--gc); border-radius: 10px; padding: 3px 8px; font-weight: 700; font-size: .85rem; background: #fff; }
+.bo-kinds { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; margin: 10px 0; }
+.bo-kind { border: 2px solid var(--line); background: #fff; border-radius: 14px; padding: 10px 4px; display: flex; flex-direction: column; align-items: center; gap: 2px; font: inherit; cursor: pointer; }
+.bo-kind span { font-size: 2rem; } .bo-kind small { color: var(--soft); font-size: .68rem; } .bo-kind.on { border-color: var(--gc); background: color-mix(in srgb, var(--gc) 15%, #fff); }
+.bo-site-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .bo-site-h > span { font-size: 42px; }
+.bo-need { padding: 8px 0; border-bottom: 1px dashed var(--line); }
+.bo-mrow { display: flex; align-items: center; gap: 6px; padding: 8px 0; border-bottom: 1px dashed var(--line); } .bo-mico { font-size: 1.6rem; }
+.bo-qty { width: 52px; padding: 6px; border-radius: 10px; border: 1px solid var(--line); font: inherit; text-align: center; }
+.bo-order.done { opacity: .55; } .bo-pay { font-weight: 900; color: #b8860b; }
+.bo-logl { padding: 4px 0; border-bottom: 1px dashed var(--line); color: var(--soft); }
+.bo-fly { position: fixed; z-index: 200; font-size: 26px; pointer-events: none; animation: bofly 1.1s cubic-bezier(.2,.8,.4,1) forwards; }
+@keyframes bofly { to { transform: translate(var(--dx), var(--dy)) scale(1.4); opacity: 0; } }
