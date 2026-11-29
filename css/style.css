@@ -650,3 +650,16 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .wt-tools button span { font-size: 11px; font-weight: 700; opacity: .85; }
 .wt-tools .wt-ok { background: #f4b63c; color: #3a2a12; }
 .wt-root .bus-sheet { color: #222; }
+
+/* 📅📊 riepilogo in Oggi */
+.widget-oggi { background: linear-gradient(160deg, #fff 0%, #fff7ec 100%); border: 1px solid rgba(255,140,60,.18); }
+.wg-head { display: flex; align-items: center; justify-content: space-between; font-weight: 800; font-size: .95rem; margin-bottom: 8px; }
+.wg-empty { color: var(--soft); font-size: .9rem; }
+.wg-event { display: flex; gap: 12px; align-items: center; cursor: pointer; }
+.wg-date { width: 52px; height: 56px; border-radius: 14px; background: linear-gradient(180deg, #ff7a59, #ff5a7a); color: #fff; display: flex; flex-direction: column; align-items: center; justify-content: center; box-shadow: 0 4px 10px rgba(255,90,100,.3); flex-shrink: 0; }
+.wg-date b { font-size: 1.4rem; line-height: 1; } .wg-date span { font-size: .72rem; font-weight: 800; text-transform: uppercase; }
+.wg-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.wg-rsvp { display: flex; gap: 6px; margin-top: 10px; }
+.wg-rsvp button { flex: 1; border: 1.5px solid #eadfd2; background: #fff; border-radius: 12px; padding: 8px 2px; font-weight: 700; font-size: .85rem; cursor: pointer; }
+.wg-rsvp button.on { background: #fff1e0; border-color: #ff8a3d; }
+.widget-oggi .poll { margin: 0; }

@@ -1,15 +1,15 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=45';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=45';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=45';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=45';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=45';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=45';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=45';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=45';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=46';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=46';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=46';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=46';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=46';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=46';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=46';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=46';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '45';
+const VERSIONE = '46';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -274,6 +274,7 @@ async function afterLogin() {
     return maybeShowInstall();
   }
   syncPush();
+  askWidget();
   const apri = localStorage.getItem('apri');
   if (['chat', 'amici', 'oggi'].includes(apri)) {
     localStorage.removeItem('apri'); S.tab = apri; if (apri === 'chat') markRead(); render(); return;
@@ -462,6 +463,7 @@ function refreshPollsSoon() {
 }
 function afterPollChange() {
   loadPolls(document.getElementById('polls'));
+  loadWidgetPoll();
   const f = document.getElementById('feed'); if (f) loadFeed(f);
 }
 function onSocialChange() {
@@ -493,6 +495,7 @@ function refreshFeedSoon() {
 
 /* ============ OGGI: ARGOMENTO DEL GIORNO ============ */
 async function tabOggi(root) {
+  if (localStorage.getItem('widgetOggi') === 'si') root.append(widgetOggi());
   root.append(h('div', { id: 'feed' }, h('p', { class: 'muted center' }, 'Carico…')));
   loadFeed(document.getElementById('feed'));
 }
@@ -1091,6 +1094,56 @@ function tabUtilita(root) {
   loadPolls(polls);
 }
 
+/* ============ WIDGET IN CIMA A OGGI: prossimo evento + sondaggio ============ */
+const fmtWhen = (e) => new Date(e.starts_at).toLocaleString('it-IT', { weekday: 'short', day: 'numeric', month: 'short', ...(e.all_day ? {} : { hour: '2-digit', minute: '2-digit' }) });
+function widgetOggi() {
+  const ev = h('div', { id: 'wevent' }, h('p', { class: 'muted small', style: 'margin:0' }, 'Carico…'));
+  const pl = h('div', { id: 'wpoll' });
+  setTimeout(() => { loadWidgetEvent(); loadWidgetPoll(); });
+  return h('div', { class: 'card widget-oggi' },
+    h('div', { class: 'wg-head' }, h('span', {}, '📅 Prossimo evento'), h('button', { class: 'linkbtn small', onclick: () => openCalendario() }, 'Calendario →')), ev,
+    h('div', { class: 'wg-head', style: 'margin-top:14px' }, h('span', {}, '📊 Sondaggio'), h('button', { class: 'linkbtn small', onclick: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); window.scrollTo(0, 0); } }, 'Tutti →')), pl);
+}
+async function loadWidgetEvent() {
+  const box = document.getElementById('wevent'); if (!box) return;
+  const { data } = await sb.from('events').select('*, event_rsvp(user_id,status)').eq('circle_id', S.circleId).gte('starts_at', new Date(Date.now() - 3 * 3600e3).toISOString()).order('starts_at').limit(1);
+  const e = data?.[0];
+  if (!e) return fill(box, h('div', { class: 'wg-empty' }, 'Nessun evento in programma. ', h('button', { class: 'linkbtn small', onclick: () => openCalendario() }, '➕ Organizza qualcosa')));
+  const my = e.event_rsvp.find((r) => r.user_id === S.me.id)?.status, si = e.event_rsvp.filter((r) => r.status === 'si');
+  const vote = async (st) => {
+    const q = my === st ? sb.from('event_rsvp').delete().eq('event_id', e.id).eq('user_id', S.me.id)
+      : sb.from('event_rsvp').upsert({ event_id: e.id, user_id: S.me.id, status: st, updated_at: new Date().toISOString() });
+    const { error } = await q; if (error) return toast(errMsg(error));
+    loadWidgetEvent();
+  };
+  fill(box, h('div', { class: 'wg-event', onclick: () => openEvent(e.id) },
+      h('div', { class: 'wg-date' }, h('b', {}, new Date(e.starts_at).getDate()), h('span', {}, new Date(e.starts_at).toLocaleString('it-IT', { month: 'short' }))),
+      h('div', { style: 'flex:1;min-width:0' }, h('b', { class: 'wg-title' }, e.title), h('div', { class: 'muted small' }, fmtWhen(e), e.place ? ` · 📍 ${e.place}` : ''),
+        h('div', { class: 'small', style: 'margin-top:3px' }, si.length ? `${si.map((r) => person(r.user_id).avatar).join('')} ${si.length} ${si.length === 1 ? 'ci sarà' : 'ci saranno'}` : 'Ancora nessuno ha detto sì'))),
+    h('div', { class: 'wg-rsvp' }, [['si', '✅ Ci sono'], ['forse', '🤔 Forse'], ['no', '❌ No']].map(([st, t]) => h('button', { class: my === st ? 'on' : '', onclick: () => vote(st) }, t))));
+}
+async function loadWidgetPoll() {
+  const box = document.getElementById('wpoll'); if (!box) return;
+  const { data } = await sb.from('polls').select('*, poll_votes(user_id,option)').eq('circle_id', S.circleId).eq('closed', false).order('created_at', { ascending: false }).limit(1);
+  if (!data?.length) return fill(box, h('div', { class: 'wg-empty' }, 'Nessun sondaggio aperto. ', h('button', { class: 'linkbtn small', onclick: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); } }, '➕ Creane uno')));
+  fill(box, pollCard(data[0]));
+}
+function askWidget() {
+  if (localStorage.getItem('widgetOggi')) return;
+  whenNoSheet(() => setTimeout(() => {
+    if (document.getElementById('overlay') || localStorage.getItem('widgetOggi')) return;
+    openSheet(h('div', { class: 'center' }, h('div', { style: 'font-size:46px' }, '📅📊'), h('h2', {}, 'Novità: il riepilogo'),
+      h('p', { class: 'muted' }, 'Vuoi vedere in cima alla pagina Oggi il prossimo evento della cerchia e il sondaggio aperto? Rispondi e voti con un tocco.'),
+      h('button', { class: 'btn block', onclick: () => { localStorage.setItem('widgetOggi', 'si'); closeSheet(); S.tab = 'oggi'; render(); window.scrollTo(0, 0); toast('Fatto! Lo trovi in cima a Oggi'); } }, '✨ Sì, mettilo'),
+      h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { localStorage.setItem('widgetOggi', 'no'); closeSheet(); toast('Ok! Puoi attivarlo quando vuoi dal Profilo'); } }, 'No, grazie')));
+  }, 1500));
+}
+function widgetCard() {
+  const on = localStorage.getItem('widgetOggi') === 'si';
+  return h('div', { class: 'card' }, h('h2', {}, '📅 Riepilogo in Oggi'),
+    h('p', { class: 'muted', style: 'margin-top:0' }, 'Prossimo evento e sondaggio aperto in cima alla pagina Oggi.'),
+    h('button', { class: 'btn block' + (on ? ' ghost' : ''), onclick: () => { localStorage.setItem('widgetOggi', on ? 'no' : 'si'); toast(on ? 'Riepilogo tolto' : 'Riepilogo attivo in Oggi ✓'); render(); } }, on ? 'Togli il riepilogo' : '✨ Mostra il riepilogo'));
+}
 async function loadPolls(box) {
   if (!box) return;
   const { data, error } = await sb.from('polls').select('*, poll_votes(user_id,option)').eq('circle_id', S.circleId).order('created_at', { ascending: false }).limit(20);
@@ -1468,7 +1521,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=45');
+  const { startTessere } = await import('./tessere.js?v=46');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1484,7 +1537,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=45');
+  const { startBus } = await import('./bus.js?v=46');
   startBus({
     level,
     onWin: async (next) => {
@@ -1500,7 +1553,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=45');
+  const { startTopolini } = await import('./topolini.js?v=46');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -1873,6 +1926,7 @@ function tabProfilo(root) {
         toast('Sei uscito dalla cerchia'); afterCircleGone();
       } }, '🚪 Esci dalla cerchia')),
     notifCard(),
+    widgetCard(),
     h('div', { class: 'card stack' },
       h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'),
       !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
