@@ -899,3 +899,24 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .af-deed table { width: 100%; border-collapse: collapse; } .af-deed td { padding: 5px 12px; border-bottom: 1px dashed #ddd; } .af-deed td:last-child { text-align: right; font-weight: 800; } .af-deed tr.on td { background: #fff4b8; }
 .af-deed p { padding: 4px 12px; margin: 6px 0; }
 .af-sq.b:not(.corner) { padding-top: 22%; } .af-sq.t:not(.corner) { padding-bottom: 22%; } .af-sq.l:not(.corner) { padding-right: 22%; } .af-sq.r:not(.corner) { padding-left: 22%; }
+/* 🔎 Delitto in Villa */
+.dl-villa { display: grid; grid-template-columns: repeat(3, 1fr); gap: 5px; background: #3a2a2a; padding: 6px; border-radius: 16px; box-shadow: 0 6px 18px rgba(40,20,20,.3); }
+.dl-room { position: relative; aspect-ratio: 1; border: 0; border-radius: 10px; background: var(--rb); display: flex; flex-direction: column; align-items: center; justify-content: flex-start; padding: 6px 3px; font: inherit; cursor: default; box-shadow: inset 0 0 0 2px rgba(0,0,0,.08); }
+.dl-room b { font-size: .68rem; line-height: 1.1; text-align: center; } .dl-ri { font-size: 1.5rem; }
+.dl-room.go { cursor: pointer; box-shadow: inset 0 0 0 3px #ffb13f; animation: cqtg 1.2s infinite; } .dl-room.sel { box-shadow: inset 0 0 0 4px #e8396a; animation: none; }
+.dl-room.hot { box-shadow: inset 0 0 0 3px #c0392b; }
+.dl-pass { position: absolute; top: 3px; right: 4px; font-style: normal; font-size: .7rem; opacity: .7; }
+.dl-peds { display: flex; gap: 1px; flex-wrap: wrap; justify-content: center; margin-top: 2px; } .dl-ped { width: 16px; height: 16px; border-radius: 50%; font-size: 9px; display: grid; place-items: center; border: 1px solid rgba(0,0,0,.3); }
+.dl-toks { position: absolute; bottom: 4px; display: flex; gap: 1px; } .dl-toks > * { transform: scale(.8); margin: 0 -3px; }
+.dl-ip, .dl-shown, .dl-sol { text-align: center; margin-bottom: 8px; } .dl-sol { margin-top: 10px; padding: 10px; border-radius: 12px; background: #fff4d8; }
+.dl-trio { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin-top: 6px; }
+.dl-card { display: inline-flex; flex-direction: column; align-items: center; gap: 2px; min-width: 74px; padding: 8px 6px; border-radius: 10px; background: linear-gradient(160deg, #fffaf0, #f0e2c8); border: 2px solid #c8a878; font-size: .75rem; font-weight: 700; font-family: inherit; }
+.dl-card i { font-style: normal; font-size: 1.5rem; } .dl-card.mine { border-color: #2e9e5b; } .dl-card.big { min-width: 96px; font-size: .85rem; cursor: pointer; } .dl-card.big i { font-size: 2rem; }
+.dl-pick { display: flex; flex-wrap: wrap; gap: 5px; margin: 6px 0; justify-content: center; }
+.dl-opt { border: 2px solid var(--line); background: #fff; border-radius: 10px; padding: 5px 8px; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; } .dl-opt i { font-style: normal; margin-right: 3px; }
+.dl-opt.on { border-color: #e8396a; background: #ffe8ef; } .dl-opt.mine { opacity: .55; }
+.dl-hand { margin-top: 10px; } .dl-pad { margin-top: 10px; background: #fffdf5; border-radius: 14px; padding: 10px; border: 1px solid var(--line); } .dl-pad summary { font-weight: 800; cursor: pointer; }
+.dl-cols { display: grid; grid-template-columns: 1fr; gap: 6px; margin-top: 6px; } .dl-cols h4 { margin: 6px 0 4px; font-size: .8rem; color: var(--soft); }
+.dl-note { display: flex; align-items: center; gap: 6px; width: 100%; border: 0; border-bottom: 1px dashed var(--line); background: none; padding: 5px 2px; font: inherit; font-size: .85rem; text-align: left; cursor: pointer; }
+.dl-note i { font-style: normal; } .dl-note span { flex: 1; } .dl-note small { color: var(--soft); font-size: .7rem; }
+.dl-note.mia span, .dl-note.vista span, .dl-note.no span { text-decoration: line-through; color: var(--soft); } .dl-note.si { background: #fff4d0; }
