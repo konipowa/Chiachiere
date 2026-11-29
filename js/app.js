@@ -1,15 +1,15 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=48';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=48';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=48';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=48';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=48';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=48';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=48';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=48';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=49';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=49';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=49';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=49';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=49';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=49';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=49';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=49';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '48';
+const VERSIONE = '49';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -88,7 +88,7 @@ if ('serviceWorker' in navigator) {
   // quando arriva una versione nuova: ricarica da solo se non stai facendo niente, altrimenti avvisa
   navigator.serviceWorker.addEventListener('controllerchange', () => {
     if (!hadController) return;
-    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || document.querySelector('.bus-root') || document.querySelector('.wt-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
+    const busy = document.getElementById('overlay') || document.querySelector('.topo-root') || document.querySelector('.chess-root') || document.querySelector('.bus-root') || document.querySelector('.wt-root') || document.querySelector('.rt-root') || /INPUT|TEXTAREA/.test(document.activeElement?.tagName || '');
     if (!busy) location.reload(); else toast('✨ Novità disponibili: riapri l\'app per vederle', 4000);
   });
 }
@@ -978,6 +978,13 @@ async function tabGiochi(root) {
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Puzzle'),
         h('div', { class: 'muted small' }, 'Pezzi veri da incastrare, disegni sempre nuovi o le tue foto. Sfida la cerchia a chi fa prima!'), credit()),
       h('span', { class: 'btn small' }, 'Gioca'))));
+  // 🕹️ Retrò Chiacchiere: sala giochi pixel con record arcade
+  root.append(h('div', { class: 'card retro-card', onclick: () => openRetro() },
+    h('div', { class: 'retro-in' },
+      h('div', { class: 'retro-logo' }, h('span', {}, 'RETRÒ'), h('b', {}, 'CHIACCHIERE')),
+      h('div', { class: 'retro-sub' }, 'PER I NOSTALGICI'),
+      h('div', { class: 'retro-games' }, '🧱 Mattoncini · 👾 Invasori · 🦸 Capitan Bora · 🥊 Rissa in Piazza'),
+      h('div', { class: 'retro-coin' }, '▶ INSERISCI GETTONE'))));
   // 🎱 Biliardo
   const tiri = await poolTurns().catch(() => 0);
   root.append(h('div', { class: 'card topo-list' },
@@ -1468,7 +1475,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=48');
+  const { startTessere } = await import('./tessere.js?v=49');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1480,11 +1487,16 @@ async function openTessere() {
   });
 }
 
+async function openRetro(gioco) {
+  const { startRetro } = await import('./retro/hub.js?v=49');
+  startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
+}
+
 async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=48');
+  const { startBus } = await import('./bus.js?v=49');
   startBus({
     level,
     onWin: async (next) => {
@@ -1500,7 +1512,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=48');
+  const { startTopolini } = await import('./topolini.js?v=49');
   startTopolini({
     level,
     onWin: async (next) => {
