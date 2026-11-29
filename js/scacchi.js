@@ -64,7 +64,8 @@ function statusText(g, me) {
 }
 
 /* ---------------- scacchiera ---------------- */
-function boardEl(chess, { flip = false, mini = false, interactive = false, lastMove = null, onMove } = {}) {
+const pieceEl = (p) => D.h('div', { class: `pz ${p.color}${p.type}` });
+function boardEl(chess, { flip = false, mini = false, interactive = false, lastMove = null, onMove, hint = null } = {}) {
   const el = D.h('div', { class: 'cb' + (mini ? ' mini' : '') });
   let sel = null, targets = [];
   const files = 'abcdefgh';
@@ -74,14 +75,15 @@ function boardEl(chess, { flip = false, mini = false, interactive = false, lastM
     for (let r = 0; r < 8; r++) for (let f = 0; f < 8; f++) {
       const rank = flip ? r + 1 : 8 - r, file = flip ? 7 - f : f;
       const sq = files[file] + rank, p = chess.get(sq);
-      const dark = (file + rank) % 2 === 1;
-      const cls = ['sq', dark ? 'l' : 'd'];
+      const light = (file + rank) % 2 === 1;
+      const cls = ['sq', light ? 'l' : 'd'];
       if (lastMove && (sq === lastMove.from || sq === lastMove.to)) cls.push('last');
+      if (hint && (sq === hint.from || sq === hint.to)) cls.push('hint');
       if (sel === sq) cls.push('sel');
       if (targets.includes(sq)) cls.push(p ? 'cap' : 'dot');
       if (p && p.type === 'k' && p.color === inCheck) cls.push('check');
       const cell = D.h('div', { class: cls.join(' '), 'data-sq': sq },
-        p ? D.h('span', { class: 'pc ' + p.color }, GLYPH[p.type] + VS15) : null,
+        p ? pieceEl(p) : null,
         !mini && f === 0 ? D.h('i', { class: 'rk' }, rank) : null,
         !mini && r === 7 ? D.h('i', { class: 'fl' }, files[file]) : null);
       if (interactive) cell.onclick = () => tap(sq);
@@ -102,10 +104,19 @@ function boardEl(chess, { flip = false, mini = false, interactive = false, lastM
     }
     if (p && p.color === chess.turn()) {
       sel = sq; targets = chess.moves({ square: sq, verbose: true }).map((m) => m.to);
+      navigator.vibrate?.(5);
     } else { sel = null; targets = []; }
     draw();
   }
   el.redraw = (lm) => { if (lm !== undefined) lastMove = lm; sel = null; targets = []; draw(); };
+  // fa scivolare il pezzo da una casa all'altra
+  el.animate = (from, to) => {
+    const pc = el.querySelector(`[data-sq="${to}"] .pz`), a = el.querySelector(`[data-sq="${from}"]`), b = el.querySelector(`[data-sq="${to}"]`);
+    if (!pc || !a || !b) return;
+    const ra = a.getBoundingClientRect(), rb = b.getBoundingClientRect();
+    pc.style.transition = 'none'; pc.style.transform = `translate(${ra.left - rb.left}px, ${ra.top - rb.top}px)`; pc.style.zIndex = 5;
+    requestAnimationFrame(() => requestAnimationFrame(() => { pc.style.transition = 'transform .24s cubic-bezier(.3,.7,.4,1)'; pc.style.transform = ''; setTimeout(() => (pc.style.zIndex = ''), 260); }));
+  };
   draw();
   return el;
 }
@@ -113,10 +124,37 @@ function askPromotion(color) {
   return new Promise((res) => {
     let done = false;
     D.openSheet(D.h('div', { class: 'center' }, D.h('h2', {}, 'Promozione: scegli il pezzo'),
-      D.h('div', { class: 'promo' }, ['q', 'r', 'b', 'n'].map((t) => D.h('button', { class: 'pc ' + color, onclick: () => { done = true; D.closeSheet(); res(t); } }, GLYPH[t] + VS15)))),
+      D.h('div', { class: 'promo' }, ['q', 'r', 'b', 'n'].map((t) => D.h('button', { onclick: () => { done = true; D.closeSheet(); res(t); } }, pieceEl({ color, type: t }))))),
     () => { if (!done) res(null); });
   });
 }
+
+/* ---------------- rivedere le mosse ---------------- */
+let movesOpen = localStorage.getItem('scacchi-mosse-aperte') === '1';
+// barra ⏮ ◀ ▶ ⏭ + elenco mosse a tendina (numero | bianco | nero)
+function movesPanel({ hist, ply, onGo, extraNav = null, moveExtra = null }) {
+  const total = hist.length, live = ply === total;
+  const cur = ply ? hist[ply - 1] : null;
+  const nb = (txt, to, label) => D.h('button', { class: 'cg-nb', 'aria-label': label, disabled: to < 0 || to > total || to === ply, onclick: () => onGo(to) }, txt);
+  const nav = D.h('div', { class: 'cg-nav' + (live ? '' : ' review') },
+    nb('⏮', 0, 'Inizio'), nb('◀', ply - 1, 'Indietro'),
+    D.h('div', { class: 'cg-navlbl' }, cur ? D.h('b', {}, `${Math.ceil(ply / 2)}${ply % 2 ? '.' : '…'} ${cur.san}`) : D.h('b', {}, 'Inizio'),
+      D.h('span', {}, live ? (total ? 'ultima mossa' : 'nessuna mossa') : `mossa ${ply} di ${total}`)),
+    nb('▶', ply + 1, 'Avanti'), nb('⏭', total, 'Ultima'));
+  const rows = [];
+  for (let i = 0; i < total; i += 2) {
+    const cell = (k) => hist[k] ? D.h('button', { class: 'mvc' + (k + 1 === ply ? ' on' : ''), onclick: () => onGo(k + 1) }, hist[k].san, moveExtra?.(k)) : D.h('span');
+    rows.push(D.h('div', { class: 'mvrow' }, D.h('span', { class: 'mvn' }, `${i / 2 + 1}.`), cell(i), cell(i + 1)));
+  }
+  const det = D.h('details', { class: 'cg-moves', ...(movesOpen ? { open: '' } : {}) },
+    D.h('summary', {}, D.h('span', {}, `📜 Mosse (${total})`), D.h('span', { class: 'muted small' }, movesOpen ? 'chiudi' : 'apri')),
+    D.h('div', { class: 'mvtable' }, rows));
+  det.addEventListener('toggle', () => { movesOpen = det.open; localStorage.setItem('scacchi-mosse-aperte', movesOpen ? '1' : '0'); det.querySelector('summary .small').textContent = movesOpen ? 'chiudi' : 'apri'; if (movesOpen) det.querySelector('.mvc.on')?.scrollIntoView({ block: 'nearest' }); });
+  return D.h('div', { class: 'cg-review' },
+    !live ? D.h('button', { class: 'cg-live', onclick: () => onGo(total) }, '🔙 Stai rivedendo · torna alla partita') : null,
+    nav, extraNav, total ? det : null);
+}
+const fenAt = (hist, ply) => (ply ? hist[ply - 1].after : hist[0]?.before || new Chess().fen());
 
 /* ---------------- card in chat ---------------- */
 const liveCards = new Map(); // gameId -> Set(elementi)
@@ -171,7 +209,7 @@ export async function openChessGame(gameId) {
   closeView();
   const root = D.h('div', { class: 'chess-root' });
   document.body.append(root); document.body.style.overflow = 'hidden';
-  let g = null, chess = null, board = null, cheers = [], ticker = null, claimed = false, busy = false;
+  let g = null, chess = null, board = null, cheers = [], ticker = null, claimed = false, busy = false, viewPly = null, shownPly = -1;
   const me = D.S.me.id;
 
   async function reload() {
@@ -199,9 +237,10 @@ export async function openChessGame(gameId) {
     const ply = g.moves.length;
     let res;
     try { res = chess.move(mv); } catch { return board.redraw(); }
+    shownPly = ply + 1;
     const end = chess.isCheckmate() ? 'scaccomatto' : chess.isStalemate() ? 'stallo' : chess.isThreefoldRepetition() ? 'ripetizione'
       : chess.isInsufficientMaterial() ? 'materiale' : chess.isDrawByFiftyMoves() ? 'cinquanta' : null;
-    board.redraw({ from: res.from, to: res.to });
+    board.redraw({ from: res.from, to: res.to }); board.animate(res.from, res.to);
     busy = true;
     const { data, error } = await D.sb.rpc('chess_move', { p_game: gameId, p_ply: ply, p_san: res.san, p_fen: chess.fen(), p_end: end });
     busy = false;
@@ -226,11 +265,17 @@ export async function openChessGame(gameId) {
   function render() {
     const side = sideOf(g, me);
     const flip = side === 'b';
+    const hist = chess.history({ verbose: true }), total = hist.length;
+    if (viewPly != null && viewPly >= total) viewPly = null;
+    const ply = viewPly ?? total, live = ply === total;
     const myTurn = g.status === 'in_corso' && nextPlayer(g) === me;
-    const last = chess.history({ verbose: true }).at(-1);
-    board = boardEl(chess, { flip, interactive: myTurn, lastMove: last ? { from: last.from, to: last.to } : null, onMove: doMove });
-    const moves = g.moves.map((m, i) => D.h('button', { class: 'mv' + (myCheer('m' + i) ? ' on' : ''), title: D.person(m.by).username, onclick: () => toggleCheer('m' + i) },
-      i % 2 === 0 ? D.h('b', {}, `${i / 2 + 1}.`) : null, m.san, cheerCount('m' + i) ? D.h('small', {}, ` 👏${cheerCount('m' + i)}`) : null));
+    const shown = live ? chess : new Chess(fenAt(hist, ply));
+    const last = ply ? hist[ply - 1] : null;
+    board = boardEl(shown, { flip, interactive: myTurn && live, lastMove: last ? { from: last.from, to: last.to } : null, onMove: doMove });
+    const cheerNav = ply ? D.h('div', { class: 'cg-clap' }, D.h('span', { class: 'muted small' }, `mossa di ${D.person(g.moves[ply - 1]?.by).username}`),
+      D.h('button', { class: 'chip' + (myCheer('m' + (ply - 1)) ? ' on' : ''), onclick: () => toggleCheer('m' + (ply - 1)) }, `👏 ${cheerCount('m' + (ply - 1)) || 'Applaudi'}`)) : null;
+    const moves = total ? movesPanel({ hist, ply, onGo: (p) => { viewPly = p >= total ? null : p; render(); }, extraNav: cheerNav,
+      moveExtra: (k) => (cheerCount('m' + k) ? D.h('small', {}, ` 👏${cheerCount('m' + k)}`) : null) }) : null;
     const iMustAnswer = g.status === 'invito' && side && !g.accepted.includes(me);
     const drawOfferForMe = g.status === 'in_corso' && g.draw_offer && side && g.draw_offer !== side;
     fill(root,
@@ -257,10 +302,10 @@ export async function openChessGame(gameId) {
             if (!(await D.askConfirm('🏳️ Abbandoni la partita?', 'Vince la squadra avversaria.', 'Sì, abbandono'))) return;
             const { error } = await D.sb.rpc('chess_resign', { p_game: gameId }); if (error) D.toast(D.errMsg(error)); reload();
           } }, '🏳️ Abbandona')) : null,
-        moves.length ? D.h('div', { class: 'card', style: 'margin-top:10px' },
-          D.h('div', { class: 'muted small', style: 'margin-bottom:6px' }, 'Mosse · tocca una mossa per applaudirla 👏'),
-          D.h('div', { class: 'mvlist' }, moves)) : null,
+        moves,
         !side ? D.h('p', { class: 'muted small center' }, '👀 Stai guardando da tifoso: tocca 📣 per tifare una squadra') : null));
+    if (last && ply === shownPly + 1) board.animate(last.from, last.to);
+    shownPly = ply;
   }
 
   function tick() {
@@ -283,6 +328,151 @@ function closeView() {
   document.body.style.overflow = '';
 }
 
+/* ---------------- contro il computer ---------------- */
+let worker = null, wid = 0;
+const pending = new Map();
+let BOT_LV = null;
+async function botLevels() { if (!BOT_LV) BOT_LV = (await import('./scacchi-bot.js')).LIVELLI_BOT; return BOT_LV; }
+function botMove(fen, level) {
+  return new Promise((res) => {
+    const id = ++wid;
+    const fallback = async () => { const { bestMove } = await import('./scacchi-bot.js'); setTimeout(() => res(bestMove(fen, level)), 30); };
+    try {
+      if (!worker) {
+        worker = new Worker(new URL('./scacchi-bot.js', import.meta.url), { type: 'module' });
+        worker.onmessage = (e) => { const r = pending.get(e.data.id); pending.delete(e.data.id); r?.(e.data.move); };
+        worker.onerror = () => { worker = null; const ps = [...pending.values()]; pending.clear(); ps.forEach((f) => f(null, true)); };
+      }
+      pending.set(id, (m, failed) => (failed ? fallback() : res(m)));
+      worker.postMessage({ fen, level, id });
+    } catch { fallback(); }
+  });
+}
+const BOT_KEY = 'scacchi-bot-partita';
+export async function newBotGame() {
+  const lv = await botLevels();
+  let level = +localStorage.getItem('scacchi-bot-livello') || 2, color = 'w';
+  const body = D.h('div');
+  const chip = (label, on, onclick) => D.h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), onclick }, label);
+  const vinte = JSON.parse(localStorage.getItem('scacchi-bot-vinte') || '{}');
+  function draw() {
+    body.replaceChildren(
+      D.h('div', { class: 'field' }, D.h('label', {}, 'Quanto è bravo il computer?'),
+        D.h('div', { class: 'bot-levels' }, lv.map((l) => D.h('button', { class: 'bot-lv' + (level === l.id ? ' on' : ''), onclick: () => { level = l.id; draw(); } },
+          D.h('span', { class: 'bot-emo' }, l.emoji), D.h('b', {}, l.nome), vinte[l.id] ? D.h('small', {}, `🏆 ${vinte[l.id]}`) : D.h('small', {}, ' '))))),
+      D.h('div', { class: 'field' }, D.h('label', {}, 'Con che colore giochi?'),
+        D.h('div', { class: 'row wrap', style: 'gap:6px' }, [['w', '⚪ Bianco'], ['b', '⚫ Nero'], ['random', '🎲 A caso']].map(([k, l]) => chip(l, color === k, () => { color = k; draw(); })))),
+      D.h('button', { class: 'btn block', onclick: () => {
+        localStorage.setItem('scacchi-bot-livello', level);
+        const c = color === 'random' ? (Math.random() < 0.5 ? 'w' : 'b') : color;
+        localStorage.setItem(BOT_KEY, JSON.stringify({ level, color: c, sans: [], hints: 0 }));
+        D.closeSheet(); openBotGame();
+      } }, '▶️ Gioca'));
+  }
+  draw();
+  D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, '🤖 Contro il computer'),
+    D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')), body));
+}
+export async function openBotGame() {
+  const st = JSON.parse(localStorage.getItem(BOT_KEY) || 'null');
+  if (!st) return newBotGame();
+  const lv = (await botLevels()).find((l) => l.id === st.level) || BOT_LV[1];
+  closeView();
+  const root = D.h('div', { class: 'chess-root' });
+  document.body.append(root); document.body.style.overflow = 'hidden';
+  const chess = new Chess();
+  for (const s2 of st.sans) { try { chess.move(s2); } catch { break; } }
+  let viewPly = null, shownPly = chess.history().length, thinking = false, hint = null, board = null, alive = true;
+  const save = () => localStorage.setItem(BOT_KEY, JSON.stringify({ ...st, sans: chess.history() }));
+  const me = D.S.me;
+  const endText = () => {
+    if (chess.isCheckmate()) return chess.turn() === st.color ? '🤖 Scacco matto: ha vinto il computer' : '🏆 Scacco matto! Hai vinto!';
+    if (chess.isStalemate()) return '½–½ Patta per stallo';
+    if (chess.isThreefoldRepetition()) return '½–½ Patta per ripetizione';
+    if (chess.isInsufficientMaterial()) return '½–½ Patta: materiale insufficiente';
+    if (chess.isDraw()) return '½–½ Patta';
+    return null;
+  };
+  async function botTurn() {
+    if (!alive || chess.isGameOver() || chess.turn() === st.color) return;
+    thinking = true; render();
+    const t0 = Date.now();
+    const m = await botMove(chess.fen(), st.level);
+    await new Promise((r) => setTimeout(r, Math.max(0, 450 - (Date.now() - t0))));
+    if (!alive || !m) return;
+    chess.move(m); save(); thinking = false; viewPly = null; navigator.vibrate?.(8);
+    render(); finishIfOver();
+  }
+  function finishIfOver() {
+    const t = endText(); if (!t) return;
+    const won = chess.isCheckmate() && chess.turn() !== st.color;
+    if (won) { const v = JSON.parse(localStorage.getItem('scacchi-bot-vinte') || '{}'); v[st.level] = (v[st.level] || 0) + 1; localStorage.setItem('scacchi-bot-vinte', JSON.stringify(v)); }
+    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:54px' }, won ? '🏆' : chess.isCheckmate() ? '🤖' : '🤝'), D.h('h2', {}, t),
+      D.h('p', { class: 'muted' }, `Livello ${lv.emoji} ${lv.nome} · ${Math.ceil(chess.history().length / 2)} mosse${st.hints ? ` · 💡 ${st.hints} aiuti` : ''}`),
+      won && D.S.circleId ? D.h('button', { class: 'btn block ghost', onclick: async () => {
+        const { error } = await D.sb.from('messages').insert({ circle_id: D.S.circleId, user_id: me.id, body: `🤖♟️ Ho battuto il computer a scacchi (livello ${lv.emoji} ${lv.nome}) in ${Math.ceil(chess.history().length / 2)} mosse${st.hints ? '' : ' senza aiuti'}! Chi ci prova?` });
+        D.closeSheet(); D.toast(error ? D.errMsg(error) : 'Scritto in chat! 💬');
+      } }, '💬 Vantati in chat') : null,
+      D.h('button', { class: 'btn block', style: 'margin-top:8px', onclick: () => { D.closeSheet(); localStorage.removeItem(BOT_KEY); closeView(); newBotGame(); } }, '🔁 Nuova partita'),
+      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: D.closeSheet }, 'Rivedi la partita'))), 700);
+  }
+  function onMove(mv) {
+    if (thinking || chess.turn() !== st.color) return;
+    let res; try { res = chess.move(mv); } catch { return board.redraw(); }
+    hint = null; shownPly = chess.history().length; save();
+    board.redraw({ from: res.from, to: res.to }); board.animate(res.from, res.to);
+    navigator.vibrate?.(10);
+    setTimeout(() => { render(); if (!endText()) botTurn(); else finishIfOver(); }, 260);
+  }
+  function render() {
+    const flip = st.color === 'b';
+    const hist = chess.history({ verbose: true }), total = hist.length;
+    const ply = viewPly ?? total, live = ply === total;
+    const shown = live ? chess : new Chess(fenAt(hist, ply));
+    const last = ply ? hist[ply - 1] : null, over = chess.isGameOver();
+    board = boardEl(shown, { flip, interactive: live && !over && !thinking && chess.turn() === st.color, lastMove: last ? { from: last.from, to: last.to } : null, onMove, hint: live ? hint : null });
+    const row = (isBot) => {
+      const active = !over && (chess.turn() === st.color) !== isBot;
+      return D.h('div', { class: 'cg-player' + (active ? ' active' : '') },
+        D.h('div', { class: 'cg-names' }, D.h('span', { class: 'cg-col' }, (isBot ? st.color !== 'w' : st.color === 'w') ? '⚪' : '⚫'),
+          isBot ? D.h('span', { class: 'cg-who' }, D.h('span', { class: 'bot-av' }, '🤖'), `Computer ${lv.emoji} ${lv.nome}`)
+            : D.h('span', { class: 'cg-who' }, D.avatarEl(me, 'sm'), me.username)),
+        isBot && thinking ? D.h('span', { class: 'bot-think' }, D.h('i'), D.h('i'), D.h('i')) : null);
+    };
+    const t = endText();
+    fill(root,
+      D.h('div', { class: 'cg-top' }, D.h('button', { class: 'topo-x', 'aria-label': 'Chiudi', onclick: () => { alive = false; closeView(); } }, '✕'),
+        D.h('div', { class: 'cg-title' }, D.h('b', {}, '🤖 Scacchi'), D.h('span', {}, `contro il computer · ${lv.nome}`)),
+        D.h('div', { style: 'width:44px' })),
+      D.h('div', { class: 'cg-main' },
+        row(true), board, row(false),
+        D.h('div', { class: 'cg-status' + (!t && !thinking && chess.turn() === st.color ? ' me' : '') },
+          t || (thinking ? '🤖 Il computer sta pensando…' : chess.turn() === st.color ? (chess.inCheck() ? '⚠️ Sei sotto scacco! Tocca a te' : '👉 Tocca a te!') : '…')),
+        D.h('div', { class: 'row', style: 'justify-content:center;gap:8px;margin:8px 0;flex-wrap:wrap' },
+          D.h('button', { class: 'btn small ghost', disabled: thinking || total < 1, onclick: () => {
+            // torna indietro fino alla tua ultima mossa
+            chess.undo(); if (chess.turn() !== st.color && chess.history().length) chess.undo();
+            hint = null; viewPly = null; shownPly = chess.history().length; save(); render(); botTurn();
+          } }, '↶ Annulla mossa'),
+          !over ? D.h('button', { class: 'btn small ghost', disabled: thinking || chess.turn() !== st.color, onclick: async () => {
+            thinking = true; render();
+            const m = await botMove(chess.fen(), 3); thinking = false;
+            if (m) { hint = { from: m.from, to: m.to }; st.hints = (st.hints || 0) + 1; save(); }
+            viewPly = null; render();
+          } }, '💡 Suggerimento') : null,
+          D.h('button', { class: 'btn small ghost', onclick: async () => {
+            if (!over && total > 1 && !(await D.askConfirm('Nuova partita?', 'Questa partita si chiude.', 'Sì'))) return;
+            alive = false; localStorage.removeItem(BOT_KEY); closeView(); newBotGame();
+          } }, over ? '🔁 Nuova partita' : '🏳️ Nuova partita')),
+        total ? movesPanel({ hist, ply, onGo: (p) => { viewPly = p >= total ? null : p; render(); } }) : null));
+    if (last && ply === shownPly + 1) board.animate(last.from, last.to);
+    shownPly = ply;
+  }
+  view = { id: 'bot', reload: () => {}, root, stop: () => { alive = false; } };
+  render();
+  if (chess.isGameOver()) finishIfOver(); else botTurn();
+}
+
 /* ---------------- elenco partite e nuova sfida ---------------- */
 export async function openChessLobby() {
   const box = D.h('div', {}, D.h('p', { class: 'muted center' }, 'Carico…'));
@@ -296,7 +486,9 @@ export async function openChessLobby() {
     D.h('div', { style: 'flex:1;text-align:left' }, D.h('b', {}, `⚪ ${names(g.white)}  vs  ⚫ ${names(g.black)}`),
       D.h('div', { class: 'small ' + (g.status === 'in_corso' && nextPlayer(g) === me ? 'turn' : 'muted') }, statusText(g, me))), '›');
   fill(box,
-    D.h('button', { class: 'btn block', onclick: () => newChallenge() }, '⚔️ Nuova sfida'),
+    D.h('div', { class: 'row', style: 'gap:8px' },
+      D.h('button', { class: 'btn', style: 'flex:1', onclick: () => newChallenge() }, '⚔️ Sfida un amico'),
+      D.h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => { D.closeSheet(); localStorage.getItem(BOT_KEY) ? openBotGame() : newBotGame(); } }, localStorage.getItem(BOT_KEY) ? '🤖 Riprendi col computer' : '🤖 Contro il computer')),
     D.h('h3', { style: 'margin-top:18px' }, 'In corso e inviti'),
     live.length ? D.h('div', { class: 'stack' }, live.map(row)) : D.h('p', { class: 'muted small' }, 'Nessuna partita aperta. Sfida qualcuno!'),
     done.length ? D.h('h3', { style: 'margin-top:18px' }, 'Finite di recente') : null,
