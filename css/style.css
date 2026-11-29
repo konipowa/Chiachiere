@@ -838,3 +838,37 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 .gr-end { text-align: center; width: min(320px, 90vw); } .gr-big { font-size: 12px; color: #ff7aa8; } .gr-pts { font-size: 30px; margin: 14px 0; color: #ffd23f; text-shadow: 3px 3px 0 #000; }
 .gr-stats { font-family: system-ui, sans-serif; font-size: 13px; color: #e0d8ff; margin-bottom: 10px; } .gr-items { font-size: 20px; margin-bottom: 14px; letter-spacing: 4px; }
 .grotta-card { background: linear-gradient(135deg, #fff, #f3e8ff); }
+
+/* 🎲 Giochi da tavolo */
+.bg-root { position: fixed; inset: 0; z-index: 45; background: linear-gradient(180deg, #f7efe3, #efe2cf); overflow-y: auto; padding: max(10px, env(safe-area-inset-top)) 10px max(20px, env(safe-area-inset-bottom)); }
+.bg-head { display: flex; align-items: center; gap: 10px; max-width: 640px; margin: 0 auto 8px; }
+.bg-title { flex: 1; text-align: center; line-height: 1.2; } .bg-title b { font-size: 1.1rem; } .bg-title span { display: block; font-size: .78rem; color: var(--soft); }
+.bg-menu { border: 0; background: rgba(0,0,0,.06); border-radius: 12px; width: 40px; height: 40px; font-size: 20px; cursor: pointer; }
+.bg-main { max-width: 640px; margin: 0 auto; }
+.bg-players { display: flex; gap: 6px; overflow-x: auto; padding: 2px 0 8px; }
+.bg-pl { display: flex; align-items: center; gap: 5px; padding: 4px 10px 4px 4px; border-radius: 999px; background: #fff; border: 2px solid var(--pc, #ddd); font-weight: 700; font-size: .85rem; white-space: nowrap; flex-shrink: 0; }
+.bg-pl.on { box-shadow: 0 0 0 3px color-mix(in srgb, var(--pc, #ff8a3d) 35%, transparent); background: color-mix(in srgb, var(--pc, #ff8a3d) 14%, #fff); }
+.bg-pl.out { opacity: .4; text-decoration: line-through; } .bg-pl small { font-weight: 600; color: var(--soft); }
+.bg-invite { text-align: center; } .bg-wait, .bg-end { text-align: center; padding: 10px; font-weight: 800; color: var(--soft); } .bg-end { color: #b8860b; font-size: 1.1rem; }
+.bg-row { display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; border: 1px solid var(--line); background: #fff; border-radius: 14px; padding: 10px; margin-bottom: 6px; cursor: pointer; }
+.bg-row.me { border-color: #ff8a3d; background: #fff6ee; } .bg-avs { display: flex; } .bg-avs > * { margin-right: -8px; }
+.bg-card-avs { display: flex; gap: 4px; margin: 6px 0; }
+.bg-rules p { font-size: .9rem; margin: 0 0 8px; line-height: 1.4; } .bg-log { margin: 10px 0; } .bg-log p { font-size: .85rem; margin: 4px 0; color: var(--soft); }
+/* 🗺️ Conquista */
+.cq-wrap { background: #1d3b50; border-radius: 16px; padding: 4px; box-shadow: 0 6px 18px rgba(20,50,70,.25); }
+.cq-map { width: 100%; display: block; user-select: none; }
+.cq-cell { cursor: pointer; } .cq-cell.tg polygon:last-of-type { animation: cqtg 1s ease-in-out infinite; }
+@keyframes cqtg { 50% { opacity: .6; } }
+.cq-name { font: 700 5.6px system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.55); stroke-width: 1.6px; pointer-events: none; }
+.cq-n { font: 900 10px system-ui, sans-serif; fill: #222; pointer-events: none; } .cq-plus { font: 900 9px system-ui; fill: #fff; paint-order: stroke; stroke: #1a7a3a; stroke-width: 2.5px; }
+.cq-legend, .cq-regs { display: flex; flex-wrap: wrap; gap: 6px 10px; margin: 8px 2px; font-size: .8rem; font-weight: 700; align-items: center; }
+.cq-legend i, .cq-regs i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; margin-right: 4px; vertical-align: -1px; }
+.cq-legend .out { opacity: .4; text-decoration: line-through; }
+.cq-regs span { border: 2px solid; border-radius: 8px; padding: 1px 6px; background: #fff; font-size: .72rem; } .cq-regs i { margin: 0 0 0 4px; }
+.cq-panel { background: #fff; border-radius: 16px; padding: 12px; box-shadow: 0 3px 12px rgba(0,0,0,.06); }
+.cq-phase { text-align: center; font-weight: 800; margin-bottom: 8px; color: var(--soft); } .cq-phase.me { color: var(--ink); }
+.cq-dice { display: flex; align-items: center; justify-content: center; gap: 12px; margin: 6px 0 10px; } .cq-dice b { font-size: .85rem; color: var(--soft); }
+.cq-die { font-size: 34px; line-height: 1; } .cq-die.a { color: #c0392b; } .cq-die.d { color: #2f6fa8; }
+.cq-cards { margin-top: 10px; text-align: center; } .cq-card { font-size: 26px; width: 50px; height: 62px; border-radius: 10px; border: 2px solid var(--line); background: #fffaf0; cursor: pointer; } .cq-card.on { border-color: #ff8a3d; transform: translateY(-4px); }
+.cq-range { width: 100%; margin: 8px 0 2px; }
+.cq-log { margin-top: 8px; font-size: .8rem; color: var(--soft); } .cq-log div { padding: 3px 0; border-bottom: 1px dashed var(--line); }
