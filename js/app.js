@@ -1,17 +1,17 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=58';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=58';
-import { initBorgo, openBorgo } from './borgo.js?v=58';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=58';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=58';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=58';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=58';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=58';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=58';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=58';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=59';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=59';
+import { initBorgo, openBorgo } from './borgo.js?v=59';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=59';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=59';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=59';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=59';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=59';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=59';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=59';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '58';
+const VERSIONE = '59';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -995,7 +995,7 @@ async function tabGiochi(root) {
     h('div', { class: 'borgo-mini' }, h('span', {}, '🥖'), h('span', {}, '☕'), h('span', {}, '🐟'), h('span', {}, '🍷'), h('span', {}, '💐')),
     h('div', { class: 'row', style: 'align-items:center;gap:10px' },
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, '🏘️ Borgo Chiacchiere'),
-        h('div', { class: 'muted small' }, 'Il gestionale della cerchia: apri la tua bottega, produci anche ad app chiusa, commercia con gli amici e costruite insieme il borgo.'), credit()),
+        h('div', { class: 'muted small' }, 'Il gestionale 3D della cerchia: ognuno costruisce il suo rione sul mare, le botteghe producono anche ad app chiusa e insieme si completano i monumenti del borgo.'), credit()),
       h('span', { class: 'btn small' }, 'Entra'))));
   // 🎲 Giochi da tavolo della cerchia
   for (const [kind, ico, bg, title, desc] of [
@@ -1534,7 +1534,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=58');
+  const { startTessere } = await import('./tessere.js?v=59');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1600,7 +1600,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=58');
+  const { startGrotta } = await import('./grotta.js?v=59');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1616,7 +1616,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=58');
+  const { startAstro } = await import('./astro.js?v=59');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1631,7 +1631,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=58');
+  const { startRetro } = await import('./retro/hub.js?v=59');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1639,7 +1639,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=58');
+  const { startBus } = await import('./bus.js?v=59');
   startBus({
     level,
     onWin: async (next) => {
@@ -1655,7 +1655,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=58');
+  const { startTopolini } = await import('./topolini.js?v=59');
   startTopolini({
     level,
     onWin: async (next) => {
