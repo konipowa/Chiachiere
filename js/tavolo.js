@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=61'), affari: () => import('./affari.js?v=61'), delitto: () => import('./delitto.js?v=61'), forza: () => import('./forza.js?v=61'), dama: () => import('./dama.js?v=61'), navale: () => import('./navale.js?v=61'), ludo: () => import('./ludo.js?v=61') };
+const MODS = { conquista: () => import('./conquista.js?v=62'), affari: () => import('./affari.js?v=62'), delitto: () => import('./delitto.js?v=62'), forza: () => import('./forza.js?v=62'), dama: () => import('./dama.js?v=62'), navale: () => import('./navale.js?v=62'), ludo: () => import('./ludo.js?v=62') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -58,7 +58,9 @@ export async function newBoard(kind) {
     fill(body,
       D.h('div', { class: 'field' }, D.h('label', {}, `Chi gioca? (da ${M.min} a ${M.max}, l'ordine è quello di scelta)`),
         D.h('div', { class: 'row wrap', style: 'gap:6px' }, chip(`${D.person(me).avatar} Io`, true, () => {}),
-          others.map((id) => { const p = D.person(id), i = chosen.indexOf(id); return chip(`${p.avatar} ${p.username}${i > 0 ? ` (${i + 1}°)` : ''}`, i > 0, () => { if (i > 0) chosen.splice(i, 1); else if (chosen.length < M.max) chosen.push(id); else D.toast(`Massimo ${M.max} giocatori`); draw(); }); }))),
+          others.map((id) => { const p = D.person(id), i = chosen.indexOf(id); return chip(`${p.avatar} ${p.username}${i > 0 ? ` (${i + 1}°)` : ''}`, i > 0, () => { if (i > 0) chosen.splice(i, 1); else if (chosen.length < M.max) chosen.push(id); else D.toast(`Massimo ${M.max} giocatori`); draw(); }); }),
+          chip('📨 Invita chi non c\'è', false, () => D.inviteOutside(kind, `${M.emoji} ${M.name}`))),
+        D.h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Chi entra col tuo link arriva nella cerchia e compare qui tra i giocatori.')),
       D.h('div', { class: 'field' }, D.h('label', {}, '⏱️ Tempo per ogni turno'),
         D.h('div', { class: 'row wrap', style: 'gap:6px' }, TEMPI.map(([v, l]) => chip(l, secs === v, () => { secs = v; draw(); }))),
         D.h('div', { class: 'muted small', style: 'margin-top:4px' }, secs ? 'Se qualcuno non gioca in tempo, gli altri possono saltargli il turno.' : 'Ognuno gioca quando può: arriva la notifica quando tocca a te.')),

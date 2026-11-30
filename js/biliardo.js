@@ -1,5 +1,5 @@
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=61';
+import * as P from './biliardo-fisica.js?v=62';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
@@ -120,7 +120,7 @@ export function newPoolChallenge() {
         D.h('button', { class: mode === '1v1' ? 'on' : '', onclick: () => { mode = '1v1'; draw(); } }, '👤 1 contro 1'),
         D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre')),
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Chi sfidi?'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); }))))
+        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); })), chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('biliardo', '🎱 Biliardo'))))
         : D.h('div', { class: 'field' }, D.h('label', {}, 'Forma le squadre'),
           D.h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'Tocca un nome: squadra ① → squadra ② → fuori. Ogni volta che la squadra torna al tavolo tira il compagno successivo.'),
           D.h('div', { class: 'teams' }, [1, 2].map((t) => D.h('div', { class: 'team-box' }, D.h('b', {}, t === 1 ? '① Squadra 1' : '② Squadra 2'),

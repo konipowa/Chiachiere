@@ -510,7 +510,7 @@ export function newChallenge() {
         D.h('button', { class: mode === '1v1' ? 'on' : '', onclick: () => { mode = '1v1'; draw(); } }, '👤 1 contro 1'),
         D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre')),
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Chi sfidi?'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); }))))
+        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); })), chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('scacchi', '♟️ Scacchi'))))
       : D.h('div', { class: 'field' }, D.h('label', {}, 'Forma le squadre'),
           D.h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'Tocca un nome per spostarlo: Bianco → Nero → fuori. Ogni squadra gioca una mossa a testa, a turno.'),
           D.h('div', { class: 'teams' },
