@@ -1,4 +1,5 @@
 // 🎲 Non t'arrabbiare: porta a casa le tue 4 pedine. Col 6 esci e ritiri, e se mangi qualcuno… si arrabbia!
+import { pawnSVG, dieEl } from './pezzi.js?v=60';
 const PATH = [[4, 0], [4, 1], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [1, 4], [0, 4], [0, 5], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [4, 7], [4, 8], [4, 9], [4, 10], [5, 10],
   [6, 10], [6, 9], [6, 8], [6, 7], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6], [10, 5], [10, 4], [9, 4], [8, 4], [7, 4], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [5, 0]];
 const HOME = [[[5, 1], [5, 2], [5, 3], [5, 4]], [[1, 5], [2, 5], [3, 5], [4, 5]], [[5, 9], [5, 8], [5, 7], [5, 6]], [[9, 5], [8, 5], [7, 5], [6, 5]]];
@@ -50,15 +51,16 @@ export default {
       }));
       return out;
     };
+    const rollNow = ctx.ui.lastDie !== g.version; ctx.ui.lastDie = g.version;
     const board = h('div', { class: 'ld-board' });
     for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
       const info = cells.get(`${r},${c}`);
-      if (r === 5 && c === 5) { board.append(h('span', { class: 'ld-center' }, s.dado ? h('span', { class: 'ld-die' }, '⚀⚁⚂⚃⚄⚅'[s.dado - 1]) : '🎲')); continue; }
+      if (r === 5 && c === 5) { board.append(h('span', { class: 'ld-center' }, s.dado ? dieEl(s.dado, { roll: rollNow, size: 30 }) : '🎲')); continue; }
       if (!info) { board.append(h('span', { class: 'ld-x' })); continue; }
       const pcs = pawnsAt(r, c), startSeat = info.kind === 'path' && info.i % 10 === 0 ? info.i / 10 : null;
       const colr = info.kind === 'path' ? (startSeat != null ? COLS[startSeat] : null) : COLS[info.seat];
       board.append(h('span', { class: `ld-c ${info.kind}${startSeat != null ? ' start' : ''}`, style: colr && g.players[info.kind === 'path' ? startSeat : info.seat] != null ? `--lc:${colr}` : info.kind !== 'path' ? '--lc:#ddd' : '' },
-        pcs.map(({ si, k }) => h('button', { class: 'ld-pawn' + (si === seat && can.includes(k) ? ' can' : ''), style: `--pc:${COLS[si]}`, onclick: () => { if (si === seat && can.includes(k)) moveP(k); } }))));
+        pcs.map(({ si, k }, j) => { const b = h('button', { class: 'ld-pawn' + (si === seat && can.includes(k) ? ' can' : ''), style: `--pc:${COLS[si]};--off:${j * 4}px`, onclick: () => { if (si === seat && can.includes(k)) moveP(k); } }); b.innerHTML = pawnSVG(COLS[si]); return b; })));
     }
     const home = (si) => s.p[si].filter((x) => x >= 40).length;
     el.replaceChildren(

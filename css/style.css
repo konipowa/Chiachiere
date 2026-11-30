@@ -857,7 +857,7 @@ a.btn { display: block; text-align: center; text-decoration: none; }
 /* 🗺️ Conquista */
 .cq-wrap { background: #1d3b50; border-radius: 16px; padding: 4px; box-shadow: 0 6px 18px rgba(20,50,70,.25); }
 .cq-map { width: 100%; display: block; user-select: none; }
-.cq-cell { cursor: pointer; } .cq-cell.tg polygon:last-of-type { animation: cqtg 1s ease-in-out infinite; }
+.cq-cell { cursor: pointer; } .cq-cell.tg polygon:nth-of-type(2) { animation: cqtg 1s ease-in-out infinite; }
 @keyframes cqtg { 50% { opacity: .6; } }
 .cq-name { font: 700 5.6px system-ui, sans-serif; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.55); stroke-width: 1.6px; pointer-events: none; }
 .cq-n { font: 900 10px system-ui, sans-serif; fill: #222; pointer-events: none; } .cq-plus { font: 900 9px system-ui; fill: #fff; paint-order: stroke; stroke: #1a7a3a; stroke-width: 2.5px; }
@@ -1061,3 +1061,45 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .nv-c.hit { background: radial-gradient(circle, #ffd27a, #e8553a 60%, #a02a10); animation: nvfire 1.2s ease-in-out infinite; } @keyframes nvfire { 50% { filter: brightness(1.25); } }
 .cq-wrap { box-shadow: 0 18px 28px -10px rgba(10,40,60,.55); transform: perspective(1000px) rotateX(6deg); transform-origin: 50% 100%; }
 .bo-townbox .bo-prog { background: #efe6d6; }
+/* 🎨 pezzi condivisi */
+.pz-pawn { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 0 rgba(255,255,255,.3)); }
+.pz-disc, .pz-checker { width: 100%; height: 100%; display: block; overflow: visible; }
+.pz-die { --ds: 40px; width: var(--ds); height: var(--ds); display: inline-grid; grid-template: repeat(3, 1fr) / repeat(3, 1fr); padding: calc(var(--ds) * .14); gap: calc(var(--ds) * .04); border-radius: calc(var(--ds) * .22);
+  background: linear-gradient(145deg, #fff, var(--dc)); box-shadow: inset 0 -3px 0 rgba(0,0,0,.18), inset 0 2px 0 rgba(255,255,255,.8), 0 4px 8px rgba(0,0,0,.25); vertical-align: middle; box-sizing: border-box; }
+.pz-die i { border-radius: 50%; } .pz-die i.on { background: radial-gradient(circle at 35% 30%, color-mix(in srgb, var(--dp) 60%, #fff), var(--dp)); box-shadow: inset 0 1px 1px rgba(0,0,0,.4); }
+.pz-die.roll { animation: pzroll .6s cubic-bezier(.2,.8,.3,1.2); }
+@keyframes pzroll { 0% { transform: translateY(-30px) rotate(-200deg) scale(.6); } 60% { transform: translateY(4px) rotate(20deg) scale(1.08); } 100% { transform: none; } }
+.cq-dice > div { display: flex; gap: 5px; } .cq-troops { pointer-events: none; }
+.cq-name { font-size: 5px; }
+.ld-pawn { background: none !important; border: 0 !important; box-shadow: none !important; width: 92%; height: 118%; bottom: 8%; transform: translateX(var(--off, 0)); }
+.ld-pawn.can { animation: ldjump2 .7s ease-in-out infinite; filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 6px var(--pc)); }
+@keyframes ldjump2 { 50% { transform: translateX(var(--off, 0)) translateY(-5px); } }
+.ld-c { overflow: visible; }
+/* 🚢 navi con la forma vera: prua appuntita, poppa squadrata, torrette sul ponte */
+.nv-grid { gap: 2px; background-image: repeating-linear-gradient(115deg, rgba(255,255,255,.05) 0 6px, transparent 6px 14px), linear-gradient(180deg, #1a4f80, #0f3458); animation: nvwave 6s linear infinite; background-size: 60px 60px, 100% 100%; }
+@keyframes nvwave { to { background-position: 60px 0, 0 0; } }
+.nv-c.sp { position: relative; border-radius: 0; background: linear-gradient(180deg, #d2d8e0, #8a94a4 55%, #5e6878); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 3px 3px rgba(0,0,0,.35); }
+.nv-c.sp.h { margin: 14% -2px; aspect-ratio: auto; } .nv-c.sp.v { margin: -2px 14%; aspect-ratio: auto; }
+.nv-c.sp.v { background: linear-gradient(90deg, #d2d8e0, #8a94a4 55%, #5e6878); }
+.nv-c.sp.h.p0 { margin-left: 8%; border-radius: 50% 0 0 50% / 50% 0 0 50%; clip-path: polygon(30% 0, 100% 0, 100% 100%, 30% 100%, 0 50%); }
+.nv-c.sp.h.p2 { margin-right: 8%; border-radius: 0 25% 25% 0; }
+.nv-c.sp.v.p0 { margin-top: 8%; clip-path: polygon(50% 0, 100% 30%, 100% 100%, 0 100%, 0 30%); }
+.nv-c.sp.v.p2 { margin-bottom: 8%; border-radius: 0 0 25% 25%; }
+.nv-c.sp.p1::after { content: ''; position: absolute; inset: 28%; border-radius: 50%; background: radial-gradient(circle at 35% 30%, #e8ecf2, #5a6474); box-shadow: 0 1px 1px rgba(0,0,0,.4); }
+.nv-c.sp.hit { background: radial-gradient(circle, #ffd27a, #e8553a 55%, #6a2a1a); } .nv-c.sp.sunk { background: linear-gradient(180deg, #5a3a30, #2a1a14); filter: saturate(.6); }
+.nv-c.miss { background: radial-gradient(circle, #cfe8f7 0 12%, #3a78a8 14%); color: transparent; }
+.dm-pc { background: none !important; border: 0 !important; box-shadow: none !important; width: 88%; height: 88%; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); }
+.dm-pc.sel { transform: scale(1.12) translateY(-3px); filter: drop-shadow(0 0 4px #ffd23f) drop-shadow(0 6px 4px rgba(0,0,0,.4)); }
+.af-tok em { width: 18px; height: 24px; border: 0; border-radius: 0; box-shadow: none; background: none !important; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); animation: afhop .5s ease-out; }
+.af-tok.many em { width: 13px; height: 17px; margin: 0 -2px; }
+@keyframes afhop { 0% { transform: translateY(-10px) scale(.8); } 70% { transform: translateY(1px); } }
+.af-dice { display: flex; gap: 8px; justify-content: center; letter-spacing: 0; }
+.af-band { display: flex; align-items: center; justify-content: center; gap: 1px; }
+.af-house { width: 5px; height: 5px; background: #2ecc71; border: .5px solid #145a32; clip-path: polygon(50% 0, 100% 40%, 100% 100%, 0 100%, 0 40%); display: inline-block; }
+.af-hotel { width: 9px; height: 6px; background: #e74c3c; border: .5px solid #7a1a10; border-radius: 1px; display: inline-block; }
+.f4-cell.on { background: radial-gradient(circle at 50% 60%, #dfe8f5, #b8c8e0) !important; box-shadow: inset 0 4px 8px rgba(0,0,0,.45) !important; padding: 4%; box-sizing: border-box; }
+.f4-cell.win .pz-disc { animation: f4win .8s ease-in-out infinite; } @keyframes f4win { 50% { transform: scale(1.1); filter: brightness(1.3); } }
+/* 🏚️ la villa come una pianta vista dall'alto: pavimenti, muri e pedine dei sospettati */
+.dl-villa { background: #4a3426; padding: 6px; border-radius: 14px; gap: 5px !important; box-shadow: 0 16px 26px -12px rgba(40,20,10,.6); transform: perspective(900px) rotateX(7deg); transform-origin: 50% 100%; }
+.dl-room { border-radius: 6px; background: repeating-linear-gradient(90deg, rgba(0,0,0,.05) 0 1px, transparent 1px 14px), repeating-linear-gradient(0deg, rgba(0,0,0,.04) 0 1px, transparent 1px 7px), var(--rb); box-shadow: inset 0 0 0 3px rgba(255,255,255,.35), inset 0 6px 10px rgba(0,0,0,.12); }
+.dl-ped2 { display: inline-block; width: 16px; height: 21px; margin: 0 -1px; filter: drop-shadow(0 2px 1px rgba(0,0,0,.3)); }

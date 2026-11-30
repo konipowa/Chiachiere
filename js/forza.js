@@ -1,4 +1,5 @@
 // 🔴 Quattro in fila: fai cadere i gettoni, vince chi ne allinea 4.
+import { discSVG } from './pezzi.js?v=60';
 const C = 7, R = 6, COLS = ['#e74c3c', '#f2c94c'];
 const clone = (s) => JSON.parse(JSON.stringify(s));
 function winLine(grid, who) {
@@ -21,7 +22,7 @@ export default {
     const board = h('div', { class: 'f4-board' });
     for (let c = 0; c < C; c++) {
       const colEl = h('button', { class: 'f4-col', disabled: !myTurn || s.grid[c] != null, onclick: () => drop(c) });
-      for (let r = 0; r < R; r++) { const v = s.grid[r * C + c], i = r * C + c; colEl.append(h('span', { class: 'f4-cell' + (v != null ? ' on' : '') + (win.includes(i) ? ' win' : '') + (s.last === i ? ' last' : ''), style: v != null ? `--fc:${COLS[v]}; --fall:${r + 1}` : '' })); }
+      for (let r = 0; r < R; r++) { const v = s.grid[r * C + c], i = r * C + c; const cell = h('span', { class: 'f4-cell' + (v != null ? ' on' : '') + (win.includes(i) ? ' win' : '') + (s.last === i ? ' last' : ''), style: v != null ? `--fc:${COLS[v]}; --fall:${r + 1}` : '' }); if (v != null) cell.innerHTML = discSVG(COLS[v]); colEl.append(cell); }
       board.append(colEl);
     }
     el.replaceChildren(

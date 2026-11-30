@@ -1,6 +1,8 @@
 // 🗺️ Conquista: gioco di strategia stile "conquista il mondo", su una mappa a esagoni delle nostre parti.
 // Rinforzi → attacchi coi dadi (fino a 3 contro 3) → uno spostamento. Le carte si scambiano per truppe extra.
 
+import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=60';
+
 const ROWS = [
   'AAA.BBB',
   'AA.BBCC',
@@ -97,17 +99,22 @@ export default {
     if (myTurn && s.phase === 'attacco' && ui.from != null) NB[ui.from].forEach((n) => { if (s.terr[n].o !== me) targets.add(n); });
     if (myTurn && s.phase === 'spostamento' && ui.from != null) NB[ui.from].forEach((n) => { if (s.terr[n].o === me) targets.add(n); });
     let svg = `<svg viewBox="0 0 ${vw.toFixed(0)} ${vh.toFixed(0)}" class="cq-map">`;
-    svg += `<defs><pattern id="cq-sea" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 q3 -3 6 0 t6 0" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"/></pattern></defs>`;
-    svg += `<rect width="100%" height="100%" rx="14" fill="#2b6a8f"/><rect width="100%" height="100%" rx="14" fill="url(#cq-sea)"/>`;
+    svg += `<defs><pattern id="cq-sea" width="12" height="8" patternUnits="userSpaceOnUse"><path d="M0 4 q3 -3 6 0 t6 0" fill="none" stroke="rgba(255,255,255,.18)" stroke-width="1"><animateTransform attributeName="transform" type="translate" from="0 0" to="12 0" dur="3s" repeatCount="indefinite"/></path></pattern>
+      <radialGradient id="cq-seag" cx="50%" cy="40%" r="75%"><stop offset="0" stop-color="#3a8fbf"/><stop offset="1" stop-color="#1f4f6e"/></radialGradient>
+      <linearGradient id="cq-shine" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".18"/></linearGradient>
+      ${soldierDefs(g.players.map(col))}</defs>`;
+    svg += `<rect width="100%" height="100%" rx="14" fill="url(#cq-seag)"/><rect width="100%" height="100%" rx="14" fill="url(#cq-sea)"/>`;
+    // ombre e "spessore" delle isole: ogni esagono ha un fianco più scuro sotto
+    for (const x of CELLS) svg += `<polygon points="${hex(px(x), py(x) + 3.5, S - 0.5)}" fill="#14303f" opacity=".8"/>`;
     for (const [p, q] of BRIDGES) { const a = CELLS[byPos.get(p)], b = CELLS[byPos.get(q)]; svg += `<line x1="${px(a)}" y1="${py(a)}" x2="${px(b)}" y2="${py(b)}" stroke="#fff" stroke-width="2" stroke-dasharray="4 4" opacity=".55"/>`; }
     for (const x of CELLS) {
       const t = s.terr[x.id], sel = ui.from === x.id || ui.to === x.id, tg = targets.has(x.id), last = s.last && (s.last.from === x.id || s.last.to === x.id);
       svg += `<g data-t="${x.id}" class="cq-cell${sel ? ' sel' : ''}${tg ? ' tg' : ''}">`;
       svg += `<polygon points="${hex(px(x), py(x), S - 0.5)}" fill="${REG[x.reg].col}" stroke="#1d3b50" stroke-width="1.5"/>`;
-      svg += `<polygon points="${hex(px(x), py(x), S - 5)}" fill="${col(t.o)}" opacity="${sel ? 1 : 0.88}" stroke="${sel ? '#fff' : tg ? '#ffe066' : last ? '#fff' : 'none'}" stroke-width="${sel || tg ? 3 : last ? 1.5 : 0}" ${last && !sel ? 'stroke-dasharray="3 2"' : ''}/>`;
-      svg += `<text x="${px(x)}" y="${py(x) - 8}" text-anchor="middle" class="cq-name">${x.name}</text>`;
-      svg += `<circle cx="${px(x)}" cy="${py(x) + 5}" r="9" fill="#fff" stroke="${col(t.o)}" stroke-width="2"/>`;
-      svg += `<text x="${px(x)}" y="${py(x) + 9}" text-anchor="middle" class="cq-n">${armies(x.id)}</text>`;
+      svg += `<polygon points="${hex(px(x), py(x), S - 5)}" fill="${shade(col(t.o), sel ? 0.25 : 0.42)}" stroke="${sel ? '#fff' : tg ? '#ffe066' : last ? '#fff' : 'none'}" stroke-width="${sel || tg ? 3 : last ? 1.5 : 0}" ${last && !sel ? 'stroke-dasharray="3 2"' : ''}/>`;
+      svg += `<polygon points="${hex(px(x), py(x), S - 5)}" fill="url(#cq-shine)" pointer-events="none"/>`;
+      svg += `<text x="${px(x)}" y="${py(x) - 11}" text-anchor="middle" class="cq-name">${x.name}</text>`;
+      svg += troopsSVG(px(x) - 2, py(x) + 4, armies(x.id), col(t.o), idx(t.o));
       if (ui.place.add[x.id]) svg += `<text x="${px(x) + 13}" y="${py(x) - 1}" class="cq-plus">+${ui.place.add[x.id]}</text>`;
       svg += `</g>`;
     }
@@ -180,8 +187,9 @@ export default {
     el.replaceChildren(map, legend, regs, panel, log);
 
     function diceView(d) {
-      const die = (v, k) => h('span', { class: 'cq-die ' + k }, '⚀⚁⚂⚃⚄⚅'[v - 1]);
-      return h('div', { class: 'cq-dice' }, h('div', {}, d.a.map((v) => die(v, 'a'))), h('b', {}, `-${d.la} / -${d.ld}`), h('div', {}, d.d.map((v) => die(v, 'd'))));
+      const die = (v, k) => dieEl(v, { color: k === 'a' ? '#ffd9d4' : '#d6e6f6', pip: k === 'a' ? '#c0392b' : '#2f6fa8', roll: !d.shown, size: 36 });
+      const out = h('div', { class: 'cq-dice' }, h('div', {}, d.a.map((v) => die(v, 'a'))), h('b', {}, `⚔️ -${d.la} / -${d.ld} 🛡️`), h('div', {}, d.d.map((v) => die(v, 'd'))));
+      d.shown = true; return out;
     }
     function tap(id) {
       if (!myTurn) return;

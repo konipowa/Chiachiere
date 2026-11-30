@@ -1,5 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
+import { pawnSVG, dieEl } from './pezzi.js?v=60';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },
@@ -74,17 +75,17 @@ export default {
       const [r, c] = posOf(q.i), side = q.i < 10 ? 'b' : q.i < 20 ? 'l' : q.i < 30 ? 't' : 'r', corner = q.i % 10 === 0;
       const o = s.own[q.i], hs = s.houses[q.i] || 0, here = g.players.filter((p) => s.pos[p] === q.i && !(s.out || []).includes(p));
       const cell = h('button', { class: `af-sq ${side}${corner ? ' corner' : ''}${s.last === q.i ? ' last' : ''}${s.mort[q.i] ? ' mort' : ''}`, style: `grid-row:${r + 1};grid-column:${c + 1}`, onclick: () => info(q) },
-        q.t === 'p' ? h('i', { class: 'af-band', style: `background:${GRP[q.g].col}` }, hs ? (hs === 5 ? '🏨' : '🏠'.repeat(hs)) : '') : null,
+        q.t === 'p' ? h('i', { class: 'af-band', style: `background:${GRP[q.g].col}` }, hs ? (hs === 5 ? h('b', { class: 'af-hotel' }) : Array.from({ length: hs }, () => h('b', { class: 'af-house' }))) : '') : null,
         h('span', { class: 'af-ico' }, q.t === 'p' ? '' : q.t === 'st' ? STATION_ICO[q.i] : ICO[q.t]),
         h('span', { class: 'af-nm' }, q.name),
         o ? h('b', { class: 'af-own', style: `background:${col(o)}` }) : null,
-        here.length ? h('span', { class: 'af-tok' }, here.map((p) => h('em', { style: `background:${col(p)}` }, ctx.person(p).avatar))) : null);
+        here.length ? h('span', { class: 'af-tok' + (here.length > 1 ? ' many' : '') }, here.map((p) => { const e = h('em', { title: ctx.person(p).username }); e.innerHTML = pawnSVG(col(p)); return e; })) : null);
       board.append(cell);
     }
     // centro
     const center = h('div', { class: 'af-center' });
     center.append(h('div', { class: 'af-logo' }, h('b', {}, 'AFFARI'), h('span', {}, 'a Trieste')));
-    if (s.dice) center.append(h('div', { class: 'af-dice' }, s.dice.map((d) => h('span', {}, '⚀⚁⚂⚃⚄⚅'[d - 1]))));
+    if (s.dice) { const roll = ctx.ui.lastDie !== g.version; ctx.ui.lastDie = g.version; center.append(h('div', { class: 'af-dice' }, s.dice.map((d) => dieEl(d, { roll, size: 34 })))); }
     center.append(h('div', { class: 'af-money' }, g.players.map((p) => h('div', { class: (s.out || []).includes(p) ? 'out' : g.turn === p ? 'on' : '' }, h('i', { style: `background:${col(p)}` }), nm(p), h('b', {}, eur(s.money[p]))))));
     board.append(center);
     // ---- azioni ----

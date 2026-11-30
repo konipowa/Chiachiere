@@ -1,4 +1,5 @@
 // ⚪ Dama all'italiana: presa obbligatoria (si mangia il massimo), la pedina non mangia la dama.
+import { checkerSVG, svgEl } from './pezzi.js?v=60';
 const N = 8;
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const inB = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
@@ -69,7 +70,7 @@ export default {
       const i = flip ? 63 - k : k, r = Math.floor(i / 8), c = i % 8, dark = (r + c) % 2 === 1, p = s.b[i];
       const dest = dests.find((m) => m.path[m.path.length - 1] === i), onPath = dests.some((m) => m.path.includes(i) && m.path[0] !== i), capd = dests.some((m) => m.caps.includes(i));
       board.append(h('button', { class: `dm-sq ${dark ? 'd' : 'l'}${s.last?.includes(i) ? ' last' : ''}${dest ? ' dest' : ''}${onPath && !dest ? ' path' : ''}`, onclick: () => tap(i, dest) },
-        p ? h('span', { class: `dm-pc c${p.c}${p.k ? ' k' : ''}${ui.sel === i ? ' sel' : ''}${fromSet.has(i) && myTurn ? ' can' : ''}${capd ? ' cap' : ''}` }, p.k ? '♛' : '') : null));
+        p ? h('span', { class: `dm-pc c${p.c}${p.k ? ' k' : ''}${ui.sel === i ? ' sel' : ''}${fromSet.has(i) && myTurn ? ' can' : ''}${capd ? ' cap' : ''}` }, svgEl(checkerSVG(p.c ? '#4a3426' : '#f3e6c8', p.k))) : null));
     }
     const count = (c) => s.b.filter((p) => p && p.c === c).length;
     el.replaceChildren(

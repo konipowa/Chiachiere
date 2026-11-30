@@ -23,6 +23,8 @@ function randomFleet() {
   }
   return null;
 }
+// forma delle navi: per ogni casella dice se è prua, centro o poppa e il verso
+const partOf = (ships, i) => { for (const sh of ships || []) { const k = sh.indexOf(i); if (k < 0) continue; const o = sh.length > 1 && sh[1] - sh[0] === 1 ? 'h' : 'v'; return ` sp ${o} ${k === 0 ? 'p0' : k === sh.length - 1 ? 'p2' : 'p1'}`; } return ''; };
 export default {
   kind: 'navale', name: 'Battaglia navale', emoji: '🚢', min: 2, max: 2,
   desc: 'Schiera di nascosto la tua flotta, poi spara a turno nel mare dell\'avversario. Chi affonda tutto vince.',
@@ -44,7 +46,7 @@ export default {
       const used = new Set(ui.ships.flat());
       el.replaceChildren(
         h('div', { class: 'cq-phase me' }, next ? `⚓ Piazza la ${NAMES[next].toLowerCase()} (${next} caselle): tocca dove inizia` : '✅ Flotta pronta! Confermala'),
-        grid('mine place', (i) => h('button', { class: 'nv-c' + (used.has(i) ? ' ship' : ''), onclick: () => {
+        grid('mine place', (i) => h('button', { class: 'nv-c' + (used.has(i) ? ' ship' + partOf(ui.ships, i) : ''), onclick: () => {
           if (!next) return;
           const cells = shipCells(i, next, ui.horiz);
           if (!cells || cells.some((x) => used.has(x))) return ctx.toast('Non ci sta lì');
@@ -65,11 +67,11 @@ export default {
     const revealed = s.navi_scoperte?.[opp];
     const enemy = grid('enemy' + (myTurn ? ' aim' : ''), (i) => {
       const sh = shots.find((x) => x.i === i), last = s.ultimo?.da === me && s.ultimo.i === i;
-      return h('button', { class: 'nv-c' + (sh ? (sh.h ? ' hit' : ' miss') : '') + (sunkCells.has(i) ? ' sunk' : '') + (revealed?.some((x) => x.includes(i)) && !sh ? ' ship' : '') + (last ? ' last' : ''), disabled: !myTurn || !!sh, onclick: () => fire(i) }, sh ? (sh.h ? (sunkCells.has(i) ? '💥' : '🔥') : '•') : '');
+      return h('button', { class: 'nv-c' + (sh ? (sh.h ? ' hit' : ' miss') : '') + (sunkCells.has(i) ? ' sunk ship' + partOf(s.affondate?.[me], i) : '') + (revealed?.some((x) => x.includes(i)) && !sh ? ' ship' + partOf(revealed, i) : '') + (last ? ' last' : ''), disabled: !myTurn || !!sh, onclick: () => fire(i) }, sh ? (sh.h ? (sunkCells.has(i) ? '💥' : '🔥') : '•') : '');
     });
     const mine = grid('mine small', (i) => {
       const sh = theirs.find((x) => x.i === i), ship = myShips?.some((x) => x.includes(i)), last = s.ultimo?.da === opp && s.ultimo.i === i;
-      return h('span', { class: 'nv-c' + (ship ? ' ship' : '') + (sh ? (sh.h ? ' hit' : ' miss') : '') + (mySunk.has(i) ? ' sunk' : '') + (last ? ' last' : '') }, sh ? (sh.h ? '🔥' : '•') : '');
+      return h('span', { class: 'nv-c' + (ship ? ' ship' + partOf(myShips, i) : '') + (sh ? (sh.h ? ' hit' : ' miss') : '') + (mySunk.has(i) ? ' sunk' : '') + (last ? ' last' : '') }, sh ? (sh.h ? '🔥' : '•') : '');
     });
     const left = (who) => 5 - (s.affondate?.[who] || []).length;
     el.replaceChildren(

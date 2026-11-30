@@ -1,5 +1,6 @@
 // 🔎 Delitto in Villa: giallo a deduzione. Nella busta ci sono colpevole, arma e stanza: scoprili prima degli altri.
 // Le carte in mano e la busta stanno sul server (board_secrets): ognuno vede solo le sue.
+import { pawnSVG } from './pezzi.js?v=60';
 
 const SOSPETTI = ['Conte Bora', 'Signora Molo', 'Dottor Carso', 'Contessa Miramare', 'Capitano Barcola', 'Zia Opicina'];
 const SCOL = { 'Conte Bora': '#3fa0ff', 'Signora Molo': '#ffffff', 'Dottor Carso': '#2e9e5b', 'Contessa Miramare': '#e8396a', 'Capitano Barcola': '#f2c94c', 'Zia Opicina': '#9b51e0' };
@@ -48,7 +49,7 @@ export default {
       return h('button', { class: 'dl-room' + (go ? ' go' : '') + (sel ? ' sel' : '') + (s.ipotesi?.stanza === r && s.fase !== 'muovi' ? ' hot' : ''), style: `--rb:${RBG[r]}`, onclick: () => { if (go) { ui.room = i; ctx.rerender(); } } },
         h('span', { class: 'dl-ri' }, RICO[r]), h('b', {}, r),
         [0, 2, 6, 8].includes(i) ? h('i', { class: 'dl-pass' }, '🕳️') : null,
-        h('div', { class: 'dl-peds' }, peds.map((p) => h('span', { class: 'dl-ped', style: `background:${SCOL[p]}`, title: p }, SICO[p]))),
+        h('div', { class: 'dl-peds' }, peds.map((p) => { const e = h('span', { class: 'dl-ped2', title: p }); e.innerHTML = pawnSVG(SCOL[p]); return e; })),
         h('div', { class: 'dl-toks' }, here.map((p) => ctx.avatarEl(ctx.person(p), 'sm'))));
     }));
     // ---- pannello ----
