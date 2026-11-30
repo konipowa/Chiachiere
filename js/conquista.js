@@ -1,7 +1,7 @@
 // 🗺️ Conquista: gioco di strategia stile "conquista il mondo", su una mappa a esagoni delle nostre parti.
 // Rinforzi → attacchi coi dadi (fino a 3 contro 3) → uno spostamento. Le carte si scambiano per truppe extra.
 
-import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=60';
+import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=61';
 
 const ROWS = [
   'AAA.BBB',
@@ -54,6 +54,75 @@ function cardSetValue(cards) {
 }
 const clone = (s) => JSON.parse(JSON.stringify(s));
 
+// 🤖 il computer gioca il turno a tappe (rinforzi → un attacco alla volta → spostamento), così si vede cosa fa
+function winCheck(ctx, n) {
+  const me = ctx.me, need = n.goal === 'breve' ? Math.ceil(CELLS.length * 2 / 3) : CELLS.length;
+  const alive = ctx.g.players.filter((p) => !(n.out || []).includes(p));
+  if (owned(n, me) >= need || alive.length === 1) { n.log.push(`🏆 ${ctx.person(me).username} conquista la mappa!`); return ctx.move(n, null, { status: 'finita', winner: me, result: 'conquista' }); }
+  return ctx.move(n, me);
+}
+async function botTurn(ctx, level) {
+  const g = ctx.g, s = g.state, me = ctx.me, nm = ctx.person(me).username, n = clone(s);
+  const mine = () => n.terr.map((t, i) => (t.o === me ? i : -1)).filter((i) => i >= 0);
+  const foes = (i) => NB[i].filter((j) => n.terr[j].o !== me);
+  const threat = (i) => foes(i).reduce((a, j) => a + n.terr[j].a, 0);
+  if (n.pending) { const c = n.pending, k = Math.max(c.min, n.terr[c.from].a - 1); n.terr[c.from].a -= k; n.terr[c.to].a = k; delete n.pending; n.phase = 'attacco'; return winCheck(ctx, n); }
+  if (n.phase === 'rinforzi') {
+    const cards = n.cards[me] || [];
+    if (cards.length >= 3) { // miglior tris disponibile
+      let best = null;
+      for (let a = 0; a < cards.length; a++) for (let b = a + 1; b < cards.length; b++) for (let c = b + 1; c < cards.length; c++) { const v = cardSetValue([cards[a], cards[b], cards[c]]); if (v && (!best || v > best.v)) best = { v, idx: [a, b, c] }; }
+      if (best) { n.cards[me] = cards.filter((_, i) => !best.idx.includes(i)); n.bonus += best.v; n.log.push(`${nm} scambia 3 carte: +${best.v} armate.`); }
+    }
+    const front = mine().filter((i) => foes(i).length);
+    for (let k = 0; k < n.bonus; k++) {
+      let pick;
+      if (level === 'facile') pick = front[rand(front.length)];
+      else pick = front.slice().sort((a, b) => { // punta dove c'è un nemico debole da prendere o una minaccia da reggere
+        const sc = (i) => Math.max(...foes(i).map((j) => n.terr[i].a - n.terr[j].a)) * -0.3 + threat(i) * 0.2 + (foes(i).some((j) => n.terr[j].a <= 2) ? 2 : 0) - n.terr[i].a * 0.15;
+        return sc(b) - sc(a); })[0];
+      if (pick == null) pick = mine()[0];
+      n.terr[pick].a++;
+    }
+    n.log.push(`${nm} ha piazzato ${n.bonus} armate.`); n.phase = 'attacco'; n.bonus = 0;
+    return ctx.move(n, me);
+  }
+  if (n.phase === 'attacco') {
+    const margin = level === 'difficile' ? 1 : level === 'facile' ? 0 : 2;
+    const opts = [];
+    for (const f of mine()) { if (n.terr[f].a < 3) continue; for (const t of foes(f)) { const d = n.terr[f].a - n.terr[t].a; if (d >= margin) opts.push({ f, t, d: d + (level === 'facile' ? rand(4) : 0) }); } }
+    if (!opts.length || (n.attacks || 0) > 12) { n.phase = 'spostamento'; delete n.attacks; return ctx.move(n, me); }
+    const { f, t } = opts.sort((a, b) => b.d - a.d)[0], A = n.terr[f], Dd = n.terr[t];
+    let la = 0, ld = 0, lastA = 1, rounds = 0;
+    while (A.a > 1 && Dd.a > 0 && rounds++ < 200 && A.a > Dd.a * (level === 'difficile' ? 0.6 : 0.9)) {
+      const ad = Math.min(3, A.a - 1), dd = Math.min(3, Dd.a);
+      const ra = Array.from({ length: ad }, () => rand(6) + 1).sort((x, y) => y - x), rd = Array.from({ length: dd }, () => rand(6) + 1).sort((x, y) => y - x);
+      for (let i = 0; i < Math.min(ad, dd); i++) { if (ra[i] > rd[i]) { Dd.a--; ld++; } else { A.a--; la++; } }
+      lastA = ad;
+    }
+    n.attacks = (n.attacks || 0) + 1; n.last = { from: f, to: t };
+    const defender = Dd.o;
+    if (Dd.a <= 0) {
+      Dd.o = me; n.conquered = true;
+      const k = foes(f).length ? Math.max(lastA, Math.ceil((A.a - 1) * 0.7)) : A.a - 1;
+      Dd.a = Math.min(A.a - 1, k); A.a -= Dd.a;
+      n.log.push(`${nm} conquista ${CELLS[t].name} (−${la} / −${ld}).`);
+      if (!owned(n, defender)) { n.out = [...(n.out || []), defender]; n.cards[me] = [...(n.cards[me] || []), ...(n.cards[defender] || [])]; n.cards[defender] = []; n.log.push(`☠️ ${ctx.person(defender).username} è stato eliminato da ${nm}!`); }
+      return winCheck(ctx, n);
+    }
+    n.log.push(`${nm} attacca ${CELLS[t].name} da ${CELLS[f].name}: −${la} a sé, −${ld} a ${ctx.person(defender).username}.`);
+    return ctx.move(n, me);
+  }
+  // spostamento: porta le armate "chiuse" all'interno verso il fronte
+  const inner = mine().filter((i) => !foes(i).length && n.terr[i].a > 1).sort((a, b) => n.terr[b].a - n.terr[a].a);
+  for (const f of inner) { const to = NB[f].filter((j) => n.terr[j].o === me).sort((a, b) => threat(b) - threat(a))[0]; if (to != null) { const k = n.terr[f].a - 1; n.terr[f].a -= k; n.terr[to].a += k; n.log.push(`${nm} sposta ${k} armate in ${CELLS[to].name}.`); break; } }
+  if (n.conquered) { const c = shuffle(['ancora', 'vela', 'bora', 'ancora', 'vela', 'bora', 'jolly'])[0]; n.cards[me] = [...(n.cards[me] || []), c].slice(-6); n.log.push(`${nm} pesca una carta.`); }
+  const next = ctx.nextAfter(me, n.out);
+  n.phase = 'rinforzi'; n.bonus = reinforcements(n, next); n.conquered = false; delete n.last; delete n.attacks;
+  if (g.players.indexOf(next) <= g.players.indexOf(me)) n.round = (n.round || 1) + 1;
+  return ctx.move(n, next);
+}
+
 export default {
   kind: 'conquista', name: 'Conquista', emoji: '🗺️', min: 2, max: 6,
   desc: 'Strategia a turni: rinforza i tuoi territori, attacca coi dadi e conquista la mappa delle nostre parti.',
@@ -63,6 +132,7 @@ export default {
     'Se conquisti almeno un territorio nel turno, peschi una carta. Spostamento: una volta per turno puoi spostare armate tra due tuoi territori vicini.', 'Le linee tratteggiate sono ponti tra territori lontani.'],
   color: (s, pid, i) => COLORS[i],
   isOut: (s, pid) => (s.out || []).includes(pid),
+  bot: botTurn,
   initialState(players, opts) {
     const order = shuffle(CELLS.map((x) => x.id));
     const terr = CELLS.map(() => ({ o: null, a: 1 }));

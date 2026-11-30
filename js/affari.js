@@ -1,6 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
-import { pawnSVG, dieEl } from './pezzi.js?v=60';
+import { pawnSVG, dieEl } from './pezzi.js?v=61';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },
@@ -50,7 +50,39 @@ function rentOf(s, q, dice) {
 }
 const worth = (s, pid) => s.money[pid] + SQ.reduce((a, q) => a + (s.own[q.i] === pid ? (s.mort[q.i] ? q.price / 2 : q.price) + (s.houses[q.i] || 0) * (GRP[q.g]?.house || 0) : 0), 0);
 
-export default {
+// 🤖 il computer: compra se gli restano soldi di scorta, costruisce sui gruppi completi, esce presto dal Coroneo
+async function botTurn(ctx, level) {
+  const M = AFFARI; M.view(document.createElement('div'), ctx);
+  const A = ctx.ui.actions, s = ctx.g.state, me = ctx.me, money = s.money[me];
+  const reserve = level === 'facile' ? 0 : level === 'difficile' ? 120 : 200;
+  if (s.phase === 'tira') {
+    if (s.jail[me] != null && s.round < 12 && level !== 'facile') { if (s.jailCards[me]) return A.payJail(true); if (money >= 50 + reserve) return A.payJail(false); }
+    return A.roll();
+  }
+  if (s.phase === 'compra') {
+    const q = SQ[s.pending], grp = q.g && GRP[q.g] ? groupOf(q.g) : [];
+    const completes = grp.length && grp.filter((x) => x.i !== q.i).every((x) => s.own[x.i] === me);
+    const blocks = grp.some((x) => s.own[x.i] && s.own[x.i] !== me);
+    const want = money >= q.price && (money - q.price >= reserve || (completes && level === 'difficile' && money - q.price >= 0)) && (level === 'facile' ? Math.random() < 0.8 : true) && !(blocks && level === 'difficile' && money - q.price < reserve * 1.5);
+    return A.buy(!!want);
+  }
+  if (s.phase === 'fine') {
+    if (level !== 'facile') {
+      // riscatta un'ipoteca se è ricco
+      const mortd = SQ.find((q) => s.own[q.i] === me && s.mort[q.i] && money - Math.ceil(q.price * 0.55) > reserve * 2);
+      if (mortd) return A.act('unmort', mortd);
+      // costruisce in modo uniforme sui gruppi completi
+      const cand = SQ.filter((q) => q.t === 'p' && s.own[q.i] === me && GRP[q.g]).filter((q) => {
+        const grp = groupOf(q.g), hs = s.houses[q.i] || 0, minH = Math.min(...grp.map((x) => s.houses[x.i] || 0));
+        return grp.every((x) => s.own[x.i] === me && !s.mort[x.i]) && hs < 5 && hs === minH && money - GRP[q.g].house >= reserve;
+      }).sort((a, b) => b.price - a.price);
+      if (cand.length) return A.act('build', cand[0]);
+    }
+    return A.endTurn();
+  }
+}
+
+const AFFARI = {
   kind: 'affari', name: 'Affari a Trieste', emoji: '🏠', min: 2, max: 6,
   desc: 'Compra vie e piazze di Trieste, costruisci case e alberghi e fai pagare l\'affitto agli amici. Occhio alla Bora!',
   options: [{ key: 'giri', label: '🏁 Durata', def: 15, choices: [[15, 'Breve: 15 giri'], [25, 'Media: 25 giri'], [0, 'Fino alla bancarotta']] }],
@@ -65,6 +97,7 @@ export default {
   },
   skip(state, ctx) { const s = clone(state); s.phase = 'tira'; s.doubles = 0; s.pending = null; return { state: s, turn: ctx.nextAfter(ctx.g.turn, s.out) }; },
   badge: null,
+  bot: botTurn,
   view(el, ctx) {
     const { h } = ctx, g = ctx.g, s = g.state, me = ctx.me, ui = ctx.ui, myTurn = ctx.myTurn();
     const col = (pid) => COLORS[g.players.indexOf(pid)] || '#999', nm = (pid) => ctx.person(pid).username;
@@ -146,8 +179,9 @@ export default {
       if (kind === 'sell') { n.houses[q.i]--; n.money[me] += cost / 2; n.log.push(`${nm(me)} vende una casa in ${q.name}.`); }
       if (kind === 'mort') { n.mort[q.i] = true; n.money[me] += q.price / 2; n.log.push(`${nm(me)} ipoteca ${q.name}.`); }
       if (kind === 'unmort') { delete n.mort[q.i]; n.money[me] -= Math.ceil(q.price * 0.55); n.log.push(`${nm(me)} riscatta ${q.name}.`); }
-      ctx.closeSheet(); await ctx.move(n, me);
+      if (!ctx.bot) ctx.closeSheet(); await ctx.move(n, me);
     }
+    ctx.ui.actions = { roll, buy, payJail, endTurn, act };
 
     /* ---------- regole del turno ---------- */
     function pay(n, from, to, amount, why) {
@@ -246,3 +280,4 @@ export default {
     }
   },
 };
+export default AFFARI;

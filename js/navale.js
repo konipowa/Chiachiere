@@ -31,6 +31,51 @@ export default {
   rules: ['Prima ognuno schiera 5 navi (4, 3, 3, 2, 2 caselle), dritte e senza sovrapporle: le vede solo chi le ha messe.', 'Poi si spara a turno: se colpisci spari ancora, se fai acqua tocca all\'altro.', 'Vince chi affonda per primo tutta la flotta avversaria.'],
   initialState() { return { fase: 'schiera', pronti: [], colpi: {}, affondate: {}, log: ['Schierate le flotte!'] }; },
   skip(state, ctx) { return { state: clone(state), turn: ctx.nextAfter(ctx.g.turn) }; },
+  // ── contro il computer: le stesse regole del server, eseguite sul telefono
+  localStart(L) { L.g.players.filter((p) => p.startsWith('bot:')).forEach((b) => { L.sec[b] = { navi: randomFleet() }; L.g.state.pronti.push(b); }); if (L.g.state.pronti.length === L.g.players.length) L.g.state.fase = 'fuoco'; },
+  local: {
+    navale_place(L, me, { p_ships }, nm) {
+      const g = L.g, st = g.state;
+      if ((st.pronti || []).includes(me)) throw new Error('Hai già schierato la flotta');
+      L.sec[me] = { navi: p_ships }; st.pronti.push(me); st.log.push(`${nm(me)} ha schierato la flotta.`);
+      if (st.pronti.length === g.players.length) { st.fase = 'fuoco'; g.turn = g.players[0]; } else g.turn = g.players.find((p) => !st.pronti.includes(p));
+      g.version++;
+    },
+    navale_fire(L, me, { p_cell }, nm) {
+      const g = L.g, st = g.state, opp = g.players.find((p) => p !== me);
+      if (g.turn !== me || st.fase !== 'fuoco') throw new Error('Non è il tuo turno');
+      const shots = st.colpi[me] = st.colpi[me] || [];
+      if (shots.some((x) => x.i === p_cell)) throw new Error('Lì hai già sparato');
+      const ships = L.sec[opp].navi, ship = ships.find((sh) => sh.includes(p_cell)), hit = !!ship;
+      shots.push({ i: p_cell, h: hit });
+      const sunk = hit && ship.every((c) => shots.some((x) => x.i === c && x.h)) ? ship : null;
+      if (sunk) (st.affondate[me] = st.affondate[me] || []).push(sunk);
+      st.log.push(nm(me) + (sunk ? ' affonda una nave! 💥' : hit ? ' colpisce!' : ' fa acqua.'));
+      st.ultimo = { da: me, i: p_cell, h: hit, affondata: !!sunk };
+      const done = shots.filter((x) => x.h).length >= ships.flat().length;
+      if (done) { st.navi_scoperte = { [opp]: ships }; g.status = 'finita'; g.winner = me; g.turn = null; } else g.turn = hit ? me : opp;
+      g.version++;
+      return { hit, sunk: !!sunk, done };
+    },
+  },
+  async bot(ctx, level) {
+    const g = ctx.g, s = g.state, me = ctx.me;
+    if (s.fase === 'schiera') return ctx.rpc('navale_place', { p_ships: randomFleet() });
+    const shots = s.colpi?.[me] || [], tried = new Set(shots.map((x) => x.i)), sunk = new Set((s.affondate?.[me] || []).flat());
+    const open = shots.filter((x) => x.h && !sunk.has(x.i)).map((x) => x.i);
+    const nb = (i) => [i - 8, i + 8, i % 8 ? i - 1 : -1, i % 8 < 7 ? i + 1 : -1].filter((x) => x >= 0 && x < 64 && !tried.has(x));
+    let cand = [];
+    if (open.length && level !== 'facile') {
+      if (open.length >= 2) { // segue la linea dei colpi
+        const horiz = open.some((a) => open.includes(a + 1) && Math.floor(a / 8) === Math.floor((a + 1) / 8));
+        open.forEach((a) => nb(a).forEach((x) => { if (horiz ? Math.floor(x / 8) === Math.floor(a / 8) : x % 8 === a % 8) cand.push(x); }));
+      }
+      if (!cand.length) open.forEach((a) => cand.push(...nb(a)));
+    }
+    if (!cand.length) { const all = [...Array(64).keys()].filter((x) => !tried.has(x)); const par = level === 'difficile' ? all.filter((x) => (Math.floor(x / 8) + x) % 2 === 0) : all; cand = par.length ? par : all; }
+    const cell = cand[Math.floor(Math.random() * cand.length)];
+    await ctx.rpc('navale_fire', { p_version: g.version, p_cell: cell });
+  },
   view(el, ctx) {
     const { h } = ctx, g = ctx.g, s = g.state, me = ctx.me, ui = ctx.ui, opp = g.players.find((p) => p !== me);
     const myShips = ctx.secret?.navi || null, ready = (s.pronti || []).includes(me);
@@ -57,7 +102,7 @@ export default {
           h('button', { class: 'btn small ghost', onclick: () => { ui.ships = randomFleet(); ctx.rerender(); } }, '🎲 A caso'),
           h('button', { class: 'btn small plain', onclick: () => { ui.ships = []; ctx.rerender(); } }, '↶ Ricomincia')),
         h('button', { class: 'btn block', style: 'margin-top:8px', disabled: !!next, onclick: async () => {
-          const { error } = await ctx.sb.rpc('navale_place', { p_game: g.id, p_ships: ui.ships });
+          const { error } = await ctx.rpc('navale_place', { p_game: g.id, p_ships: ui.ships });
           if (error) return ctx.toast(ctx.errMsg(error)); ui.ships = null; ctx.reload();
         } }, '⚓ Conferma la flotta'));
       return;
@@ -80,7 +125,7 @@ export default {
       h('div', { class: 'nv-lbl' }, `🛟 La tua flotta · navi rimaste ${left(opp)}`), mine,
       h('div', { class: 'cq-log' }, (s.log || []).slice(-3).reverse().map((l) => h('div', {}, l))));
     async function fire(i) {
-      const { data, error } = await ctx.sb.rpc('navale_fire', { p_game: g.id, p_version: g.version, p_cell: i });
+      const { data, error } = await ctx.rpc('navale_fire', { p_game: g.id, p_version: g.version, p_cell: i });
       if (error) return ctx.toast(ctx.errMsg(error));
       navigator.vibrate?.(data?.hit ? [30, 40, 60] : 10);
       ctx.toast(data?.done ? '🏆 Flotta nemica affondata!' : data?.sunk ? '💥 Affondata!' : data?.hit ? '🔥 Colpito!' : '💦 Acqua…');

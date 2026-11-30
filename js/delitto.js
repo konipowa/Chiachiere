@@ -1,6 +1,6 @@
 // 🔎 Delitto in Villa: giallo a deduzione. Nella busta ci sono colpevole, arma e stanza: scoprili prima degli altri.
 // Le carte in mano e la busta stanno sul server (board_secrets): ognuno vede solo le sue.
-import { pawnSVG } from './pezzi.js?v=60';
+import { pawnSVG } from './pezzi.js?v=61';
 
 const SOSPETTI = ['Conte Bora', 'Signora Molo', 'Dottor Carso', 'Contessa Miramare', 'Capitano Barcola', 'Zia Opicina'];
 const SCOL = { 'Conte Bora': '#3fa0ff', 'Signora Molo': '#ffffff', 'Dottor Carso': '#2e9e5b', 'Contessa Miramare': '#e8396a', 'Capitano Barcola': '#f2c94c', 'Zia Opicina': '#9b51e0' };
@@ -20,6 +20,78 @@ const ADJ = STANZE.map((_, i) => {
 const ico = (c) => SICO[c] || AICO[c] || RICO[c] || '❓';
 const clone = (s) => JSON.parse(JSON.stringify(s));
 
+// ── contro il computer: busta e carte stanno in memoria sul telefono (L.sec), con le stesse regole del server
+const shuf = (a) => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const LOCAL = {
+  delitto_suggest(L, me, { p_sospetto, p_arma, p_stanza }, nm) {
+    const g = L.g, st = g.state; if (g.turn !== me) throw new Error('Non è il tuo turno');
+    const n = g.players.length, idx = g.players.indexOf(me); let found = null;
+    for (let k = 1; k < n; k++) { const pl = g.players[(idx + k) % n], hand = L.sec[pl].carte; if ([p_sospetto, p_arma, p_stanza].some((c) => hand.includes(c))) { found = pl; break; } }
+    st.ipotesi = { da: me, sospetto: p_sospetto, arma: p_arma, stanza: p_stanza, smentisce: found, mostrata: false };
+    st.fase = found ? 'smentita' : 'dopo';
+    st.log.push(`${nm(me)} ipotizza: ${p_sospetto} con ${p_arma} in ${p_stanza}. ` + (found ? `${nm(found)} deve mostrare una carta.` : 'Nessuno può smentire!'));
+    st.pedine = { ...(st.pedine || {}), [p_sospetto]: p_stanza };
+    if (!found) (L.sec[me].nessuno = L.sec[me].nessuno || []).push([p_sospetto, p_arma, p_stanza]);
+    g.turn = found || me; g.version++;
+    return found || 'nessuno';
+  },
+  delitto_show(L, me, { p_carta }, nm) {
+    const g = L.g, st = g.state, ip = st.ipotesi;
+    if (st.fase !== 'smentita' || ip.smentisce !== me) throw new Error('Non tocca a te mostrare');
+    if (![ip.sospetto, ip.arma, ip.stanza].includes(p_carta) || !L.sec[me].carte.includes(p_carta)) throw new Error('Non puoi mostrare quella carta');
+    L.sec[ip.da].visti.push({ carta: p_carta, da: me });
+    st.fase = 'dopo'; ip.mostrata = true; st.log.push(`${nm(me)} ha mostrato una carta a ${nm(ip.da)}.`);
+    g.turn = ip.da; g.version++;
+  },
+  delitto_accuse(L, me, { p_sospetto, p_arma, p_stanza, p_next }, nm) {
+    const g = L.g, st = g.state, env = L.sec.__busta; if (g.turn !== me) throw new Error('Non è il tuo turno');
+    const ok = env.sospetto === p_sospetto && env.arma === p_arma && env.stanza === p_stanza;
+    st.log.push(`${nm(me)} accusa: ${p_sospetto} con ${p_arma} in ${p_stanza}${ok ? '. ESATTO! 🎉' : '. Sbagliato: eliminato.'}`);
+    g.version++;
+    if (ok) { st.soluzione = env; Object.assign(g, { status: 'finita', winner: me, result: 'risolto', turn: null }); return { ok: true, soluzione: env }; }
+    st.eliminati = [...(st.eliminati || []), me];
+    const alive = g.players.filter((p) => !st.eliminati.includes(p));
+    if (alive.length <= 1) { st.soluzione = env; Object.assign(g, { status: 'finita', winner: alive[0] || null, result: alive.length ? 'ultimo' : 'irrisolto', turn: null }); }
+    else { st.fase = 'muovi'; g.turn = p_next; }
+    return { ok: false };
+  },
+};
+function localStart(L) {
+  const sus = shuf(SOSPETTI), arm = shuf(ARMI), sta = shuf(STANZE);
+  L.sec.__busta = { sospetto: sus[0], arma: arm[0], stanza: sta[0] };
+  const rest = shuf([...sus.slice(1), ...arm.slice(1), ...sta.slice(1)]), n = L.g.players.length;
+  L.g.players.forEach((p, i) => (L.sec[p] = { carte: rest.filter((_, k) => k % n === i), visti: [] }));
+}
+// 🤖 investigatore: esclude le carte viste; con "difficile" sfrutta anche le ipotesi che nessuno ha smentito
+function candidates(sec, level) {
+  const known = new Set([...sec.carte, ...sec.visti.map((v) => v.carta)]);
+  const left = { s: SOSPETTI.filter((c) => !known.has(c)), w: ARMI.filter((c) => !known.has(c)), r: STANZE.filter((c) => !known.has(c)) };
+  if (level === 'difficile') for (const [a, b, c] of sec.nessuno || []) { if (!sec.carte.includes(a)) left.s = [a]; if (!sec.carte.includes(b)) left.w = [b]; if (!sec.carte.includes(c)) left.r = [c]; }
+  return left;
+}
+async function botTurn(ctx, level) {
+  const g = ctx.g, s = g.state, me = ctx.me, sec = ctx.secret, nm = (p) => ctx.person(p).username;
+  const pick = (a) => a[Math.floor(Math.random() * a.length)];
+  const left = candidates(sec, level), solved = left.s.length === 1 && left.w.length === 1 && left.r.length === 1;
+  const accuse = () => ctx.rpc('delitto_accuse', { p_version: g.version, p_sospetto: left.s[0], p_arma: left.w[0], p_stanza: left.r[0], p_next: ctx.nextAfter(me, [...(s.eliminati || []), me]) || me });
+  if (s.fase === 'smentita' && s.ipotesi?.smentisce === me) return ctx.rpc('delitto_show', { p_carta: pick([s.ipotesi.sospetto, s.ipotesi.arma, s.ipotesi.stanza].filter((c) => sec.carte.includes(c))) });
+  if (s.fase === 'muovi') {
+    if (solved) return accuse();
+    const opts = ADJ[s.pos[me]], good = opts.filter((i) => left.r.includes(STANZE[i]));
+    const to = level === 'facile' ? pick(opts) : pick(good.length ? good : opts);
+    const n = clone(s); n.pos[me] = to; n.fase = 'ipotesi'; delete n.ipotesi; n.log.push(`${nm(me)} entra in ${STANZE[to]}.`);
+    return ctx.move(n, me);
+  }
+  if (s.fase === 'ipotesi') {
+    const sus = level === 'facile' ? pick(SOSPETTI) : pick(left.s), arm = level === 'facile' ? pick(ARMI) : pick(left.w);
+    return ctx.rpc('delitto_suggest', { p_version: g.version, p_sospetto: sus, p_arma: arm, p_stanza: STANZE[s.pos[me]] });
+  }
+  if (s.fase === 'dopo') {
+    if (solved) return accuse();
+    const n = clone(s); n.fase = 'muovi'; return ctx.move(n, ctx.nextAfter(me, n.eliminati));
+  }
+}
+
 export default {
   kind: 'delitto', name: 'Delitto in Villa', emoji: '🔎', min: 3, max: 6,
   desc: 'Giallo a deduzione: chi è stato, con che arma e in quale stanza? Fai ipotesi, guarda le carte che ti mostrano e accusa per primo.',
@@ -27,6 +99,7 @@ export default {
     'Il primo giocatore dopo di te che ha una di quelle carte deve mostrartene una, solo a te. Se nessuno può, è un indizio fortissimo!', 'Quando sei sicuro, accusa: se indovini vinci; se sbagli sei fuori (ma continui a mostrare le carte).',
     'Usa il taccuino per segnare cosa hai scoperto: le tue carte e quelle che ti mostrano si segnano da sole.'],
   isOut: (s, pid) => (s.eliminati || []).includes(pid),
+  local: LOCAL, localStart, bot: botTurn,
   initialState(players) {
     const pos = Object.fromEntries(players.map((p) => [p, Math.floor(Math.random() * 9)]));
     return { mazzo: { sospetti: SOSPETTI, armi: ARMI, stanze: STANZE }, pos, pedine: {}, fase: 'muovi', eliminati: [], log: ['Un delitto nella villa! Le carte sono state distribuite.'] };
@@ -71,7 +144,7 @@ export default {
         h('div', { class: 'dl-pick' }, SOSPETTI.map((c) => h('button', { class: 'dl-opt' + (ui.sus === c ? ' on' : '') + (hand.includes(c) ? ' mine' : ''), onclick: () => { ui.sus = c; ctx.rerender(); } }, h('i', {}, SICO[c]), c))),
         h('div', { class: 'dl-pick' }, ARMI.map((c) => h('button', { class: 'dl-opt' + (ui.arm === c ? ' on' : '') + (hand.includes(c) ? ' mine' : ''), onclick: () => { ui.arm = c; ctx.rerender(); } }, h('i', {}, AICO[c]), c))),
         h('button', { class: 'btn block', disabled: !ui.sus || !ui.arm, onclick: async () => {
-          const { error } = await ctx.sb.rpc('delitto_suggest', { p_game: g.id, p_version: g.version, p_sospetto: ui.sus, p_arma: ui.arm, p_stanza: STANZE[myRoom] });
+          const { error } = await ctx.rpc('delitto_suggest', { p_game: g.id, p_version: g.version, p_sospetto: ui.sus, p_arma: ui.arm, p_stanza: STANZE[myRoom] });
           if (error) ctx.toast(ctx.errMsg(error)); ui.sus = ui.arm = null; ctx.reload();
         } }, ui.sus && ui.arm ? `🔎 "${ui.sus} con ${ui.arm.toLowerCase()} in ${STANZE[myRoom].toLowerCase()}"` : 'Scegli sospettato e arma'));
     }
@@ -79,7 +152,7 @@ export default {
       const can = [ip.sospetto, ip.arma, ip.stanza].filter((c) => hand.includes(c));
       panel.append(h('div', { class: 'cq-phase me' }, `🤫 Mostra una carta a ${nm(ip.da)} (la vedrà solo lui)`),
         h('div', { class: 'dl-trio' }, can.map((c) => h('button', { class: 'dl-card big', onclick: async () => {
-          const { error } = await ctx.sb.rpc('delitto_show', { p_game: g.id, p_carta: c }); if (error) ctx.toast(ctx.errMsg(error)); ctx.reload();
+          const { error } = await ctx.rpc('delitto_show', { p_game: g.id, p_carta: c }); if (error) ctx.toast(ctx.errMsg(error)); ctx.reload();
         } }, h('i', {}, ico(c)), c))));
     }
     if (myTurn && s.fase === 'dopo') {
@@ -115,7 +188,7 @@ export default {
         h('div', { class: 'dl-pick' }, STANZE.map((c) => h('button', { class: 'dl-opt' + (a.r === c ? ' on' : ''), onclick: () => { a.r = c; draw(); } }, h('i', {}, RICO[c]), c))),
         h('button', { class: 'btn block', style: 'background:#c0392b', disabled: !(a.s && a.w && a.r), onclick: async () => {
           const next = ctx.nextAfter(me, [...(s.eliminati || []), me]);
-          const { data, error } = await ctx.sb.rpc('delitto_accuse', { p_game: g.id, p_version: g.version, p_sospetto: a.s, p_arma: a.w, p_stanza: a.r, p_next: next || me });
+          const { data, error } = await ctx.rpc('delitto_accuse', { p_game: g.id, p_version: g.version, p_sospetto: a.s, p_arma: a.w, p_stanza: a.r, p_next: next || me });
           ctx.closeSheet(); if (error) return ctx.toast(ctx.errMsg(error));
           ctx.toast(data?.ok ? '🎉 Caso risolto! Hai vinto!' : '❌ Sbagliato… sei fuori dalla partita', 4000); ctx.reload();
         } }, '⚖️ Accuso!'));

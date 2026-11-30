@@ -1,5 +1,5 @@
 // 🎲 Non t'arrabbiare: porta a casa le tue 4 pedine. Col 6 esci e ritiri, e se mangi qualcuno… si arrabbia!
-import { pawnSVG, dieEl } from './pezzi.js?v=60';
+import { pawnSVG, dieEl } from './pezzi.js?v=61';
 const PATH = [[4, 0], [4, 1], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [1, 4], [0, 4], [0, 5], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [4, 7], [4, 8], [4, 9], [4, 10], [5, 10],
   [6, 10], [6, 9], [6, 8], [6, 7], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6], [10, 5], [10, 4], [9, 4], [8, 4], [7, 4], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [5, 0]];
 const HOME = [[[5, 1], [5, 2], [5, 3], [5, 4]], [[1, 5], [2, 5], [3, 5], [4, 5]], [[5, 9], [5, 8], [5, 7], [5, 6]], [[9, 5], [8, 5], [7, 5], [6, 5]]];
@@ -27,16 +27,64 @@ function movable(s, seat, d) {
   if (d === 6 && out.some((k) => s.p[seat][k] === -1)) return out.filter((k) => s.p[seat][k] === -1);
   return out;
 }
+async function doRoll(ctx) {
+  const g = ctx.g, s = g.state, me = ctx.me, seat = g.players.indexOf(me), nm = (p) => ctx.person(p).username;
+  const n = clone(s), d = Math.floor(Math.random() * 6) + 1; n.dado = d; navigator.vibrate?.(12);
+  const opts = movable(n, seat, d);
+  const allBase = n.p[seat].every((x) => x === -1 || x >= 40);
+  if (!opts.length) {
+    if (d === 6) { n.sei = (n.sei || 0) + 1; n.fase = 'tira'; n.log.push(`${nm(me)} fa 6 ma non può muovere: ritira.`); return ctx.move(n, me); }
+    if (allBase && (n.tentativi || 0) < 2) { n.tentativi = (n.tentativi || 0) + 1; n.fase = 'tira'; n.log.push(`${nm(me)} fa ${d}…`); return ctx.move(n, me); }
+    n.log.push(`${nm(me)} fa ${d} e non può muovere.`); n.fase = 'tira'; n.tentativi = 0; n.sei = 0; n.dado = d;
+    return ctx.move(n, ctx.nextAfter(me));
+  }
+  n.fase = 'muovi'; n.tentativi = 0;
+  await ctx.move(n, me);
+}
+async function doMove(ctx, k) {
+  const g = ctx.g, s = g.state, me = ctx.me, seat = g.players.indexOf(me), nm = (p) => ctx.person(p).username;
+  const n = clone(s), d = n.dado, t = target(n, seat, k, d);
+  n.p[seat][k] = t; navigator.vibrate?.(10);
+  let txt = `${nm(me)} fa ${d}` + (t === 0 ? ' ed esce!' : t >= 40 ? ' ed entra in casa!' : '.');
+  if (t < 40) { const a = abs(seat, t); n.p.forEach((ps, si) => { if (si === seat) return; ps.forEach((q, j) => { if (q >= 0 && q < 40 && abs(si, q) === a) { ps[j] = -1; txt += ` Mangia ${nm(g.players[si])}! 😤`; } }); }); }
+  n.log.push(txt);
+  if (n.p[seat].every((x) => x >= 40)) return ctx.move(n, null, { status: 'finita', winner: me, result: 'casa' });
+  if (d === 6 && (n.sei || 0) < 2) { n.sei = (n.sei || 0) + 1; n.fase = 'tira'; return ctx.move(n, me); }
+  n.fase = 'tira'; n.sei = 0; n.dado = d;
+  await ctx.move(n, ctx.nextAfter(me));
+}
+
+// 🤖 sceglie la mossa: entrare in casa, mangiare, uscire, scappare da chi sta dietro, avanzare la più avanti
+async function botTurn(ctx, level) {
+  const g = ctx.g, s = g.state, seat = g.players.indexOf(ctx.me);
+  if (s.fase === 'tira') return doRoll(ctx);
+  const d = s.dado, opts = movable(s, seat, d);
+  if (!opts.length) return;
+  if (level === 'facile') return doMove(ctx, opts[Math.floor(Math.random() * opts.length)]);
+  const enemyAt = (a) => s.p.some((ps, si) => si !== seat && ps.some((q) => q >= 0 && q < 40 && abs(si, q) === a));
+  const danger = (a) => s.p.some((ps, si) => si !== seat && ps.some((q) => q >= 0 && q < 40 && [1, 2, 3, 4, 5, 6].includes((a - abs(si, q) + 40) % 40)));
+  const val = (k) => {
+    const from = s.p[seat][k], t = target(s, seat, k, d); let v = t;
+    if (t >= 40) v += 60; if (from === -1) v += 50;
+    if (t < 40 && enemyAt(abs(seat, t))) v += 80;
+    if (t < 40 && danger(abs(seat, t))) v -= level === 'difficile' ? 35 : 15;
+    if (from >= 0 && from < 40 && danger(abs(seat, from))) v += level === 'difficile' ? 25 : 10;
+    return v + Math.random();
+  };
+  return doMove(ctx, opts.sort((a, b) => val(b) - val(a))[0]);
+}
 export default {
   kind: 'ludo', name: "Non t'arrabbiare", emoji: '🎲', min: 2, max: 4,
   desc: 'Il classico coi dadi: esci col 6, fai il giro del tabellone e porta a casa le 4 pedine. Se ti mangiano… non arrabbiarti!',
   rules: ['Con il 6 esci di casa (se puoi, devi farlo) e tiri ancora.', 'Se finisci su una pedina avversaria la rimandi alla base. Non puoi finire su una tua.', 'Per entrare nella colonna di casa serve il numero giusto. Se hai tutte le pedine in base hai 3 tentativi per fare 6.', 'Vince chi porta a casa per primo tutte e 4 le pedine.'],
   color: (s, pid, i) => COLS[i],
+  bot: botTurn,
   initialState(players) { return { p: players.map(() => [-1, -1, -1, -1]), fase: 'tira', dado: null, tentativi: 0, sei: 0, log: [] }; },
   skip(state, ctx) { const s = clone(state); s.fase = 'tira'; s.dado = null; s.tentativi = 0; s.sei = 0; return { state: s, turn: ctx.nextAfter(ctx.g.turn) }; },
   view(el, ctx) {
     const { h } = ctx, g = ctx.g, s = g.state, me = ctx.me, myTurn = ctx.myTurn(), seat = g.players.indexOf(me), nm = (p) => ctx.person(p).username;
     const can = myTurn && s.fase === 'muovi' ? movable(s, seat, s.dado) : [];
+    const roll = () => doRoll(ctx), moveP = (k) => doMove(ctx, k);
     // tabellone
     const cells = new Map();
     PATH.forEach(([r, c], i) => cells.set(`${r},${c}`, { kind: 'path', i }));
@@ -69,29 +117,5 @@ export default {
       myTurn && s.fase === 'tira' ? h('button', { class: 'btn block', style: 'margin-top:10px', onclick: roll }, '🎲 Tira il dado') : '',
       h('div', { class: 'f4-legend' }, g.players.map((p, i) => h('span', {}, h('i', { style: `background:${COLS[i]}` }), `${nm(p)} · 🏠 ${home(i)}/4`))),
       h('div', { class: 'cq-log' }, (s.log || []).slice(-3).reverse().map((l) => h('div', {}, l))));
-    async function roll() {
-      const n = clone(s), d = Math.floor(Math.random() * 6) + 1; n.dado = d; navigator.vibrate?.(12);
-      const opts = movable(n, seat, d);
-      const allBase = n.p[seat].every((x) => x === -1 || x >= 40);
-      if (!opts.length) {
-        if (d === 6) { n.sei = (n.sei || 0) + 1; n.fase = 'tira'; n.log.push(`${nm(me)} fa 6 ma non può muovere: ritira.`); return ctx.move(n, me); }
-        if (allBase && (n.tentativi || 0) < 2) { n.tentativi = (n.tentativi || 0) + 1; n.fase = 'tira'; n.log.push(`${nm(me)} fa ${d}…`); return ctx.move(n, me); }
-        n.log.push(`${nm(me)} fa ${d} e non può muovere.`); n.fase = 'tira'; n.tentativi = 0; n.sei = 0; n.dado = d;
-        return ctx.move(n, ctx.nextAfter(me));
-      }
-      n.fase = 'muovi'; n.tentativi = 0;
-      await ctx.move(n, me);
-    }
-    async function moveP(k) {
-      const n = clone(s), d = n.dado, t = target(n, seat, k, d);
-      n.p[seat][k] = t; navigator.vibrate?.(10);
-      let txt = `${nm(me)} fa ${d}` + (t === 0 ? ' ed esce!' : t >= 40 ? ' ed entra in casa!' : '.');
-      if (t < 40) { const a = abs(seat, t); n.p.forEach((ps, si) => { if (si === seat) return; ps.forEach((q, j) => { if (q >= 0 && q < 40 && abs(si, q) === a) { ps[j] = -1; txt += ` Mangia ${nm(g.players[si])}! 😤`; } }); }); }
-      n.log.push(txt);
-      if (n.p[seat].every((x) => x >= 40)) return ctx.move(n, null, { status: 'finita', winner: me, result: 'casa' });
-      if (d === 6 && (n.sei || 0) < 2) { n.sei = (n.sei || 0) + 1; n.fase = 'tira'; return ctx.move(n, me); }
-      n.fase = 'tira'; n.sei = 0; n.dado = d;
-      await ctx.move(n, ctx.nextAfter(me));
-    }
   },
 };
