@@ -1,17 +1,17 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=62';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=62';
-import { initBorgo, openBorgo } from './borgo.js?v=62';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=62';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=62';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=62';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=62';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=62';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=62';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=62';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=63';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=63';
+import { initBorgo, openBorgo } from './borgo.js?v=63';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=63';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=63';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=63';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=63';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=63';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=63';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=63';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '62';
+const VERSIONE = '63';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -1162,6 +1162,10 @@ function tabUtilita(root) {
     h('div', { class: 'card game-card', onclick: chiPaga }, h('div', { class: 'gico' }, '🎲'),
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Chi paga?'), h('div', { class: 'muted small' }, 'Estrae a sorte qualcuno della cerchia. Niente discussioni!'), credit()),
       h('span', { class: 'btn small' }, 'Estrai')),
+    // 🎬 Diario Film: app esterna di Ciuchino, si apre nel suo sito
+    h('div', { class: 'card game-card', onclick: () => window.open('https://diario-film.pages.dev/', '_blank', 'noopener') }, h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#ffe0e6,#ff8fa3)' }, '🎬'),
+      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Diario Film'), h('div', { class: 'muted small' }, 'Ma che film guardiamo oggi? Segna film e serie che hai visto, dai i voti e tieni la lista di quelli da vedere.'), credit('Ciuchino')),
+      h('span', { class: 'btn small ghost' }, 'Apri ↗')),
     h('div', { class: 'card game-card', onclick: openProposte }, h('div', { class: 'gico' }, '📮'),
       h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Ti serve qualcos\'altro?'), h('div', { class: 'muted small' }, 'Proponi un\'utilità o mandaci la tua app: la aggiungiamo per tutti.')),
       h('span', { class: 'btn small ghost' }, 'Proponi')));
@@ -1545,7 +1549,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=62');
+  const { startTessere } = await import('./tessere.js?v=63');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1602,7 +1606,7 @@ function showGift(g) {
         h('div', { class: 'gf-emoji' }, g.emoji || '🎁'),
         h('h2', {}, g.title),
         g.message ? h('p', {}, g.message) : null,
-        act ? h('button', { class: 'btn block', onclick: () => { close(); if (act.apri === 'astro') openAstro(); else if (act.apri === 'retro') openRetro(); else if (act.apri === 'grotta') openGrotta(); } }, act.label || 'Apri') : null,
+        act ? h('button', { class: 'btn block', onclick: () => { close(); if (act.url) window.open(act.url, '_blank', 'noopener'); else if (act.apri === 'astro') openAstro(); else if (act.apri === 'retro') openRetro(); else if (act.apri === 'grotta') openGrotta(); else if (act.apri === 'utilita') { S.tab = 'giochi'; S.extraView = 'utilita'; render(); } } }, act.label || 'Apri') : null,
         h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: close }, 'Grazie! 💛'));
       ov.append(card); requestAnimationFrame(() => card.classList.add('on'));
     }, 650);
@@ -1611,7 +1615,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=62');
+  const { startGrotta } = await import('./grotta.js?v=63');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1627,7 +1631,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=62');
+  const { startAstro } = await import('./astro.js?v=63');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1642,7 +1646,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=62');
+  const { startRetro } = await import('./retro/hub.js?v=63');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1650,7 +1654,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=62');
+  const { startBus } = await import('./bus.js?v=63');
   startBus({
     level,
     onWin: async (next) => {
@@ -1666,7 +1670,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=62');
+  const { startTopolini } = await import('./topolini.js?v=63');
   startTopolini({
     level,
     onWin: async (next) => {
