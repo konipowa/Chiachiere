@@ -136,8 +136,9 @@ function play(spec, saved = null) {
   const { puz, sol } = generate(spec.seed, spec.level);
   let val = saved?.val || puz.slice();                    // numeri inseriti
   let notes = (saved?.notes || new Array(81).fill(0)).slice(); // note a bit
-  let sel = val.findIndex((v) => !v), noteMode = false, showErr = spec.level === 'facile' || spec.level === 'medio';
-  let elapsed = saved?.elapsed || 0, penalty = saved?.penalty || 0, hints = saved?.hints || 0, done = false;
+  let sel = val.findIndex((v) => !v), noteMode = false, showErr = true;
+  let elapsed = saved?.elapsed || 0, penalty = saved?.penalty || 0, hints = saved?.hints || 0, mistakes = saved?.mistakes || 0, done = false, lost = false;
+  const MAX_ERR = 3;
   const undo = [];
   const timerEl = D.h('b', { class: 'pz-timer' }, fmt(elapsed));
   const grid = D.h('div', { class: 'sd-grid' }), pad = D.h('div', { class: 'sd-pad' }), tools = D.h('div', { class: 'sd-tools' }), info = D.h('div', { class: 'sd-info' });
@@ -152,17 +153,17 @@ function play(spec, saved = null) {
     return c;
   });
   fill(grid, cells);
-  const save = () => writeSave(spec.key, { spec, val, notes, elapsed, penalty, hints, done });
+  const save = () => writeSave(spec.key, { spec, val, notes, elapsed, penalty, hints, mistakes, done });
 
   function put(d) {
-    if (done || sel < 0 || puz[sel]) return;
+    if (done || lost || sel < 0 || puz[sel]) return;
     undo.push([sel, val[sel], notes[sel]]);
     if (noteMode && d) { if (!val[sel]) notes[sel] ^= 1 << d; }
     else {
       val[sel] = val[sel] === d ? 0 : d; notes[sel] = 0;
       if (d && val[sel] === d) { // togli la nota dai vicini
         for (let k = 0; k < 81; k++) if (ROW(k) === ROW(sel) || COL(k) === COL(sel) || BOX(k) === BOX(sel)) notes[k] &= ~(1 << d);
-        if (showErr && d !== sol[sel]) navigator.vibrate?.([30, 40, 30]);
+        if (d !== sol[sel]) { navigator.vibrate?.([30, 40, 30]); mistakes++; if (mistakes >= MAX_ERR) { save(); draw(); return gameOver(); } D.toast(`❌ Errore ${mistakes} di ${MAX_ERR}`); }
       }
     }
     save(); draw(); check();
@@ -199,9 +200,9 @@ function play(spec, saved = null) {
       D.h('button', { class: 'sd-tool', onclick: () => { if (sel >= 0 && !puz[sel]) { undo.push([sel, val[sel], notes[sel]]); val[sel] = 0; notes[sel] = 0; save(); draw(); } } }, '⌫', D.h('span', {}, 'Cancella')),
       D.h('button', { class: 'sd-tool' + (noteMode ? ' on' : ''), onclick: () => { noteMode = !noteMode; draw(); } }, '✏️', D.h('span', {}, noteMode ? 'Note ON' : 'Note')),
       D.h('button', { class: 'sd-tool', onclick: hint }, '💡', D.h('span', {}, 'Aiuto')),
-      D.h('button', { class: 'sd-tool' + (showErr ? ' on' : ''), onclick: () => { showErr = !showErr; draw(); } }, '🚨', D.h('span', {}, showErr ? 'Errori sì' : 'Errori no')));
+      D.h('div', { class: 'sd-tool sd-err' + (mistakes ? ' on' : '') }, '❌', D.h('span', {}, `Errori ${mistakes}/${MAX_ERR}`)));
     const errs = val.filter((v, i) => v && !puz[i] && v !== sol[i]).length;
-    info.textContent = done ? '🎉 Risolto!' : `${val.filter(Boolean).length}/81${hints ? ` · 💡 ${hints}` : ''}${showErr && errs ? ` · ❌ ${errs}` : ''}${penalty ? ` · +${penalty}s` : ''}`;
+    info.textContent = done ? '🎉 Risolto!' : lost ? '💥 Game over' : `${val.filter(Boolean).length}/81${hints ? ` · 💡 ${hints}` : ''}${showErr && errs ? ` · ❌ ${errs}` : ''}${penalty ? ` · +${penalty}s` : ''}`;
   }
   // tastiera fisica (tablet/computer)
   const onKey = (e) => {
@@ -213,11 +214,20 @@ function play(spec, saved = null) {
   document.addEventListener('keydown', onKey);
   let last = Date.now();
   const tick = setInterval(() => {
-    if (done || document.visibilityState !== 'visible') { last = Date.now(); return; }
+    if (done || lost || document.visibilityState !== 'visible') { last = Date.now(); return; }
     elapsed += (Date.now() - last) / 1000; last = Date.now();
     timerEl.textContent = fmt(Math.floor(elapsed + penalty));
     if (Math.floor(elapsed) % 5 === 0) save();
   }, 500);
+  // 💥 tre errori: partita finita. Si può riprovare lo stesso sudoku (il tempo continua) o cambiarne uno.
+  function gameOver() {
+    lost = true; draw(); root.querySelector('.sd-grid').classList.add('lost');
+    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, '💥'), D.h('h2', { style: 'margin:4px 0' }, 'Game over!'),
+      D.h('p', {}, `Hai fatto ${MAX_ERR} errori.`), spec.daily || spec.msgId ? D.h('p', { class: 'muted small' }, 'Se riprovi il tempo continua a scorrere.') : null,
+      D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); undo.length = 0; val = puz.slice(); notes = new Array(81).fill(0); mistakes = 0; lost = false; sel = val.findIndex((v) => !v); root.querySelector('.sd-grid').classList.remove('lost'); save(); draw(); } }, '🔁 Riprova questo'),
+      D.h('button', { class: 'btn ghost block', style: 'margin-top:6px', onclick: () => { D.closeSheet(); closeView(); openSudokuMenu(); } }, '🔢 Un altro sudoku'),
+      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { D.closeSheet(); closeView(); } }, 'Esci'))), 500);
+  }
   async function finish() {
     const secs = Math.max(1, Math.round(elapsed + penalty));
     timerEl.textContent = fmt(secs); draw();
@@ -239,6 +249,7 @@ function play(spec, saved = null) {
   draw();
   if (spec.already != null && !saved) D.toast(spec.daily ? 'L\'hai già fatto oggi: questo giro non conta per la classifica' : 'Rigiochi: in classifica resta il primo tempo', 3500);
   if (done) check();
+  else if (mistakes >= MAX_ERR) gameOver();
 }
 function closeView() {
   if (!view) return;
