@@ -1,7 +1,7 @@
 // 🔫 Grotta dei Proiettili: roguelike sparatutto dall'alto in pixel art.
 // Piani generati a caso (stanze di combattimento, tesoro, negozio, boss), schivata con capriola,
 // 3 personaggi con abilità diverse, tante armi e oggetti. Si scende finché si sopravvive.
-import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=63';
+import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=64';
 
 const T = 16, RW = 15, RH = 11, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -153,8 +153,8 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
   root.className = 'gr-root';
   root.innerHTML = `<canvas></canvas>
     <div class="gr-btns"><button class="gr-ab" aria-label="Abilità"><span></span><i></i></button><button class="gr-roll" aria-label="Capriola">🤸</button></div>
-    <button class="gr-x" aria-label="Chiudi">✕</button><button class="gr-swap" aria-label="Cambia arma">🔁</button>
-    <div class="gr-ov"></div>`;
+    <button class="gr-x" aria-label="Chiudi">✕</button><button class="gr-pause" aria-label="Pausa">⏸</button><button class="gr-swap" aria-label="Cambia arma">🔁</button>
+    <div class="gr-ov"></div><div class="gr-paused"><b>PAUSA</b><button class="gr-resume">RIPRENDI</button></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
   const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
   let W = 256, H = 400, ox = 8, oy = 30, portrait = true;
@@ -342,9 +342,13 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     if (f.boss) return bossAI(f, k, d, a);
     const D = f.d;
     let mx = 0, my = 0;
-    if (D.pat === 'dive') { // pipistrello: svolazza e si tuffa
-      const w = Math.sin(f.t * 0.08) * 1.2; mx = Math.cos(a) * D.sp + Math.cos(a + Math.PI / 2) * w; my = Math.sin(a) * D.sp + Math.sin(a + Math.PI / 2) * w;
-      if (f.t % 140 > 120) { mx *= 2.4; my *= 2.4; }
+    if (D.pat === 'dive') { // pipistrello: svolazza e si tuffa; dopo mezzo secondo addosso si ferma mezzo secondo
+      if (f.rest > 0) { f.rest -= k; }
+      else {
+        const w = Math.sin(f.t * 0.08) * 1.2; mx = Math.cos(a) * D.sp + Math.cos(a + Math.PI / 2) * w; my = Math.sin(a) * D.sp + Math.sin(a + Math.PI / 2) * w;
+        if (f.t % 140 > 120) { mx *= 2.4; my *= 2.4; }
+        if (d < f.r + 12) { f.stick = (f.stick || 0) + k; if (f.stick >= 30) { f.stick = 0; f.rest = 30; } } else f.stick = 0;
+      }
     } else if (D.pat === 'kamikaze') { mx = Math.cos(a) * D.sp; my = Math.sin(a) * D.sp; if (d < 14) { f.hp = 0; hurtFoe(f, 999, true); return; } }
     else {
       const want = D.pat === 'aim' ? 70 : D.pat === 'cross' ? 999 : 40;
@@ -799,14 +803,17 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
   const KM = { w: 'w', a: 'a', s: 's', d: 'd', ArrowUp: 'w', ArrowLeft: 'a', ArrowDown: 's', ArrowRight: 'd' };
   const kd = (e) => {
     if (KM[e.key]) { keys.add(KM[e.key]); e.preventDefault(); }
-    if (e.key === ' ') { doRoll(); e.preventDefault(); } if (e.key === 'q') useAbility(); if (e.key === 'e') swapGun(); if (e.key === 'r' && G) startReload(); if (e.key === 'j') keys.add('fire'); if (e.key === 'Escape') close();
+    if (e.key === ' ') { doRoll(); e.preventDefault(); } if (e.key === 'q') useAbility(); if (e.key === 'e') swapGun(); if (e.key === 'r' && G) startReload(); if (e.key === 'j') keys.add('fire'); if (e.key === 'Escape') close(); if (e.key === 'p') setPause(!paused);
   };
   const ku = (e) => { if (KM[e.key]) keys.delete(KM[e.key]); if (e.key === 'j') keys.delete('fire'); };
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   const btn = (sel, fn) => root.querySelector(sel).addEventListener('pointerdown', (e) => { e.stopPropagation(); e.preventDefault(); if (G && !G.over) { fn(); navigator.vibrate?.(8); } });
   btn('.gr-roll', doRoll); btn('.gr-ab', useAbility); btn('.gr-swap', swapGun);
   root.querySelector('.gr-x').onclick = () => close();
-  const vis = () => { if (!document.hidden) last = performance.now(); };
+  let paused = false; const pauseEl = root.querySelector('.gr-paused');
+  const setPause = (v) => { paused = v && !!G && !G.over; pauseEl.classList.toggle('on', paused); keys.clear(); last = performance.now(); };
+  root.querySelector('.gr-pause').onclick = () => setPause(!paused); root.querySelector('.gr-resume').onclick = () => setPause(false);
+  const vis = () => { if (document.hidden) setPause(true); else last = performance.now(); };
   document.addEventListener('visibilitychange', vis);
   function close() {
     alive = false; cancelAnimationFrame(raf);
@@ -817,7 +824,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     if (!alive) return;
     acc += Math.min(100, t - last); last = t;
     const ovOn = root.querySelector('.gr-ov').classList.contains('on');
-    if (G && !ovOn && !document.hidden) while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; } else acc = 0;
+    if (G && !ovOn && !paused && !document.hidden) while (acc >= 1000 / 60) { update(); acc -= 1000 / 60; } else acc = 0;
     draw();
     raf = requestAnimationFrame(loop);
   }

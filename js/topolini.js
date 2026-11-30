@@ -2,7 +2,7 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=63';
+import { MOSAICI } from './livelli-topolini.js?v=64';
 
 const SLOTS = 5;
 
@@ -248,6 +248,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     <div class="topo-top">
       <button class="topo-x" aria-label="Chiudi">✕</button>
       <div class="topo-title"><b class="topo-lvl"></b><span class="topo-name"></span></div>
+      <button class="topo-x topo-speed" aria-label="Velocità">x1</button>
       <button class="topo-x topo-restart" aria-label="Ricomincia">↻</button>
     </div>
     <div class="topo-bar"><span></span></div>
@@ -534,9 +535,12 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     root.querySelector('.topo-bar span').style.width = `${(1 - leftBlocks / totalBlocks) * 100}%`;
   }
 
+  // ⏩ velocità dei topolini: x1 → x2 → x4 → x5
+  let speed = 1; const SPEEDS = [1, 2, 4, 5];
+  root.querySelector('.topo-speed').onclick = (e) => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; e.currentTarget.textContent = 'x' + speed; e.currentTarget.classList.toggle('on', speed > 1); };
   function loop(now) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;
-    if (running && !over) step(dt, now);
+    if (running && !over) for (let i = 0; i < speed && !over; i++) step(dt, now);
     draw(now);
     raf = requestAnimationFrame(loop);
   }

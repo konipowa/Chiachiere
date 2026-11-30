@@ -1,6 +1,6 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=63';
+import { beep, noise, audio } from './retro/core.js?v=64';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -92,17 +92,20 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   const root = document.createElement('div');
   root.className = 'as-root';
   root.innerHTML = `<canvas></canvas>
-    <div class="as-hud"><button class="as-x" aria-label="Chiudi">✕</button><div class="as-score"><b>0</b><span>x1</span></div><div class="as-lives"></div><button class="as-snd">${audio.on ? '🔊' : '🔇'}</button></div>
+    <div class="as-hud"><button class="as-x" aria-label="Chiudi">✕</button><div class="as-score"><b>0</b><span>x1</span></div><div class="as-lives"></div><button class="as-pause" aria-label="Pausa">⏸</button><button class="as-snd">${audio.on ? '🔊' : '🔇'}</button></div>
+    <div class="as-paused"><div class="as-card"><div class="as-big">⏸ PAUSA</div><button class="btn block as-resume" style="margin-top:14px">▶️ Riprendi</button></div></div>
     <button class="as-bomb" aria-label="Bomba">💥<span>2</span></button>
     <div class="as-over"></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
   const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
-  let W = 300, H = 420, scale = 1, offY = 0, dpr = 1;
+  // col telefono in verticale il mondo di gioco viene ruotato: la nave sta in basso e i nemici arrivano dall'alto
+  let W = 300, H = 420, scale = 1, offY = 0, dpr = 1, rot = false;
   function resize() {
     dpr = Math.min(2, window.devicePixelRatio || 1);
     const sw = root.clientWidth, sh = root.clientHeight;
-    H = 420; W = Math.max(280, (sw / sh) * H);
-    scale = Math.min(sw / W, sh / H); offY = (sh - H * scale) / 2;
+    rot = sh > sw;
+    if (rot) { H = 420; W = Math.max(420, (sh / sw) * H); scale = sw / H; offY = 0; }
+    else { H = 420; W = Math.max(280, (sw / sh) * H); scale = Math.min(sw / W, sh / H); offY = (sh - H * scale) / 2; }
     cv.width = sw * dpr; cv.height = sh * dpr; cv.style.width = sw + 'px'; cv.style.height = sh + 'px';
   }
   resize(); addEventListener('resize', resize);
@@ -185,9 +188,9 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
       st.ebul = [];
       setTimeout(() => alive && st && !st.over && nextWave(), 2500);
     }
-    if (f.grp && --f.grp.left === 0) { st.pows.push({ k: Math.random() < 0.6 ? 'P' : 'S', x: f.x, y: f.y, t: 0 }); popText(f.x, f.y - 24, 'SQUADRIGLIA!', '#6dff9a'); }
+    if (f.grp && --f.grp.left === 0) { st.pows.push({ k: Math.random() < 0.8 ? 'P' : 'S', x: f.x, y: f.y, t: 0 }); popText(f.x, f.y - 24, 'SQUADRIGLIA!', '#6dff9a'); }
     else if (f.drop) st.pows.push({ k: f.drop, x: f.x, y: f.y, t: 0 });
-    else if (Math.random() < 0.035) st.pows.push({ k: ['P', 'S', 'B'][Math.floor(Math.random() * 3)], x: f.x, y: f.y, t: 0 });
+    else if (Math.random() < 0.03) { const r = Math.random(); st.pows.push({ k: r < 0.5 ? 'P' : r < 0.85 ? 'B' : 'S', x: f.x, y: f.y, t: 0 }); }
   }
   function enemyShot(x, y, ang, sp = 2.6, alt = false) { st.ebul.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, alt }); }
   const aim = (x, y) => Math.atan2(st.ship.y - y, st.ship.x - x);
@@ -195,7 +198,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   function hurtShip() {
     const s = st.ship;
     if (s.inv > 0 || st.over) return;
-    if (s.shield) { s.shield = 0; s.inv = 60; snd.hit(); burst(s.x + 16, s.y, 20, SPR.blue, 4, 30); st.shake = 6; return; }
+    if (s.shield) { s.shield--; s.inv = 60; snd.hit(); burst(s.x + 16, s.y, 20, SPR.blue, 4, 30); st.shake = 6; return; }
     st.lives--; s.lvl = Math.max(1, s.lvl - 1); s.inv = 150; st.mult = 1; snd.hurt(); explode(s.x + 16, s.y, true); st.flash = 0.6;
     if (st.lives <= 0) { st.over = true; st.dead = 0; }
     updHud();
@@ -272,7 +275,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
       if (!st.over && Math.hypot(p.x - (s.x + 18), p.y - s.y) < 26) {
         p.got = true; snd.power();
         if (p.k === 'P') { if (s.lvl < 5) { s.lvl++; popText(p.x, p.y - 14, s.lvl === 5 ? 'ARMI AL MASSIMO + MISSILI!' : `ARMA LIVELLO ${s.lvl}`, '#ffb13f'); } else { st.score += 1000; popText(p.x, p.y - 14, '+1000', '#ffb13f'); } }
-        if (p.k === 'S') { s.shield = 1; popText(p.x, p.y - 14, 'SCUDO!', '#4fc3ff'); }
+        if (p.k === 'S') { s.shield = Math.min(3, s.shield + 1); popText(p.x, p.y - 14, s.shield > 1 ? `SCUDO x${s.shield}!` : 'SCUDO!', '#4fc3ff'); }
         if (p.k === 'B') { st.bombs = Math.min(5, st.bombs + 1); popText(p.x, p.y - 14, '+1 BOMBA', '#6dff9a'); }
         burst(p.x, p.y, 16, p.k === 'S' ? SPR.blue : p.k === 'B' ? SPR.green : SPR.spark, 3, 30);
         updHud();
@@ -305,13 +308,15 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   }
 
   /* ---------- disegno ---------- */
+  const upText = (t, x, y) => { if (!rot) return ctx.fillText(t, x, y); ctx.save(); ctx.translate(x, y); ctx.rotate(Math.PI / 2); ctx.fillText(t, 0, 0); ctx.restore(); };
   function draw() {
     const sw = cv.width, sh = cv.height;
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     const bg = ctx.createLinearGradient(0, 0, 0, sh); bg.addColorStop(0, '#05030f'); bg.addColorStop(1, '#0c0626');
     ctx.fillStyle = bg; ctx.fillRect(0, 0, sw, sh);
     const sx = (Math.random() - 0.5) * st.shake, sy = (Math.random() - 0.5) * st.shake;
-    ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ((root.clientWidth - W * scale) / 2 + sx) * dpr, (offY + sy) * dpr);
+    if (rot) ctx.setTransform(0, -scale * dpr, scale * dpr, 0, sx * dpr, (W * scale + sy) * dpr);
+    else ctx.setTransform(scale * dpr, 0, 0, scale * dpr, ((root.clientWidth - W * scale) / 2 + sx) * dpr, (offY + sy) * dpr);
     ctx.save(); ctx.beginPath(); ctx.rect(-40, -200, W + 80, H + 400); ctx.clip();
     // nebulose e pianeta
     ctx.globalAlpha = 1;
@@ -350,18 +355,18 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
       const fl = 22 + Math.random() * 8; ctx.drawImage(SPR.flame, s.x - fl * 0.7, s.y - fl / 2, fl, fl);
       ctx.globalCompositeOperation = 'source-over';
       ctx.drawImage(SPR.ship, s.x - 10, s.y - 18, 64, 36);
-      if (s.shield) { ctx.strokeStyle = `rgba(79,195,255,${0.5 + Math.sin(st.t * 0.2) * 0.25})`; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(s.x + 18, s.y, 34, 22, 0, 0, TAU); ctx.stroke(); }
+      if (s.shield) { ctx.strokeStyle = `rgba(79,195,255,${0.5 + Math.sin(st.t * 0.2) * 0.25})`; ctx.lineWidth = 2.5; for (let i = 0; i < s.shield; i++) { ctx.beginPath(); ctx.ellipse(s.x + 18, s.y, 34 + i * 5, 22 + i * 4, 0, 0, TAU); ctx.stroke(); } }
     }
     // scritte
     ctx.textAlign = 'center';
-    for (const t of st.texts) { ctx.globalAlpha = Math.min(1, t.life / 20); ctx.font = '800 11px system-ui, sans-serif'; ctx.fillStyle = t.c; ctx.fillText(t.t, t.x, t.y); }
+    for (const t of st.texts) { ctx.globalAlpha = Math.min(1, t.life / 20); ctx.font = '800 11px system-ui, sans-serif'; ctx.fillStyle = t.c; upText(t.t, t.x, t.y); }
     ctx.globalAlpha = 1;
     // barra del boss
-    if (st.boss && !st.boss.enter) { const bw = W * 0.6; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(W / 2 - bw / 2, 44, bw, 7); const g = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0); g.addColorStop(0, '#ff3d7a'); g.addColorStop(1, '#ffb13f'); ctx.fillStyle = g; ctx.fillRect(W / 2 - bw / 2, 44, bw * (st.boss.hp / st.boss.max), 7); ctx.font = '800 9px system-ui'; ctx.fillStyle = '#ffb0c8'; ctx.fillText('NAVE MADRE', W / 2, 40); }
+    if (st.boss && !st.boss.enter) { const bw = W * 0.6; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(W / 2 - bw / 2, 44, bw, 7); const g = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0); g.addColorStop(0, '#ff3d7a'); g.addColorStop(1, '#ffb13f'); ctx.fillStyle = g; ctx.fillRect(W / 2 - bw / 2, 44, bw * (st.boss.hp / st.boss.max), 7); ctx.font = '800 9px system-ui'; ctx.fillStyle = '#ffb0c8'; upText('NAVE MADRE', W / 2, 40); }
     if (st.banner) {
       const b = st.banner, k = Math.min(1, b.life / 20, (b.dur - b.life) / 15);
-      ctx.globalAlpha = k; ctx.font = '900 22px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#3fd0ff'; ctx.shadowBlur = 16; ctx.fillText(b.t, W / 2, H * 0.42); ctx.shadowBlur = 0;
-      if (b.sub) { ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#9fd8ff'; ctx.fillText(b.sub, W / 2, H * 0.42 + 22); }
+      ctx.globalAlpha = k; ctx.font = '900 22px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#3fd0ff'; ctx.shadowBlur = 16; upText(b.t, W / 2, H * 0.42); ctx.shadowBlur = 0;
+      if (b.sub) { ctx.font = '700 12px system-ui, sans-serif'; ctx.fillStyle = '#9fd8ff'; upText(b.sub, rot ? W / 2 - 22 : W / 2, rot ? H * 0.42 : H * 0.42 + 22); }
       ctx.globalAlpha = 1;
     }
     ctx.restore();
@@ -373,7 +378,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
     if (!st) return;
     root.querySelector('.as-score b').textContent = st.score.toLocaleString('it-IT');
     const m = root.querySelector('.as-score span'); m.textContent = `x${st.mult}`; m.classList.toggle('hot', st.mult > 1);
-    root.querySelector('.as-lives').innerHTML = '🚀'.repeat(Math.max(0, st.lives)) + (st.ship.shield ? ' 🛡️' : '') + ` <small>ARMA ${st.ship.lvl}</small>`;
+    root.querySelector('.as-lives').innerHTML = '🚀'.repeat(Math.max(0, st.lives)) + (st.ship.shield ? ' ' + '🛡️'.repeat(st.ship.shield) : '') + ` <small>ARMA ${st.ship.lvl}</small>`;
     root.querySelector('.as-bomb span').textContent = st.bombs;
     root.querySelector('.as-bomb').disabled = st.bombs <= 0;
   }
@@ -395,16 +400,20 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   let drag = null;
   const keys = new Set();
   cv.addEventListener('pointerdown', (e) => { if (!st || st.over) return; cv.setPointerCapture(e.pointerId); drag = { x: e.clientX, y: e.clientY, sx: st.ship.x, sy: st.ship.y }; });
-  cv.addEventListener('pointermove', (e) => { if (!drag || !st) return; const k = 1.25 / scale; st.ship.x = clamp(drag.sx + (e.clientX - drag.x) * k, 6, W - 60); st.ship.y = clamp(drag.sy + (e.clientY - drag.y) * k, 18, H - 18); });
+  cv.addEventListener('pointermove', (e) => { if (!drag || !st) return; const k = 1.25 / scale; const dx = rot ? -(e.clientY - drag.y) : e.clientX - drag.x, dy = rot ? e.clientX - drag.x : e.clientY - drag.y; st.ship.x = clamp(drag.sx + dx * k, 6, W - 60); st.ship.y = clamp(drag.sy + dy * k, 18, H - 18); });
   const end = () => (drag = null); cv.addEventListener('pointerup', end); cv.addEventListener('pointercancel', end);
   const KM = { ArrowLeft: 'l', ArrowRight: 'r', ArrowUp: 'u', ArrowDown: 'd', a: 'l', d: 'r', w: 'u', s: 'd' };
-  const kd = (e) => { if (KM[e.key]) { keys.add(KM[e.key]); e.preventDefault(); } if (e.key === ' ' || e.key === 'b') { useBomb(); e.preventDefault(); } if (e.key === 'Escape') close(); if (e.key === 'p') paused = !paused; };
+  const kd = (e) => { if (KM[e.key]) { keys.add(KM[e.key]); e.preventDefault(); } if (e.key === ' ' || e.key === 'b') { useBomb(); e.preventDefault(); } if (e.key === 'Escape') close(); if (e.key === 'p') setPause(!paused); };
   const ku = (e) => KM[e.key] && keys.delete(KM[e.key]);
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   root.querySelector('.as-bomb').addEventListener('pointerdown', (e) => { e.stopPropagation(); useBomb(); });
+  const pauseEl = root.querySelector('.as-paused');
+  const setPause = (v) => { paused = v; pauseEl.classList.toggle('on', v); if (!v) last = performance.now(); };
+  root.querySelector('.as-pause').addEventListener('click', () => { if (st && !st.over) setPause(!paused); });
+  root.querySelector('.as-resume').addEventListener('click', () => setPause(false));
   root.querySelector('.as-x').onclick = () => close();
   root.querySelector('.as-snd').onclick = (e) => { audio.on = !audio.on; localStorage.setItem('retro-audio', audio.on ? '1' : '0'); e.target.textContent = audio.on ? '🔊' : '🔇'; };
-  const vis = () => { if (document.hidden) paused = true; else { paused = false; last = performance.now(); } };
+  const vis = () => { if (document.hidden) setPause(true); };
   document.addEventListener('visibilitychange', vis);
   function close() {
     alive = false; cancelAnimationFrame(raf);

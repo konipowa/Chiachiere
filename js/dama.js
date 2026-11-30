@@ -1,5 +1,5 @@
 // ⚪ Dama all'italiana: presa obbligatoria (si mangia il massimo), la pedina non mangia la dama.
-import { checkerSVG, svgEl } from './pezzi.js?v=63';
+import { checkerSVG, svgEl } from './pezzi.js?v=64';
 const N = 8;
 const clone = (s) => JSON.parse(JSON.stringify(s));
 const inB = (r, c) => r >= 0 && r < N && c >= 0 && c < N;
