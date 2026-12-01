@@ -1,17 +1,18 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=65';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=65';
-import { initBorgo, openBorgo } from './borgo.js?v=65';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=65';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=65';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=65';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=65';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=65';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=65';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=65';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=66';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=66';
+import { initBorgo, openBorgo } from './borgo.js?v=66';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=66';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=66';
+import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=66';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=66';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=66';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=66';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=66';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=66';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '65';
+const VERSIONE = '66';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -117,6 +118,7 @@ initBalilla({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, 
 initBiliardo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, inviteOutside: (...a) => inviteOutside(...a) });
 initTavolo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, inviteOutside: (...a) => inviteOutside(...a) });
 initBorgo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
+initParolaInfinita({ sb, S, h, toast, openSheet, closeSheet });
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
@@ -1549,7 +1551,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=65');
+  const { startTessere } = await import('./tessere.js?v=66');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1615,7 +1617,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=65');
+  const { startGrotta } = await import('./grotta.js?v=66');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1631,7 +1633,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=65');
+  const { startAstro } = await import('./astro.js?v=66');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1646,7 +1648,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=65');
+  const { startRetro } = await import('./retro/hub.js?v=66');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1654,7 +1656,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=65');
+  const { startBus } = await import('./bus.js?v=66');
   startBus({
     level,
     onWin: async (next) => {
@@ -1670,7 +1672,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=65');
+  const { startTopolini } = await import('./topolini.js?v=66');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -1831,7 +1833,8 @@ function gameParola() {
   openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, '🔤 Parola del giorno'),
     h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
   h('p', { class: 'muted small' }, '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
-  boardEl, msg, kbEl), () => { document.removeEventListener('keydown', onKey); if (S.tab === 'giochi') render(); });
+  boardEl, msg, kbEl,
+  h('button', { class: 'btn ghost block', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(() => openParolaInfinita(), 250); } }, '♾️ Parola infinita (difficile)')), () => { document.removeEventListener('keydown', onKey); if (S.tab === 'giochi') render(); });
 }
 
 /* --- Riflessi --- */

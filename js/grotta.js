@@ -1,7 +1,7 @@
 // 🔫 Grotta dei Proiettili: roguelike sparatutto dall'alto in pixel art.
 // Piani generati a caso (stanze di combattimento, tesoro, negozio, boss), schivata con capriola,
 // 3 personaggi con abilità diverse, tante armi e oggetti. Si scende finché si sopravvive.
-import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=65';
+import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=66';
 
 const T = 16, RW = 15, RH = 11, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -679,16 +679,12 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade / 14})`; ctx.fillRect(0, 0, W, H); }
     if (G.msg) { const k = Math.min(1, G.msg.life / 20); ctx.globalAlpha = k; ctx.fillStyle = 'rgba(0,0,0,.55)'; ctx.fillRect(0, oy + 60, W, 34); txt(ctx, G.msg.t, W / 2, oy + 66, { a: 'center', size: 8, c: '#ffd23f' }); if (G.msg.sub) txt(ctx, G.msg.sub.toUpperCase(), W / 2, oy + 80, { a: 'center', size: 5, c: '#e0d8ff' }); ctx.globalAlpha = 1; }
     // levette virtuali
-    for (const s of [stick.L, stick.R]) if (s) {
-      ctx.globalAlpha = 0.35; ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(s.ox, s.oy, 22, 0, TAU); ctx.stroke();
-      ctx.globalAlpha = 0.55; ctx.fillStyle = s === stick.R ? '#ff7aa8' : '#fff'; ctx.beginPath(); ctx.arc(s.ox + s.dx * 18, s.oy + s.dy * 18, 9, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
-    }
-    if (portrait && G.t < 600 && !stick.L && !stick.R) {
-      ctx.globalAlpha = 0.35 + Math.sin(G.t * 0.08) * 0.15;
-      const yy = oy + RH * T + 60;
-      txt(ctx, 'MUOVITI', W * 0.25, yy, { a: 'center', size: 6 }); txt(ctx, 'MIRA E SPARA', W * 0.72, yy, { a: 'center', size: 6, c: '#ff9ccf' });
-      ctx.strokeStyle = '#fff'; ctx.beginPath(); ctx.arc(W * 0.25, yy + 26, 16, 0, TAU); ctx.stroke(); ctx.strokeStyle = '#ff9ccf'; ctx.beginPath(); ctx.arc(W * 0.72, yy + 26, 16, 0, TAU); ctx.stroke();
-      ctx.globalAlpha = 1;
+    if (!mouseUsed) for (const side of ['L', 'R']) {
+      const s = stick[side], bs = s ? { x: s.ox, y: s.oy } : stickBase(side), col = side === 'R' ? '#ff7aa8' : '#ffffff';
+      ctx.globalAlpha = s ? 0.5 : 0.28; ctx.fillStyle = 'rgba(255,255,255,.06)'; ctx.beginPath(); ctx.arc(bs.x, bs.y, SR, 0, TAU); ctx.fill();
+      ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+      ctx.globalAlpha = s ? 0.8 : 0.4; ctx.fillStyle = col; ctx.beginPath(); ctx.arc(bs.x + (s ? s.dx * SR * 0.8 : 0), bs.y + (s ? s.dy * SR * 0.8 : 0), 10, 0, TAU); ctx.fill(); ctx.globalAlpha = 1;
+      if (G.t < 900 && !s) { ctx.globalAlpha = 0.4 + Math.sin(G.t * 0.08) * 0.15; txt(ctx, side === 'L' ? 'MUOVITI' : 'SPARA', bs.x, bs.y - SR - 12, { a: 'center', size: 5, c: side === 'L' ? '#fff' : '#ff9ccf' }); ctx.globalAlpha = 1; }
     }
   }
   const b4 = (x) => Math.floor(x / 2);
@@ -782,21 +778,27 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
 
   /* ---------- comandi ---------- */
   const toLogical = (e) => { const rc = cv.getBoundingClientRect(); return { x: ((e.clientX - rc.left) / rc.width) * W, y: ((e.clientY - rc.top) / rc.height) * H }; };
+  let mouseUsed = false;
   const touches = new Map();
+  // 🕹️ levette fisse sullo schermo (una per pollice, funzionano insieme): il dito può partire ovunque nella sua metà
+  const SR = 26;
+  function stickBase(side) {
+    if (portrait) { const y = Math.min(H - 44, oy + RH * T + 86); return { x: side === 'L' ? W * 0.26 : W * 0.66, y }; }
+    return { x: side === 'L' ? Math.max(34, ox / 2) : W - Math.max(34, ox / 2), y: H - 46 };
+  }
+  function moveStick(s, q) { let dx = (q.x - s.ox) / SR, dy = (q.y - s.oy) / SR; const m = Math.hypot(dx, dy); if (m > 1) { dx /= m; dy /= m; } s.dx = dx; s.dy = dy; }
   cv.addEventListener('pointerdown', (e) => {
     if (!G || G.over) return;
-    if (e.pointerType === 'mouse') { mouseDown = true; mouse = toLogical(e); return; }
+    if (e.pointerType === 'mouse') { mouseUsed = true; mouseDown = true; mouse = toLogical(e); return; }
     cv.setPointerCapture(e.pointerId);
     const q = toLogical(e), side = q.x < W / 2 ? 'L' : 'R';
     if (stick[side]) return;
-    stick[side] = { id: e.pointerId, ox: q.x, oy: q.y, dx: 0, dy: 0 }; touches.set(e.pointerId, side);
+    const bs = stickBase(side); stick[side] = { id: e.pointerId, ox: bs.x, oy: bs.y, dx: 0, dy: 0 }; touches.set(e.pointerId, side); moveStick(stick[side], q);
   });
   cv.addEventListener('pointermove', (e) => {
     if (e.pointerType === 'mouse') { mouse = toLogical(e); return; }
     const side = touches.get(e.pointerId); if (!side) return;
-    const s = stick[side], q = toLogical(e); let dx = (q.x - s.ox) / 20, dy = (q.y - s.oy) / 20; const m = Math.hypot(dx, dy);
-    if (m > 1) { dx /= m; dy /= m; if (m > 1.8) { s.ox = q.x - dx * 20 * 1.8 / 1.8 * 1; s.oy = q.y - dy * 20; } }
-    s.dx = dx; s.dy = dy;
+    moveStick(stick[side], toLogical(e));
   });
   const up = (e) => { if (e.pointerType === 'mouse') { mouseDown = false; return; } const side = touches.get(e.pointerId); if (side) { stick[side] = null; touches.delete(e.pointerId); } };
   cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);

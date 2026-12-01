@@ -1,6 +1,6 @@
 // 🔎 Delitto in Villa: giallo a deduzione. Nella busta ci sono colpevole, arma e stanza: scoprili prima degli altri.
 // Le carte in mano e la busta stanno sul server (board_secrets): ognuno vede solo le sue.
-import { pawnSVG } from './pezzi.js?v=65';
+import { pawnSVG } from './pezzi.js?v=66';
 
 const SOSPETTI = ['Conte Bora', 'Signora Molo', 'Dottor Carso', 'Contessa Miramare', 'Capitano Barcola', 'Zia Opicina'];
 const SCOL = { 'Conte Bora': '#3fa0ff', 'Signora Molo': '#ffffff', 'Dottor Carso': '#2e9e5b', 'Contessa Miramare': '#e8396a', 'Capitano Barcola': '#f2c94c', 'Zia Opicina': '#9b51e0' };

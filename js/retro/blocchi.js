@@ -39,7 +39,7 @@ export default {
   },
   create(cab) {
     const grid = Array.from({ length: ROWS }, () => Array(COLS).fill(null));
-    let bag = [], cur, next, score = 0, lines = 0, level = 0, fall = 0, das = 0, clearing = null, dead = false, deadT = 0, lockT = 0;
+    let bag = [], cur, next, score = 0, lines = 0, level = 0, fall = 0, das = 0, clearing = null, dead = false, deadT = 0, lockT = 0, frames = 0;
     const take = () => { if (!bag.length) { bag = Object.keys(SHAPES); for (let i = bag.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [bag[i], bag[j]] = [bag[j], bag[i]]; } } return bag.pop(); };
     const cellsOf = (p, r = p.r, x = p.x, y = p.y) => rotate(SHAPES[p.k], r).map(([cx, cy]) => [x + cx, y + cy]);
     const fits = (p, r, x, y) => cellsOf(p, r, x, y).every(([cx, cy]) => cx >= 0 && cx < COLS && cy < ROWS && (cy < 0 || !grid[cy][cx]));
@@ -54,10 +54,12 @@ export default {
       if (full.length) { clearing = { rows: full, t: 0 }; full.length === 4 ? sfx.power() : sfx.line(); if (full.length === 4) cab.shake = 5; }
       else spawn();
     }
+    const clock = () => { const t = Math.floor(frames / 60); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
     spawn();
     return {
       step(inp) {
-        if (dead) { if (++deadT === 70) cab.gameOver(score, `${lines} righe`); return; }
+        if (dead) { if (++deadT === 70) cab.gameOver(score, `${lines} righe in ${clock()}`); return; }
+        frames++;
         if (clearing) {
           if (++clearing.t >= 22) {
             for (const r of clearing.rows) { grid.splice(r, 1); grid.unshift(Array(COLS).fill(null)); }
@@ -116,6 +118,7 @@ export default {
         box(BY + 48, 24, 'PUNTI'); txt(ctx, String(score).padStart(6, '0'), px + pw / 2, BY + 60, { a: 'center', size: 6, c: '#ffd23f' });
         box(BY + 78, 24, 'RIGHE'); txt(ctx, lines, px + pw / 2, BY + 90, { a: 'center', size: 6 });
         box(BY + 108, 24, 'LIVELLO'); txt(ctx, level + 1, px + pw / 2, BY + 120, { a: 'center', size: 6, c: '#4cd964' });
+        box(BY + 138, 24, 'TEMPO'); txt(ctx, clock(), px + pw / 2, BY + 150, { a: 'center', size: 6, c: '#3fd0ff' });
       },
     };
   },

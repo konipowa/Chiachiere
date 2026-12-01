@@ -13,6 +13,7 @@ function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; 
 export const SCENE = {
   tramonto: '🌅 Tramonto sul mare', montagne: '🏔️ Montagne di notte', mongolfiere: '🎈 Mongolfiere', fiori: '🌼 Prato fiorito',
   acquario: '🐠 Acquario', citta: '🌃 Città di sera', faro: '🗼 Il faro', spiaggia: '🏖️ Spiaggia',
+  bosco: '🍂 Bosco d\'autunno', aurora: '🌌 Aurora boreale', aquiloni: '🪁 Aquiloni', paese: '🏘️ Paesino colorato',
 };
 export function drawScene(kind, seed, w = IMG_W, h = IMG_H) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -128,6 +129,42 @@ export function drawScene(kind, seed, w = IMG_W, h = IMG_H) {
     x.fillStyle = '#333'; x.fillRect(fx - 50, ty - 10, 100, 12); x.fillStyle = '#ffe066'; x.fillRect(fx - 32, ty - 60, 64, 50); x.fillStyle = '#333'; x.beginPath(); x.moveTo(fx - 42, ty - 60); x.lineTo(fx + 42, ty - 60); x.lineTo(fx, ty - 100); x.fill();
     if (night) { x.fillStyle = 'rgba(255,230,120,.25)'; x.beginPath(); x.moveTo(fx, ty - 35); x.lineTo(0, ty - 160); x.lineTo(0, ty + 60); x.fill(); x.beginPath(); x.moveTo(fx, ty - 35); x.lineTo(W, ty - 120); x.lineTo(W, ty + 30); x.fill(); }
     for (let i = 0; i < 4; i++) { const gx = rand(80, 600), gy = rand(100, 400); x.strokeStyle = night ? '#ccd' : '#333'; x.lineWidth = 4; x.beginPath(); x.moveTo(gx - 16, gy); x.quadraticCurveTo(gx - 8, gy - 10, gx, gy); x.quadraticCurveTo(gx + 8, gy - 10, gx + 16, gy); x.stroke(); }
+  } else if (kind === 'bosco') {
+    x.fillStyle = grad(0, H, [[0, pick(['#fde2c0', '#ffd6a5', '#f9e0b8'])], [1, '#f4a259']]); x.fillRect(0, 0, W, H);
+    circle(rand(200, 1000), rand(120, 220), 70, 'rgba(255,240,200,.8)');
+    hills(H * 0.55, 40, '#c9733a', 3); hills(H * 0.68, 30, '#a0522d', 4);
+    for (let i = 0; i < 26; i++) { const tx = rand(-40, W + 40), ty = rand(H * 0.5, H * 0.95), sc = 0.5 + (ty - H * 0.5) / H * 1.6;
+      x.fillStyle = '#5b3a22'; x.fillRect(tx - 7 * sc, ty - 90 * sc, 14 * sc, 90 * sc);
+      const col = pick(['#e76f51', '#f4a261', '#e9c46a', '#d62828', '#bc6c25', '#dda15e']);
+      for (let k = 0; k < 5; k++) circle(tx + rand(-40, 40) * sc, ty - 110 * sc + rand(-35, 25) * sc, rand(28, 44) * sc, col); }
+    for (let i = 0; i < 80; i++) { x.fillStyle = pick(['#e76f51', '#f4a261', '#e9c46a', '#d62828']); x.save(); x.translate(rand(0, W), rand(0, H)); x.rotate(rand(0, 6)); x.fillRect(-6, -3, 12, 6); x.restore(); }
+  } else if (kind === 'aurora') {
+    x.fillStyle = grad(0, H, [[0, '#020b1f'], [0.6, '#0b2545'], [1, '#13315c']]); x.fillRect(0, 0, W, H); stars(260, H * 0.7);
+    for (let b = 0; b < 4; b++) { const base = rand(150, 420), col = pick(['72,255,170', '120,200,255', '200,120,255', '90,255,220']);
+      for (let i = 0; i < W; i += 6) { const y = base + Math.sin(i / rand(120, 200) + b) * 60 + Math.sin(i / 47) * 15; const g = x.createLinearGradient(0, y - 160, 0, y + 20); g.addColorStop(0, `rgba(${col},0)`); g.addColorStop(0.8, `rgba(${col},.35)`); g.addColorStop(1, `rgba(${col},0)`); x.fillStyle = g; x.fillRect(i, y - 160, 7, 180); } }
+    hills(H * 0.78, 70, '#0a1a2f', 3);
+    x.fillStyle = '#e8f1ff'; x.fillRect(0, H * 0.86, W, H * 0.14);
+    for (let i = 0; i < 9; i++) { const tx = rand(0, W), ty = rand(H * 0.8, H * 0.95); x.fillStyle = '#06121f'; x.beginPath(); x.moveTo(tx, ty - 120); x.lineTo(tx - 40, ty); x.lineTo(tx + 40, ty); x.fill(); }
+  } else if (kind === 'aquiloni') {
+    x.fillStyle = grad(0, H, [[0, '#74c0fc'], [1, '#d0ebff']]); x.fillRect(0, 0, W, H);
+    for (let i = 0; i < 5; i++) cloud(rand(0, W), rand(60, 380), rand(0.7, 1.3));
+    hills(H * 0.78, 50, '#8ce99a', 3); hills(H * 0.86, 30, '#51cf66', 5);
+    for (let i = 0; i < 7; i++) { const kx = rand(100, W - 100), ky = rand(80, H * 0.6), s2 = rand(0.6, 1.2), c1 = pick(PAL), c2 = pick(PAL);
+      x.strokeStyle = 'rgba(80,80,80,.6)'; x.lineWidth = 2; x.beginPath(); x.moveTo(kx, ky + 60 * s2); x.quadraticCurveTo(kx + rand(-200, 200), (ky + H) / 2, rand(100, W - 100), H * 0.85); x.stroke();
+      x.fillStyle = c1; x.beginPath(); x.moveTo(kx, ky - 60 * s2); x.lineTo(kx + 45 * s2, ky); x.lineTo(kx, ky + 60 * s2); x.lineTo(kx - 45 * s2, ky); x.closePath(); x.fill();
+      x.fillStyle = c2; x.beginPath(); x.moveTo(kx, ky - 60 * s2); x.lineTo(kx + 45 * s2, ky); x.lineTo(kx, ky); x.closePath(); x.fill(); x.beginPath(); x.moveTo(kx, ky + 60 * s2); x.lineTo(kx - 45 * s2, ky); x.lineTo(kx, ky); x.closePath(); x.fill();
+      for (let t = 0; t < 4; t++) { x.fillStyle = pick(PAL); x.fillRect(kx - 6 + Math.sin(t) * 10, ky + 70 * s2 + t * 22, 12, 8); } }
+  } else if (kind === 'paese') {
+    x.fillStyle = grad(0, H * 0.5, [[0, '#ffd8a8'], [1, '#ffe8cc']]); x.fillRect(0, 0, W, H);
+    circle(rand(150, 1050), 130, 60, '#fff3bf');
+    x.fillStyle = grad(H * 0.75, H, [[0, '#1c7ed6'], [1, '#1864ab']]); x.fillRect(0, H * 0.75, W, H * 0.25);
+    for (let row = 0; row < 3; row++) for (let i = 0; i < 9; i++) {
+      const hw = rand(90, 150), hx = i * 140 + rand(-30, 20) + row * 40 - 40, hh = rand(160, 260) - row * 30, by = H * 0.78 - row * 110;
+      x.fillStyle = pick(['#ff8787', '#ffd43b', '#69db7c', '#74c0fc', '#f783ac', '#ffa94d', '#b197fc', '#fff']); x.fillRect(hx, by - hh, hw, hh);
+      x.fillStyle = '#c0504d'; x.beginPath(); x.moveTo(hx - 8, by - hh); x.lineTo(hx + hw / 2, by - hh - 45); x.lineTo(hx + hw + 8, by - hh); x.fill();
+      for (let wy = by - hh + 25; wy < by - 30; wy += 50) for (let wx = hx + 15; wx < hx + hw - 25; wx += 38) { x.fillStyle = '#2b3a55'; x.fillRect(wx, wy, 20, 26); x.fillStyle = '#2f9e44'; x.fillRect(wx - 6, wy, 5, 26); x.fillRect(wx + 21, wy, 5, 26); }
+    }
+    for (let i = 0; i < 40; i++) { x.fillStyle = `rgba(255,255,255,${rand(0.2, 0.6)})`; x.fillRect(rand(0, W), rand(H * 0.77, H), rand(20, 70), 3); }
   } else { // spiaggia
     x.fillStyle = grad(0, H * 0.45, [[0, '#4facfe'], [1, '#b6ecff']]); x.fillRect(0, 0, W, H);
     circle(rand(150, 1050), 110, 65, '#fff59d'); for (let i = 0; i < 3; i++) cloud(rand(0, W), rand(50, 200), rand(0.7, 1.1));
@@ -146,10 +183,13 @@ export function drawScene(kind, seed, w = IMG_W, h = IMG_H) {
   return c;
 }
 const SCENE_KEYS = Object.keys(SCENE);
+// ogni "giro" di 12 giorni usa tutti i disegni una volta in ordine mescolato: niente più lo stesso disegno per giorni di fila
 function dailyPuzzle(day) {
   let h = 0; for (const ch of day) h = (h * 31 + ch.charCodeAt(0)) | 0;
-  const r = rng(h);
-  return { kind: 'scene', scene: SCENE_KEYS[Math.floor(r() * SCENE_KEYS.length)], seed: Math.floor(r() * 1e9), n: 24 };
+  const n = SCENE_KEYS.length, dn = Math.floor(Date.parse(day + 'T12:00:00Z') / 864e5), cyc = Math.floor(dn / n);
+  const perm = (c) => { const r = rng(c * 7919 + 13), a = SCENE_KEYS.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+  let p = perm(cyc); if (p[0] === perm(cyc - 1)[n - 1]) [p[0], p[1]] = [p[1], p[0]];
+  return { kind: 'scene', scene: p[dn % n], seed: Math.floor(rng(h)() * 1e9), n: 24 };
 }
 async function loadImage(spec) {
   if (spec.kind === 'scene') return drawScene(spec.scene, spec.seed);
