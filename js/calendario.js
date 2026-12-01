@@ -27,6 +27,52 @@ export async function nextEvent() {
   return data?.[0] || null;
 }
 
+
+/* ---------------- ☀️ meteo (Open-Meteo: gratis, senza chiave) ---------------- */
+// previsioni a 16 giorni per la città scelta (di base Trieste); si cambia dal giorno selezionato
+const WMO = (c) => c === 0 ? ['☀️', 'sereno'] : c <= 2 ? ['🌤️', 'poco nuvoloso'] : c === 3 ? ['☁️', 'nuvoloso'] : c <= 48 ? ['🌫️', 'nebbia']
+  : c <= 57 ? ['🌦️', 'pioviggine'] : c <= 67 ? ['🌧️', 'pioggia'] : c <= 77 ? ['🌨️', 'neve'] : c <= 82 ? ['🌦️', 'rovesci'] : c <= 86 ? ['🌨️', 'rovesci di neve'] : ['⛈️', 'temporale'];
+const DEF_LOC = { name: 'Trieste', lat: 45.6495, lon: 13.7768 };
+const getLoc = () => { try { return JSON.parse(localStorage.getItem('meteo-loc')) || DEF_LOC; } catch { return DEF_LOC; } };
+let meteoCache = null;
+async function loadMeteo(force = false) {
+  const loc = getLoc(), key = `${loc.lat},${loc.lon}`;
+  if (!force && meteoCache && meteoCache.key === key && Date.now() - meteoCache.at < 3600e3) return meteoCache;
+  try {
+    const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&hourly=weather_code,temperature_2m,precipitation_probability&timezone=Europe%2FRome&forecast_days=16`);
+    const j = await r.json(), days = {}, hours = {};
+    j.daily.time.forEach((t, i) => (days[t] = { code: j.daily.weather_code[i], max: Math.round(j.daily.temperature_2m_max[i]), min: Math.round(j.daily.temperature_2m_min[i]), rain: j.daily.precipitation_probability_max[i], wind: Math.round(j.daily.wind_speed_10m_max[i]) }));
+    j.hourly.time.forEach((t, i) => (hours[t] = { code: j.hourly.weather_code[i], temp: Math.round(j.hourly.temperature_2m[i]), rain: j.hourly.precipitation_probability[i] }));
+    meteoCache = { key, at: Date.now(), loc, days, hours };
+  } catch { meteoCache = meteoCache && meteoCache.key === key ? meteoCache : { key, at: Date.now(), loc, days: {}, hours: {} }; }
+  return meteoCache;
+}
+const meteoLine = (m) => m ? `${WMO(m.code)[0]} ${WMO(m.code)[1]} · ${m.max}° / ${m.min}°${m.rain != null ? ` · 💧 ${m.rain}%` : ''}${m.wind >= 35 ? ` · 💨 ${m.wind} km/h` : ''}` : null;
+// meteo all'ora dell'evento (se è nei prossimi giorni)
+function eventMeteo(e) {
+  if (!meteoCache) return null;
+  const s = new Date(e.starts_at), k = dayKey(s);
+  if (!e.all_day) { const hk = `${k}T${pad(s.getHours())}:00`, hm = meteoCache.hours[hk]; if (hm) return `${WMO(hm.code)[0]} ${WMO(hm.code)[1]}, ${hm.temp}°${hm.rain ? ` · 💧 ${hm.rain}%` : ''} (a ${meteoCache.loc.name})`; }
+  const dm = meteoCache.days[k]; return dm ? meteoLine(dm) + ` (a ${meteoCache.loc.name})` : null;
+}
+function pickCity(onDone) {
+  const res = D.h('div', { class: 'stack', style: 'margin-top:8px' });
+  const inp = D.h('input', { class: 'input', placeholder: 'Scrivi una città…', oninput: () => { clearTimeout(inp.t); inp.t = setTimeout(search, 350); } });
+  async function search() {
+    const q = inp.value.trim(); if (q.length < 2) return fill(res);
+    try {
+      const r = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(q)}&count=6&language=it&format=json`); const j = await r.json();
+      fill(res, (j.results || []).map((c) => D.h('button', { class: 'btn ghost block', style: 'text-align:left', onclick: () => set({ name: c.name, lat: c.latitude, lon: c.longitude }) }, `📍 ${c.name}`, D.h('span', { class: 'muted small' }, ` ${[c.admin1, c.country].filter(Boolean).join(', ')}`))));
+      if (!j.results?.length) fill(res, D.h('p', { class: 'muted small' }, 'Nessuna città trovata.'));
+    } catch { fill(res, D.h('p', { class: 'muted small' }, 'Senza connessione non riesco a cercare.')); }
+  }
+  function set(loc) { localStorage.setItem('meteo-loc', JSON.stringify(loc)); D.closeSheet(); D.toast(`☀️ Meteo di ${loc.name}`); onDone(); }
+  D.openSheet(D.h('div', {}, D.h('h2', { style: 'margin-top:0' }, '☀️ Città del meteo'), inp,
+    D.h('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => navigator.geolocation?.getCurrentPosition((p) => set({ name: 'la tua posizione', lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) }), () => D.toast('Posizione non disponibile')) }, '📍 Usa dove mi trovo'),
+    res));
+  setTimeout(() => inp.focus(), 200);
+}
+
 /* ---------------- calendario (schermata) ---------------- */
 let view = null;
 export async function openCalendario(focusId = null) {
@@ -44,6 +90,7 @@ export async function openCalendario(focusId = null) {
     const from = new Date(month.getFullYear(), month.getMonth(), 1 - 7), to = new Date(month.getFullYear(), month.getMonth() + 1, 8);
     [events, upcoming] = await Promise.all([loadEvents(from, to), loadEvents(new Date(Date.now() - 3 * 3600e3), new Date(Date.now() + 120 * 864e5))]);
     render();
+    if (!meteoCache || Date.now() - meteoCache.at > 3600e3 || meteoCache.key !== `${getLoc().lat},${getLoc().lon}`) loadMeteo().then(() => view && render());
   }
   function render() {
     const first = new Date(month.getFullYear(), month.getMonth(), 1), offset = (first.getDay() + 6) % 7;
@@ -56,7 +103,7 @@ export async function openCalendario(focusId = null) {
       const date = new Date(month.getFullYear(), month.getMonth(), d), k = dayKey(date), evs = byDay.get(k) || [];
       const mine = evs.some((e) => e.event_rsvp.some((r) => r.user_id === D.S.me.id && r.status !== 'no'));
       cells.push(D.h('button', { class: 'cal-day' + (k === dayKey(today) ? ' today' : '') + (k === sel ? ' sel' : '') + (evs.length ? ' has' : ''), onclick: () => { sel = k; render(); } },
-        D.h('span', {}, d), evs.length ? D.h('i', { class: 'cal-dot' + (mine ? ' mine' : '') }, evs.length > 1 ? evs.length : '') : null));
+        D.h('span', {}, d), meteoCache?.days[k] ? D.h('em', { class: 'cal-wx' }, WMO(meteoCache.days[k].code)[0]) : null, evs.length ? D.h('i', { class: 'cal-dot' + (mine ? ' mine' : '') }, evs.length > 1 ? evs.length : '') : null));
     }
     const dayEvs = byDay.get(sel) || [];
     const selDate = new Date(sel + 'T12:00:00');
@@ -67,8 +114,11 @@ export async function openCalendario(focusId = null) {
           D.h('b', {}, `${MESI[month.getMonth()]} ${month.getFullYear()}`),
           D.h('button', { class: 'btn round ghost small-round', 'aria-label': 'Mese dopo', onclick: () => { month = new Date(month.getFullYear(), month.getMonth() + 1, 1); reload(); } }, '›')),
         D.h('div', { class: 'cal-grid' }, GIORNI.map((g) => D.h('span', { class: 'cal-wd' }, g)), cells)),
-      D.h('div', { class: 'row', style: 'align-items:center;margin:4px 2px 8px' }, D.h('h3', { style: 'margin:0;flex:1' }, fmtDay(selDate)),
+      D.h('div', { class: 'row', style: 'align-items:center;margin:4px 2px 4px' }, D.h('h3', { style: 'margin:0;flex:1' }, fmtDay(selDate)),
         D.h('button', { class: 'btn small', onclick: () => editEvent(null, sel) }, '➕ Evento')),
+      D.h('button', { class: 'cal-meteo', onclick: () => pickCity(() => loadMeteo(true).then(render)) },
+        meteoCache?.days[sel] ? meteoLine(meteoCache.days[sel]) : meteoCache ? 'Meteo non ancora disponibile per questo giorno' : 'Carico il meteo…',
+        D.h('span', {}, ` · 📍 ${getLoc().name} ✎`)),
       dayEvs.length ? D.h('div', { class: 'stack' }, dayEvs.map(eventRow)) : D.h('p', { class: 'muted small', style: 'margin:0 2px 12px' }, 'Niente in programma questo giorno.'),
       D.h('h3', { style: 'margin:18px 2px 8px' }, '🔜 Prossimi eventi'),
       upcoming.length ? D.h('div', { class: 'stack' }, upcoming.slice(0, 15).map((e) => eventRow(e, true))) : D.h('p', { class: 'muted small', style: 'margin:0 2px' }, 'Nessun evento in arrivo. Crea il primo con ➕!'),
@@ -97,6 +147,7 @@ export function refreshCalendario(eventId) {
 export async function openEvent(id) {
   const { data: e } = await D.sb.from('events').select('*, event_rsvp(user_id,status)').eq('id', id).maybeSingle();
   if (!e) return D.toast('Evento non trovato (forse è stato cancellato)');
+  if (Date.parse(e.starts_at) - Date.now() < 16 * 864e5 && Date.parse(e.starts_at) > Date.now() - 864e5) await Promise.race([loadMeteo(), new Promise((r) => setTimeout(r, 1500))]);
   const me = D.S.me.id, my = e.event_rsvp.find((r) => r.user_id === me)?.status;
   const answer = async (st) => {
     const q = my === st ? D.sb.from('event_rsvp').delete().eq('event_id', id).eq('user_id', me)
@@ -108,6 +159,7 @@ export async function openEvent(id) {
   D.openSheet(D.h('div', {},
     D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, '📅 ' + e.title), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')),
     D.h('p', { style: 'margin:8px 0 2px;font-weight:700' }, '🕐 ' + whenText(e)),
+    eventMeteo(e) ? D.h('p', { style: 'margin:2px 0' }, eventMeteo(e)) : null,
     e.place ? D.h('p', { style: 'margin:2px 0' }, '📍 ', D.h('a', { href: 'https://maps.google.com/?q=' + encodeURIComponent(e.place), target: '_blank', rel: 'noopener' }, e.place)) : null,
     e.notes ? D.h('p', { class: 'small', style: 'white-space:pre-wrap;margin:6px 0' }, e.notes) : null,
     D.h('p', { class: 'small muted', style: 'margin:4px 0 10px' }, `Creato da ${D.person(e.created_by).username}`),

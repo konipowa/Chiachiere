@@ -1144,3 +1144,6 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); animation: ptshine 4s linear infinite; }
 @keyframes ptshine { to { background-position: -220% 0; } }
 .share-imgs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; } .share-imgs img { height: 110px; border-radius: 12px; object-fit: cover; }
+.cal-wx { font-style: normal; font-size: .8rem; line-height: 1; margin-top: 1px; }
+.cal-meteo { display: block; width: 100%; text-align: left; border: 0; background: #eef7fd; color: #1f5a8a; border-radius: 12px; padding: 8px 12px; font: inherit; font-size: .82rem; font-weight: 700; margin: 0 0 10px; cursor: pointer; }
+.cal-meteo span { font-weight: 600; opacity: .75; }
