@@ -1143,3 +1143,4 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
   background: linear-gradient(100deg, #0b3d3a 0%, #1f7a72 22%, #bff3ea 38%, #2a9d8f 52%, #0e4f4a 70%, #7fd8cc 86%, #135e57 100%); background-size: 220% 100%;
   -webkit-background-clip: text; background-clip: text; color: transparent; filter: drop-shadow(0 1px 0 rgba(0,0,0,.15)); animation: ptshine 4s linear infinite; }
 @keyframes ptshine { to { background-position: -220% 0; } }
+.share-imgs { display: flex; gap: 6px; overflow-x: auto; margin-bottom: 10px; } .share-imgs img { height: 110px; border-radius: 12px; object-fit: cover; }

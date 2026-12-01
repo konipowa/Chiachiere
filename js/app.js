@@ -1,18 +1,18 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=68';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=68';
-import { initBorgo, openBorgo } from './borgo.js?v=68';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=68';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=68';
-import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=68';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=68';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=68';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=68';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=68';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=68';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=69';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=69';
+import { initBorgo, openBorgo } from './borgo.js?v=69';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=69';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=69';
+import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=69';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=69';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=69';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=69';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=69';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=69';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '68';
+const VERSIONE = '69';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -99,6 +99,7 @@ if ('serviceWorker' in navigator) {
 (function readInvite() {
   const qs = new URLSearchParams(location.search);
   if (qs.get('apri')) localStorage.setItem('apri', qs.get('apri'));
+  if (qs.get('condividi')) { localStorage.setItem('apri', 'condividi'); history.replaceState(null, '', location.pathname); }
   if (qs.get('sondaggio')) localStorage.setItem('sondaggio', qs.get('sondaggio'));
   if (qs.get('argomento')) localStorage.setItem('argomento', qs.get('argomento'));
   if (qs.get('cerchia')) localStorage.setItem('cerchia', qs.get('cerchia'));
@@ -283,6 +284,7 @@ async function afterLogin() {
   setTimeout(checkGifts, 900);
   const apri = localStorage.getItem('apri');
   if (apri === 'regalo') localStorage.removeItem('apri');
+  if (apri === 'condividi') { localStorage.removeItem('apri'); render(); openShareInbox(); return; }
   if (apri === 'borgo') { localStorage.removeItem('apri'); S.tab = 'giochi'; render(); openBorgo(); return; }
   if (apri === 'grotta') { localStorage.removeItem('apri'); S.tab = 'giochi'; render(); openGrotta(); return; }
   if (apri === 'astro') { localStorage.removeItem('apri'); S.tab = 'giochi'; render(); openAstro(); return; }
@@ -660,6 +662,45 @@ function pastCard(p, commentsOpen) {
     cbox);
 }
 
+// 📤 Condividi su Chiacchiere: quello che arriva dal tasto "Condividi" del telefono (testo, link, foto)
+// il service worker lo mette da parte nella cache 'chiacchiere-share'; qui si sceglie la cerchia e si manda in chat
+async function openShareInbox() {
+  let meta = null, files = [];
+  try {
+    const c = await caches.open('chiacchiere-share'); const r = await c.match('./share-inbox');
+    if (r) { meta = await r.json(); for (let i = 0; i < (meta.files || 0); i++) { const f = await c.match(`./share-file-${i}`); if (f) files.push(await f.blob()); } }
+  } catch {}
+  if (!meta) return toast('Niente da condividere');
+  const clear = () => caches.delete('chiacchiere-share').catch(() => {});
+  const images = files.filter((f) => f.type.startsWith('image/')).slice(0, 4);
+  const textStart = [meta.title, meta.text, meta.url].filter((x, i, a) => x && !a.slice(0, i).some((y) => y && y.includes(x))).join('\n');
+  let target = S.circleId;
+  const chips = h('div', { class: 'row wrap', style: 'gap:6px' });
+  const drawChips = () => chips.replaceChildren(...S.circles.map((c) => h('button', { class: 'chip' + (c.id === target ? ' on' : ''), onclick: () => { target = c.id; drawChips(); } }, c.name)));
+  drawChips();
+  const txt = h('textarea', { class: 'input', rows: 3, maxlength: 2000, placeholder: 'Scrivi qualcosa (se vuoi)' }); txt.value = textStart;
+  const go = h('button', { class: 'btn block', style: 'margin-top:12px', onclick: async () => {
+    go.disabled = true; go.textContent = 'Invio…';
+    try {
+      const body = txt.value.trim();
+      for (let i = 0; i < images.length; i++) {
+        const blob = await compressImage(images[i]), path = `${S.me.id}/chat-${Date.now()}-${i}.jpg`;
+        const up = await sb.storage.from('foto').upload(path, blob, { contentType: 'image/jpeg' }); if (up.error) throw up.error;
+        const { error } = await sb.from('messages').insert({ circle_id: target, user_id: S.me.id, body: i === 0 ? body || null : null, image_path: path }); if (error) throw error;
+      }
+      if (!images.length) { if (!body) { go.disabled = false; go.textContent = '➤ Invia'; return toast('Scrivi qualcosa da mandare'); } const { error } = await sb.from('messages').insert({ circle_id: target, user_id: S.me.id, body }); if (error) throw error; }
+      clear(); closeSheet(); toast('📤 Condiviso!');
+      if (target !== S.circleId) await openCircle(target);
+      S.tab = 'chat'; markRead(); render();
+    } catch (e) { go.disabled = false; go.textContent = '➤ Invia'; toast(errMsg(e)); }
+  } }, '➤ Invia');
+  openSheet(h('div', {}, h('h2', { style: 'margin-top:0' }, '📤 Condividi su Chiacchiere'),
+    images.length ? h('div', { class: 'share-imgs' }, images.map((b) => h('img', { src: URL.createObjectURL(b) }))) : null,
+    files.length > images.length ? h('p', { class: 'muted small' }, 'Per ora si possono condividere solo foto, testi e link.') : null,
+    h('div', { class: 'field' }, h('label', {}, 'In quale cerchia?'), chips),
+    h('div', { class: 'field' }, h('label', {}, images.length ? 'Didascalia' : 'Messaggio'), txt), go,
+    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { clear(); closeSheet(); } }, 'Annulla')));
+}
 function compressImage(f) {
   return new Promise((res, rej) => {
     const img = new Image();
@@ -1503,7 +1544,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=68');
+  const { startTessere } = await import('./tessere.js?v=69');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1569,7 +1610,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=68');
+  const { startGrotta } = await import('./grotta.js?v=69');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1585,7 +1626,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=68');
+  const { startAstro } = await import('./astro.js?v=69');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1600,7 +1641,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=68');
+  const { startRetro } = await import('./retro/hub.js?v=69');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1608,7 +1649,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=68');
+  const { startBus } = await import('./bus.js?v=69');
   startBus({
     level,
     onWin: async (next) => {
@@ -1624,7 +1665,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=68');
+  const { startTopolini } = await import('./topolini.js?v=69');
   startTopolini({
     level,
     onWin: async (next) => {
