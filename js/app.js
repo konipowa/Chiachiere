@@ -1,18 +1,18 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=66';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=66';
-import { initBorgo, openBorgo } from './borgo.js?v=66';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=66';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=66';
-import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=66';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=66';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=66';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=66';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=66';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=66';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=67';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=67';
+import { initBorgo, openBorgo } from './borgo.js?v=67';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=67';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=67';
+import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=67';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=67';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=67';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=67';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=67';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=67';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '66';
+const VERSIONE = '67';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -948,6 +948,64 @@ const GAMES = {
   sudoku: { name: 'Sudoku del giorno', ico: '🔢', desc: 'Livello medio, lo stesso schema per tutti. Chi lo risolve prima?', unit: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
   puzzle: { name: 'Puzzle del giorno', ico: '🧩', desc: '24 pezzi, la stessa immagine per tutti. Chi lo finisce prima?', unit: (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` },
 };
+// 🎮 Catalogo dei giochi: ogni gioco ha genere (cat) e modalità (solo / multi / società)
+const CATS = [
+  ['home', '🏠', 'Home'], ['oggi', '🗓️', 'Sfide di oggi'], ['arcade', '👾', 'Arcade'], ['puzzle', '🧠', 'Puzzle e parole'],
+  ['tavolo', '🎲', 'Da tavolo'], ['societa', '🎭', 'Di società'], ['gestionali', '🏘️', 'Gestionali'], ['online', '⚔️', 'MMO e online'],
+];
+const MODES = [['tutti', 'Tutti'], ['solo', '👤 Da solo'], ['multi', '👥 Con gli amici']];
+function gameCatalog() {
+  const G = (id, name, ico, bg, desc, cat, mode, open, extra = {}) => ({ id, name, ico, bg, desc, cat, mode, open, ...extra });
+  return [
+    G('parola', 'Parola del giorno', '🔤', 'linear-gradient(135deg,#e6f7d9,#7cc576)', 'Indovina la parola di 5 lettere in 6 tentativi.', ['oggi', 'puzzle'], ['solo'], gameParola),
+    G('parola-inf', 'Parola infinita', '♾️', 'linear-gradient(135deg,#efe3ff,#9b7be0)', 'La versione difficile senza fine: quante parole indovini di fila?', ['puzzle'], ['solo'], () => openParolaInfinita(), { prog: 'parola-inf-5', unit: (l) => `🔥 ${l}` }),
+    G('riflessi', 'Riflessi', '⚡', 'linear-gradient(135deg,#fff3c4,#ffb627)', 'Tocca appena diventa verde. Chi è più veloce?', ['oggi', 'arcade'], ['solo'], gameRiflessi),
+    G('ponti-oggi', 'Ponti del giorno', '🌉', 'linear-gradient(135deg,#d7f0fa,#5fb3d9)', 'Lo stesso schema per tutti: chi fa prima?', ['oggi'], ['solo'], openPontiDaily),
+    G('sudoku-oggi', 'Sudoku del giorno', '🔢', 'linear-gradient(135deg,#e1f5fe,#81d4fa)', 'Livello medio, uguale per tutti.', ['oggi'], ['solo'], openSudokuDaily),
+    G('puzzle-oggi', 'Puzzle del giorno', '🧩', 'linear-gradient(135deg,#ffe0b2,#ff8a65)', '24 pezzi, la stessa immagine per tutti.', ['oggi'], ['solo'], openPuzzleDaily),
+    G('grotta', 'Grotta dei Proiettili', '🔫', 'radial-gradient(circle at 30% 30%,#7a4ac0,#1a1028)', 'Roguelike in pixel art: stanze sempre diverse, armi, boss e capriole.', ['arcade'], ['solo'], () => openGrotta(), { author: 'Kamy', prog: 'grotta', unit: (l) => `🏆 ${l.toLocaleString('it-IT')}` }),
+    G('astro', 'Astro Assalto', '🚀', 'radial-gradient(circle at 30% 30%,#5a3ab0,#0c0626)', 'Sparatutto spaziale: guida la nave e abbatti la Nave Madre.', ['arcade'], ['solo'], () => openAstro(), { author: 'Ciuchino', prog: 'astro', unit: (l) => `🏆 ${l.toLocaleString('it-IT')}` }),
+    G('retro', 'Retrò Chiacchiere', '🕹️', 'linear-gradient(135deg,#2a1a40,#0c0618)', 'Sala giochi pixel: Mattoncini, Invasori, Capitan Bora e Rissa in Piazza.', ['arcade'], ['solo'], () => openRetro()),
+    G('palline', "Palline d'Acquario", '🐠', 'linear-gradient(135deg,#bfeaff,#79d8f2)', 'Fai cadere le palline e fondi quelle uguali.', ['arcade', 'puzzle'], ['solo'], openPalline, { author: 'Kamy', prog: 'palline', unit: (l) => `🏆 ${l.toLocaleString('it-IT')}` }),
+    G('ponti', 'Ponti', '🌉', 'linear-gradient(135deg,#d7f0fa,#5fb3d9)', 'Collega le isole con 1 o 2 ponti senza incroci.', ['puzzle'], ['solo', 'multi'], openPontiMenu),
+    G('sudoku', 'Sudoku', '🔢', 'linear-gradient(135deg,#e1f5fe,#81d4fa)', '4 livelli, note e aiuti. Sfida la cerchia!', ['puzzle'], ['solo', 'multi'], openSudokuMenu),
+    G('puzzle', 'Puzzle', '🧩', 'linear-gradient(135deg,#ffe0b2,#ff8a65)', 'Pezzi da incastrare, disegni nuovi o le tue foto.', ['puzzle'], ['solo', 'multi'], openPuzzleMenu),
+    G('tessere', 'Parole a Tessere', '🔤', 'linear-gradient(135deg,#e6f7d9,#7cc576)', 'Con le lettere date trova tutte le parole nascoste.', ['puzzle'], ['solo'], openTessere, { prog: 'parole', unit: (l) => `Liv. ${l}` }),
+    G('bus', 'Ingorgo di Bus', '🚌', 'linear-gradient(135deg,#fff3c4,#ffb627)', 'Fai uscire i bus e carica i passeggeri giusti.', ['puzzle'], ['solo'], openBus, { prog: 'bus', unit: (l) => `Liv. ${l}` }),
+    G('topolini', 'Topolini Golosi', '🐭', 'linear-gradient(135deg,#ffe0ec,#ffd1a8)', 'Libera i topolini e fagli mangiare il disegno.', ['puzzle'], ['solo'], openTopolini, { prog: 'topolini', unit: (l) => `Liv. ${l}` }),
+    G('scacchi', 'Scacchi', '♟️', 'linear-gradient(135deg,#f3e3c3,#c9a26b)', 'Sfida gli amici o il computer a 4 livelli.', ['tavolo'], ['solo', 'multi'], openChessLobby, { badge: () => myTurns() }),
+    G('biliardo', 'Biliardo', '🎱', 'linear-gradient(135deg,#bfe8cf,#2f9e63)', 'Palla 8 contro il computer o la cerchia, anche a squadre.', ['tavolo'], ['solo', 'multi'], openPoolLobby, { badge: () => poolTurns() }),
+    ...[
+      ['conquista', '🗺️', 'linear-gradient(135deg,#bfe0f5,#2b6a8f)', 'Conquista', 'Strategia a turni sulla mappa delle nostre parti: rinforzi, dadi e alleanze.', ['tavolo']],
+      ['delitto', '🔎', 'linear-gradient(135deg,#f0d8e0,#6a2a4a)', 'Delitto in Villa', 'Giallo a deduzione: chi è stato, con che arma e dove?', ['tavolo', 'societa']],
+      ['affari', '🏠', 'linear-gradient(135deg,#d8f5d0,#27ae60)', 'Affari a Trieste', 'Compra vie di Trieste, costruisci e incassa gli affitti.', ['tavolo', 'societa']],
+      ['ludo', '🎲', 'linear-gradient(135deg,#fff0c8,#f2994a)', 'Non t\'arrabbiare', 'Il classico coi dadi: esci col 6 e porta a casa le pedine.', ['tavolo', 'societa']],
+      ['navale', '🚢', 'linear-gradient(135deg,#cfe8f7,#1f5a8a)', 'Battaglia navale', 'Schiera la flotta di nascosto e spara!', ['tavolo']],
+      ['dama', '⚪', 'linear-gradient(135deg,#f5efe0,#8a5a3a)', 'Dama', 'La dama all\'italiana, con presa obbligatoria.', ['tavolo']],
+      ['forza', '🔴', 'linear-gradient(135deg,#ffe0e0,#2f6fd8)', 'Quattro in fila', 'Fai cadere i gettoni: vince chi ne allinea 4.', ['tavolo']],
+    ].map(([k, ico, bg, name, desc, cat]) => G(k, name, ico, bg, desc, cat, ['solo', 'multi'], () => openLobby(k), { badge: () => myBoardTurns(k) })),
+    G('paese', 'Notte in paese', '🌙', 'linear-gradient(135deg,#3a3f6b,#151833)', 'Ruoli segreti: di notte si agisce, di giorno si vota. Dai 4 in su.', ['societa'], ['multi'], openPaeseLobby),
+    G('borgo', 'Borgo Chiacchiere', '🏘️', 'linear-gradient(135deg,#bfe3f7,#f2c94c)', 'Il gestionale 3D: costruisci il tuo rione e completate insieme il borgo.', ['gestionali'], ['multi'], () => openBorgo()),
+    G('valdoria', 'Valdorìa Online', '⚔️', 'linear-gradient(135deg,#e3d6ff,#b9a3f0)', 'Gioco di ruolo online a carte. La prima volta può metterci un minuto.', ['online'], ['multi'], () => window.open('https://valdoria-1.onrender.com', '_blank', 'noopener'), { author: 'Kamy', ext: true }),
+  ];
+}
+function playGame(g) {
+  try { const r = JSON.parse(localStorage.getItem('recent-games') || '[]').filter((x) => x !== g.id); r.unshift(g.id); localStorage.setItem('recent-games', JSON.stringify(r.slice(0, 10))); } catch {}
+  sb.rpc('log_play', { p_circle: S.circleId, p_game: g.id }).then(() => {});
+  g.open();
+}
+function gameTile(g, info = {}) {
+  return h('button', { class: 'gt', onclick: () => playGame(g) },
+    h('div', { class: 'gt-ico', style: `background:${g.bg}` }, g.ico, info.badge ? h('i', { class: 'gt-badge' }, info.badge) : null),
+    h('b', {}, g.name), info.sub ? h('small', {}, info.sub) : null);
+}
+function gameRow(g, info = {}) {
+  return h('div', { class: 'card gr-row', onclick: () => playGame(g) },
+    h('div', { class: 'gico', style: `background:${g.bg}` }, g.ico),
+    h('div', { style: 'flex:1;min-width:0' }, h('h3', { style: 'margin:0' }, g.name), h('div', { class: 'muted small' }, g.desc),
+      h('div', { class: 'gr-tags' }, g.mode.includes('solo') ? h('span', {}, '👤 da solo') : null, g.mode.includes('multi') ? h('span', {}, '👥 amici') : null, info.lead ? h('span', { class: 'lead' }, info.lead) : null), credit(g.author)),
+    h('span', { class: 'btn small' + (g.ext ? ' ghost' : '') }, info.badge || (g.ext ? 'Apri ↗' : 'Gioca')));
+}
 async function tabGiochi(root) {
   const view = S.extraView || 'giochi';
   const seg = h('div', { class: 'seg three' }, [['giochi', '🎮 Giochi'], ['storie', '📚 Storie'], ['utilita', '🧰 Utilità']].map(([k, l]) =>
@@ -955,17 +1013,73 @@ async function tabGiochi(root) {
   root.append(seg);
   if (view === 'utilita') return tabUtilita(root);
   if (view === 'storie') return tabStorie(root);
-  const today = todayRome();
-  const ids = [...S.members.keys()];
+  const cat = S.gameCat || 'home', mode = S.gameMode || 'tutti', all = gameCatalog(), ids = [...S.members.keys()];
+  const gcats = h('div', { class: 'gcats' }, CATS.map(([k, ico, l]) => h('button', { class: 'gcat' + (cat === k ? ' on' : ''), onclick: () => { S.gameCat = k; render(); } }, h('span', {}, ico), l)));
+  root.append(gcats); requestAnimationFrame(() => { const on = gcats.querySelector('.on'); if (on) gcats.scrollLeft = on.offsetLeft - 16; });
+  // dati comuni: record, turni in attesa
+  const progKeys = all.filter((g) => g.prog).map((g) => g.prog);
+  const [{ data: prog }, badges] = await Promise.all([
+    sb.from('game_progress').select('user_id,game,level').in('game', progKeys).in('user_id', ids),
+    Promise.all(all.map((g) => (g.badge ? g.badge().catch(() => 0) : 0))),
+  ]);
+  const info = (g, i) => {
+    const rows = (prog || []).filter((p) => p.game === g.prog).sort((a, b) => b.level - a.level), mine = rows.find((p) => p.user_id === S.me.id), top = rows[0];
+    return { badge: badges[i] ? `👉 ${badges[i]}` : mine && g.unit ? g.unit(mine.level) : null, sub: badges[i] ? 'tocca a te' : null, lead: top && g.unit ? `🏆 ${person(top.user_id).username} ${g.unit(top.level).replace('🏆 ', '')}` : null };
+  };
+  const infoOf = (g) => info(g, all.indexOf(g));
+  if (cat === 'home') {
+    // 🔥 i più giocati oggi nella cerchia; se sono meno di 5, si completa con quelli giocati di recente
+    const { data: plays } = await sb.from('game_plays').select('game,n,user_id').eq('circle_id', S.circleId).eq('day', todayRome());
+    const tot = {}; (plays || []).forEach((p) => (tot[p.game] = (tot[p.game] || 0) + p.n));
+    const hot = Object.entries(tot).sort((a, b) => b[1] - a[1]).map(([id]) => all.find((g) => g.id === id)).filter(Boolean).slice(0, 5);
+    let recent = []; try { recent = JSON.parse(localStorage.getItem('recent-games') || '[]').map((id) => all.find((g) => g.id === id)).filter((g) => g && !hot.includes(g)); } catch {}
+    const SUGG = ['grotta', 'astro', 'scacchi', 'borgo', 'parola-inf', 'conquista'].map((id) => all.find((g) => g.id === id));
+    const top = [...hot, ...recent, ...SUGG.filter((g) => !hot.includes(g) && !recent.includes(g))].slice(0, 5);
+    root.append(h('div', { class: 'card ghome' }, h('h3', { style: 'margin:0 0 10px' }, hot.length ? '🔥 I più giocati oggi' : recent.length ? '🕘 Giocati di recente' : '✨ Da provare'),
+      top.length ? h('div', { class: 'gt-row' }, top.map((g) => { const i = infoOf(g); return gameTile(g, { ...i, sub: i.sub || (tot[g.id] ? `${tot[g.id]} partite oggi` : recent.includes(g) ? 'di recente' : 'da provare') }); }))
+        : h('p', { class: 'muted small', style: 'margin:0' }, 'Ancora nessuna partita oggi: inizia tu!')));
+    // sfide del giorno in breve
+    const { data: sc } = await sb.from('game_scores').select('user_id,game').eq('day', todayRome()).eq('user_id', S.me.id);
+    const doneK = new Set((sc || []).map((x) => x.game)), dKey = { parola: 'parola', riflessi: 'riflessi', 'ponti-oggi': 'ponti', 'sudoku-oggi': 'sudoku', 'puzzle-oggi': 'puzzle' };
+    const daily = all.filter((g) => g.cat.includes('oggi'));
+    root.append(h('div', { class: 'card ghome' }, h('div', { class: 'row', style: 'align-items:center' }, h('h3', { style: 'margin:0;flex:1' }, '🗓️ Sfide di oggi'), h('button', { class: 'linkbtn small', onclick: () => { S.gameCat = 'oggi'; render(); } }, 'Classifiche ›')),
+      h('div', { class: 'gt-row', style: 'margin-top:10px' }, daily.map((g) => gameTile(g, { badge: doneK.has(dKey[g.id]) ? '✓' : null, sub: doneK.has(dKey[g.id]) ? 'fatto' : 'da fare' })))));
+    // sfoglia per categoria
+    root.append(h('div', { class: 'card ghome' }, h('h3', { style: 'margin:0 0 10px' }, '📚 Sfoglia'),
+      h('div', { class: 'gbrowse' }, CATS.slice(2).map(([k, ico, l]) => { const n = all.filter((g) => g.cat.includes(k)).length;
+        return h('button', { class: 'gb-tile gb-' + k, onclick: () => { S.gameCat = k; render(); } }, h('span', {}, ico), h('b', {}, l), h('small', {}, `${n} ${n === 1 ? 'gioco' : 'giochi'}`)); }),
+        h('button', { class: 'gb-tile gb-solo', onclick: () => { S.gameCat = 'tutti'; S.gameMode = 'solo'; render(); } }, h('span', {}, '👤'), h('b', {}, 'Da solo'), h('small', {}, 'anche contro il computer')),
+        h('button', { class: 'gb-tile gb-multi', onclick: () => { S.gameCat = 'tutti'; S.gameMode = 'multi'; render(); } }, h('span', {}, '👥'), h('b', {}, 'Con gli amici'), h('small', {}, 'sfide e partite insieme')))));
+    root.append(proposteCard());
+    return;
+  }
+  if (cat === 'oggi') return sfideOggi(root);
+  root.append(h('div', { class: 'gmodes' }, MODES.map(([k, l]) => h('button', { class: 'chip' + (mode === k ? ' on' : ''), onclick: () => { S.gameMode = k; render(); } }, l))));
+  const list = all.filter((g) => (cat === 'tutti' || g.cat.includes(cat)) && (mode === 'tutti' || g.mode.includes(mode)) && !(cat !== 'oggi' && g.cat.length === 1 && g.cat[0] === 'oggi'));
+  if (!list.length) root.append(h('p', { class: 'muted center' }, 'Nessun gioco qui con questo filtro.'));
+  list.forEach((g) => root.append(gameRow(g, infoOf(g))));
+  root.append(proposteCard());
+}
+function proposteCard() {
+  return h('div', { class: 'card game-card', onclick: openProposte }, h('div', { class: 'gico' }, '📮'),
+    h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Hai fatto un gioco o un\'app?'),
+      h('div', { class: 'muted small' }, 'Mandacelo! Se funziona lo aggiungiamo a Chiacchiere per tutti. Anche solo un\'idea va bene.')),
+    h('span', { class: 'btn small ghost' }, 'Proponi'));
+}
+// 🗓️ sfide del giorno con le classifiche complete
+async function sfideOggi(root) {
+  const today = todayRome(), ids = [...S.members.keys()];
   const { data } = await sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids);
   const scores = data || [];
-  root.append(h('div', { class: 'card hero' }, h('h2', {}, '🎮 Sfide di oggi'),
+  root.append(h('div', { class: 'card hero' }, h('h2', {}, '🗓️ Sfide di oggi'),
     h('p', { style: 'margin:0' }, 'Ogni giorno una sfida nuova, uguale per tutti. Il primo tentativo conta per la classifica!')));
+  const open = { parola: gameParola, puzzle: openPuzzleDaily, sudoku: openSudokuDaily, ponti: openPontiDaily, riflessi: gameRiflessi };
+  const gid = { parola: 'parola', puzzle: 'puzzle-oggi', sudoku: 'sudoku-oggi', ponti: 'ponti-oggi', riflessi: 'riflessi' };
   for (const [key, g] of Object.entries(GAMES)) {
     const mine = scores.find((s) => s.user_id === S.me.id && s.game === key);
     const board = scores.filter((s) => s.game === key).sort((a, b) => a.score - b.score);
     root.append(h('div', { class: 'card' },
-      h('div', { class: 'game-card', onclick: () => (key === 'parola' ? gameParola() : key === 'puzzle' ? openPuzzleDaily() : key === 'sudoku' ? openSudokuDaily() : key === 'ponti' ? openPontiDaily() : gameRiflessi()) },
+      h('div', { class: 'game-card', onclick: () => playGame({ id: gid[key], open: open[key] }) },
         h('div', { class: 'gico' }, g.ico),
         h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, g.name), h('div', { class: 'muted small' }, g.desc), credit(g.author)),
         mine ? h('span', { class: 'done-tag' }, '✓ ' + g.unit(mine.score)) : h('span', { class: 'btn small' }, 'Gioca')),
@@ -975,168 +1089,6 @@ async function tabGiochi(root) {
           h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, g.unit(s.score)));
       })) : h('p', { class: 'muted small', style: 'margin:10px 0 0' }, 'Nessuno ha ancora giocato oggi.')));
   }
-  // 🌙 Notte in paese
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openPaeseLobby },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#3a3f6b,#151833)' }, '🌙'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Notte in paese'),
-        h('div', { class: 'muted small' }, 'Ruoli segreti: assassini, sceriffo, prostituta, medico. Di notte si agisce, di giorno si vota. Dai 4 giocatori in su.'), credit()),
-      h('span', { class: 'btn small' }, 'Gioca'))));
-  // 🌉 Ponti
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openPontiMenu },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#d7f0fa,#5fb3d9)' }, '🌉'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Ponti'),
-        h('div', { class: 'muted small' }, 'Collega le isole con 1 o 2 ponti senza incroci. Schemi sempre nuovi, ponte del giorno e sfide.'), credit()),
-      h('span', { class: 'btn small' }, 'Gioca'))));
-  // 🔢 Sudoku
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openSudokuMenu },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#e1f5fe,#81d4fa)' }, '🔢'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Sudoku'),
-        h('div', { class: 'muted small' }, 'Schemi sempre nuovi in 4 livelli, con note e aiuti. Sfida la cerchia a chi lo risolve prima!'), credit()),
-      h('span', { class: 'btn small' }, 'Gioca'))));
-  // 🧩 Puzzle
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openPuzzleMenu },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#ffe0b2,#ff8a65)' }, '🧩'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Puzzle'),
-        h('div', { class: 'muted small' }, 'Pezzi veri da incastrare, disegni sempre nuovi o le tue foto. Sfida la cerchia a chi fa prima!'), credit()),
-      h('span', { class: 'btn small' }, 'Gioca'))));
-  // 🏘️ Borgo Chiacchiere: il gestionale della cerchia
-  root.append(h('div', { class: 'card borgo-card', onclick: () => openBorgo() },
-    h('div', { class: 'borgo-mini' }, h('span', {}, '🥖'), h('span', {}, '☕'), h('span', {}, '🐟'), h('span', {}, '🍷'), h('span', {}, '💐')),
-    h('div', { class: 'row', style: 'align-items:center;gap:10px' },
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, '🏘️ Borgo Chiacchiere'),
-        h('div', { class: 'muted small' }, 'Il gestionale 3D della cerchia: ognuno costruisce il suo rione sul mare, le botteghe producono anche ad app chiusa e insieme si completano i monumenti del borgo.'), credit()),
-      h('span', { class: 'btn small' }, 'Entra'))));
-  // 🎲 Giochi da tavolo della cerchia
-  for (const [kind, ico, bg, title, desc] of [
-    ['conquista', '🗺️', 'linear-gradient(135deg,#bfe0f5,#2b6a8f)', 'Conquista', 'Strategia a turni stile "conquista il mondo" sulla mappa delle nostre parti: rinforzi, dadi e alleanze… finché dura!'],
-    ['delitto', '🔎', 'linear-gradient(135deg,#f0d8e0,#6a2a4a)', 'Delitto in Villa', 'Giallo a deduzione da 3 a 6: chi è stato, con che arma e in quale stanza? Le carte segrete le vede solo chi le ha.'],
-    ['navale', '🚢', 'linear-gradient(135deg,#cfe8f7,#1f5a8a)', 'Battaglia navale', 'Schiera di nascosto la flotta e spara nel mare dell\'avversario: se colpisci, spari ancora!'],
-    ['ludo', '🎲', 'linear-gradient(135deg,#fff0c8,#f2994a)', 'Non t\'arrabbiare', 'Il classico coi dadi da 2 a 4: esci col 6, fai il giro e porta a casa le pedine. Mangiare gli amici è il bello!'],
-    ['dama', '⚪', 'linear-gradient(135deg,#f5efe0,#8a5a3a)', 'Dama', 'La dama all\'italiana: presa obbligatoria, si mangia il più possibile e la pedina non mangia la dama.'],
-    ['forza', '🔴', 'linear-gradient(135deg,#ffe0e0,#2f6fd8)', 'Quattro in fila', 'Fai cadere i gettoni: vince chi ne mette 4 in fila. Partite veloci da fare in pausa!'],
-    ['affari', '🏠', 'linear-gradient(135deg,#d8f5d0,#27ae60)', 'Affari a Trieste', 'Compra vie e piazze di Trieste, costruisci case e alberghi e fai pagare l\'affitto agli amici. Occhio alla Bora!'],
-  ]) {
-    const n = await myBoardTurns(kind).catch(() => 0);
-    root.append(h('div', { class: 'card topo-list' }, h('div', { class: 'game-card', onclick: () => openLobby(kind) },
-      h('div', { class: 'gico', style: `background:${bg}` }, ico),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, title), h('div', { class: 'muted small' }, desc), credit()),
-      h('span', { class: 'btn small' }, n ? `👉 ${n}` : 'Gioca'))));
-  }
-  // 🔫 Grotta dei Proiettili: roguelike
-  const { data: grProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'grotta').in('user_id', ids).order('level', { ascending: false });
-  root.append(h('div', { class: 'card topo-list grotta-card' },
-    h('div', { class: 'game-card', onclick: () => openGrotta() },
-      h('div', { class: 'gico', style: 'background:radial-gradient(circle at 30% 30%,#7a4ac0,#1a1028)' }, '🔫'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Grotta dei Proiettili'),
-        h('div', { class: 'muted small' }, 'Roguelike in pixel art: scegli il personaggio, scendi piano dopo piano tra stanze sempre diverse, trova armi e batti i boss. Schiva con la capriola!'), credit('Kamy')),
-      h('span', { class: 'btn small' }, 'Gioca')),
-    (grProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Record della cerchia'),
-      grProg.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `${p.level.toLocaleString('it-IT')} punti`)); })) : null));
-  // 🚀 Astro Assalto (idea di Ciuchino)
-  const { data: asProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'astro').in('user_id', ids).order('level', { ascending: false });
-  root.append(h('div', { class: 'card topo-list astro-card' },
-    h('div', { class: 'game-card', onclick: () => openAstro() },
-      h('div', { class: 'gico', style: 'background:radial-gradient(circle at 30% 30%,#5a3ab0,#0c0626)' }, '🚀'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Astro Assalto'),
-        h('div', { class: 'muted small' }, 'Sparatutto spaziale: trascina il dito per guidare l\'astronave, raccogli i potenziamenti e abbatti la Nave Madre.'), credit('Ciuchino')),
-      h('span', { class: 'btn small' }, 'Gioca')),
-    (asProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Record della cerchia'),
-      asProg.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `${p.level.toLocaleString('it-IT')} punti`)); })) : null));
-  // 🕹️ Retrò Chiacchiere: sala giochi pixel con record arcade
-  root.append(h('div', { class: 'card retro-card', onclick: () => openRetro() },
-    h('div', { class: 'retro-in' },
-      h('div', { class: 'retro-logo' }, h('span', {}, 'RETRÒ'), h('b', {}, 'CHIACCHIERE')),
-      h('div', { class: 'retro-sub' }, 'PER I NOSTALGICI'),
-      h('div', { class: 'retro-games' }, '🧱 Mattoncini · 👾 Invasori · 🦸 Capitan Bora · 🥊 Rissa in Piazza'),
-      h('div', { class: 'retro-coin' }, '▶ INSERISCI GETTONE'))));
-  // 🎱 Biliardo
-  const tiri = await poolTurns().catch(() => 0);
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openPoolLobby },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#bfe8cf,#2f9e63)' }, '🎱'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Biliardo'),
-        h('div', { class: 'muted small' }, 'Palla 8: contro il computer, in allenamento o sfidando la cerchia, anche a squadre.'), credit()),
-      h('span', { class: 'btn small' }, tiri ? `👉 ${tiri}` : 'Gioca'))));
-  // ♟️ Scacchi: sfide nella cerchia
-  const turni = await myTurns().catch(() => 0);
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openChessLobby },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#f3e3c3,#c9a26b)' }, '♟️'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Scacchi'),
-        h('div', { class: 'muted small' }, 'Sfida gli amici (anche a squadre, con il tifo) o gioca contro il computer a 4 livelli.'), credit()),
-      h('span', { class: 'btn small' }, turni ? `👉 ${turni}` : 'Gioca'))));
-  // 🔤 Parole a Tessere: classifica per livello
-  const { data: wtProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'parole').in('user_id', ids).order('level', { ascending: false });
-  const wtLv = (wtProg || []).find((p) => p.user_id === S.me.id)?.level || 1;
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openTessere },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#e6f7d9,#7cc576)' }, '🔤'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Parole a Tessere'),
-        h('div', { class: 'muted small' }, 'Con le lettere date trova tutte le parole nascoste. Le parole bonus ti danno monete per gli aiuti.'), credit()),
-      h('span', { class: 'btn small' }, wtLv > 1 ? `Liv. ${wtLv}` : 'Gioca')),
-    (wtProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Classifica livelli'),
-      wtProg.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `livello ${p.level}`)); })) : null));
-  // 🚌 Ingorgo di Bus: classifica per livello
-  const { data: busProg } = await sb.from('game_progress').select('user_id,level').eq('game', 'bus').in('user_id', ids).order('level', { ascending: false });
-  const busLv = (busProg || []).find((p) => p.user_id === S.me.id)?.level || 1;
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openBus },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#fff3c4,#ffb627)' }, '🚌'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Ingorgo di Bus'),
-        h('div', { class: 'muted small' }, 'Fai uscire i bus dal parcheggio e carica i passeggeri del colore giusto. Livelli infiniti!'), credit()),
-      h('span', { class: 'btn small' }, busLv > 1 ? `Liv. ${busLv}` : 'Gioca')),
-    (busProg || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Classifica livelli'),
-      busProg.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `livello ${p.level}`)); })) : null));
-  // 🐭 Topolini Golosi: classifica per livello raggiunto
-  const { data: prog } = await sb.from('game_progress').select('user_id,level').eq('game', 'topolini').in('user_id', ids).order('level', { ascending: false });
-  const myLv = (prog || []).find((p) => p.user_id === S.me.id)?.level || 1;
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openTopolini },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#ffe0ec,#ffd1a8)' }, '🐭'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Topolini Golosi'),
-        h('div', { class: 'muted small' }, 'Libera i topolini e fagli mangiare il disegno, colore per colore.'), credit()),
-      h('span', { class: 'btn small' }, myLv > 1 ? `Liv. ${myLv}` : 'Gioca')),
-    (prog || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Classifica livelli'),
-      prog.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `livello ${p.level}`)); }))
-      : h('p', { class: 'muted small', style: 'margin:10px 0 0' }, 'Nessuno ha ancora giocato. Inizia tu!')));
-  // 🐠 Palline d'Acquario (di Kamy): classifica per record di punti
-  const { data: pal } = await sb.from('game_progress').select('user_id,level').eq('game', 'palline').in('user_id', ids).order('level', { ascending: false });
-  const myBest = (pal || []).find((p) => p.user_id === S.me.id)?.level || 0;
-  root.append(h('div', { class: 'card topo-list' },
-    h('div', { class: 'game-card', onclick: openPalline },
-      h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#bfeaff,#79d8f2)' }, '🐠'),
-      h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, "Palline d'Acquario"),
-        h('div', { class: 'muted small' }, 'Fai cadere le palline e fondi quelle uguali, fino alla più grande.'), credit('Kamy')),
-      h('span', { class: 'btn small' }, myBest ? `🏆 ${myBest.toLocaleString('it-IT')}` : 'Gioca')),
-    (pal || []).length ? h('div', { style: 'margin-top:12px' }, h('div', { class: 'muted small', style: 'font-weight:700' }, '🏆 Record della cerchia'),
-      pal.map((p, i) => { const w = person(p.user_id);
-        return h('div', { class: 'rank' }, h('div', { class: 'pos' }, ['🥇', '🥈', '🥉'][i] || i + 1), avatarEl(w, 'sm'),
-          h('div', { style: 'flex:1;font-weight:700' }, w.username), h('div', { class: 'muted' }, `${p.level.toLocaleString('it-IT')} punti`)); }))
-      : h('p', { class: 'muted small', style: 'margin:10px 0 0' }, 'Nessun record ancora. Inizia tu!')));
-  // ⚔️ Valdorìa Online: gioco esterno di Kamy, si apre nel suo sito
-  root.append(h('div', { class: 'card game-card', onclick: () => window.open('https://valdoria-1.onrender.com', '_blank', 'noopener') },
-    h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#e3d6ff,#b9a3f0)' }, '⚔️'),
-    h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Valdorìa Online'),
-      h('div', { class: 'muted small' }, 'Il gioco di ruolo online a carte. Si apre nel suo sito: la prima volta può metterci fino a un minuto a svegliarsi.'), credit('Kamy')),
-    h('span', { class: 'btn small ghost' }, 'Apri ↗')));
-  root.append(h('div', { class: 'card game-card', onclick: openProposte }, h('div', { class: 'gico' }, '📮'),
-    h('div', { style: 'flex:1' }, h('h3', { style: 'margin:0' }, 'Hai fatto un gioco o un\'app?'),
-      h('div', { class: 'muted small' }, 'Mandacelo! Se funziona lo aggiungiamo a Chiacchiere per tutti. Anche solo un\'idea va bene.')),
-    h('span', { class: 'btn small ghost' }, 'Proponi')));
 }
 
 /* ============ UTILITÀ ============ */
@@ -1551,7 +1503,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=66');
+  const { startTessere } = await import('./tessere.js?v=67');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1617,7 +1569,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=66');
+  const { startGrotta } = await import('./grotta.js?v=67');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1633,7 +1585,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=66');
+  const { startAstro } = await import('./astro.js?v=67');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1648,7 +1600,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=66');
+  const { startRetro } = await import('./retro/hub.js?v=67');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1656,7 +1608,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=66');
+  const { startBus } = await import('./bus.js?v=67');
   startBus({
     level,
     onWin: async (next) => {
@@ -1672,7 +1624,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=66');
+  const { startTopolini } = await import('./topolini.js?v=67');
   startTopolini({
     level,
     onWin: async (next) => {
