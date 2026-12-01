@@ -1150,3 +1150,19 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .cal-meteo-loc { align-self: flex-start; display: flex; align-items: center; gap: 8px; border: 0; border-radius: 999px; background: #fff; color: #1f5a8a; padding: 5px 6px 5px 11px; font: inherit; font-size: .78rem; font-weight: 700; cursor: pointer; box-shadow: 0 1px 4px rgba(31,90,138,.15); }
 .cal-meteo-loc b { background: #1f5a8a; color: #fff; border-radius: 999px; padding: 3px 9px; font-size: .72rem; }
 .cal-root .cg-title b { color: #3b2a1a; } .cal-root .cg-title span { color: #8a7a64; }
+/* 💬 barra fissa in alto con il fumetto delle cerchie */
+.topfix { position: fixed; top: 0; left: 0; right: 0; z-index: 30; height: calc(48px + var(--safe-t)); padding: var(--safe-t) 12px 0 16px; display: flex; align-items: center; gap: 10px;
+  background: rgba(255,248,241,.82); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); border-bottom: 1px solid rgba(240,220,200,.6); box-sizing: border-box; max-width: none; border-radius: 0; box-shadow: none; }
+.topfix .tf-name { flex: 1; min-width: 0; text-align: left; border: 0; background: none; font: inherit; font-weight: 800; font-size: 1rem; color: var(--ink); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; padding: 0; cursor: pointer; }
+.tf-bubble { position: relative; width: 38px; height: 38px; flex-shrink: 0; border: 0; border-radius: 50%; background: linear-gradient(135deg, #ff7a59, #f2577c); box-shadow: 0 3px 10px rgba(242,87,124,.35); display: grid; place-items: center; cursor: pointer; padding: 0; }
+.tf-bubble img { width: 22px; height: 22px; } .tf-bubble:active { transform: scale(.92); }
+.tf-bubble .cdot { position: absolute; top: -3px; right: -3px; }
+.page { padding-top: calc(60px + var(--safe-t)) !important; }
+.cmenu { position: fixed; z-index: 31; top: calc(54px + var(--safe-t)); right: 10px; width: min(300px, calc(100vw - 20px)); max-height: 70vh; overflow-y: auto; background: #fff; border-radius: 18px; box-shadow: 0 14px 40px rgba(60,30,10,.25); padding: 8px; animation: cmenuin .16s ease-out; transform-origin: top right; }
+@keyframes cmenuin { from { opacity: 0; transform: scale(.9) translateY(-6px); } }
+.cmenu-h { font-size: .78rem; font-weight: 800; color: var(--soft); padding: 6px 10px 8px; }
+.cmenu-row { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; background: none; border-radius: 12px; padding: 9px 10px; font: inherit; color: var(--ink); cursor: pointer; text-align: left; }
+.cmenu-row:hover, .cmenu-row:active { background: #fff3ea; } .cmenu-row.cur { background: #fff0e6; }
+.cmenu-row b { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .cmenu-row i { font-style: normal; color: #27ae60; font-weight: 900; }
+.cmenu-av { width: 32px; height: 32px; flex-shrink: 0; border-radius: 10px; display: grid; place-items: center; font-weight: 900; color: #fff; background: linear-gradient(135deg, #ff9a76, #f2577c); }
+.cmenu-row.more { border-top: 1px solid #f3e6da; border-radius: 0 0 12px 12px; margin-top: 4px; } .cmenu-row.more .cmenu-av { background: #f3ebe0; color: #8a6a4a; }
