@@ -1,6 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
-import { pawnSVG, dieEl } from './pezzi.js?v=72';
+import { pawnSVG, dieEl } from './pezzi.js?v=73';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },
@@ -50,6 +50,34 @@ function rentOf(s, q, dice) {
 }
 const worth = (s, pid) => s.money[pid] + SQ.reduce((a, q) => a + (s.own[q.i] === pid ? (s.mort[q.i] ? q.price / 2 : q.price) + (s.houses[q.i] || 0) * (GRP[q.g]?.house || 0) : 0), 0);
 
+/* ---------- 🔨 asta: chi rinuncia a comprare manda la casella all'asta; si rilancia a turno ---------- */
+function nextBidder(s, players, cur) {
+  const a = s.asta, n = players.length, i0 = players.indexOf(cur);
+  for (let k = 1; k <= n; k++) { const p = players[(i0 + k) % n]; if ((s.out || []).includes(p) || a.passed.includes(p) || p === a.leader) continue; return p; }
+  return null;
+}
+// chiude l'asta e restituisce di chi è il turno
+function closeAuction(s, nm) {
+  const a = s.asta, q = SQ[a.q];
+  if (a.leader) { s.money[a.leader] -= a.bid; s.own[q.i] = a.leader; s.log.push(`🔨 ${nm(a.leader)} si aggiudica ${q.name} all'asta per ${eur(a.bid)}!`); }
+  else s.log.push(`🔨 Nessuno offre per ${q.name}: resta libera.`);
+  s.phase = a.after; const back = a.from; delete s.asta; return back;
+}
+// dopo un rilancio o un "passo" di cur: a chi tocca (null = asta chiusa, turno già restituito in s)
+function auctionStep(s, players, cur, nm) {
+  const nx = nextBidder(s, players, cur);
+  if (nx) return nx;
+  return closeAuction(s, nm);
+}
+const tradeable = (s, q) => !groupOf(q.g || '_').some((x) => s.houses[x.i]) && !s.houses[q.i];
+// valore di uno scambio per chi lo riceve (per il computer)
+function tradeValue(s, pid, gets, gives, money) {
+  // valore del patrimonio "strategico" prima e dopo lo scambio: i gruppi completi valgono molto di più
+  const worthOf = (owned) => SQ.reduce((a, q) => { if (!owned.has(q.i)) return a; let x = s.mort[q.i] ? q.price / 2 : q.price; if (q.g && GRP[q.g] && groupOf(q.g).every((y) => owned.has(y.i))) x *= 2.2; return a + x; }, 0);
+  const before = new Set(SQ.filter((q) => s.own[q.i] === pid).map((q) => q.i)), after = new Set([...before].filter((i) => !gives.includes(i)).concat(gets));
+  return worthOf(after) - worthOf(before) * 1.0 - gives.length * 15 + money;
+}
+
 // 🤖 il computer: compra se gli restano soldi di scorta, costruisce sui gruppi completi, esce presto dal Coroneo
 async function botTurn(ctx, level) {
   const M = AFFARI; M.view(document.createElement('div'), ctx);
@@ -65,6 +93,19 @@ async function botTurn(ctx, level) {
     const blocks = grp.some((x) => s.own[x.i] && s.own[x.i] !== me);
     const want = money >= q.price && (money - q.price >= reserve || (completes && level === 'difficile' && money - q.price >= 0)) && (level === 'facile' ? Math.random() < 0.8 : true) && !(blocks && level === 'difficile' && money - q.price < reserve * 1.5);
     return A.buy(!!want);
+  }
+  if (s.phase === 'asta') {
+    const a = s.asta, q = SQ[a.q], grp = q.g && GRP[q.g] ? groupOf(q.g) : [];
+    let val = q.price * (level === 'facile' ? 0.8 + Math.random() * 0.4 : 1.05);
+    if (grp.length && grp.filter((x) => x.i !== q.i).every((x) => s.own[x.i] === me)) val *= 1.8;
+    else if (level === 'difficile' && grp.some((x) => s.own[x.i] && s.own[x.i] !== me) && grp.filter((x) => x.i !== q.i).every((x) => s.own[x.i] && s.own[x.i] !== me)) val *= 1.5; // non lasciargli il gruppo
+    const step = a.bid < 100 ? 10 : a.bid < 300 ? 20 : 50, nb = Math.max(10, a.bid + step);
+    return nb <= Math.min(val, money - reserve * 0.5) ? A.auction(nb) : A.auction(0);
+  }
+  if (s.phase === 'scambio') {
+    const t = s.scambio, v = tradeValue(s, me, t.give, t.get, t.money);
+    const ok = level === 'facile' ? v > -40 : v > (level === 'difficile' ? 60 : 20);
+    return A.answerTrade(ok && s.money[me] >= -t.money);
   }
   if (s.phase === 'fine') {
     if (level !== 'facile') {
@@ -85,17 +126,22 @@ async function botTurn(ctx, level) {
 const AFFARI = {
   kind: 'affari', name: 'Affari a Trieste', emoji: '🏠', min: 2, max: 6,
   desc: 'Compra vie e piazze di Trieste, costruisci case e alberghi e fai pagare l\'affitto agli amici. Occhio alla Bora!',
-  options: [{ key: 'giri', label: '🏁 Durata', def: 15, choices: [[15, 'Breve: 15 giri'], [25, 'Media: 25 giri'], [0, 'Fino alla bancarotta']] }],
+  options: [{ key: 'giri', label: '🏁 Numero di giri', def: 15, choices: [[15, '15 giri'], [30, '30 giri'], [0, 'Illimitato (fino alla bancarotta)']] }],
   rules: ['Tira i dadi e muoviti. Se finisci su una casella libera puoi comprarla; se è di un altro, paghi l\'affitto (automatico).', 'Con tutte le vie dello stesso colore l\'affitto raddoppia e puoi costruire case (fino a 4, poi l\'albergo), in modo uniforme.',
     'Ogni passaggio dal Via! vale 200 €. Con un doppio ritiri; tre doppi di fila e finisci al Coroneo.', 'Al Coroneo: paghi 50 €, usi la carta o provi a fare un doppio (dopo 3 tentativi paghi).',
-    'Se non hai soldi, vendi case e ipotechi in automatico; se non basta, sei in bancarotta.', 'Con la durata a giri, alla fine vince chi ha il patrimonio più alto.'],
+    'Se non compri una casella libera va all\'asta: tutti (anche tu) rilanciano a turno, vince l\'offerta più alta.', 'Nel tuo turno puoi proporre uno scambio a un altro giocatore: vie, stazioni e soldi. Lui accetta o rifiuta.', 'Se non hai soldi, vendi case e ipotechi in automatico; se non basta, sei in bancarotta.', 'Con la durata a giri, alla fine vince chi ha il patrimonio più alto.'],
   color: (s, pid, i) => COLORS[i],
   isOut: (s, pid) => (s.out || []).includes(pid),
   initialState(players, opts) {
     return { pos: Object.fromEntries(players.map((p) => [p, 0])), money: Object.fromEntries(players.map((p) => [p, 1500])), own: {}, houses: {}, mort: {}, jail: {}, jailCards: {},
       phase: 'tira', dice: null, doubles: 0, round: 1, giri: opts.giri ?? 20, out: [], bora: shuffled(BORA.length), caffe: shuffled(CAFFE.length), bi: 0, ci: 0, log: ['Si parte dal Via! con 1.500 € a testa.'] };
   },
-  skip(state, ctx) { const s = clone(state); s.phase = 'tira'; s.doubles = 0; s.pending = null; return { state: s, turn: ctx.nextAfter(ctx.g.turn, s.out) }; },
+  skip(state, ctx) {
+    const s = clone(state), cur = ctx.g.turn, nm = (p) => ctx.person?.(p)?.username || 'qualcuno';
+    if (s.phase === 'asta') { s.asta.passed.push(cur); s.log.push(`${nm(cur)} non risponde: passa.`); return { state: s, turn: auctionStep(s, ctx.g.players, cur, nm) }; }
+    if (s.phase === 'scambio') { const t = s.scambio; s.log.push(`${nm(cur)} non risponde allo scambio.`); s.phase = t.back; delete s.scambio; return { state: s, turn: t.from }; }
+    s.phase = 'tira'; s.doubles = 0; s.pending = null; return { state: s, turn: ctx.nextAfter(cur, s.out) };
+  },
   badge: null,
   bot: botTurn,
   view(el, ctx) {
@@ -138,10 +184,36 @@ const AFFARI = {
           h('button', { class: 'btn', disabled: s.money[me] < q.price, onclick: () => buy(true) }, `✅ Compra (${eur(q.price)})`),
           h('button', { class: 'btn plain', onclick: () => buy(false) }, 'No, grazie')));
     }
+    if (s.phase === 'asta') {
+      const a = s.asta, q = SQ[a.q], mine = g.turn === me;
+      const steps = [10, 50, 100].map((k) => Math.max(10, a.bid + k));
+      panel.append(h('div', { class: 'af-auction' },
+        h('div', { class: 'af-au-h' }, '🔨 ASTA · ', h('b', {}, q.name), h('span', { class: 'muted small' }, ` (valore ${eur(q.price)})`)),
+        h('div', { class: 'af-au-bid' }, a.leader ? [h('span', {}, 'Offerta più alta'), h('b', {}, eur(a.bid)), h('span', { style: `color:${col(a.leader)};font-weight:800` }, nm(a.leader))] : h('span', {}, 'Nessuna offerta per ora')),
+        a.passed.length ? h('div', { class: 'muted small' }, `Hanno passato: ${a.passed.map(nm).join(', ')}`) : null,
+        mine && myTurn ? h('div', { class: 'row wrap', style: 'gap:6px;justify-content:center;margin-top:8px' },
+          steps.map((v) => h('button', { class: 'btn small', disabled: s.money[me] < v, onclick: () => auction(v) }, `+ ${eur(v - a.bid)} → ${eur(v)}`)),
+          h('button', { class: 'btn small plain', onclick: () => auction(0) }, '✋ Passo'))
+          : h('div', { class: 'cq-phase' }, `⏳ Rilancia ${nm(g.turn)}…`)));
+    }
+    if (s.phase === 'scambio') {
+      const t = s.scambio, mine = g.turn === me && myTurn;
+      const list = (ids) => ids.length ? ids.map((i) => h('span', { class: 'af-chip', style: `border-color:${SQ[i].g && GRP[SQ[i].g] ? GRP[SQ[i].g].col : '#888'}` }, SQ[i].name)) : [h('span', { class: 'muted small' }, 'niente')];
+      panel.append(h('div', { class: 'af-trade' }, h('div', { class: 'af-au-h' }, `🤝 ${nm(t.from)} propone uno scambio a ${nm(t.to)}`),
+        h('div', { class: 'af-tr-cols' },
+          h('div', {}, h('b', {}, `${nm(t.from)} dà`), h('div', { class: 'af-chips' }, list(t.give)), t.money > 0 ? h('div', { class: 'af-tr-m' }, `+ ${eur(t.money)}`) : null),
+          h('div', { class: 'af-tr-arrow' }, '⇄'),
+          h('div', {}, h('b', {}, `${nm(t.to)} dà`), h('div', { class: 'af-chips' }, list(t.get)), t.money < 0 ? h('div', { class: 'af-tr-m' }, `+ ${eur(-t.money)}`) : null)),
+        mine ? h('div', { class: 'row', style: 'gap:6px;justify-content:center;margin-top:8px' },
+          h('button', { class: 'btn small', disabled: s.money[me] < -t.money, onclick: () => answerTrade(true) }, '✅ Accetto'), h('button', { class: 'btn small plain', onclick: () => answerTrade(false) }, '❌ No'))
+          : h('div', { class: 'cq-phase' }, `⏳ Decide ${nm(t.to)}…`)));
+    }
     if (myTurn && s.phase === 'fine') {
       panel.append(h('div', { class: 'cq-phase me' }, '🏗️ Puoi costruire o ipotecare (tocca le tue caselle), poi passa'),
         h('button', { class: 'btn block', onclick: endTurn }, '⏭️ Fine turno'));
     }
+    if (myTurn && ['tira', 'fine'].includes(s.phase) && g.players.some((p) => p !== me && !(s.out || []).includes(p)))
+      panel.append(h('button', { class: 'btn small ghost', style: 'margin-top:8px;width:100%', onclick: tradeSheet }, '🤝 Proponi uno scambio'));
     if (s.card) panel.append(h('div', { class: 'af-card ' + s.card.deck }, h('b', {}, s.card.deck === 'bora' ? '🌬️ BORA!' : '☕ AL BAR'), h('div', {}, s.card.text)));
     const mine = SQ.filter((q) => s.own[q.i] === me);
     const props = h('div', { class: 'af-props' }, h('div', { class: 'muted small', style: 'font-weight:700' }, `🏘️ Le tue proprietà (${mine.length}) · patrimonio ${eur(worth(s, me))}`),
@@ -181,7 +253,47 @@ const AFFARI = {
       if (kind === 'unmort') { delete n.mort[q.i]; n.money[me] -= Math.ceil(q.price * 0.55); n.log.push(`${nm(me)} riscatta ${q.name}.`); }
       if (!ctx.bot) ctx.closeSheet(); await ctx.move(n, me);
     }
-    ctx.ui.actions = { roll, buy, payJail, endTurn, act };
+    ctx.ui.actions = { roll, buy, payJail, endTurn, act, auction, answerTrade };
+    async function auction(v) {
+      const n = clone(s), a = n.asta;
+      if (v) { if (v <= a.bid || v > n.money[me]) return; a.bid = v; a.leader = me; n.log.push(`🔨 ${nm(me)} offre ${eur(v)} per ${SQ[a.q].name}.`); }
+      else { a.passed.push(me); n.log.push(`${nm(me)} passa.`); }
+      const next = auctionStep(n, g.players, me, nm);
+      await ctx.move(n, next);
+    }
+    async function answerTrade(yes) {
+      const n = clone(s), t = n.scambio;
+      if (yes) {
+        if (n.money[t.from] < t.money || n.money[t.to] < -t.money) yes = false;
+        if (![...t.give].every((i) => n.own[i] === t.from) || ![...t.get].every((i) => n.own[i] === t.to)) yes = false;
+      }
+      if (yes) { t.give.forEach((i) => (n.own[i] = t.to)); t.get.forEach((i) => (n.own[i] = t.from)); n.money[t.from] -= t.money; n.money[t.to] += t.money; n.log.push(`🤝 Scambio fatto tra ${nm(t.from)} e ${nm(t.to)}!`); }
+      else n.log.push(`${nm(t.to)} rifiuta lo scambio di ${nm(t.from)}.`);
+      n.phase = t.back; delete n.scambio; await ctx.move(n, t.from);
+    }
+    function tradeSheet() {
+      const others = g.players.filter((p) => p !== me && !(s.out || []).includes(p));
+      let to = others[0], give = new Set(), get = new Set(), money = 0;
+      const box = h('div');
+      const props = (pid, set) => SQ.filter((q) => s.own[q.i] === pid && tradeable(s, q)).map((q) => h('button', { class: 'af-chip' + (set.has(q.i) ? ' on' : '') + (s.mort[q.i] ? ' mort' : ''), style: `border-color:${q.g && GRP[q.g] ? GRP[q.g].col : '#888'}`, onclick: () => { set.has(q.i) ? set.delete(q.i) : set.add(q.i); draw(); } }, q.name));
+      const draw = () => box.replaceChildren(
+        h('h2', { style: 'margin-top:0' }, '🤝 Proponi uno scambio'),
+        h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => h('button', { class: 'chip' + (p === to ? ' on' : ''), onclick: () => { to = p; get = new Set(); draw(); } }, nm(p)))),
+        h('div', { class: 'af-sec' }, '📤 Tu dai'), h('div', { class: 'af-chips' }, props(me, give).length ? props(me, give) : h('span', { class: 'muted small' }, 'Nessuna proprietà scambiabile (senza case)')),
+        h('div', { class: 'af-sec' }, `📥 ${nm(to)} ti dà`), h('div', { class: 'af-chips' }, props(to, get).length ? props(to, get) : h('span', { class: 'muted small' }, 'Non ha proprietà scambiabili')),
+        h('div', { class: 'af-sec' }, '💶 Soldi'),
+        h('div', { class: 'row', style: 'gap:8px;align-items:center' }, h('select', { class: 'input bg-select', onchange: (e) => { money = Math.abs(money) * +e.target.value; } }, h('option', { value: 1, selected: money >= 0 }, 'Io do'), h('option', { value: -1, selected: money < 0 }, 'Io ricevo')),
+          h('input', { class: 'input', type: 'number', min: 0, step: 10, value: Math.abs(money), style: 'flex:1', oninput: (e) => { const sgn = box.querySelector('select').value === '-1' ? -1 : 1; money = sgn * Math.max(0, +e.target.value || 0); } }), h('span', {}, '€')),
+        h('button', { class: 'btn block', style: 'margin-top:14px', onclick: async () => {
+          if (!give.size && !get.size && !money) return ctx.toast('Scegli cosa scambiare');
+          if (money > s.money[me]) return ctx.toast('Non hai abbastanza soldi');
+          if (-money > s.money[to]) return ctx.toast(`${nm(to)} non ha abbastanza soldi`);
+          const n = clone(s); n.scambio = { from: me, to, give: [...give], get: [...get], money, back: s.phase }; n.phase = 'scambio';
+          n.log.push(`🤝 ${nm(me)} propone uno scambio a ${nm(to)}.`); ctx.closeSheet(); await ctx.move(n, to);
+        } }, '📨 Proponi'),
+        h('button', { class: 'btn block plain', style: 'margin-top:6px', onclick: ctx.closeSheet }, 'Annulla'));
+      draw(); ctx.openSheet(box);
+    }
 
     /* ---------- regole del turno ---------- */
     function pay(n, from, to, amount, why) {
@@ -259,9 +371,16 @@ const AFFARI = {
     async function buy(yes) {
       const n = clone(s), q = SQ[n.pending];
       if (yes) { n.money[me] -= q.price; n.own[q.i] = me; n.log.push(`🏠 ${nm(me)} compra ${q.name} per ${eur(q.price)}.`); }
-      else n.log.push(`${nm(me)} non compra ${q.name}.`);
       n.pending = null;
-      n.phase = n.doubles && n.jail[me] == null ? 'tira' : 'fine';
+      const after = n.doubles && n.jail[me] == null ? 'tira' : 'fine';
+      if (!yes) {
+        n.log.push(`${nm(me)} non compra ${q.name}: si va all'asta! 🔨`);
+        n.asta = { q: q.i, bid: 0, leader: null, passed: [], from: me, after }; n.phase = 'asta';
+        // comincia il giocatore dopo; chi ha rinunciato può comunque offrire quando torna il suo giro
+        const first = nextBidder(n, g.players, me) || me;
+        return ctx.move(n, first);
+      }
+      n.phase = after;
       await ctx.move(n, me);
     }
     async function endTurn() {

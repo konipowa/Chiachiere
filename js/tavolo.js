@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=72'), affari: () => import('./affari.js?v=72'), delitto: () => import('./delitto.js?v=72'), forza: () => import('./forza.js?v=72'), dama: () => import('./dama.js?v=72'), navale: () => import('./navale.js?v=72'), ludo: () => import('./ludo.js?v=72') };
+const MODS = { conquista: () => import('./conquista.js?v=73'), affari: () => import('./affari.js?v=73'), delitto: () => import('./delitto.js?v=73'), forza: () => import('./forza.js?v=73'), dama: () => import('./dama.js?v=73'), navale: () => import('./navale.js?v=73'), ludo: () => import('./ludo.js?v=73') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -61,11 +61,9 @@ export async function newBoard(kind) {
           others.map((id) => { const p = D.person(id), i = chosen.indexOf(id); return chip(`${p.avatar} ${p.username}${i > 0 ? ` (${i + 1}°)` : ''}`, i > 0, () => { if (i > 0) chosen.splice(i, 1); else if (chosen.length < M.max) chosen.push(id); else D.toast(`Massimo ${M.max} giocatori`); draw(); }); }),
           chip('📨 Invita chi non c\'è', false, () => D.inviteOutside(kind, `${M.emoji} ${M.name}`))),
         D.h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Chi entra col tuo link arriva nella cerchia e compare qui tra i giocatori.')),
-      D.h('div', { class: 'field' }, D.h('label', {}, '⏱️ Tempo per ogni turno'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, TEMPI.map(([v, l]) => chip(l, secs === v, () => { secs = v; draw(); }))),
-        D.h('div', { class: 'muted small', style: 'margin-top:4px' }, secs ? 'Se qualcuno non gioca in tempo, gli altri possono saltargli il turno.' : 'Ognuno gioca quando può: arriva la notifica quando tocca a te.')),
-      (M.options || []).map((o) => D.h('div', { class: 'field' }, D.h('label', {}, o.label),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, o.choices.map(([v, l]) => chip(l, opts[o.key] === v, () => { opts[o.key] = v; draw(); }))))),
+      D.h('div', { class: 'bg-sels' },
+        selRow('⏱️ Tempo per turno', secs, TEMPI, (v) => { secs = v; draw(); }, secs ? 'chi non gioca in tempo può essere saltato' : 'ognuno gioca quando può'),
+        (M.options || []).map((o) => selRow(o.label, opts[o.key], o.choices, (v) => { opts[o.key] = v; draw(); }))),
       D.h('button', { class: 'btn block', disabled: chosen.length < M.min, onclick: create }, chosen.length < M.min ? `Scegli almeno ${M.min - chosen.length} ${M.min - chosen.length === 1 ? 'giocatore' : 'giocatori'}` : '🎲 Invia gli inviti'));
   }
   async function create() {
@@ -78,6 +76,10 @@ export async function newBoard(kind) {
   draw();
   D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, `${M.emoji} Nuova partita`), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')), body));
 }
+
+// menu a tendina piccolo: etichetta a sinistra, scelta a destra
+const selRow = (label, value, choices, onchange, note) => D.h('div', { class: 'bg-selrow' }, D.h('div', { class: 'bg-sel-l' }, D.h('b', {}, label), note ? D.h('small', {}, note) : null),
+  D.h('select', { class: 'bg-select', onchange: (e) => onchange(choices[+e.target.value][0]) }, choices.map(([v, l], i) => D.h('option', { value: i, selected: v === value }, l))));
 
 /* ---------------- contro il computer ---------------- */
 // Le partite col computer girano tutte sul telefono: stesso modulo del gioco, ma lo stato sta in memoria (e in localStorage).
@@ -96,7 +98,7 @@ export async function botSetup(kind) {
     saved ? D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); openBoard(null, saved); } }, '▶️ Riprendi la partita di prima') : null,
     M.max > 2 ? D.h('div', { class: 'field' }, D.h('label', {}, '🤖 Quanti avversari'), D.h('div', { class: 'row wrap', style: 'gap:6px' }, Array.from({ length: M.max - 1 }, (_, i) => i + 1).filter((k) => k + 1 >= M.min).map((k) => chip(`${k}`, n === k, () => { n = k; draw(); })))) : null,
     D.h('div', { class: 'field' }, D.h('label', {}, '🧠 Bravura del computer'), D.h('div', { class: 'row wrap', style: 'gap:6px' }, [['facile', '😊 Facile'], ['normale', '🙂 Normale'], ['difficile', '😈 Difficile']].map(([v, l]) => chip(l, level === v, () => { level = v; draw(); })))),
-    (M.options || []).map((o) => D.h('div', { class: 'field' }, D.h('label', {}, o.label), D.h('div', { class: 'row wrap', style: 'gap:6px' }, o.choices.map(([v, l]) => chip(l, opts[o.key] === v, () => { opts[o.key] = v; draw(); }))))),
+    (M.options || []).length ? D.h('div', { class: 'bg-sels' }, M.options.map((o) => selRow(o.label, opts[o.key], o.choices, (v) => { opts[o.key] = v; draw(); }))) : null,
     D.h('button', { class: saved ? 'btn block ghost' : 'btn block', onclick: () => {
       localStorage.setItem('bot-level', level);
       const players = [D.S.me.id, ...BOTS.slice(0, n).map((b) => b.id)];
@@ -115,7 +117,7 @@ export async function openBoard(id, local = null) {
   closeBoard();
   if (local) id = local.g.id;
   const person = (pid) => botPerson(pid) || D.person(pid);
-  const root = D.h('div', { class: 'bg-root' });
+  const root = D.h('div', { class: 'bg-root', 'data-apri': 'tavolo:' + id });
   document.body.append(root); document.body.style.overflow = 'hidden';
   let g = null, M = null, secret = null, ticker = null, alive = true, uiState = {};
   const me = D.S.me.id;
@@ -128,6 +130,8 @@ export async function openBoard(id, local = null) {
   const head = D.h('div', { class: 'bg-head' }), main = D.h('div', { class: 'bg-main' });
   fill(root, head, main);
   const save = () => { try { localStorage.setItem(LS(local.kind), JSON.stringify(local)); } catch {} };
+  let prevTurn;
+  const turnBuzz = () => { if (g && prevTurn !== undefined && g.turn === me && prevTurn !== me && g.status === 'in_corso') navigator.vibrate?.([40, 60, 40]); prevTurn = g?.turn; };
   async function load() {
     if (local) {
       g = local.g; secret = local.sec[me] || null; M = M || (await mod(g.kind)); if (!alive) return;
@@ -168,6 +172,7 @@ export async function openBoard(id, local = null) {
     nextAfter: (pid, out = []) => { const P = g.players.filter((x) => !out.includes(x) && !(g.state.abbandoni || []).includes(x)); if (!P.length) return null; const i = g.players.indexOf(pid); for (let k = 1; k <= g.players.length; k++) { const c = g.players[(i + k) % g.players.length]; if (P.includes(c)) return c; } return P[0]; },
   };
   function render() {
+    turnBuzz();
     if (!g || !M) return;
     const st = g.status, must = st === 'invito' && g.players.includes(me) && !g.accepted.includes(me);
     const expired = st === 'in_corso' && g.turn_deadline && new Date(g.turn_deadline) < Date.now() && g.turn !== me && g.players.includes(me);

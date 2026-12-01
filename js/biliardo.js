@@ -1,5 +1,5 @@
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=72';
+import * as P from './biliardo-fisica.js?v=73';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
@@ -133,7 +133,7 @@ export function newPoolChallenge() {
             });
           }))),
       D.h('div', { class: 'field' }, D.h('label', {}, 'Tempo per ogni tiro'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, TEMPI_TIRO.map((t) => chip(t.l, secs === t.s, () => { secs = t.s; draw(); }))),
+        D.h('select', { class: 'bg-select', style: 'max-width:100%', onchange: (e) => { secs = TEMPI_TIRO[+e.target.value].s; draw(); } }, TEMPI_TIRO.map((t, i) => D.h('option', { value: i, selected: secs === t.s }, t.l))),
         D.h('p', { class: 'muted small', style: 'margin:6px 0 0' }, secs ? 'Se il tempo finisce è fallo: palla in mano agli avversari.' : 'Si tira quando si può, anche il giorno dopo.')),
       err, D.h('button', { class: 'btn block', onclick: send }, '🎱 Lancia la sfida'));
   }
@@ -159,7 +159,7 @@ let view = null;
 export async function openPoolGame({ mode, id = null, level = 'medio' }) {
   closeView();
   const me = D.S.me.id;
-  const root = D.h('div', { class: 'chess-root pool-root' });
+  const root = D.h('div', { class: 'chess-root pool-root', 'data-apri': id ? 'biliardo:' + id : '' });
   document.body.append(root); document.body.style.overflow = 'hidden';
   let g = null;                       // partita online
   let st = P.newState();              // stato del tavolo

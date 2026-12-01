@@ -84,7 +84,7 @@ let view = null;
 export async function openPaese(id) {
   closeView();
   const me = D.S.me.id;
-  const root = D.h('div', { class: 'chess-root paese-root' });
+  const root = D.h('div', { class: 'chess-root paese-root', 'data-apri': 'paese:' + id });
   document.body.append(root); document.body.style.overflow = 'hidden';
   let g = null, roles = [], acts = [], myInd = [], timer = 0, ticker = 0;
   const main = D.h('div', { class: 'paese-main' });

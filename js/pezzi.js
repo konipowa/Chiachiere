@@ -44,11 +44,25 @@ export function checkerSVG(c, king) {
 }
 export const svgEl = (s) => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstChild; };
 
-// dado vero con i puntini; roll=true fa l'animazione del lancio
+// 🎲 dado 3D: un cubo vero con 6 facce; roll=true lo fa rotolare e fermare sulla faccia giusta
 const PIPS = { 1: [4], 2: [0, 8], 3: [0, 4, 8], 4: [0, 2, 6, 8], 5: [0, 2, 4, 6, 8], 6: [0, 2, 3, 5, 6, 8] };
+const FACE = { 1: 'front', 6: 'back', 3: 'right', 4: 'left', 5: 'top', 2: 'bottom' };
+const ROT = { 1: [0, 0], 6: [0, 180], 3: [0, -90], 4: [0, 90], 5: [-90, 0], 2: [90, 0] };
 export function dieEl(v, { color = '#ffffff', pip = '#222', roll = false, size = 40 } = {}) {
-  const d = document.createElement('span'); d.className = 'pz-die' + (roll ? ' roll' : ''); d.style.cssText = `--dc:${color};--dp:${pip};--ds:${size}px`;
-  for (let i = 0; i < 9; i++) { const p = document.createElement('i'); if (PIPS[v]?.includes(i)) p.className = 'on'; d.append(p); }
-  if (roll) { let n = 0; const t = setInterval(() => { const f = n++ < 7 ? 1 + Math.floor(Math.random() * 6) : v; [...d.children].forEach((p, i) => p.classList.toggle('on', PIPS[f].includes(i))); if (n > 7) clearInterval(t); }, 70); }
+  const d = document.createElement('span'); d.className = 'pz-die3'; d.style.cssText = `--dc:${color};--dp:${pip};--ds:${size}px`;
+  const cube = document.createElement('span'); cube.className = 'pz-cube';
+  for (const [val, side] of Object.entries(FACE)) {
+    const f = document.createElement('span'); f.className = 'pz-face ' + side;
+    for (let i = 0; i < 9; i++) { const p = document.createElement('i'); if (PIPS[val].includes(i)) p.className = 'on'; f.append(p); }
+    cube.append(f);
+  }
+  const shadow = document.createElement('span'); shadow.className = 'pz-dshadow';
+  d.append(shadow, cube);
+  const [rx, ry] = ROT[v] || [0, 0], tilt = `rotateX(${rx - 18}deg) rotateY(${ry + 22}deg)`;
+  if (roll) {
+    const sx = 360 * (2 + Math.floor(Math.random() * 2)) * (Math.random() < 0.5 ? 1 : -1), sy = 360 * (2 + Math.floor(Math.random() * 2));
+    cube.style.transform = `rotateX(${rx - 18 + sx}deg) rotateY(${ry + 22 + sy}deg)`; d.classList.add('rolling');
+    requestAnimationFrame(() => requestAnimationFrame(() => { cube.style.transition = 'transform .95s cubic-bezier(.15,.75,.3,1.08)'; cube.style.transform = tilt; setTimeout(() => d.classList.remove('rolling'), 950); }));
+  } else cube.style.transform = tilt;
   return d;
 }

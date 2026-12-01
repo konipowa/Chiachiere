@@ -207,7 +207,7 @@ export function refreshChess(gameId) {
 let view = null;
 export async function openChessGame(gameId) {
   closeView();
-  const root = D.h('div', { class: 'chess-root' });
+  const root = D.h('div', { class: 'chess-root', 'data-apri': 'scacchi:' + gameId });
   document.body.append(root); document.body.style.overflow = 'hidden';
   let g = null, chess = null, board = null, cheers = [], ticker = null, claimed = false, busy = false, viewPly = null, shownPly = -1;
   const me = D.S.me.id;
@@ -527,7 +527,7 @@ export function newChallenge() {
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Con che colore giochi?'),
         D.h('div', { class: 'row wrap', style: 'gap:6px' }, [['w', '⚪ Bianco'], ['b', '⚫ Nero'], ['random', '🎲 A caso']].map(([k, l]) => chip(l, color === k, () => { color = k; draw(); })))) : null,
       D.h('div', { class: 'field' }, D.h('label', {}, 'Tempo'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, TEMPI.map((t) => chip(t.label, tempo.id === t.id, () => { tempo = t; draw(); }))),
+        D.h('select', { class: 'bg-select', style: 'max-width:100%', onchange: (e) => { tempo = TEMPI[+e.target.value]; draw(); } }, TEMPI.map((t, i) => D.h('option', { value: i, selected: tempo.id === t.id }, t.label))),
         D.h('p', { class: 'muted small', style: 'margin:6px 0 0' }, tempo.base ? `${tempo.base / 60} minuti a testa${tempo.inc ? ` + ${tempo.inc} secondi a mossa` : ''}.` : 'Nessun orologio: ognuno muove quando può, anche il giorno dopo.')),
       err,
       D.h('button', { class: 'btn block', onclick: send }, '⚔️ Lancia la sfida'));
