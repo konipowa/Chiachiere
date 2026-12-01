@@ -35,8 +35,21 @@ const WMO = (c) => c === 0 ? ['☀️', 'sereno'] : c <= 2 ? ['🌤️', 'poco n
 const DEF_LOC = { name: 'Trieste', lat: 45.6495, lon: 13.7768 };
 const getLoc = () => { try { return JSON.parse(localStorage.getItem('meteo-loc')) || DEF_LOC; } catch { return DEF_LOC; } };
 let meteoCache = null;
+// "segui la mia posizione": coordinate dal telefono (al massimo ogni 30 minuti) e nome del posto
+function gps() { return new Promise((ok, ko) => navigator.geolocation ? navigator.geolocation.getCurrentPosition(ok, ko, { maximumAge: 30 * 60e3, timeout: 8000 }) : ko()); }
+async function placeName(lat, lon) {
+  try { const r = await fetch(`https://api.bigdatacloud.net/data/reverse-geocode-client?latitude=${lat}&longitude=${lon}&localityLanguage=it`); const j = await r.json(); return j.city || j.locality || j.principalSubdivision || 'dove sei'; } catch { return 'dove sei'; }
+}
+async function resolveAuto() {
+  const loc = getLoc(); if (!loc.auto) return loc;
+  try {
+    const p = await gps(), lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2);
+    if (lat !== loc.lat || lon !== loc.lon || !loc.name || loc.name === 'dove sei') { const nl = { auto: true, lat, lon, name: await placeName(lat, lon) }; localStorage.setItem('meteo-loc', JSON.stringify(nl)); return nl; }
+  } catch {}
+  return loc.lat != null ? loc : DEF_LOC;
+}
 async function loadMeteo(force = false) {
-  const loc = getLoc(), key = `${loc.lat},${loc.lon}`;
+  const loc = await resolveAuto(), key = `${loc.lat},${loc.lon}`;
   if (!force && meteoCache && meteoCache.key === key && Date.now() - meteoCache.at < 3600e3) return meteoCache;
   try {
     const r = await fetch(`https://api.open-meteo.com/v1/forecast?latitude=${loc.lat}&longitude=${loc.lon}&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,wind_speed_10m_max&hourly=weather_code,temperature_2m,precipitation_probability&timezone=Europe%2FRome&forecast_days=16`);
@@ -67,8 +80,15 @@ function pickCity(onDone) {
     } catch { fill(res, D.h('p', { class: 'muted small' }, 'Senza connessione non riesco a cercare.')); }
   }
   function set(loc) { localStorage.setItem('meteo-loc', JSON.stringify(loc)); D.closeSheet(); D.toast(`☀️ Meteo di ${loc.name}`); onDone(); }
-  D.openSheet(D.h('div', {}, D.h('h2', { style: 'margin-top:0' }, '☀️ Città del meteo'), inp,
-    D.h('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => navigator.geolocation?.getCurrentPosition((p) => set({ name: 'la tua posizione', lat: +p.coords.latitude.toFixed(3), lon: +p.coords.longitude.toFixed(3) }), () => D.toast('Posizione non disponibile')) }, '📍 Usa dove mi trovo'),
+  const cur = getLoc();
+  const follow = D.h('button', { class: 'btn block' + (cur.auto ? '' : ' ghost'), onclick: async () => {
+    follow.disabled = true; follow.textContent = '📍 Cerco dove sei…';
+    try { const p = await gps(), lat = +p.coords.latitude.toFixed(2), lon = +p.coords.longitude.toFixed(2); set({ auto: true, lat, lon, name: await placeName(lat, lon) }); }
+    catch { follow.disabled = false; follow.textContent = '📍 Segui la mia posizione'; D.toast('Non riesco a sapere dove sei: controlla il permesso della posizione'); }
+  } }, cur.auto ? `📍 Segui la mia posizione ✓ (${cur.name})` : '📍 Segui la mia posizione');
+  D.openSheet(D.h('div', {}, D.h('h2', { style: 'margin-top:0' }, '☀️ Meteo di dove?'),
+    D.h('p', { class: 'muted small', style: 'margin:0 0 10px' }, `Adesso: ${cur.auto ? '📍 la tua posizione (' + cur.name + ')' : cur.name}`),
+    follow, D.h('p', { class: 'muted small center', style: 'margin:6px 0 12px' }, 'Si aggiorna da solo quando ti sposti. Oppure scegli una città:'), inp,
     res));
   setTimeout(() => inp.focus(), 200);
 }
@@ -84,7 +104,8 @@ export async function openCalendario(focusId = null) {
   const main = D.h('div', { class: 'cal-main' });
   fill(root, D.h('div', { class: 'cg-top' }, D.h('button', { class: 'topo-x', 'aria-label': 'Chiudi', onclick: closeView }, '✕'),
     D.h('div', { class: 'cg-title' }, D.h('b', {}, '📅 Calendario'), D.h('span', {}, D.S.circles.find((c) => c.id === D.S.circleId)?.name || '')),
-    D.h('button', { class: 'topo-x', 'aria-label': 'Collega il telefono', title: 'Collega al calendario del telefono', onclick: openCollega }, '🔗')), main);
+    D.h('div', { class: 'row', style: 'gap:6px' }, D.h('button', { class: 'topo-x', 'aria-label': 'Meteo di dove?', title: 'Meteo di dove?', onclick: () => pickCity(() => loadMeteo(true).then(() => view?.reload())) }, '🌤️'),
+    D.h('button', { class: 'topo-x', 'aria-label': 'Collega il telefono', title: 'Collega al calendario del telefono', onclick: openCollega }, '🔗'))), main);
 
   async function reload() {
     const from = new Date(month.getFullYear(), month.getMonth(), 1 - 7), to = new Date(month.getFullYear(), month.getMonth() + 1, 8);
@@ -116,9 +137,8 @@ export async function openCalendario(focusId = null) {
         D.h('div', { class: 'cal-grid' }, GIORNI.map((g) => D.h('span', { class: 'cal-wd' }, g)), cells)),
       D.h('div', { class: 'row', style: 'align-items:center;margin:4px 2px 4px' }, D.h('h3', { style: 'margin:0;flex:1' }, fmtDay(selDate)),
         D.h('button', { class: 'btn small', onclick: () => editEvent(null, sel) }, '➕ Evento')),
-      D.h('button', { class: 'cal-meteo', onclick: () => pickCity(() => loadMeteo(true).then(render)) },
-        meteoCache?.days[sel] ? meteoLine(meteoCache.days[sel]) : meteoCache ? 'Meteo non ancora disponibile per questo giorno' : 'Carico il meteo…',
-        D.h('span', {}, ` · 📍 ${getLoc().name} ✎`)),
+      D.h('div', { class: 'cal-meteo' }, D.h('div', { class: 'cal-meteo-t' }, meteoCache?.days[sel] ? meteoLine(meteoCache.days[sel]) : meteoCache ? 'Previsioni non ancora disponibili per questo giorno' : 'Carico il meteo…'),
+        D.h('button', { class: 'cal-meteo-loc', onclick: () => pickCity(() => loadMeteo(true).then(render)) }, `${getLoc().auto ? '📍' : '🏙️'} ${getLoc().name}`, D.h('b', {}, 'Cambia'))),
       dayEvs.length ? D.h('div', { class: 'stack' }, dayEvs.map(eventRow)) : D.h('p', { class: 'muted small', style: 'margin:0 2px 12px' }, 'Niente in programma questo giorno.'),
       D.h('h3', { style: 'margin:18px 2px 8px' }, '🔜 Prossimi eventi'),
       upcoming.length ? D.h('div', { class: 'stack' }, upcoming.slice(0, 15).map((e) => eventRow(e, true))) : D.h('p', { class: 'muted small', style: 'margin:0 2px' }, 'Nessun evento in arrivo. Crea il primo con ➕!'),
