@@ -1,5 +1,5 @@
 // 🔴 Quattro in fila: fai cadere i gettoni, vince chi ne allinea 4.
-import { discSVG } from './pezzi.js?v=67';
+import { discSVG } from './pezzi.js?v=68';
 const C = 7, R = 6, COLS = ['#e74c3c', '#f2c94c'];
 const clone = (s) => JSON.parse(JSON.stringify(s));
 function winLine(grid, who) {
