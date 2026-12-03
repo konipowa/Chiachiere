@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=79';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=79';
+import { QUIZ, CHI } from './muro-dati.js?v=80';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=80';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -44,7 +44,7 @@ export async function openMuro(root) {
 
   // ───── dati veri della cerchia
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [prog, scores, trof, posts, rioni, blds, votes] = await Promise.all([
+  const [prog, scores, trof, posts, rioni, blds, votes, plays] = await Promise.all([
     sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
     sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
     sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
@@ -52,6 +52,7 @@ export async function openMuro(root) {
     sb.from('borgo_rioni').select('user_id,name,lots').in('user_id', ids).then((r) => r.data || []),
     sb.from('borgo_buildings').select('user_id,kind,level').in('user_id', ids).then((r) => r.data || []),
     sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
+    sb.from('game_plays').select('game,user_id,n').or(`user_id.eq.${me},circle_id.eq.${circle}`).then((r) => r.data || []),
   ]);
   const real = [];
   // 👑 campioni
@@ -66,6 +67,8 @@ export async function openMuro(root) {
   if (scores.length) real.push({ w: 80, k: `oggi:${today}`, make: () => cardOggi(scores) });
   // 🏘️ il rione più grande
   if (rioni.length) real.push({ w: 50, k: `borgo:${today}`, make: () => cardBorgo(rioni, blds) });
+  const visti = new Set(JSON.parse(localStorage.getItem('muro-visti') || '[]'));
+  real.forEach((r) => { if (visti.has(r.k)) r.w -= 60; }); // le novità prima, quello che hai già visto dopo
   real.sort((a, b) => b.w - a.w + (Math.random() - 0.5) * 20);
   // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
@@ -76,14 +79,32 @@ export async function openMuro(root) {
   const qOrder = shuffle(QUIZ.map((_, i) => i)); let qi = 0;
   const words = (Array.isArray(D.PAROLE) ? D.PAROLE : String(D.PAROLE).trim().split(/\s+/)).filter((w) => /^[a-z]{5}$/.test(w)); const seenW = new Set();
   const r0 = seeded('chi' + today + circle), chiToday = [0, 1, 2].map(() => CHI[Math.floor(r0() * CHI.length)]).filter((x, i, a) => a.indexOf(x) === i);
+  // 🎮 giochi da provare: prima quelli che non hai mai aperto, poi gli altri a rotazione
+  const played = new Set(plays.filter((p) => p.user_id === me).map((p) => p.game)), skip = new Set(['valdoria']);
+  const cat = D.gameCatalog().filter((g) => !skip.has(g.id));
+  const gOrder = [...shuffle(cat.filter((g) => !played.has(g.id))), ...shuffle(cat.filter((g) => played.has(g.id)))]; let gq = 0;
   let gi = 0;
   const gen = () => {
-    const kind = ['quiz', 'ana', 'quiz', others.length && gi < chiToday.length * 3 ? 'chi' : 'ana'][gi++ % 4];
+    const kind = ['quiz', 'gioco', 'ana', 'quiz', others.length && gi < chiToday.length * 5 ? 'chi' : 'gioco'][gi++ % 5];
+    if (kind === 'gioco' && gOrder.length) { const g = gOrder[gq++ % gOrder.length]; return { k: `gioco:${g.id}`, make: () => cardGioco(g) }; }
     if (kind === 'chi') { const i = Math.floor(gi / 4) % chiToday.length; return { k: `chi:${today}:${i}`, make: () => cardChi(chiToday[i], i) }; }
     if (kind === 'quiz') { const q = qOrder[qi++ % qOrder.length]; return { k: `quiz:${q}`, make: () => cardQuiz(QUIZ[q]) }; }
     let w; do w = rnd(words); while (seenW.has(w) && seenW.size < words.length); seenW.add(w); return { k: `ana:${w}`, make: () => cardAna(w) };
   };
   const queue = []; real.forEach((r, i) => { queue.push(r); if (i % 2 === 1) queue.push(gen()); });
+  // ↩️ riprendi dalla schermata dove avevi lasciato (se è passato poco)
+  try {
+    const pos = JSON.parse(localStorage.getItem('muro-pos') || 'null');
+    if (pos && pos.circle === circle && Date.now() - pos.t < 12 * 3600e3) {
+      const k = pos.k, [t, a, b] = k.split(':'); let card = null;
+      const ri = queue.findIndex((c) => c.k === k); if (ri >= 0) card = queue.splice(ri, 1)[0];
+      else if (t === 'quiz' && QUIZ[+a]) card = { k, make: () => cardQuiz(QUIZ[+a]) };
+      else if (t === 'ana' && a) card = { k, make: () => cardAna(a) };
+      else if (t === 'chi' && a === today && chiToday[+b]) card = { k, make: () => cardChi(chiToday[+b], +b) };
+      else if (t === 'gioco') { const g = cat.find((x) => x.id === a); if (g) card = { k, make: () => cardGioco(g) }; }
+      if (card) queue.unshift(card);
+    }
+  } catch {}
   if (queue.length < 6) while (queue.length < 6) queue.push(gen());
 
   // ───── reazioni
@@ -172,6 +193,18 @@ export async function openMuro(root) {
     return shell('borgo', `borgo:${today}`, tag('🏘️ Borgo Chiacchiere'), h('div', { class: 'mc-medal' }, '🏆 Il rione più grande'), who(top.user_id, 'xl', true),
       h('h1', {}, top.name), h('p', { class: 'mc-big' }, `${n} edifici · ${top.lots?.length || 4} lotti`), h('small', { class: 'mc-dim' }, `di ${P(top.user_id).username}`), play('borgo', '🏗️ Vai al tuo rione'));
   }
+  function cardGioco(g) {
+    const n = plays.filter((p) => p.game === g.id && p.user_id !== me), friends = [...new Set(n.map((p) => p.user_id))], tot = n.reduce((a, p) => a + p.n, 0), mai = !played.has(g.id);
+    const el = shell('quiz', `gioco:${g.id}`, tag(mai ? '✨ Non l\'hai ancora provato' : '🎮 Ti va una partita?'), h('div', { class: 'mc-gico', style: `background:${g.bg}` }, g.ico),
+      h('h1', {}, mai ? `Hai mai provato ${g.name}?` : g.name), h('p', { class: 'mc-sub', style: 'font-size:1.05rem' }, g.desc),
+      friends.length ? h('div', { class: 'row', style: 'gap:6px;align-items:center;justify-content:center' }, h('div', { class: 'mc-avs', style: 'flex:0' }, friends.slice(0, 5).map((u) => D.avatarEl({ ...P(u), id: u }, 'sm'))), h('small', {}, `${friends.length === 1 ? P(friends[0]).username + ' ci ha' : friends.length + ' amici ci hanno'} giocato ${tot} ${tot === 1 ? 'volta' : 'volte'}`))
+        : h('small', { class: 'mc-dim' }, 'Nessuno della cerchia l\'ha ancora provato: sii il primo!'),
+      g.author ? h('small', { class: 'mc-dim' }, `Gioco di ${g.author}`) : null,
+      h('button', { class: 'btn mc-btn', onclick: () => D.playGame(g) }, mai ? '▶ Provalo ora' : '▶ Gioca'));
+    el.style.background = g.bg; el.classList.add('sc-gioco');
+    const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-drift'; pb.replaceChildren(...Array.from({ length: 12 }, (_, i) => { const s2 = h('span', {}, i % 3 ? g.ico : '✨'); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 18 + Math.random() * 30 + 'px'; s2.style.animationDuration = 4 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 6 + 's'; s2.style.opacity = 0.25 + Math.random() * 0.35; return s2; }));
+    return el;
+  }
   function cardQuiz([q, ans, ok]) {
     const box = h('div', { class: 'mc-ans' });
     const order = shuffle(ans.map((_, i) => i));
@@ -224,7 +257,12 @@ export async function openMuro(root) {
   const fill = (el, t) => { el.textContent = t; };
 
   // ───── montaggio e scroll infinito
-  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)), { root: wall, threshold: 0.35 });
+  let saveT = 0;
+  const io = new IntersectionObserver((es) => es.forEach((e) => {
+    e.target.classList.toggle('live', e.intersectionRatio >= 0.35);
+    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; visti.add(k); clearTimeout(saveT);
+      saveT = setTimeout(() => { try { localStorage.setItem('muro-pos', JSON.stringify({ circle, k, t: Date.now() })); localStorage.setItem('muro-visti', JSON.stringify([...visti].slice(-300))); } catch {} }, 400); }
+  }), { root: wall, threshold: [0.35, 0.65] });
   function add(n) {
     const batch = queue.splice(0, n); while (batch.length < n) batch.push(gen());
     const ks = [];

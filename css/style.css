@@ -1410,3 +1410,7 @@ body:has(.muro) .topfix { z-index: 5; }
 body:has(.muro) .topfix { background: transparent !important; box-shadow: none !important; border: 0 !important; backdrop-filter: none !important; }
 body:has(.muro) .topfix .tf-name { color: #fff; text-shadow: 0 1px 6px rgba(0,0,0,.45); }
 .mc-who:has(.avatar.xl) { margin-top: 30px; }
+.mc-gico { width: 130px; height: 130px; border-radius: 34px; display: grid; place-items: center; font-size: 74px; box-shadow: 0 0 0 5px rgba(255,255,255,.9), 0 14px 34px rgba(0,0,0,.3); margin: 8px 0; }
+.mc.live .mc-gico { animation: mc-trophy 3s ease-in-out infinite; }
+.sc-gioco .mc-in { color: #fff; }
+.sc-gioco::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)); }

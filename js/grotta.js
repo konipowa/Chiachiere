@@ -1,7 +1,7 @@
 // 🔫 Grotta dei Proiettili: roguelike sparatutto dall'alto in pixel art.
 // Piani generati a caso (stanze di combattimento, tesoro, negozio, boss), schivata con capriola,
 // 3 personaggi con abilità diverse, tante armi e oggetti. Si scende finché si sopravvive.
-import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=79';
+import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=80';
 
 const T = 16, RW = 15, RH = 11, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
