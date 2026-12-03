@@ -1,0 +1,243 @@
+// 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
+// Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
+// con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
+import { QUIZ, CHI } from './muro-dati.js?v=79';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=79';
+let D = null;
+export function initMuro(deps) { D = deps; }
+
+const SCENE = {
+  palline: ['linear-gradient(180deg,#bfeaff,#2f8fc4)', ['🫧', '🫧', '🫧', '🍊', '🍒', '🍋', '🫐', '🐠'], 'up'],
+  astro: ['radial-gradient(circle at 50% 30%,#3b2a8a,#0c0626 70%)', ['⭐', '✨', '☄️', '🛸', '⭐'], 'down'],
+  grotta: ['radial-gradient(circle at 50% 40%,#5a3a8a,#140a20 75%)', ['🦇', '🦇', '💎', '🔥', '🕸️'], 'drift'],
+  topolini: ['linear-gradient(180deg,#ffe0ec,#ffb58a)', ['🧀', '🐭', '🧀', '🍰', '🐭'], 'side'],
+  bus: ['linear-gradient(180deg,#fff3c4,#ffb627)', ['🚌', '🚏', '🚌', '🧳'], 'side'],
+  parole: ['linear-gradient(180deg,#e6f7d9,#5fae55)', ['🔤', '🅰️', '🅱️', '🔠', '✏️'], 'down'],
+  'parola-inf-5': ['linear-gradient(180deg,#efe3ff,#7b5bd0)', ['♾️', '🔤', '✨', '🔠'], 'down'],
+  borgo: ['linear-gradient(180deg,#9fd8f7 0%,#d7eefa 52%,#4aa3d8 53%,#1f6aa0 100%)', ['⛵', '🐦', '☁️', '🏘️', '⛵'], 'side'],
+  trofeo: ['radial-gradient(circle at 50% 40%,#fff6c9,#f2994a 80%)', ['✨', '⭐', '🎉', '🏆'], 'up'],
+  campione: ['radial-gradient(circle at 50% 40%,#fff1b8,#c78b10 85%)', ['👑', '✨', '⭐', '🎊'], 'up'],
+  quiz: ['linear-gradient(160deg,#8e7cc3,#4fb3d9)', ['❓', '💡', '✨', '🧠'], 'drift'],
+  ana: ['linear-gradient(160deg,#ff9a76,#ffcf71)', ['🔤', '✏️', '🔠'], 'drift'],
+  chi: ['linear-gradient(160deg,#ff6fa8,#ffb347)', ['🤔', '👀', '😂', '🫵'], 'drift'],
+  oggi: ['linear-gradient(160deg,#7cc576,#3a9ad0)', ['✅', '🗓️', '⭐', '🧩', '🔢'], 'up'],
+  foto: ['#111', [], 'up'],
+  argomento: ['linear-gradient(160deg,#ff7a59,#ffb347)', ['🔥', '💬', '🗣️'], 'up'],
+};
+const PROG = [['palline', '🐠', "Palline d'acquario", 'palline', (l) => `${l.toLocaleString('it-IT')} punti`], ['astro', '🚀', 'Astro Assalto', 'astro', (l) => `${l.toLocaleString('it-IT')} punti`],
+  ['grotta', '🔫', 'Grotta dei Proiettili', 'grotta', (l) => `${l.toLocaleString('it-IT')} punti`], ['topolini', '🐭', 'Topolini Golosi', 'topolini', (l) => `livello ${l}`],
+  ['bus', '🚌', 'Ingorgo di Bus', 'bus', (l) => `livello ${l}`], ['parole', '🔤', 'Parole a Tessere', 'tessere', (l) => `livello ${l}`], ['parola-inf-5', '♾️', 'Parola infinita', 'parola-inf', (l) => `${l} parole di fila`]];
+const DAILY = [['parola', '🔤', 'Parola', 'parola'], ['sudoku', '🔢', 'Sudoku', 'sudoku-oggi'], ['puzzle', '🧩', 'Puzzle', 'puzzle-oggi'], ['ponti', '🌉', 'Ponti', 'ponti-oggi'], ['riflessi', '⚡', 'Riflessi', 'riflessi']];
+const REACT = ['❤️', '🔥', '😂', '👏'];
+const rnd = (a) => a[Math.floor(Math.random() * a.length)];
+const shuffle = (a) => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const seeded = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) >>> 0) / 4294967296); };
+
+export async function openMuro(root) {
+  const { h, S, sb } = D, me = S.me.id, circle = S.circleId, ids = [...S.members.keys()], others = ids.filter((x) => x !== me);
+  const wall = h('div', { class: 'muro' }), sentinel = h('div', { class: 'mc-sent' });
+  root.append(wall);
+  wall.append(h('div', { class: 'mc mc-load' }, h('div', { class: 'mc-in' }, h('div', { class: 'mc-spin' }, '🌀'), h('p', {}, 'Preparo il Muro…'))));
+  const react = new Map(); // card -> [{user_id, emoji}]
+  const keys = [];
+  const today = D.todayRome();
+
+  // ───── dati veri della cerchia
+  const since = new Date(Date.now() - 14 * 864e5).toISOString();
+  const [prog, scores, trof, posts, rioni, blds, votes] = await Promise.all([
+    sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
+    sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
+    sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
+    sb.from('posts').select('id,user_id,body,image_path,day').eq('circle_id', circle).order('day', { ascending: false }).limit(15).then((r) => r.data || []),
+    sb.from('borgo_rioni').select('user_id,name,lots').in('user_id', ids).then((r) => r.data || []),
+    sb.from('borgo_buildings').select('user_id,kind,level').in('user_id', ids).then((r) => r.data || []),
+    sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
+  ]);
+  const real = [];
+  // 👑 campioni
+  (S.campioni || []).forEach((c) => real.push({ w: 90, k: `camp:${S.campWeek}:${c.cat}`, make: () => cardCampione(c) }));
+  // 🏆 trofei appena vinti
+  trof.filter((t) => t.tier >= 2 || t.user_id !== me).forEach((t) => real.push({ w: 70 + t.tier * 5, k: `tr:${t.user_id}:${t.trofeo}:${t.tier}`, make: () => cardTrofeo(t) }));
+  // 🥇 primi in classifica (il record attuale è una card: se qualcuno lo batte, la card è nuova)
+  PROG.forEach((p) => { const rows = prog.filter((r) => r.game === p[0] && r.level > 0).sort((a, b) => b.level - a.level); if (rows.length) real.push({ w: 60 + (Date.now() - new Date(rows[0].updated_at) < 3 * 864e5 ? 25 : 0), k: `top:${p[0]}:${rows[0].user_id}:${rows[0].level}`, make: () => cardTop(p, rows) }); });
+  // 📸 foto e argomenti
+  posts.forEach((p, i) => real.push({ w: 75 - i * 4, k: `post:${p.id}`, make: () => (p.image_path ? cardFoto(p) : cardArgomento(p)) }));
+  // 🗓️ sfide di oggi
+  if (scores.length) real.push({ w: 80, k: `oggi:${today}`, make: () => cardOggi(scores) });
+  // 🏘️ il rione più grande
+  if (rioni.length) real.push({ w: 50, k: `borgo:${today}`, make: () => cardBorgo(rioni, blds) });
+  real.sort((a, b) => b.w - a.w + (Math.random() - 0.5) * 20);
+  // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
+  const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
+  const mixed = []; while ([...byType.values()].some((l) => l.length)) for (const l of byType.values()) if (l.length) mixed.push(l.shift());
+  real.splice(0, real.length, ...mixed);
+
+  // ───── contenuti infiniti
+  const qOrder = shuffle(QUIZ.map((_, i) => i)); let qi = 0;
+  const words = (Array.isArray(D.PAROLE) ? D.PAROLE : String(D.PAROLE).trim().split(/\s+/)).filter((w) => /^[a-z]{5}$/.test(w)); const seenW = new Set();
+  const r0 = seeded('chi' + today + circle), chiToday = [0, 1, 2].map(() => CHI[Math.floor(r0() * CHI.length)]).filter((x, i, a) => a.indexOf(x) === i);
+  let gi = 0;
+  const gen = () => {
+    const kind = ['quiz', 'ana', 'quiz', others.length && gi < chiToday.length * 3 ? 'chi' : 'ana'][gi++ % 4];
+    if (kind === 'chi') { const i = Math.floor(gi / 4) % chiToday.length; return { k: `chi:${today}:${i}`, make: () => cardChi(chiToday[i], i) }; }
+    if (kind === 'quiz') { const q = qOrder[qi++ % qOrder.length]; return { k: `quiz:${q}`, make: () => cardQuiz(QUIZ[q]) }; }
+    let w; do w = rnd(words); while (seenW.has(w) && seenW.size < words.length); seenW.add(w); return { k: `ana:${w}`, make: () => cardAna(w) };
+  };
+  const queue = []; real.forEach((r, i) => { queue.push(r); if (i % 2 === 1) queue.push(gen()); });
+  if (queue.length < 6) while (queue.length < 6) queue.push(gen());
+
+  // ───── reazioni
+  async function loadReact(ks) {
+    if (!ks.length) return;
+    const { data } = await sb.from('muro_react').select('card,user_id,emoji').eq('circle_id', circle).in('card', ks);
+    ks.forEach((k) => react.set(k, (data || []).filter((r) => r.card === k)));
+    ks.forEach(paintReact);
+  }
+  function paintReact(k) {
+    wall.querySelectorAll(`[data-k="${CSS.escape(k)}"] .mc-side`).forEach((side) => {
+      const rs = react.get(k) || [], mine = rs.find((r) => r.user_id === me)?.emoji;
+      D.fill(side, REACT.map((e) => { const n = rs.filter((r) => r.emoji === e).length;
+        return h('button', { class: 'mc-r' + (mine === e ? ' on' : ''), onclick: (ev) => toggleReact(k, e, ev.currentTarget) }, h('span', {}, e), h('small', {}, n || '')); }));
+    });
+  }
+  async function toggleReact(k, e, btn) {
+    const rs = react.get(k) || [], mine = rs.find((r) => r.user_id === me);
+    navigator.vibrate?.(10); btn.classList.add('pop'); setTimeout(() => btn.classList.remove('pop'), 400);
+    if (mine?.emoji === e) { react.set(k, rs.filter((r) => r !== mine)); paintReact(k); await sb.from('muro_react').delete().match({ circle_id: circle, card: k, user_id: me }); return; }
+    react.set(k, [...rs.filter((r) => r !== mine), { user_id: me, emoji: e }]); paintReact(k); burst(btn, e);
+    const { error } = await sb.from('muro_react').upsert({ circle_id: circle, card: k, user_id: me, emoji: e });
+    if (error) D.toast(D.errMsg(error));
+  }
+  function burst(el, e) { const r = el.getBoundingClientRect(); for (let i = 0; i < 7; i++) { const s = h('span', { class: 'bo-fly' }, e); s.style.left = r.left + r.width / 2 + 'px'; s.style.top = r.top + 'px'; s.style.setProperty('--dx', (Math.random() - 0.5) * 120 + 'px'); s.style.setProperty('--dy', -50 - Math.random() * 120 + 'px'); s.style.animationDelay = i * 30 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1300); } }
+  // doppio tocco = ❤️
+  let lastTap = 0;
+
+  // ───── guscio della card
+  function shell(scene, k, ...content) {
+    const [bg, parts, mode] = SCENE[scene] || SCENE.quiz;
+    const pbox = h('div', { class: 'mc-parts m-' + mode });
+    for (let i = 0; i < Math.min(14, parts.length * 3); i++) { const s = h('span', {}, parts[i % parts.length]); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.fontSize = 16 + Math.random() * 26 + 'px'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; s.style.opacity = 0.35 + Math.random() * 0.5; pbox.append(s); }
+    const el = h('section', { class: 'mc sc-' + scene, 'data-k': k, style: `background:${bg}` }, pbox, h('div', { class: 'mc-in' }, ...content), h('div', { class: 'mc-side' }));
+    el.addEventListener('pointerup', (ev) => { if (ev.target.closest('button,input,a,.mc-side')) return; const t = Date.now(); if (t - lastTap < 320) { const rs = react.get(k) || []; if (rs.find((r) => r.user_id === me)?.emoji !== '❤️') toggleReact(k, '❤️', el.querySelector('.mc-r')); heart(ev.clientX, ev.clientY); } lastTap = t; });
+    return el;
+  }
+  function heart(x, y) { const s = h('span', { class: 'mc-heart' }, '❤️'); s.style.left = x + 'px'; s.style.top = y + 'px'; document.body.append(s); setTimeout(() => s.remove(), 900); }
+  const P = (id) => D.person(id);
+  const who = (id, size = 'xl', rays = false) => h('div', { class: 'mc-who' + (rays ? ' rays' : '') }, rays ? h('div', { class: 'mc-rays' }) : null, D.avatarEl({ ...P(id), id }, size));
+  const tag = (t) => h('div', { class: 'mc-tag' }, t);
+  const play = (gid, label = '🎮 Gioca') => { const g = D.gameCatalog().find((x) => x.id === gid); return g ? h('button', { class: 'btn mc-btn', onclick: () => D.playGame(g) }, label) : null; };
+
+  function cardCampione(c) {
+    const [ico, name] = CAMPIONI[c.cat] || ['🏆', c.cat], fx = CAMPIONE_FX[c.cat];
+    return shell('campione', `camp:${S.campWeek}:${c.cat}`, tag('👑 Campione della settimana'), who(c.user_id, 'xl', true),
+      h('h1', {}, P(c.user_id).username), h('p', { class: 'mc-big' }, `${ico} ${name}`),
+      h('p', { class: 'mc-sub' }, fx ? `Ha vinto l'avatar animato «${FX[fx]?.name}» e la corona per tutta la settimana.` : 'Ha vinto la corona per tutta la settimana.'));
+  }
+  function cardTrofeo(t) {
+    const d = TROFEI.find((x) => x[0] === t.trofeo) || [t.trofeo, '🏆', t.trofeo];
+    return shell('trofeo', `tr:${t.user_id}:${t.trofeo}:${t.tier}`, tag(['', '🥉 Trofeo di bronzo', '🥈 Trofeo d\'argento', '🥇 Trofeo d\'oro'][t.tier]),
+      h('div', { class: 'mc-trophy t' + t.tier }, h('div', { class: 'mc-rays' }), h('span', {}, d[1])), h('h1', {}, d[2]),
+      h('div', { class: 'row', style: 'justify-content:center;gap:10px;align-items:center' }, D.avatarEl({ ...P(t.user_id), id: t.user_id }, ''), h('b', { class: 'mc-name' }, t.user_id === me ? 'Tu!' : P(t.user_id).username)),
+      h('p', { class: 'mc-sub' }, `${new Date(t.earned_at).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })}`));
+  }
+  function cardTop(p, rows) {
+    const [game, ico, name, gid, unit] = p, top = rows[0];
+    return shell(game, `top:${game}:${top.user_id}:${top.level}`, tag(`${ico} ${name}`), h('div', { class: 'mc-medal' }, '🥇 1° in classifica'), who(top.user_id, 'xl', true),
+      h('h1', {}, top.user_id === me ? 'Sei tu!' : P(top.user_id).username), h('p', { class: 'mc-big' }, unit(top.level)),
+      rows.length > 1 ? h('div', { class: 'mc-podio' }, rows.slice(1, 3).map((r, i) => h('div', {}, h('span', {}, ['🥈', '🥉'][i]), D.avatarEl({ ...P(r.user_id), id: r.user_id }, 'sm'), h('small', {}, P(r.user_id).username), h('small', { class: 'mc-dim' }, unit(r.level))))) : null,
+      play(gid, top.user_id === me ? '🎮 Difendi il record' : '🎮 Batti il record'));
+  }
+  function cardFoto(p) {
+    const url = sb.storage.from('foto').getPublicUrl(p.image_path).data.publicUrl;
+    const el = shell('foto', `post:${p.id}`, h('div', { class: 'mc-foot' }, h('div', { class: 'row', style: 'gap:8px;align-items:center' }, D.avatarEl({ ...P(p.user_id), id: p.user_id }, 'sm'), h('b', {}, P(p.user_id).username), h('small', { class: 'mc-dim' }, D.dayLabel(p.day))), p.body ? h('p', {}, p.body) : null,
+      h('button', { class: 'btn small white', onclick: () => { D.S.tab = 'oggi'; D.render(); } }, '💬 Rispondi in Oggi')));
+    el.prepend(h('img', { class: 'mc-photo-bg', src: url, alt: '' }), h('img', { class: 'mc-photo', src: url, alt: '', loading: 'lazy' }));
+    return el;
+  }
+  function cardArgomento(p) {
+    return shell('argomento', `post:${p.id}`, tag(p.day === today ? '🔥 L\'argomento di oggi' : '🔥 ' + D.dayLabel(p.day)), who(p.user_id, 'big'),
+      h('p', { class: 'mc-quote' }, `«${(p.body || '').slice(0, 220)}»`), h('small', { class: 'mc-dim' }, P(p.user_id).username),
+      h('button', { class: 'btn mc-btn', onclick: () => { D.S.tab = 'oggi'; D.render(); } }, '💬 Dì la tua'));
+  }
+  function cardOggi(sc) {
+    return shell('oggi', `oggi:${today}`, tag('🗓️ Le sfide di oggi'), h('h1', {}, 'Chi le ha già fatte?'),
+      h('div', { class: 'mc-daily' }, DAILY.map(([g, ico, name, gid]) => { const done = sc.filter((s) => s.game === g), mine = done.some((s) => s.user_id === me);
+        return h('div', { class: 'mc-drow' }, h('span', { class: 'mc-dico' }, ico), h('b', {}, name), h('div', { class: 'mc-avs' }, done.slice(0, 5).map((s) => D.avatarEl({ ...P(s.user_id), id: s.user_id }, 'sm'))),
+          mine ? h('span', { class: 'mc-ok' }, '✓') : h('button', { class: 'btn small', onclick: () => D.playGame(D.gameCatalog().find((x) => x.id === gid)) }, 'Gioca')); })));
+  }
+  function cardBorgo(rs, bs) {
+    const DEC = ['albero', 'lampione', 'panchina', 'aiuola', 'fontanella', 'strada'];
+    const score = (u) => bs.filter((b) => b.user_id === u && !DEC.includes(b.kind)).reduce((a, b) => a + b.level, 0) + 3 * (rs.find((r) => r.user_id === u)?.lots?.length || 4);
+    const top = [...rs].sort((a, b) => score(b.user_id) - score(a.user_id))[0], n = bs.filter((b) => b.user_id === top.user_id && !DEC.includes(b.kind)).length;
+    return shell('borgo', `borgo:${today}`, tag('🏘️ Borgo Chiacchiere'), h('div', { class: 'mc-medal' }, '🏆 Il rione più grande'), who(top.user_id, 'xl', true),
+      h('h1', {}, top.name), h('p', { class: 'mc-big' }, `${n} edifici · ${top.lots?.length || 4} lotti`), h('small', { class: 'mc-dim' }, `di ${P(top.user_id).username}`), play('borgo', '🏗️ Vai al tuo rione'));
+  }
+  function cardQuiz([q, ans, ok]) {
+    const box = h('div', { class: 'mc-ans' });
+    const order = shuffle(ans.map((_, i) => i));
+    order.forEach((i) => box.append(h('button', { class: 'mc-a', onclick: (e) => {
+      if (box.dataset.done) return; box.dataset.done = 1;
+      box.querySelectorAll('.mc-a').forEach((b, j) => { if (order[j] === ok) b.classList.add('ok'); });
+      if (i === ok) { e.currentTarget.classList.add('ok'); streak(1); navigator.vibrate?.(15); burst(e.currentTarget, '✨'); } else { e.currentTarget.classList.add('no'); streak(0); navigator.vibrate?.([30, 40, 30]); }
+      fill(note, streakTxt());
+    } }, ans[i])));
+    const note = h('p', { class: 'mc-sub' }, streakTxt());
+    return shell('quiz', `quiz:${QUIZ.indexOf(QUIZ.find((x) => x[0] === q))}`, tag('⚡ Quiz lampo'), h('h2', { class: 'mc-q' }, q), box, note);
+  }
+  function cardAna(w) {
+    let letters = shuffle([...w]); while (letters.join('') === w) letters = shuffle([...w]);
+    const pick = [], slots = h('div', { class: 'mc-slots' }), tiles = h('div', { class: 'mc-tiles' }), note = h('p', { class: 'mc-sub' }, 'Tocca le lettere nell\'ordine giusto');
+    const draw = () => {
+      D.fill(slots, [...w].map((_, i) => h('span', { class: 'mc-slot' + (pick[i] != null ? ' on' : '') }, pick[i] != null ? letters[pick[i]].toUpperCase() : '')));
+      D.fill(tiles, letters.map((c, i) => h('button', { class: 'mc-tile', disabled: pick.includes(i) || slots.dataset.done, onclick: () => { pick.push(i); navigator.vibrate?.(6); check(); draw(); } }, c.toUpperCase())));
+    };
+    const check = () => {
+      if (pick.length < w.length) return;
+      const guess = pick.map((i) => letters[i]).join('');
+      if (guess === w || words.includes(guess)) { slots.dataset.done = 1; slots.classList.add('win'); streak(1); fill(note, `🎉 Giusto: ${guess.toUpperCase()}! ${streakTxt()}`); navigator.vibrate?.(20); }
+      else { slots.classList.add('shake'); setTimeout(() => { slots.classList.remove('shake'); pick.length = 0; draw(); }, 450); navigator.vibrate?.([30, 40, 30]); }
+    };
+    draw();
+    return shell('ana', `ana:${w}`, tag('🔠 Anagramma'), h('h2', { class: 'mc-q' }, 'Riordina la parola'), slots, tiles, note,
+      h('div', { class: 'row', style: 'gap:8px;justify-content:center' }, h('button', { class: 'btn small white', onclick: () => { if (slots.dataset.done) return; pick.length = 0; draw(); } }, '↺ Ricomincia'),
+        h('button', { class: 'btn small white', onclick: () => { if (slots.dataset.done) return; slots.dataset.done = 1; streak(0); pick.length = 0; [...w].forEach((c) => { const i = letters.findIndex((x, j) => x === c && !pick.includes(j)); pick.push(i); }); draw(); fill(note, `Era ${w.toUpperCase()} 🙃`); } }, '🏳️ Arrenditi')));
+  }
+  function cardChi(text, i) {
+    const k = `chi:${today}:${i}`, box = h('div', { class: 'mc-chi' });
+    const paint = () => {
+      const vs = votes.filter((v) => v.card === k), mine = vs.find((v) => v.user_id === me);
+      if (!mine) return D.fill(box, shuffle(ids).map((u) => h('button', { class: 'mc-pick', onclick: async (e) => {
+        const { error } = await sb.from('muro_voti').insert({ circle_id: circle, card: k, user_id: me, choice: u });
+        if (error) return D.toast(D.errMsg(error));
+        votes.push({ card: k, user_id: me, choice: u }); burst(e.currentTarget, '🫵'); navigator.vibrate?.(15); paint();
+      } }, D.avatarEl({ ...P(u), id: u }, ''), h('small', {}, u === me ? 'Io' : P(u).username))));
+      const tot = vs.length, by = ids.map((u) => [u, vs.filter((v) => v.choice === u).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
+      D.fill(box, h('div', { class: 'mc-res' }, by.map(([u, n]) => h('div', { class: 'mc-bar' + (u === mine.choice ? ' mine' : '') }, D.avatarEl({ ...P(u), id: u }, 'sm'), h('div', { class: 'mc-bt' }, h('i', { style: `width:${(n / tot) * 100}%` }), h('b', {}, `${P(u).username} · ${n}`))))),
+        h('p', { class: 'mc-sub' }, `${tot} vot${tot === 1 ? 'o' : 'i'} · domani nuove domande`));
+    };
+    paint();
+    return shell('chi', k, tag('🫵 Chi è più probabile che…'), h('h2', { class: 'mc-q' }, `…${text}?`), box);
+  }
+  const SK = 'muro-serie';
+  function streak(ok) { const s = JSON.parse(localStorage.getItem(SK) || '{"n":0,"best":0}'); s.n = ok ? s.n + 1 : 0; s.best = Math.max(s.best, s.n); localStorage.setItem(SK, JSON.stringify(s)); }
+  function streakTxt() { const s = JSON.parse(localStorage.getItem(SK) || '{"n":0,"best":0}'); return s.n ? `🔥 Serie: ${s.n} di fila (record ${s.best})` : s.best ? `Il tuo record: ${s.best} di fila` : ''; }
+  const fill = (el, t) => { el.textContent = t; };
+
+  // ───── montaggio e scroll infinito
+  const io = new IntersectionObserver((es) => es.forEach((e) => e.target.classList.toggle('live', e.isIntersecting)), { root: wall, threshold: 0.35 });
+  function add(n) {
+    const batch = queue.splice(0, n); while (batch.length < n) batch.push(gen());
+    const ks = [];
+    batch.forEach((c) => { try { const el = c.make(); wall.insertBefore(el, sentinel); io.observe(el); ks.push(c.k); keys.push(c.k); } catch (e) { console.warn('muro', e); } });
+    loadReact(ks);
+  }
+  wall.replaceChildren(sentinel);
+  add(6);
+  new IntersectionObserver((es) => { if (es[0].isIntersecting) add(4); }, { root: wall, rootMargin: '0px 0px 200% 0px' }).observe(sentinel);
+  // aggiornamenti in diretta delle reazioni
+  const ch = sb.channel('muro-' + circle + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'muro_react', filter: `circle_id=eq.${circle}` }, (p) => {
+    const r = p.new?.card ? p.new : p.old; if (!r?.card || !react.has(r.card)) return;
+    clearTimeout(ch.t); ch.t = setTimeout(() => loadReact([r.card]), 300);
+  }).subscribe();
+  return () => { sb.removeChannel(ch); io.disconnect(); };
+}
