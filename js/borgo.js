@@ -1,5 +1,6 @@
-// 🏘️ Borgo Chiacchiere 3D: ognuno ha il suo rione (griglia 6×6) dove costruisce botteghe, case e decorazioni.
-// I rioni insieme formano il borgo sul mare; in piazza c'è il cantiere comune e i monumenti già completati.
+// 🏘️ Borgo Chiacchiere 3D: ognuno ha UN solo rione, lo stesso in tutte le chat, fatto di lotti 3×3 che si comprano
+// uno alla volta attaccati agli altri (come un puzzle, fino a 4×4 lotti). Ogni chat è una piazza: lì attorno compaiono
+// i rioni dei suoi membri, con il cantiere comune, i monumenti, il mercato tra amici e gli ordini del giorno.
 // Tutti i calcoli (monete, produzione, tempi) sono sul server: qui si disegna e basta.
 let D = null, THREE = null;
 const fill = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false));
@@ -21,7 +22,9 @@ const CAT = {
 };
 const SHOPS = Object.keys(CAT).filter((k) => CAT[k].good);
 const MONUMENTI = ['fontana', 'molo', 'faro', 'festa', 'mercato', 'teatro', 'funicolare', 'porticciolo', 'barcolana'];
-const S = 8; // passo tra un rione e l'altro
+const S = 14; // passo tra un rione e l'altro (un rione intero è 12×12 caselle)
+const LOTS0 = [[0, 0], [1, 0], [0, 1], [1, 1]];
+const lotCost = (n) => 150 + 100 * Math.max(0, n - 4);
 const SLOTS = [[0, -1], [1, 0], [0, 1], [-1, 0], [1, -1], [1, 1], [-1, 1], [-1, -1], [0, -2], [2, 0], [0, 2], [-2, 0], [1, -2], [2, -1], [2, 1], [1, 2], [-1, 2], [-2, 1], [-2, -1], [-1, -2], [2, -2], [2, 2], [-2, 2], [-2, -2]];
 const hash = (s) => { let h = 2166136261; for (const c of String(s)) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return h >>> 0; };
 const durOf = (b) => (CAT[b.kind]?.secs || 0) * b.level * 1000;
@@ -33,9 +36,11 @@ export async function openBorgo() {
   const root = D.h('div', { class: 'bo-root' });
   document.body.append(root); document.body.style.overflow = 'hidden';
   fill(root, D.h('div', { class: 'bo-loading' }, D.h('div', { class: 'bo-spin' }, '🏘️'), 'Arrivo al borgo…'));
-  let town = null, shops = [], blds = [], offers = [], orders = [], prices = {}, alive = true, skipFonda = false, panelKey = null, buildKind = null, ghostCell = null, ghostRot = 0, dayMode = 0;
+  let town = null, shops = [], blds = [], offers = [], orders = [], prices = {}, alive = true, skipFonda = false, panelKey = null, buildKind = null, ghostCell = null, ghostRot = 0, dayMode = 0, lotMode = false, myBest = 1;
+  const members = () => [...D.S.members.keys()];
   const ch = D.sb.channel('borgo-' + circle + Math.random());
-  ['borgo_towns', 'borgo_shops', 'borgo_offers', 'borgo_buildings'].forEach((t) => ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: `circle_id=eq.${circle}` }, () => soon()));
+  ['borgo_towns', 'borgo_offers'].forEach((t) => ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: `circle_id=eq.${circle}` }, () => soon()));
+  ['borgo_rioni', 'borgo_buildings'].forEach((t) => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, (p) => { const u = p.new?.user_id || p.old?.user_id; if (!u || D.S.members.has(u)) soon(); }));
   ch.subscribe();
   let soonT = null; const soon = () => { clearTimeout(soonT); soonT = setTimeout(load, 250); };
   let W = null; // il mondo 3D
@@ -45,12 +50,14 @@ export async function openBorgo() {
     const { data: t, error } = await D.sb.rpc('borgo_town', { p_circle: circle });
     if (error) return D.toast(D.errMsg(error));
     const [{ data: s }, { data: b }, { data: o }, { data: ord }, ...pr] = await Promise.all([
-      D.sb.from('borgo_shops').select('*').eq('circle_id', circle),
-      D.sb.from('borgo_buildings').select('*').eq('circle_id', circle),
+      D.sb.from('borgo_rioni').select('*').in('user_id', members()),
+      D.sb.from('borgo_buildings').select('*').in('user_id', members()),
       D.sb.from('borgo_offers').select('*').eq('circle_id', circle).eq('status', 'aperta').order('created_at', { ascending: false }),
       D.sb.rpc('borgo_orders', { p_circle: circle }),
+      D.sb.from('borgo_towns').select('level'),
       ...Object.keys(GOODS).map((g) => D.sb.rpc('borgo_price', { g })),
     ]);
+    const tl = pr.shift(); myBest = Math.max(1, ...(tl.data || []).map((x) => x.level));
     if (!alive) return;
     town = t; shops = (s || []).sort((a, c) => (a.user_id < c.user_id ? -1 : 1)); blds = b || []; offers = o || []; orders = ord || [];
     Object.keys(GOODS).forEach((g, i) => (prices[g] = pr[i].data || BASE[g]));
@@ -60,9 +67,15 @@ export async function openBorgo() {
     if (!myShop() && !panelKey && !skipFonda) openPanel('fonda');
   }
   const myShop = () => shops.find((x) => x.user_id === me);
+  const lotsOf = (uid) => shops.find((x) => x.user_id === uid)?.lots || LOTS0;
+  const hasLot = (uid, x, y) => lotsOf(uid).some(([a, b]) => a === Math.floor(x / 3) && b === Math.floor(y / 3));
+  const buyableLots = () => { const own = lotsOf(me), has = (a, b) => own.some(([x, y]) => x === a && y === b), out = [];
+    for (let a = -1; a <= 2; a++) for (let b = -1; b <= 2; b++) if (!has(a, b) && (has(a - 1, b) || has(a + 1, b) || has(a, b - 1) || has(a, b + 1))) out.push([a, b]);
+    return out; };
+  const maxCase = () => 2 + lotsOf(me).length;
   const qtyOf = (g) => myShop()?.stock?.[g] || 0;
   const slotOf = (uid) => { const i = shops.findIndex((x) => x.user_id === uid); return i < 0 ? null : SLOTS[i % SLOTS.length]; };
-  const bonus = (uid) => (1 + 0.1 * (town.level - 1)) * (1 + 0.05 * blds.filter((b) => b.user_id === uid && b.kind === 'casa' && new Date(b.ready_at) <= Date.now()).reduce((a, b) => a + b.level, 0));
+  const bonus = (uid) => (1 + 0.1 * ((uid === me ? Math.max(myBest, town.level) : town.level) - 1)) * (1 + 0.05 * blds.filter((b) => b.user_id === uid && b.kind === 'casa' && new Date(b.ready_at) <= Date.now()).reduce((a, b) => a + b.level, 0));
   const readyOf = (b) => { const c = CAT[b.kind]; if (!c?.good) return 0; const from = Math.max(+new Date(b.last_collect), +new Date(b.ready_at)); if (from > Date.now()) return 0; return Math.max(0, Math.min(60 * b.level, Math.floor((8 * b.level * bonus(b.user_id) * (Date.now() - from)) / 3600000))); };
   const myReady = () => blds.filter((b) => b.user_id === me).reduce((a, b) => a + readyOf(b), 0);
 
@@ -77,7 +90,12 @@ export async function openBorgo() {
       s ? D.h('div', { class: 'bo-coins' }, '🪙 ', D.h('b', {}, s.coins.toLocaleString('it-IT'))) : null,
       D.h('button', { class: 'bo-round', onclick: toggleFull, 'aria-label': 'Schermo intero' }, document.fullscreenElement ? '🗗' : '⛶'));
     fill(hudGoods, s ? Object.keys(GOODS).filter((g) => qtyOf(g)).map((g) => D.h('span', { class: 'bo-chip', 'data-g': g }, GOODS[g].ico, ' ', qtyOf(g))) : null);
-    if (buildKind) {
+    if (lotMode) {
+      const n = lotsOf(me).length, c = lotCost(n);
+      fill(dock, D.h('div', { class: 'bo-buildbar' },
+        D.h('div', { class: 'bo-bb-t' }, D.h('b', {}, `🧩 Nuovo lotto · ${c} 🪙`), D.h('span', {}, n >= 16 ? 'Il rione è già al massimo!' : 'Tocca un lotto col cartello 🪧 attaccato al tuo terreno')),
+        D.h('button', { class: 'bo-round', onclick: endLots }, '✕')));
+    } else if (buildKind) {
       const c = CAT[buildKind], free = ghostCell && !blds.some((b) => b.user_id === me && b.x === ghostCell[0] && b.y === ghostCell[1]);
       fill(dock, D.h('div', { class: 'bo-buildbar' },
         D.h('div', { class: 'bo-bb-t' }, D.h('b', {}, `${c.ico} ${c.name}`), D.h('span', {}, ghostCell ? (free ? 'Posto libero ✓' : 'Casella occupata') : 'Tocca una casella del tuo rione')),
@@ -102,14 +120,23 @@ export async function openBorgo() {
   }
   async function collect(from) {
     if (!myReady()) return D.toast('⏳ Le botteghe stanno ancora producendo');
-    const got = await rpc('borgo_raccogli', { p_circle: circle });
+    const got = await rpc('borgo_raccogli', {});
     if (got && typeof got === 'object') { const ent = Object.entries(got); if (ent.length) { D.toast('🧺 ' + ent.map(([g, n]) => `+${n} ${GOODS[g].ico}`).join('  ')); ent.forEach(([g, n]) => flyGoods(from, GOODS[g].ico, n)); } }
   }
   async function toggleFull() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); screen.orientation?.lock?.('any')?.catch?.(() => {}); } catch { D.toast('Schermo intero non disponibile qui: aggiungi l\'app alla Home'); }
     setTimeout(() => { hud(); W?.resize(); }, 200);
   }
-  function startBuild(kind) { closePanel(); buildKind = kind; ghostCell = null; ghostRot = 0; W?.focusMine(); W?.ghost(); hud(); }
+  function startLots() { closePanel(); lotMode = true; buildKind = null; W?.focusMine(1.05); W?.sync(); hud(); }
+  function endLots() { lotMode = false; W?.sync(); hud(); }
+  async function buyLot([a, b]) {
+    const c = lotCost(lotsOf(me).length);
+    if ((myShop()?.coins || 0) < c) return D.toast(`Servono ${c} 🪙 per questo lotto`);
+    if (!(await D.askConfirm('🧩 Comprare questo lotto?', `Un nuovo pezzo di terreno 3×3 per il tuo rione: ${c} 🪙`, `Compra · ${c} 🪙`))) return;
+    if (await rpc('borgo_lotto', { p_lx: a, p_ly: b }, '🧩 Il rione si allarga!')) { navigator.vibrate?.([15, 40, 15]); confetti(); if (!buyableLots().length || (myShop()?.coins || 0) < lotCost(lotsOf(me).length)) endLots(); }
+  }
+  function confetti() { for (let i = 0; i < 26; i++) { const e = D.h('span', { class: 'bo-fly' }, ['🎉', '✨', '🌱', '🧩', '🪙'][i % 5]); e.style.left = innerWidth / 2 + 'px'; e.style.top = innerHeight * 0.55 + 'px'; e.style.setProperty('--dx', (Math.random() - 0.5) * 320 + 'px'); e.style.setProperty('--dy', -80 - Math.random() * 260 + 'px'); e.style.animationDelay = i * 25 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1600); } }
+  function startBuild(kind) { closePanel(); lotMode = false; buildKind = kind; ghostCell = null; ghostRot = 0; W?.focusMine(); W?.ghost(); hud(); }
   function endBuild() { buildKind = null; ghostCell = null; W?.ghost(); hud(); }
 
   // ───────────── Pannelli ─────────────
@@ -127,7 +154,7 @@ export async function openBorgo() {
 
   function viewFonda(body) {
     let kind = 'forno', name = '';
-    const draw = () => fill(body, D.h('p', { class: 'muted small' }, 'Ognuno ha il suo rione: un terreno 6×6 dove costruire botteghe, case e abbellimenti. Le botteghe producono anche ad app chiusa. Scegli la prima bottega: conviene che nella cerchia ce ne siano di diverse, così vi scambiate la merce!'),
+    const draw = () => fill(body, D.h('p', { class: 'muted small' }, 'Ognuno ha un solo rione, lo stesso in tutte le chat: parti da un terreno 6×6 e poi lo allarghi un lotto alla volta, come un puzzle. Le botteghe producono anche ad app chiusa. Scegli la prima bottega: conviene che tra amici ce ne siano di diverse, così vi scambiate la merce!'),
       D.h('div', { class: 'bo-kinds' }, SHOPS.map((k) => { const C = CAT[k], n = blds.filter((b) => b.kind === k).length; return D.h('button', { class: 'bo-kind' + (kind === k ? ' on' : ''), style: `--gc:${GOODS[C.good].col}`, onclick: () => { kind = k; draw(); } }, D.h('span', {}, C.ico), D.h('b', {}, C.name), D.h('small', {}, n ? `${n} nel borgo` : 'nessuno ancora!')); })),
       D.h('div', { class: 'field' }, D.h('label', {}, 'Nome del rione'), D.h('input', { value: name, maxlength: 30, placeholder: `Rione di ${D.S.me.username}`, oninput: (e) => (name = e.target.value) })),
       D.h('button', { class: 'btn block', onclick: async () => { if (await rpc('borgo_open', { p_circle: circle, p_kind: kind, p_name: (name.trim() || `Rione di ${D.S.me.username}`).slice(0, 30) }, '🎉 Rione fondato! Hai 300 🪙 per iniziare')) { closePanel(); setTimeout(() => W?.focusMine(), 300); } } }, '🏡 Fonda il rione'),
@@ -135,11 +162,14 @@ export async function openBorgo() {
     draw();
   }
   function viewCatalog(body) {
-    const s = myShop(), mine = blds.filter((b) => b.user_id === me), case_ = mine.filter((b) => b.kind === 'casa').length;
-    const card = (k) => { const c = CAT[k], ok = s.coins >= c.cost && !(k === 'casa' && case_ >= 6);
-      return D.h('button', { class: 'bo-cat' + (ok ? '' : ' no'), style: c.good ? `--gc:${GOODS[c.good].col}` : '', onclick: () => (ok ? startBuild(k) : D.toast(k === 'casa' && case_ >= 6 ? 'Massimo 6 case per rione' : `Servono ${c.cost} 🪙`)) },
+    const s = myShop(), mine = blds.filter((b) => b.user_id === me), case_ = mine.filter((b) => b.kind === 'casa').length, mc = maxCase();
+    const card = (k) => { const c = CAT[k], ok = s.coins >= c.cost && !(k === 'casa' && case_ >= mc);
+      return D.h('button', { class: 'bo-cat' + (ok ? '' : ' no'), style: c.good ? `--gc:${GOODS[c.good].col}` : '', onclick: () => (ok ? startBuild(k) : D.toast(k === 'casa' && case_ >= mc ? `Massimo ${mc} case: allarga il terreno per costruirne altre` : `Servono ${c.cost} 🪙`)) },
         D.h('span', { class: 'bo-cat-i' }, c.ico), D.h('b', {}, c.name), D.h('small', {}, c.good ? `${GOODS[c.good].ico} ${8 * 1}/ora` : c.desc ? '+5% produzione' : 'abbellisce'), D.h('em', {}, `🪙 ${c.cost}`), c.secs ? D.h('i', {}, `⏱ ${mmss(c.secs * 1000)}`) : null); };
-    fill(body, D.h('div', { class: 'muted small', style: 'margin-bottom:6px' }, `Hai ${mine.length}/36 caselle occupate. Scegli cosa costruire, poi tocca una casella libera del tuo rione.`),
+    const nl = lotsOf(me).length, lc = lotCost(nl), canLot = buyableLots().length > 0;
+    fill(body, D.h('div', { class: 'muted small', style: 'margin-bottom:6px' }, `Hai ${mine.length}/${nl * 9} caselle occupate. Scegli cosa costruire, poi tocca una casella libera del tuo rione.`),
+      D.h('button', { class: 'bo-lotcard' + (canLot && s.coins >= lc ? '' : ' no'), onclick: () => (canLot ? startLots() : D.toast('Il rione è già grande al massimo!')) },
+        D.h('span', {}, '🧩'), D.h('div', {}, D.h('b', {}, 'Allarga il terreno'), D.h('small', {}, canLot ? `Lotto ${nl + 1}/16 · 3×3 caselle · ${lc} 🪙` : 'Rione completo: 16/16 lotti')), D.h('i', {}, '›')),
       D.h('div', { class: 'bo-sec' }, '🏪 Botteghe'), D.h('div', { class: 'bo-cats' }, SHOPS.map(card)),
       D.h('div', { class: 'bo-sec' }, '🏠 Abitazioni'), D.h('div', { class: 'bo-cats' }, card('casa')),
       D.h('div', { class: 'bo-sec' }, '🌳 Decorazioni'), D.h('div', { class: 'bo-cats' }, Object.keys(CAT).filter((k) => CAT[k].decor).map(card)));
@@ -164,8 +194,8 @@ export async function openBorgo() {
       qty[g] = qty[g] || Math.max(1, Math.min(10, mine || 10));
       const q = D.h('input', { type: 'number', min: 1, value: qty[g], class: 'bo-qty', oninput: (e) => (qty[g] = Math.max(1, +e.target.value || 1)) });
       return D.h('div', { class: 'bo-mrow' }, D.h('span', { class: 'bo-mico' }, GOODS[g].ico), D.h('div', { style: 'flex:1;min-width:0' }, D.h('b', {}, GOODS[g].name, ' ', trend), D.h('div', { class: 'muted small' }, `vendi ${p} · compri ${buyP} · hai ${mine}`)), q,
-        D.h('button', { class: 'btn small', disabled: !mine, onclick: () => rpc('borgo_sell', { p_circle: circle, p_good: g, p_qty: Math.min(qty[g], mine) }, (n) => `💰 +${n} 🪙`) }, 'Vendi'),
-        D.h('button', { class: 'btn small ghost', disabled: !s, onclick: () => rpc('borgo_buy', { p_circle: circle, p_good: g, p_qty: qty[g] }, (n) => `🛒 −${n} 🪙`) }, 'Compra'));
+        D.h('button', { class: 'btn small', disabled: !mine, onclick: () => rpc('borgo_sell', { p_good: g, p_qty: Math.min(qty[g], mine) }, (n) => `💰 +${n} 🪙`) }, 'Vendi'),
+        D.h('button', { class: 'btn small ghost', disabled: !s, onclick: () => rpc('borgo_buy', { p_good: g, p_qty: qty[g] }, (n) => `🛒 −${n} 🪙`) }, 'Compra'));
     };
     fill(body, D.h('div', { class: 'bo-card' }, D.h('div', { class: 'muted small' }, 'I prezzi cambiano ogni giorno: vendi quando sono alti! Comprare costa di più che tra amici.'), Object.keys(GOODS).map(row)),
       D.h('div', { class: 'bo-card' }, D.h('b', {}, '🤝 Vetrina degli amici'),
@@ -270,6 +300,9 @@ export async function openBorgo() {
       const sp = new T.Sprite(new T.SpriteMaterial({ map: tex, depthTest: o.depth ?? true, transparent: true })); const sc = o.size || 0.55; sp.scale.set((sc * w) / cv.height, sc, 1); sp.renderOrder = 5; return sp;
     };
 
+    let glowTex = null;
+    const glowSprite = (sz) => { if (!glowTex) { const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, 'rgba(255,230,160,1)'); g.addColorStop(0.35, 'rgba(255,200,110,.45)'); g.addColorStop(1, 'rgba(255,190,90,0)'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); glowTex = new T.CanvasTexture(c); }
+      const sp = new T.Sprite(new T.SpriteMaterial({ map: glowTex, transparent: true, opacity: 0, depthWrite: false, blending: T.AdditiveBlending })); sp.scale.set(sz, sz, 1); sp.userData.keepTex = 1; return sp; };
     // ── terreno, mare, cielo
     const world = new T.Group(); scene.add(world);
     const dyn = new T.Group(); world.add(dyn); // ricostruito a ogni sync
@@ -277,7 +310,7 @@ export async function openBorgo() {
     sea.position.y = -0.45; sea.receiveShadow = true; scene.add(sea);
     const seaPos = sea.geometry.attributes.position, seaBase = Float32Array.from(seaPos.array);
     const clouds = new T.Group(); scene.add(clouds);
-    for (let i = 0; i < 0; i++) { const c = new T.Group(); for (let j = 0; j < 3; j++) { const p = mesh('ball', mat('#ffffff', { roughness: 1 }), 1.6 + Math.random(), 0.9, 1.2 + Math.random(), j * 1.5 - 1.5, Math.random() * 0.4, Math.random() - 0.5, false); c.add(p); } c.position.set(Math.random() * 120 - 60, 16 + Math.random() * 5, Math.random() * 120 - 60); c.userData.v = 0.4 + Math.random() * 0.5; clouds.add(c); }
+    for (let i = 0; i < 7; i++) { const c = new T.Group(); for (let j = 0; j < 3; j++) { const p = mesh('ball', mat('#ffffff', { roughness: 1, transparent: true, opacity: 0.82 }), 1.6 + Math.random(), 0.9, 1.2 + Math.random(), j * 1.5 - 1.5, Math.random() * 0.4, Math.random() - 0.5, false); c.add(p); } c.scale.setScalar(0.5 + Math.random() * 0.25); c.position.set(Math.random() * 160 - 80, 22 + Math.random() * 6, Math.random() * 160 - 80); c.userData.v = 0.4 + Math.random() * 0.5; clouds.add(c); }
     const stars = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(Array.from({ length: 600 }, (_, i) => (i % 3 === 1 ? 40 + Math.random() * 40 : (Math.random() - 0.5) * 300)), 3)), new T.PointsMaterial({ color: 0xffffff, size: 1.6, sizeAttenuation: false, transparent: true, opacity: 0 }));
     scene.add(stars);
     const boats = new T.Group(); scene.add(boats);
@@ -290,6 +323,10 @@ export async function openBorgo() {
     let half = 12, ghost = null, gridLines = null, seen = new Set(), first = true;
     const view = { tx: 0, tz: 0, az: Math.PI / 4, zoom: 1, el: 0.62 }, goal = { ...view };
     const cellPos = (slot, x, y) => [slot[0] * S + x - 2.5, slot[1] * S + y - 2.5];
+    const lotPos = (slot, lx, ly) => [slot[0] * S + lx * 3 - 1.5, slot[1] * S + ly * 3 - 1.5];
+    const seenLots = new Set();
+    const rioneCenter = (uid) => { const s2 = slotOf(uid); if (!s2) return null; const L = lotsOf(uid), xs = L.map((l) => l[0]), ys = L.map((l) => l[1]); return [s2[0] * S + ((Math.min(...xs) + Math.max(...xs) + 1) * 3) / 2 - 3, s2[1] * S + ((Math.min(...ys) + Math.max(...ys) + 1) * 3) / 2 - 3]; };
+    function dropIn(g, x, z) { const t0 = performance.now(); g.position.y = 4; anims.push(Object.assign(() => { const k = Math.min(1, (performance.now() - t0) / 650); g.position.y = k < 1 ? 4 * (1 - k * k) : 0; if (k >= 1 && !g.userData.landed) { g.userData.landed = 1; dust(x, z); dust(x + 1, z - 1); } }, { dyn: 1 })); }
 
     function shopModel(kind, lvl, seed) {
       const c = CAT[kind], gc = GOODS[c.good].col, g = new T.Group();
@@ -328,8 +365,8 @@ export async function openBorgo() {
     function decorModel(kind, seed) {
       const g = new T.Group();
       if (kind === 'strada') { g.add(box(1, 0.05, 1, '#d6cab4', 0, 0, 0)); for (let i = 0; i < 6; i++) g.add(box(0.12, 0.012, 0.12, '#c2b49a', ((seed >>> i) % 7) / 8 - 0.4, 0.05, ((seed >>> (i + 3)) % 7) / 8 - 0.4)); return { g, H: 0.05, flat: true }; }
-      if (kind === 'albero') { const pine = seed % 3 === 0; g.add(cyl(0.05, 0.3, '#7a5236')); if (pine) { g.add(mesh('cone', mat('#3f8a4a'), 0.3, 0.5, 0.3, 0, 0.5, 0), mesh('cone', mat('#4c9b55'), 0.22, 0.4, 0.22, 0, 0.78, 0)); } else { g.add(mesh('ball', mat('#5aa856'), 0.32, 0.3, 0.32, 0, 0.5, 0), mesh('ball', mat('#6cba62'), 0.22, 0.2, 0.22, 0.12, 0.7, 0.05)); } const s = 0.85 + (seed % 5) * 0.08; g.scale.setScalar(s); return { g, H: 0.9 }; }
-      if (kind === 'lampione') { g.add(cyl(0.035, 0.95, '#2f3a40'), box(0.1, 0.04, 0.1, '#2f3a40', 0, 0.95, 0), mesh('sph', lampMat, 0.08, 0.1, 0.08, 0, 1.05, 0, false)); return { g, H: 1.1 }; }
+      if (kind === 'albero') { const pine = seed % 3 === 0; g.add(cyl(0.05, 0.3, '#7a5236')); if (pine) { g.add(mesh('cone', mat('#3f8a4a'), 0.3, 0.5, 0.3, 0, 0.5, 0), mesh('cone', mat('#4c9b55'), 0.22, 0.4, 0.22, 0, 0.78, 0)); } else { g.add(mesh('ball', mat('#5aa856'), 0.32, 0.3, 0.32, 0, 0.5, 0), mesh('ball', mat('#6cba62'), 0.22, 0.2, 0.22, 0.12, 0.7, 0.05)); } const s = 0.85 + (seed % 5) * 0.08; g.scale.setScalar(s); const ph = (seed % 97) / 15; anims.push((t) => { g.rotation.z = Math.sin(t * 1.3 + ph) * 0.035; g.rotation.x = Math.cos(t * 1.1 + ph) * 0.02; }); return { g, H: 0.9 }; }
+      if (kind === 'lampione') { g.add(cyl(0.035, 0.95, '#2f3a40'), box(0.1, 0.04, 0.1, '#2f3a40', 0, 0.95, 0), mesh('sph', lampMat, 0.08, 0.1, 0.08, 0, 1.05, 0, false)); const gl = glowSprite(1.3); gl.position.y = 1.05; g.add(gl); anims.push((t) => { gl.material.opacity = night * (0.75 + Math.sin(t * 7 + seed) * 0.08); }); return { g, H: 1.1 }; }
       if (kind === 'panchina') { g.add(box(0.6, 0.04, 0.2, '#9a6a3a', 0, 0.18, 0), box(0.6, 0.16, 0.03, '#9a6a3a', 0, 0.24, -0.09), box(0.04, 0.18, 0.18, '#3a3a3a', -0.25, 0, 0), box(0.04, 0.18, 0.18, '#3a3a3a', 0.25, 0, 0)); return { g, H: 0.4 }; }
       if (kind === 'aiuola') { g.add(box(0.8, 0.12, 0.8, '#c9b59a'), box(0.7, 0.04, 0.7, '#6b4a2a', 0, 0.12, 0)); const cols = ['#ff6fa8', '#ffd23f', '#ff6a3d', '#b06fff', '#ffffff']; for (let i = 0; i < 9; i++) g.add(mesh('ball', mat(cols[(seed + i) % 5]), 0.07, 0.07, 0.07, -0.22 + (i % 3) * 0.22, 0.22, -0.22 + Math.floor(i / 3) * 0.22)); return { g, H: 0.3 }; }
       if (kind === 'fontanella') { g.add(cyl(0.38, 0.18, '#d8cbb2'), cyl(0.31, 0.02, mat('#5fb4e6', { roughness: 0.2 }), 0, 0.16, 0), cyl(0.06, 0.4, '#d8cbb2', 0, 0.18, 0)); const w = mesh('sph', mat('#a8dcff', { transparent: true, opacity: 0.8, roughness: 0.1 }), 0.09, 0.09, 0.09, 0, 0.62, 0, false); g.add(w); anims.push((t) => { const s = 0.08 + Math.sin(t * 6) * 0.015; w.scale.set(s, s * 1.4, s); }); return { g, H: 0.7 }; }
@@ -364,14 +401,21 @@ export async function openBorgo() {
 
     // ── sincronizza il mondo coi dati
     function sync() {
-      anims.length = 0; dyn.traverse((o) => { if (o.isSprite) { o.material.map?.dispose(); o.material.dispose(); } }); dyn.clear(); picks.length = 0;
+      anims.length = 0; dyn.traverse((o) => { if (o.isSprite) { if (!o.userData.keepTex) o.material.map?.dispose(); o.material.dispose(); } }); dyn.clear(); picks.length = 0;
       const rings = Math.max(1, ...shops.map((_, i) => Math.max(Math.abs(SLOTS[i % SLOTS.length][0]), Math.abs(SLOTS[i % SLOTS.length][1]))));
-      half = rings * S + S / 2 + 1;
+      half = rings * S + S / 2 + 1; ensureLife(rings);
       // isola: sabbia, prato e vialetti
       dyn.add(box(half * 2 + 3, 0.6, half * 2 + 3, '#ecd9a8', 0, -0.85, 0), box(half * 2, 0.8, half * 2, '#d9c69e', 0, -0.8, 0));
       const lawn = box(half * 2 - 0.6, 0.02, half * 2 - 0.6, '#9fcf6c', 0, -0.02, 0); dyn.add(lawn);
       // piazza
       dyn.add(box(7.2, 0.06, 7.2, '#d8c9a8', 0, 0, 0)); for (let i = 0; i < 4; i++) dyn.add(box(7.2, 0.065, 0.08, '#c4b28c', 0, 0, -3 + i * 2), box(0.08, 0.065, 7.2, '#c4b28c', -3 + i * 2, 0, 0));
+      // contorno della piazza: alberi, panchine e lampioni
+      for (let k = 0; k < 4; k++) for (const d of [-1, 1]) {
+        const ang = (k * Math.PI) / 2, [ex, ez] = [Math.cos(ang), Math.sin(ang)], [px, pz] = [-ez, ex];
+        const tr = decorModel('albero', 11 + k * 3 + d); tr.g.position.set(ex * 4.6 + px * d * 2.6, 0, ez * 4.6 + pz * d * 2.6); dyn.add(tr.g);
+        const lp = decorModel('lampione', 5 + k + d); lp.g.position.set(ex * 4.1 + px * d * 4.1, 0, ez * 4.1 + pz * d * 4.1); dyn.add(lp.g);
+        if (d > 0) { const bn = decorModel('panchina', k); bn.g.position.set(ex * 4.3, 0.03, ez * 4.3); bn.g.rotation.y = -ang - Math.PI / 2; dyn.add(bn.g); }
+      }
       // vialetti tra i rioni
       for (let k = -rings; k <= rings; k++) { dyn.add(box(half * 2 - 1, 0.04, 1.4, '#e9d9b2', 0, 0, k * S + S / 2), box(1.4, 0.04, half * 2 - 1, '#e9d9b2', k * S + S / 2, 0, 0)); dyn.add(box(half * 2 - 1, 0.04, 1.4, '#e9d9b2', 0, 0, k * S - S / 2), box(1.4, 0.04, half * 2 - 1, '#e9d9b2', k * S - S / 2, 0, 0)); }
       // cantiere comune in piazza
@@ -392,18 +436,43 @@ export async function openBorgo() {
         else { const [x, z] = spots[k] || [0, 0]; m.scale.setScalar(0.6); m.position.set(x, 0.05, z); }
         m.userData.monument = i; dyn.add(m); picks.push(m);
       }
-      // rioni
+      // rioni: ogni lotto 3×3 è una tessera di prato con il bordo; attorno al mio, i lotti in vendita
       shops.forEach((sh, i) => {
-        const slot = SLOTS[i % SLOTS.length], [cx, cz] = [slot[0] * S, slot[1] * S], mine = sh.user_id === me, P = D.person(sh.user_id);
-        const plot = box(6.3, 0.1, 6.3, mine ? '#92cf5c' : '#8cc95a', cx, 0, cz); plot.userData.plot = sh.user_id; dyn.add(plot); picks.push(plot);
-        dyn.add(box(6.5, 0.06, 6.5, mine ? '#f2c94c' : '#c9b48a', cx, 0, cz));
-        const lb = label(`${mine ? '⭐ ' : ''}${sh.name}${sh.name.toLowerCase().includes(P.username.toLowerCase()) ? '' : ' · ' + P.username}`, { size: 0.42, border: mine ? '#f2c94c' : null, depth: false }); lb.position.set(cx - 3.1, 1.75, cz - 3.1); lb.center.set(0.5, 0); dyn.add(lb);
-        const flag = new T.Group(); flag.add(cyl(0.03, 1.6, '#555')); const fl = box(0.5, 0.3, 0.02, P.color || '#ff8a3d', 0.25, 1.25, 0); flag.add(fl); flag.position.set(cx - 3.1, 0, cz - 3.1); dyn.add(flag);
-        anims.push(Object.assign((t) => { fl.rotation.y = Math.sin(t * 3 + i) * 0.25; }, { dyn: 1 }));
+        const slot = SLOTS[i % SLOTS.length], [cx, cz] = [slot[0] * S, slot[1] * S], mine = sh.user_id === me, P = D.person(sh.user_id), lots = sh.lots || LOTS0;
+        const owned = (a, b) => lots.some(([x, y]) => x === a && y === b);
+        lots.forEach(([lx, ly]) => {
+          const [x, z] = lotPos(slot, lx, ly), key = sh.user_id + ':' + lx + ',' + ly, tile = new T.Group();
+          const plot = box(2.98, 0.1, 2.98, mine ? '#92cf5c' : '#8cc95a', 0, 0, 0); plot.userData.plot = sh.user_id; tile.add(plot); picks.push(plot);
+          // bordo di pietra solo sui lati che non toccano altri lotti del rione
+          const edge = mine ? '#f2c94c' : '#c9b48a';
+          if (!owned(lx, ly - 1)) tile.add(box(3.1, 0.13, 0.1, edge, 0, 0, -1.52)); if (!owned(lx, ly + 1)) tile.add(box(3.1, 0.13, 0.1, edge, 0, 0, 1.52));
+          if (!owned(lx - 1, ly)) tile.add(box(0.1, 0.13, 3.1, edge, -1.52, 0, 0)); if (!owned(lx + 1, ly)) tile.add(box(0.1, 0.13, 3.1, edge, 1.52, 0, 0));
+          for (let k = 0; k < 5; k++) { const hh = hash(key + k); tile.add(mesh('cone', mat(hh % 2 ? '#7fbf4f' : '#a5d86a'), 0.05, 0.12, 0.05, ((hh % 100) / 100) * 2.6 - 1.3, 0.16, (((hh >>> 8) % 100) / 100) * 2.6 - 1.3, false)); }
+          tile.position.set(x, 0, z); dyn.add(tile);
+          if (!seenLots.has(key)) { if (!first) dropIn(tile, x, z); seenLots.add(key); }
+        });
+        if (mine) buyableLots().forEach(([lx, ly]) => {
+          const [x, z] = lotPos(slot, lx, ly), g = new T.Group(); g.position.set(x, 0, z); g.userData.lot = [lx, ly];
+          const wild = box(2.9, 0.05, 2.9, lotMode ? '#c8e89a' : '#a9cf7a', 0, 0, 0); g.add(wild);
+          for (let k = 0; k < 4; k++) { const hh = hash(`w${lx},${ly},${k}`); const t = hh % 3 ? mesh('cone', mat('#6fae45'), 0.08, 0.25, 0.08, ((hh % 100) / 100) * 2.4 - 1.2, 0.1, (((hh >>> 8) % 100) / 100) * 2.4 - 1.2, false) : mesh('ball', mat('#9a9a8a'), 0.16, 0.1, 0.13, ((hh % 100) / 100) * 2.4 - 1.2, 0.05, (((hh >>> 8) % 100) / 100) * 2.4 - 1.2); g.add(t); }
+          // cartello "vendesi"
+          const sign = new T.Group(); sign.add(cyl(0.035, 0.7, '#7a5236', 0, 0, 0), box(0.6, 0.34, 0.04, '#f6e7b4', 0, 0.55, 0), box(0.64, 0.04, 0.05, '#c98a3c', 0, 0.88, 0)); sign.position.set(0, 0.03, 0); sign.rotation.y = Math.PI / 4; g.add(sign);
+          if (lotMode) {
+            const glow = new T.Mesh(new T.PlaneGeometry(2.9, 2.9).rotateX(-Math.PI / 2), new T.MeshBasicMaterial({ color: 0xffe066, transparent: true, opacity: 0.35, depthWrite: false })); glow.position.y = 0.09; g.add(glow);
+            const pl = label(`🪧 ${lotCost(lots.length)} 🪙`, { size: 0.42, border: '#f2c94c', depth: false }); pl.position.y = 1.5; g.add(pl);
+            anims.push(Object.assign((t) => { glow.material.opacity = 0.22 + Math.sin(t * 4 + lx + ly) * 0.14; pl.position.y = 1.5 + Math.sin(t * 3 + lx) * 0.07; }, { dyn: 1 }));
+          } else anims.push(Object.assign((t) => { sign.rotation.z = Math.sin(t * 1.3 + lx * 2 + ly) * 0.04; }, { dyn: 1 }));
+          dyn.add(g); picks.push(g);
+        });
+        const mx = Math.min(...lots.map((l) => l[0])), my = Math.min(...lots.filter((l) => l[0] === mx).map((l) => l[1]));
+        const [fx, fz] = lotPos(slot, mx, my); const corner = [fx - 1.55, fz - 1.55];
+        const lb = label(`${mine ? '⭐ ' : ''}${sh.name}${sh.name.toLowerCase().includes(P.username.toLowerCase()) ? '' : ' · ' + P.username}`, { size: 0.42, border: mine ? '#f2c94c' : null, depth: false }); lb.position.set(corner[0], 1.75, corner[1]); lb.center.set(0.5, 0); dyn.add(lb);
+        const flag = new T.Group(); flag.add(cyl(0.03, 1.6, '#555')); const fl = box(0.5, 0.3, 0.02, P.color || '#ff8a3d', 0.25, 1.25, 0); flag.add(fl); flag.position.set(corner[0], 0, corner[1]); dyn.add(flag);
+        anims.push(Object.assign((t) => { fl.rotation.y = Math.sin(t * 3 + i) * 0.25; fl.scale.x = 1 + Math.sin(t * 5 + i) * 0.06; }, { dyn: 1 }));
       });
       // boschetti nei terreni ancora liberi
       SLOTS.slice(shops.length).filter(([a, b]) => Math.max(Math.abs(a), Math.abs(b)) <= rings).forEach(([a, b2]) => {
-        for (let k = 0; k < 9; k++) { const hh = hash(`${a},${b2},${k}`), t = decorModel(hh % 4 ? 'albero' : 'aiuola', hh); if (hh % 4 === 0) t.g.scale.setScalar(0.7); t.g.position.set(a * S + ((hh % 50) / 50) * 5.4 - 2.7, 0, b2 * S + (((hh >>> 8) % 50) / 50) * 5.4 - 2.7); dyn.add(t.g); }
+        for (let k = 0; k < 16; k++) { const hh = hash(`${a},${b2},${k}`), t = decorModel(hh % 5 ? 'albero' : 'aiuola', hh); if (hh % 5 === 0) t.g.scale.setScalar(0.7); t.g.position.set(a * S + ((hh % 50) / 50) * 10 - 5, 0, b2 * S + (((hh >>> 8) % 50) / 50) * 10 - 5); dyn.add(t.g); }
         const sign = label('🌱 Terreno libero', { size: 0.32, bg: 'rgba(255,255,255,.75)', depth: false }); sign.position.set(a * S, 0.6, b2 * S); dyn.add(sign);
       });
       for (const b of blds) {
@@ -426,7 +495,7 @@ export async function openBorgo() {
       }
       sun.shadow.camera.left = sun.shadow.camera.bottom = -half - 4; sun.shadow.camera.right = sun.shadow.camera.top = half + 4; sun.shadow.camera.far = 200; sun.shadow.camera.updateProjectionMatrix();
       ghostDraw();
-      if (first) { first = false; const s = slotOf(me); if (s) { goal.tx = view.tx = s[0] * S; goal.tz = view.tz = s[1] * S; goal.zoom = view.zoom = 1.2; } else { goal.zoom = view.zoom = 1; } }
+      if (first) { first = false; const c = rioneCenter(me); if (c) { goal.tx = view.tx = c[0]; goal.tz = view.tz = c[1]; goal.zoom = view.zoom = 1.15; } else { goal.zoom = view.zoom = 0.9; } }
     }
     function dust(x, z) {
       const ps = []; for (let i = 0; i < 10; i++) { const p = mesh('ball', mat('#e9dcc4', { transparent: true, opacity: 0.8 }), 0.1, 0.1, 0.1, x, 0.2, z, false); p.userData.v = [(Math.random() - 0.5) * 2, Math.random() * 1.5, (Math.random() - 0.5) * 2]; ps.push(p); dyn.add(p); }
@@ -436,7 +505,7 @@ export async function openBorgo() {
       if (ghost) { ghost.parent?.remove(ghost); ghost = null; }
       if (gridLines) { gridLines.parent?.remove(gridLines); gridLines = null; }
       const slot = slotOf(me); if (!buildKind || !slot) return;
-      const pts = []; for (let i = 0; i <= 6; i++) { pts.push(-3, 0, -3 + i, 3, 0, -3 + i, -3 + i, 0, -3, -3 + i, 0, 3); }
+      const pts = []; for (const [lx, ly] of lotsOf(me)) { const [ox, oz] = [lx * 3 - 3, ly * 3 - 3]; for (let i = 0; i <= 3; i++) pts.push(ox, 0, oz + i, ox + 3, 0, oz + i, ox + i, 0, oz, ox + i, 0, oz + 3); }
       gridLines = new T.LineSegments(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), new T.LineBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.7 }));
       gridLines.position.set(slot[0] * S, 0.12, slot[1] * S); scene.add(gridLines);
       if (!ghostCell) return;
@@ -448,6 +517,47 @@ export async function openBorgo() {
       ghost.add(new T.Mesh(new T.PlaneGeometry(1, 1).rotateX(-Math.PI / 2).translate(0, 0.13, 0), tint));
       const [x, z] = cellPos(slot, ghostCell[0], ghostCell[1]); ghost.position.set(x, 0.05, z); ghost.rotation.y = ghostRot * (Math.PI / 2); scene.add(ghost);
       const t0 = performance.now(); ghost.userData.t0 = t0;
+    }
+
+    // ── vita nel borgo: gente a spasso, gabbiani, farfalle di giorno e lucciole di notte
+    const life = new T.Group(); scene.add(life);
+    const folk = [], birds = [], flies = []; let lifeRings = -1, bugs = null;
+    function ensureLife(rings) {
+      if (rings === lifeRings) return; lifeRings = rings; life.clear(); folk.length = birds.length = flies.length = 0;
+      const shirts = ['#e74c3c', '#3498db', '#f1c40f', '#9b59b6', '#1abc9c', '#e67e22', '#ecf0f1', '#2c3e50'], skins = ['#f3c9a0', '#d9a273', '#a86b3c', '#f6d9bd'];
+      const lines = []; for (let k = -rings - 1; k <= rings; k++) lines.push(k * S + S / 2);
+      const n = Math.min(16, 5 + rings * 4);
+      for (let i = 0; i < n; i++) {
+        const p = new T.Group(), body = cyl(0.11, 0.32, shirts[i % 8], 0, 0.18, 0), legs = cyl(0.08, 0.18, '#34495e'), head = mesh('sph', mat(skins[i % 4]), 0.1, 0.1, 0.1, 0, 0.6, 0);
+        p.add(legs, body, head); if (i % 3 === 0) p.add(mesh('cyl', mat(['#8e5a2b', '#2c3e50', '#c0392b'][i % 3]), 0.13, 0.04, 0.13, 0, 0.7, 0));
+        if (i % 4 === 1) { const dog = new T.Group(); dog.add(box(0.22, 0.1, 0.1, '#b07a45', 0, 0.07, 0), box(0.09, 0.09, 0.09, '#b07a45', 0.14, 0.16, 0)); dog.position.set(0.35, 0, 0.15); p.add(dog); }
+        const hz = i % 2 === 0, c = lines[(i * 7) % lines.length] + (i % 2 ? 0.35 : -0.35);
+        p.userData = { hz, c, pos: ((i * 37) % 100) / 100 * (2 * (rings * S + S / 2)) - (rings * S + S / 2), v: (0.5 + (i % 5) * 0.12) * (i % 3 ? 1 : -1), lim: rings * S + S / 2 - 0.5, ph: i };
+        p.traverse((o) => { if (o.isMesh) o.castShadow = true; }); life.add(p); folk.push(p);
+      }
+      for (let i = 0; i < 6; i++) {
+        const b = new T.Group(), wm = mat('#ffffff', { side: T.DoubleSide }); const wg = new T.PlaneGeometry(0.55, 0.16);
+        const l = new T.Mesh(wg, wm), r = new T.Mesh(wg, wm); l.position.x = -0.28; r.position.x = 0.28; l.rotation.x = r.rotation.x = -Math.PI / 2;
+        const lp = new T.Group(), rp = new T.Group(); lp.add(l); rp.add(r); b.add(lp, rp, mesh('sph', mat('#f4f4f4'), 0.09, 0.07, 0.16, 0, 0, 0, false));
+        b.userData = { lp, rp, r: rings * S * 0.6 + 6 + i * 2.5, a: i * 1.3, v: 0.12 + i * 0.03, y: 7 + i * 0.8 }; life.add(b); birds.push(b);
+      }
+      for (let i = 0; i < 10; i++) {
+        const f = new T.Group(), col = ['#ffd23f', '#ff8ad8', '#8ad8ff', '#ffffff', '#ff9f43'][i % 5], wm = mat(col, { side: T.DoubleSide });
+        const w1 = new T.Mesh(new T.PlaneGeometry(0.14, 0.1), wm), w2 = w1.clone(); w1.position.x = -0.07; w2.position.x = 0.07;
+        const a1 = new T.Group(), a2 = new T.Group(); a1.add(w1); a2.add(w2); f.add(a1, a2);
+        const hh = hash('f' + i); f.userData = { a1, a2, cx: ((hh % 1000) / 1000 - 0.5) * 2 * (rings * S + 4), cz: (((hh >>> 10) % 1000) / 1000 - 0.5) * 2 * (rings * S + 4), ph: i * 0.7 }; life.add(f); flies.push(f);
+      }
+      const pts = []; for (let i = 0; i < 90; i++) { const hh = hash('l' + i); pts.push(((hh % 1000) / 1000 - 0.5) * 2 * (rings * S + 6), 0.4 + ((hh >>> 12) % 10) / 10, (((hh >>> 4) % 1000) / 1000 - 0.5) * 2 * (rings * S + 6)); }
+      bugs = new T.Points(new T.BufferGeometry().setAttribute('position', new T.Float32BufferAttribute(pts, 3)), new T.PointsMaterial({ color: 0xd8ff7a, size: 4, sizeAttenuation: false, transparent: true, opacity: 0, depthWrite: false }));
+      life.add(bugs);
+    }
+    function lifeFrame(t, dt) {
+      for (const p of folk) { const u = p.userData; u.pos += u.v * dt; if (Math.abs(u.pos) > u.lim) { u.v = -u.v; u.pos = Math.sign(u.pos) * u.lim; }
+        if (u.hz) p.position.set(u.pos, Math.abs(Math.sin(t * 9 + u.ph)) * 0.04, u.c); else p.position.set(u.c, Math.abs(Math.sin(t * 9 + u.ph)) * 0.04, u.pos);
+        p.rotation.y = u.hz ? (u.v > 0 ? Math.PI / 2 : -Math.PI / 2) : (u.v > 0 ? 0 : Math.PI); p.visible = night < 0.85 || u.ph % 3 === 0; }
+      for (const b of birds) { const u = b.userData, a = u.a + t * u.v; b.position.set(Math.cos(a) * u.r, u.y + Math.sin(t * 0.7 + u.a) * 0.6, Math.sin(a) * u.r); b.rotation.y = -a; const fl = Math.sin(t * 8 + u.a) * 0.6; u.lp.rotation.z = fl; u.rp.rotation.z = -fl; b.visible = night < 0.7; }
+      for (const f of flies) { const u = f.userData, k = t * 0.5 + u.ph; f.position.set(u.cx + Math.sin(k) * 1.6 + Math.sin(k * 2.7) * 0.4, 0.5 + Math.abs(Math.sin(k * 3)) * 0.5, u.cz + Math.cos(k * 0.8) * 1.6); f.rotation.y = k; const w = Math.sin(t * 22 + u.ph) * 1.1; u.a1.rotation.y = w; u.a2.rotation.y = -w; f.visible = night < 0.4; }
+      if (bugs) bugs.material.opacity = Math.max(0, night - 0.35) * (0.6 + Math.sin(t * 3) * 0.4);
     }
 
     // ── camera e controlli
@@ -473,13 +583,15 @@ export async function openBorgo() {
       if (buildKind) { // piazzamento sul piano del terreno
         const slot = slotOf(me), o = ray.ray.origin, d = ray.ray.direction, t = (0.1 - o.y) / d.y, hx = o.x + d.x * t, hz = o.z + d.z * t;
         const gx = Math.floor(hx - slot[0] * S + 3), gy = Math.floor(hz - slot[1] * S + 3);
-        if (gx >= 0 && gx < 6 && gy >= 0 && gy < 6) { ghostCell = [gx, gy]; navigator.vibrate?.(8); } else D.toast('Tocca dentro il tuo rione (la griglia bianca)');
+        if (hasLot(me, gx, gy)) { ghostCell = [gx, gy]; navigator.vibrate?.(8); } else D.toast('Tocca dentro il tuo rione (la griglia bianca)');
         ghostDraw(); hud(); return;
       }
       const hits = ray.intersectObjects(picks, true);
       for (const h of hits) {
-        let o = h.object; while (o && !o.userData.b && !o.userData.collect && !o.userData.site && o.userData.plot == null && o.userData.monument == null) o = o.parent;
+        let o = h.object; while (o && !o.userData.b && !o.userData.collect && !o.userData.site && !o.userData.lot && o.userData.plot == null && o.userData.monument == null) o = o.parent;
         if (!o) continue;
+        if (o.userData.lot) { navigator.vibrate?.(8); if (!lotMode) { startLots(); return; } return buyLot(o.userData.lot); }
+        if (lotMode && o.userData.plot !== me) continue;
         if (o.userData.collect) return collect(null);
         if (o.userData.b) { navigator.vibrate?.(8); return buildingInfo(o.userData.b); }
         if (o.userData.site) return openPanel('cantiere');
@@ -517,13 +629,14 @@ export async function openBorgo() {
       boats.children.forEach((b, i) => { const a = b.userData.a + t * b.userData.v, R = half + 6 + i * 3; b.position.set(Math.cos(a) * R, -0.42 + Math.sin(t * 2 + i) * 0.05, Math.sin(a) * R); b.rotation.y = -a; b.rotation.z = Math.sin(t * 1.3 + i) * 0.06; });
       if (ghost) { const k = (Math.sin(now / 200) + 1) / 2; ghost.position.y = 0.05 + k * 0.08; }
       for (const f of anims) f(t, dt);
+      lifeFrame(t, dt);
       renderer.render(scene, cam);
     }
     frame();
-    const focus = (uid, z = 1.6) => { const s = slotOf(uid); if (!s) return; goal.tx = s[0] * S; goal.tz = s[1] * S; goal.zoom = z; };
+    const focus = (uid, z = 1.6) => { const c = rioneCenter(uid); if (!c) return; goal.tx = c[0]; goal.tz = c[1]; goal.zoom = z; };
     return {
       sync, resize, ghost: ghostDraw, relight: () => { dl = 0; },
-      focusMine: () => (slotOf(me) ? focus(me, 1.4) : D.toast('Prima fonda il tuo rione')), focusUser: (u) => focus(u, 1.6),
+      focusMine: (z = 1.3) => (slotOf(me) ? focus(me, z) : D.toast('Prima fonda il tuo rione')), focusUser: (u) => focus(u, 1.6),
       rotate: (dir) => { goal.az += (dir * Math.PI) / 2; }, zoomBy: (k) => { goal.zoom = Math.max(0.45, Math.min(4, goal.zoom * k)); },
       dispose: () => { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); },
     };

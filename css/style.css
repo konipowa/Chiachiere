@@ -994,6 +994,10 @@ input, textarea, [contenteditable="true"] { -webkit-user-select: text; user-sele
 .bo-cat { position: relative; border: 0; background: #fff; border-radius: 16px; padding: 10px 4px 8px; display: flex; flex-direction: column; align-items: center; gap: 1px; font: inherit; cursor: pointer; box-shadow: 0 3px 10px rgba(0,0,0,.07); border-bottom: 4px solid var(--gc, #cdbf9f); }
 .bo-cat-i { font-size: 2rem; } .bo-cat b { font-size: .8rem; } .bo-cat small { font-size: .64rem; color: #8a7a64; } .bo-cat em { font-style: normal; font-weight: 900; font-size: .78rem; color: #b8860b; } .bo-cat i { position: absolute; top: 4px; right: 6px; font-style: normal; font-size: .58rem; color: #8a7a64; }
 .bo-cat.no { opacity: .45; }
+.bo-lotcard { width: 100%; display: flex; align-items: center; gap: 10px; border: 0; font: inherit; cursor: pointer; text-align: left; margin: 2px 0 10px; padding: 10px 14px; border-radius: 16px; background: linear-gradient(135deg, #e9f7d4, #fff3c4); box-shadow: 0 3px 10px rgba(0,0,0,.08); border-bottom: 4px solid #f2c94c; }
+.bo-lotcard > span { font-size: 1.9rem; animation: bo-wob 2.4s ease-in-out infinite; } .bo-lotcard div { flex: 1; display: flex; flex-direction: column; } .bo-lotcard small { color: #7a6a50; font-size: .72rem; } .bo-lotcard i { font-style: normal; font-size: 1.6rem; color: #b8860b; }
+.bo-lotcard.no { opacity: .55; }
+@keyframes bo-wob { 0%,100% { transform: rotate(-8deg); } 50% { transform: rotate(8deg) scale(1.08); } }
 .bo-info-h { display: flex; gap: 12px; align-items: center; margin-bottom: 10px; } .bo-info-h > span { font-size: 48px; } .bo-info-h h2 { margin: 0; }
 .bo-info .bo-card { background: #f6efe2; }
 .bo-rrow { width: 100%; border: 0; background: transparent; font: inherit; cursor: pointer; }

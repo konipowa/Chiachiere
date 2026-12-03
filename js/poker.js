@@ -40,7 +40,7 @@ export async function openPoker() {
   async function load() {
     const [{ data }, { data: shop }] = await Promise.all([
       D.sb.from('poker_tables').select('state').eq('circle_id', circle).maybeSingle(),
-      D.sb.from('borgo_shops').select('coins').eq('circle_id', circle).eq('user_id', me).maybeSingle(),
+      D.sb.from('borgo_rioni').select('coins').eq('user_id', me).maybeSingle(),
     ]);
     s = data?.state?.seats ? data.state : { phase: 'attesa', seats: [null, null, null, null, null], board: [], log: [], show: {}, winners: [] };
     coins = shop ? shop.coins : null;
