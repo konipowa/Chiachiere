@@ -1,15 +1,15 @@
-// ♾️ Parola infinita: la versione difficile e senza fine della Parola del giorno.
-// Parole vere (vocabolario di Tessere), 5 o 6 lettere, modalità difficile (gli indizi trovati vanno riusati),
-// si va avanti finché non si sbaglia: conta la serie di parole indovinate di fila.
+// ♾️ Parola infinita: la Parola del giorno senza fine.
+// Da indovinare: parole comuni (vocabolario di Tessere), 5 o 6 lettere. Come tentativi vale qualsiasi parola italiana
+// del dizionario completo (plurali, verbi coniugati…). Si va avanti finché non si sbaglia: conta la serie di fila.
 let D = null, VOC = null;
 export function initParolaInfinita(deps) { D = deps; }
 const h = (...a) => D.h(...a);
 
 async function vocabolario() {
   if (VOC) return VOC;
-  const res = await fetch('js/parole-tessere.json?v=1'); const { valide } = await res.json();
+  const [{ valide }, d5, d6] = await Promise.all([fetch('js/parole-tessere.json?v=1').then((r) => r.json()), fetch('js/diz-5.txt?v=1').then((r) => r.text()), fetch('js/diz-6.txt?v=1').then((r) => r.text())]);
   const ok = valide.filter((w) => /^[a-z]+$/.test(w));
-  const set = new Set(ok);
+  const set = new Set([...ok, ...d5.split(' '), ...d6.split(' ')]);
   // da indovinare: solo le più comuni (il file è in ordine di frequenza), così non escono parole assurde
   const pool = (n) => ok.filter((w) => w.length === n).slice(0, n === 5 ? 1400 : 1600);
   VOC = { set, 5: pool(5), 6: pool(6) };
@@ -70,7 +70,6 @@ export async function openParolaInfinita(n = Number(localStorage.getItem('parola
     else if (k === '⏎' || k === 'Enter') {
       if (cur.length < n) return shake(`Servono ${n} lettere`);
       if (!V.set.has(cur)) return shake('Non la conosco: prova un\'altra parola');
-      const hard = hardCheck(cur, st.guesses, st.sol); if (hard) return shake(hard);
       st.guesses.push(cur); cur = ''; msg.textContent = '';
       if (won()) {
         st.streak++; navigator.vibrate?.([20, 40, 20]);
@@ -86,6 +85,6 @@ export async function openParolaInfinita(n = Number(localStorage.getItem('parola
   document.addEventListener('keydown', onKey);
   draw();
   D.openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, '♾️ Parola infinita'), h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')),
-    h('p', { class: 'muted small' }, 'Versione difficile: solo parole vere, e gli indizi trovati vanno sempre riusati. Quante ne indovini di fila?'),
+    h('p', { class: 'muted small' }, 'Come la Parola del giorno, ma senza fine: indovini e ne arriva subito un\'altra. Quante ne fai di fila senza sbagliare?'),
     head, boardEl, msg, kbEl), () => document.removeEventListener('keydown', onKey));
 }

@@ -1414,3 +1414,6 @@ body:has(.muro) .topfix .tf-name { color: #fff; text-shadow: 0 1px 6px rgba(0,0,
 .mc.live .mc-gico { animation: mc-trophy 3s ease-in-out infinite; }
 .sc-gioco .mc-in { color: #fff; }
 .sc-gioco::before { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.05), rgba(0,0,0,.35)); }
+/* niente zoom: né doppio tocco né pizzico, e niente zoom automatico sui campi di testo (iPhone) */
+html, body { touch-action: manipulation; -webkit-text-size-adjust: 100%; }
+input, textarea, select { font-size: max(16px, 1em); }
