@@ -1,19 +1,20 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=77';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=77';
-import { initBorgo, openBorgo } from './borgo.js?v=77';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=77';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=77';
-import { initPoker, openPoker } from './poker.js?v=77';
-import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=77';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=77';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=77';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=77';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=77';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=77';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=78';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=78';
+import { initBorgo, openBorgo } from './borgo.js?v=78';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg } from './look.js?v=78';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=78';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=78';
+import { initPoker, openPoker } from './poker.js?v=78';
+import { initParolaInfinita, openParolaInfinita } from './parola-infinita.js?v=78';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=78';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=78';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=78';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=78';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=78';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '77';
+const VERSIONE = '78';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -68,7 +69,9 @@ function slug(name) {
 }
 const emailFor = (name) => `${slug(name)}@${EMAIL_DOMAIN}`;
 function avatarEl(p, size = '') {
-  return h('div', { class: `avatar ${size}`, style: `background:${p?.color || '#ddd'}` }, p?.avatar || '🙂');
+  const fx = p?.look?.fx, fr = p?.look?.frame, fxe = fx && FX[fx] ? fxSvg(fx) : null;
+  return h('div', { class: `avatar ${size}${fr && FRAMES[fr] ? ' fr fr-' + fr : ''}`, style: `background:${p?.color || '#ddd'}` }, fxe || p?.avatar || '🙂',
+    p?.id && S.crowns?.has(p.id) ? h('span', { class: 'crown' }, '👑') : null);
 }
 const person = (id) => S.members.get(id) || { username: 'Qualcuno', avatar: '🙂', color: '#ccc' };
 const isIOS = () => /iphone|ipad|ipod/i.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
@@ -298,6 +301,7 @@ async function afterLogin() {
   }
   syncPush();
   setTimeout(checkGifts, 900);
+  loadCrowns(); setTimeout(() => checkTrofei(), 2500);
   const apri = localStorage.getItem('apri');
   if (apri === 'regalo') localStorage.removeItem('apri');
   if (apri && (APRI[apri] || apri.startsWith('gioco:'))) { localStorage.removeItem('apri'); S.tab = 'giochi'; render(); setTimeout(() => runAction({ apri, reloaded: true }), 300); return; }
@@ -410,7 +414,7 @@ async function loadCircles() {
 async function openCircle(id) {
   if (!S.circles.find((c) => c.id === id)) id = S.circles[0].id;
   S.circleId = id; localStorage.setItem('cerchia', id);
-  const { data } = await sb.from('circle_members').select('user_id, profiles(id,username,avatar,color,title)').eq('circle_id', id);
+  const { data } = await sb.from('circle_members').select('user_id, profiles(id,username,avatar,color,title,look)').eq('circle_id', id);
   S.members = new Map((data || []).filter((r) => r.profiles).map((r) => [r.user_id, r.profiles]));
   S.members.set(S.me.id, S.me);
   subscribe();
@@ -1583,7 +1587,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=77');
+  const { startTessere } = await import('./tessere.js?v=78');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1603,7 +1607,7 @@ async function checkGifts() {
   const { data } = await sb.from('gifts').select('*').is('opened_at', null).order('created_at').limit(1);
   if (data?.[0]) showGift(data[0]);
 }
-document.addEventListener('visibilitychange', () => { if (!document.hidden) checkGifts(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) { checkGifts(); if (Date.now() - (S.trofeiAt || 0) > 60000) checkTrofei(); } });
 function giftConfetti(layer) {
   const cols = ['#ff5a7a', '#ffd23f', '#4cd964', '#3fd0ff', '#c56bff', '#ff9f3f'];
   for (let i = 0; i < 90; i++) {
@@ -1620,6 +1624,7 @@ const APRI = {
   calendario: () => openCalendario(), 'parola-inf': () => openParolaInfinita(),
   utilita: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); }, giochi: () => { S.tab = 'giochi'; S.extraView = 'giochi'; render(); },
   profilo: () => { S.tab = 'profilo'; render(); },
+  armadio: () => { S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('armadio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); },
 };
 function runAction(act) {
   if (!act) return;
@@ -1665,7 +1670,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=77');
+  const { startGrotta } = await import('./grotta.js?v=78');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1681,7 +1686,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=77');
+  const { startAstro } = await import('./astro.js?v=78');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1696,7 +1701,7 @@ async function openAstro() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=77');
+  const { startRetro } = await import('./retro/hub.js?v=78');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1704,7 +1709,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=77');
+  const { startBus } = await import('./bus.js?v=78');
   startBus({
     level,
     onWin: async (next) => {
@@ -1720,7 +1725,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=77');
+  const { startTopolini } = await import('./topolini.js?v=78');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -1932,7 +1937,7 @@ async function tabAmici(root) {
   const ids = [...new Set([...rel.map(otherOf), ...(inv.data || []).map((i) => i.inviter)])];
   const people = new Map();
   if (ids.length) {
-    const { data } = await sb.from('profiles').select('id,username,avatar,color,title').in('id', ids);
+    const { data } = await sb.from('profiles').select('id,username,avatar,color,title,look').in('id', ids);
     (data || []).forEach((p) => people.set(p.id, p));
   }
   const pp = (id) => people.get(id) || person(id);
@@ -2054,6 +2059,82 @@ async function addFromApp(c) {
 }
 
 /* ============ PROFILO ============ */
+/* ============ 🏆 TROFEI, PREMI E CAMPIONI ============ */
+async function loadCrowns() {
+  const { data } = await sb.from('campioni').select('week,cat,user_id').order('week', { ascending: false }).limit(30);
+  const w = data?.[0]?.week; S.campioni = (data || []).filter((x) => x.week === w); S.campWeek = w;
+  S.crowns = new Set(S.campioni.map((x) => x.user_id));
+  if (S.crowns.size && ['chat', 'profilo', 'oggi'].includes(S.tab)) render();
+}
+async function checkTrofei(party = true) {
+  S.trofeiAt = Date.now();
+  const { data, error } = await sb.rpc('trofei_stato');
+  if (error || !data) return;
+  S.trofei = data;
+  if (S.tab === 'profilo' && !document.querySelector('.overlay')) render();
+  if (party && data.nuovi?.length) whenNoSheet(() => trofeiParty(data.nuovi));
+}
+const trofeoDef = (id) => TROFEI.find((t) => t[0] === id);
+function trofeiParty(nuovi) {
+  const tr = nuovi.filter((x) => x.trofeo).sort((a, b) => b.tier - a.tier), pr = nuovi.filter((x) => x.premio);
+  const best = tr[0], d = best && trofeoDef(best.trofeo);
+  const fxNew = pr.map((x) => x.premio).find((x) => x.startsWith('fx:'))?.slice(3), frNew = pr.map((x) => x.premio).find((x) => x.startsWith('frame:'))?.slice(6);
+  const wrap = h('div', { class: 'tr-party', onclick: (e) => { if (e.target === wrap) wrap.remove(); } });
+  const wear = async (look) => { await saveLook({ ...(S.me.look || {}), ...look }); wrap.remove(); };
+  wrap.append(h('div', { class: 'card' },
+    d ? [h('span', { class: 'big-ico' }, d[1]), h('h2', { style: 'margin:6px 0 2px' }, tr.length > 1 ? `${tr.length} nuovi trofei!` : `Trofeo ${['', 'di bronzo', "d'argento", "d'oro"][best.tier]}!`),
+      h('p', { style: 'margin:0 0 8px' }, tr.map((x) => `${['', '🥉', '🥈', '🥇'][x.tier]} ${trofeoDef(x.trofeo)?.[2] || x.trofeo}`).join(' · '))] : h('h2', {}, '🎁 Nuovo premio!'),
+    fxNew ? h('div', { style: 'margin:10px 0' }, h('div', { class: 'row', style: 'justify-content:center;gap:12px' }, avatarEl({ ...S.me, look: { ...(S.me.look || {}), fx: fxNew } }, 'big'),
+      h('div', { style: 'text-align:left' }, h('b', {}, 'Avatar animato sbloccato!'), h('div', { class: 'muted small' }, FX[fxNew].name))),
+      h('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => wear({ fx: fxNew }) }, '✨ Indossalo')) : null,
+    frNew ? h('div', { style: 'margin:10px 0' }, h('div', { class: 'row', style: 'justify-content:center;gap:12px' }, avatarEl({ ...S.me, look: { ...(S.me.look || {}), frame: frNew } }, 'big'),
+      h('div', { style: 'text-align:left' }, h('b', {}, 'Nuova cornice!'), h('div', { class: 'muted small' }, FRAMES[frNew].name))),
+      h('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => wear({ frame: frNew }) }, '🖼️ Mettila')) : null,
+    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { wrap.remove(); S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('trofei')?.scrollIntoView({ behavior: 'smooth' }), 250); } }, '🏆 Vedi la bacheca')));
+  document.body.append(wrap); navigator.vibrate?.([20, 60, 20, 60, 40]);
+  for (let i = 0; i < 30; i++) { const e = h('span', { class: 'bo-fly' }, ['🎉', '✨', '🏆', '⭐', '🎊'][i % 5]); e.style.left = innerWidth / 2 + 'px'; e.style.top = innerHeight * 0.45 + 'px'; e.style.zIndex = 10000; e.style.setProperty('--dx', (Math.random() - 0.5) * 340 + 'px'); e.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); e.style.animationDelay = i * 25 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1700); }
+}
+async function saveLook(look) {
+  const clean = Object.fromEntries(Object.entries(look).filter(([, v]) => v));
+  const { data, error } = await sb.from('profiles').update({ look: clean }).eq('id', S.me.id).select('look').single();
+  if (error) return toast(errMsg(error));
+  S.me.look = data.look; S.members.set(S.me.id, S.me);
+  toast(Object.keys(clean).length ? '✨ Ecco il tuo nuovo look!' : 'Look tolto'); render();
+}
+function trofeoSheet(t) {
+  const [id, ico, name, unit, th] = t, v = +(S.trofei?.valori?.[id] || 0), tier = S.trofei?.trofei?.[id] || 0, fx = TROFEO_FX[id];
+  openSheet(h('div', {}, h('div', { class: 'row' }, h('span', { style: 'font-size:2.6rem' }, ico), h('div', { style: 'flex:1' }, h('h2', { style: 'margin:0' }, name), h('div', { class: 'muted small' }, tier ? `Hai il ${TIER[tier]} ${['', '🥉', '🥈', '🥇'][tier]}` : 'Ancora da conquistare')), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
+    h('p', {}, `Ora: ${v.toLocaleString('it-IT')} ${unit}`),
+    th.map((x, i) => h('div', { class: 'row', style: 'gap:8px;margin:6px 0' }, h('span', {}, ['🥉', '🥈', '🥇'][i]), h('div', { style: 'flex:1' }, h('div', { class: 'small', style: 'font-weight:700' }, `${TIER[i + 1]}: ${x.toLocaleString('it-IT')} ${unit}`), h('div', { class: 'tr-bar' }, h('div', { class: 'bo-bar' }, h('i', { style: `width:${Math.min(100, (v / x) * 100)}%` })))), v >= x ? '✅' : '')),
+    fx ? h('div', { class: 'row', style: 'gap:10px;margin-top:12px;background:#fff8e1;border-radius:14px;padding:10px' }, avatarEl({ ...S.me, look: { fx } }, ''), h('div', { class: 'small' }, h('b', {}, 'Premio dell\'oro: '), `l'avatar animato «${FX[fx].name}». Lo vince subito anche il campione della settimana!`)) : null));
+}
+function trofeiCards() {
+  const st = S.trofei, mine = new Set(st?.premi || []), look = S.me.look || {};
+  const tierN = (n) => Object.values(st?.trofei || {}).filter((x) => x >= n).length;
+  const trofei = h('div', { class: 'card', id: 'trofei' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, '🏆 Trofei'), h('span', { class: 'muted small' }, `🥇 ${tierN(3)} · 🥈 ${tierN(2) - tierN(3)} · 🥉 ${tierN(1) - tierN(2)}`)),
+    st ? h('div', { class: 'tr-grid' }, TROFEI.map((t) => { const tier = st.trofei?.[t[0]] || 0, v = +(st.valori?.[t[0]] || 0), next = t[4][Math.min(2, tier)];
+      return h('button', { class: 'tr t' + tier, onclick: () => trofeoSheet(t) }, h('span', { class: 'ti' }, t[1]), h('small', {}, t[2]), tier < 3 ? h('div', { class: 'tb' }, h('i', { style: `width:${Math.min(100, (v / next) * 100)}%` })) : null, tier ? h('span', { class: 'tm' }, ['', '🥉', '🥈', '🥇'][tier]) : null); }))
+      : h('p', { class: 'muted small' }, 'Carico i tuoi trofei…'));
+  const fxIds = Object.keys(FX), frIds = Object.keys(FRAMES);
+  const fxBtn = (id) => { const own = mine.has('fx:' + id), on = look.fx === id, how = Object.entries(TROFEO_FX).find(([, f]) => f === id)?.[0];
+    return h('button', { class: (on ? 'on' : '') + (own ? '' : ' no'), onclick: () => (own ? saveLook({ ...look, fx: on ? null : id }) : toast(`🔒 Si vince col trofeo d'oro «${trofeoDef(how)?.[2] || ''}»${Object.values(CAMPIONE_FX).includes(id) ? ' o diventando campione della settimana' : ''}`, 3500)) },
+      avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { fx: id } }, ''), h('small', {}, own ? FX[id].name : '🔒 ' + FX[id].name)); };
+  const frBtn = (id) => { const own = mine.has('frame:' + id), on = look.frame === id;
+    return h('button', { class: (on ? 'on' : '') + (own ? '' : ' no'), onclick: () => (own ? saveLook({ ...look, frame: on ? null : id }) : toast(`🔒 Serve: ${FRAMES[id].how}`, 3000)) },
+      avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { frame: id } }, ''), h('small', {}, own ? FRAMES[id].name : '🔒 ' + FRAMES[id].how)); };
+  const armadio = h('div', { class: 'card', id: 'armadio' }, h('h2', {}, '👕 Armadio'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, 'Gli avatar animati si vincono col trofeo d\'oro di un gioco o diventando campione della settimana. Le cornici arrivano collezionando trofei.'),
+    h('label', {}, 'Avatar animati'), h('div', { class: 'ward' }, fxIds.map(fxBtn)),
+    h('label', { style: 'margin-top:12px' }, 'Cornici'), h('div', { class: 'ward' }, frIds.map(frBtn)));
+  const camp = S.campioni?.length ? h('div', { class: 'card' }, h('h2', {}, '👑 Campioni della settimana'),
+    h('p', { class: 'muted small', style: 'margin-top:-4px' }, `Settimana dal ${new Date(S.campWeek).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}. Ogni lunedì si ricomincia: il migliore di ogni gioco vince l'avatar animato e la corona per 7 giorni.`),
+    S.campioni.map((c) => { const p = S.members.get(c.user_id) || { username: 'Un amico', avatar: '🙂', color: '#ccc' };
+      return h('div', { class: 'camp-row' }, h('span', { style: 'font-size:1.4rem' }, CAMPIONI[c.cat]?.[0] || '🏆'), h('div', { style: 'flex:1' }, h('b', {}, CAMPIONI[c.cat]?.[1] || c.cat), h('div', { class: 'muted small' }, p.username)), avatarEl({ ...p, id: null }, 'sm')); }))
+    : h('div', { class: 'card' }, h('h2', {}, '👑 Campioni della settimana'), h('p', { class: 'muted small' }, 'Ogni lunedì il migliore della settimana di ogni gioco vince un avatar animato e la corona sul profilo. Gioca per essere il primo!'));
+  if (!st && !S.trofeiLoading) { S.trofeiLoading = true; checkTrofei().finally(() => (S.trofeiLoading = false)); }
+  return [trofei, camp, armadio];
+}
+
 function tabProfilo(root) {
   const c = circle();
   let av = S.me.avatar, col = S.me.color;
@@ -2063,7 +2144,7 @@ function tabProfilo(root) {
     if (error) return toast(errMsg(error));
     Object.assign(S.me, { avatar: av, color: col }); S.members.set(S.me.id, S.me); toast('Salvato!'); render();
   } }, 'Salva');
-  const refresh = () => { prev.textContent = av; prev.style.background = col; save.style.display = ''; };
+  const refresh = () => { if (!S.me.look?.fx) prev.firstChild.textContent = av; prev.style.background = col; save.style.display = ''; };
   const link = inviteLink(c.invite_code);
   root.append(
     h('div', { class: 'card' }, h('div', { class: 'row' }, prev, h('div', {}, S.me.title ? h('span', { class: 'ptitle', style: 'font-size:.75rem' }, S.me.title) : null, h('h2', { style: 'margin:0' }, S.me.username), h('div', { class: 'muted small' }, 'Questo è il tuo nome per accedere'))),
@@ -2093,6 +2174,7 @@ function tabProfilo(root) {
         if (error) return toast(errMsg(error));
         toast('Sei uscito dalla cerchia'); afterCircleGone();
       } }, '🚪 Esci dalla cerchia')),
+    ...trofeiCards(),
     notifCard(),
     h('div', { class: 'card stack' },
       h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'),
