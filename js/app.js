@@ -1,19 +1,19 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=103';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=103';
-import { initMuro, openMuro } from './muro.js?v=103';
-import { ICONE } from './icone-temi.js?v=103';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=103';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=103';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=103';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=103';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=103';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=103';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=103';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=103';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=104';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=104';
+import { initMuro, openMuro } from './muro.js?v=104';
+import { ICONE } from './icone-temi.js?v=104';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=104';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=104';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=104';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=104';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=104';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=104';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=104';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=104';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '103';
+const VERSIONE = '104';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -144,9 +144,9 @@ initMuro({ sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
-const openBorgo = lazy('./borgo.js?v=103', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=103', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=103', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=104', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=104', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=104', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
@@ -1625,7 +1625,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=103');
+  const { startTessere } = await import('./tessere.js?v=104');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1709,7 +1709,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=103');
+  const { startGrotta } = await import('./grotta.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1725,7 +1725,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=103');
+  const { startAstro } = await import('./astro.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1740,7 +1740,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=103');
+  const { startMahjong } = await import('./mahjong.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1755,7 +1755,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=103');
+  const { startTravasi } = await import('./travasi.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -1769,7 +1769,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=103');
+  const { startViti } = await import('./viti.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -1783,7 +1783,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=103');
+  const { startFounder } = await import('./founder.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1799,7 +1799,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=103');
+  const { startBlocchi } = await import('./blocchi.js?v=104');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1815,7 +1815,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=103');
+  const { startRetro } = await import('./retro/hub.js?v=104');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1823,7 +1823,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=103');
+  const { startBus } = await import('./bus.js?v=104');
   startBus({
     level,
     onWin: async (next) => {
@@ -1839,7 +1839,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=103');
+  const { startTopolini } = await import('./topolini.js?v=104');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2394,7 +2394,7 @@ async function loadGemme() {
   if (!S.gemSub) S.gemSub = sb.channel('gemme-' + S.me.id).on('postgres_changes', { event: '*', schema: 'public', table: 'gemme', filter: `user_id=eq.${S.me.id}` }, (p) => {
     const prima = S.gemme?.saldo ?? 0; S.gemme = { ...S.gemme, ...p.new }; paintGem();
     if (p.new.saldo > prima) gemFly(p.new.saldo - prima);
-    if (document.querySelector('.shop')) openNegozio(S.shopTab, true);
+    if (document.querySelector('.shop2')) openNegozio(S.shopTab);
   }).subscribe();
   setTimeout(maybeAskPush, 1800);
 }
@@ -2436,46 +2436,118 @@ function applyTema() {
   document.body.classList.add('con-tema'); document.body.classList.toggle('tema-scuro', !!TEMI[id].dark);
 }
 const fino = (sc) => sc === null ? 'per sempre' : `fino a ${new Date(sc).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric', month: 'short' })}`;
-function openNegozio(tab = S.shopTab || 'temi', refresh = false) {
-  S.shopTab = tab;
-  const saldo = S.gemme?.saldo ?? 0, look = S.me.look || {};
-  const compra = async (item, sempre, prezzo, nome) => {
-    if (saldo < prezzo) return toast(`Ti servono ${prezzo} 💎: ne hai ${saldo}. Gioca per guadagnarne!`, 3500);
-    if (!(await askConfirm(sempre ? `💎 ${nome} per sempre?` : `💎 ${nome} per 7 giorni?`, sempre ? `Costa ${prezzo} gemmine ed è tuo per sempre.` : `Costa ${prezzo} gemmine. Se ce l'hai già, aggiunge altri 7 giorni.`, `Compra · ${prezzo} 💎`))) return;
-    const { data, error } = await sb.rpc('negozio_compra', { p_item: item, p_sempre: sempre });
-    if (error) return toast(errMsg(error), 3500);
-    S.gemme.saldo = data.saldo; S.negozio.set(item, data.scade ?? null); paintGem(); navigator.vibrate?.([15, 40, 15]);
-    const [k, id] = item.split(':'); await saveLook({ ...(S.me.look || {}), [k]: id, ...(k === 'emoji' ? { fx: null } : {}) }); openNegozio(tab, true);
+/* ============ 🛍️ NEGOZIO (a schermo intero, stile vetrina) ============ */
+const RARITA = { comune: ['Comune', '#8fa3bf'], raro: ['Raro', '#3d8bff'], epico: ['Epico', '#9b5cf6'], leggendario: ['Leggendario', '#f2b01e'] };
+const rarDi = (a) => rarita(a.cat, a.cat === 'emoji' || a.solo ? a.sempre : a.prezzo);
+function rarita(cat, prezzo) {
+  if (cat === 'temi') return prezzo >= 80 ? 'leggendario' : prezzo >= 60 ? 'epico' : prezzo >= 50 ? 'raro' : 'comune';
+  if (cat === 'emoji') return prezzo >= 3000 ? 'leggendario' : prezzo >= 2000 ? 'epico' : 'raro';
+  return prezzo >= 1000 ? 'leggendario' : prezzo >= 600 ? 'epico' : prezzo >= 300 ? 'raro' : 'comune';
+}
+const CAR_ICO = { logo: '🧩', arcobaleno: '🌈', bolle: '🫧', notte: '🌙', bora: '🪁', memory: '🃏', serpente: '🐍', gabbiano: '🕊️' };
+function shopArticoli(cat) {
+  const look = S.me.look || {};
+  if (cat === 'temi') return Object.entries(TEMI).map(([id, t]) => ({ cat, id, item: 'tema:' + id, nome: t.name, ico: t.ico, prezzo: t.sett, sempre: null, own: ownedUntil('tema:' + id), on: look.tema === id,
+    desc: 'Sfondo animato per tutta l\'app' + (t.icone ? ', con icone e tasti a tema' : '') + '. Dura 7 giorni (ricomprandolo si allunga). Lo vedi solo tu.', extra: t.icone ? Object.values(t.icone).slice(0, 5).join(' ') : null }));
+  if (cat === 'emoji') return Object.entries(EMOJI).map(([id, x]) => ({ cat, id, item: 'emoji:' + id, nome: x.name, prezzo: x.sett, sempre: x.sempre, own: ownedUntil('emoji:' + id), on: look.emoji === id,
+    desc: 'Faccina animata al posto della tua: la vedono tutti, in chat e in classifica. Per 7 giorni o per sempre.' }));
+  const SK = window.Carica?.SKIN || {};
+  return Object.entries(SK).map(([id, x]) => ({ cat, id, item: 'carica:' + id, nome: x.nome, ico: CAR_ICO[id], prezzo: x.prezzo, sempre: x.prezzo, solo: 'sempre', bg: x.bg, gioco: !!x.gioco,
+    own: id === 'logo' ? null : ownedUntil('carica:' + id), on: (look.carica || 'logo') === id, nuovo: id !== 'logo',
+    desc: (x.gioco ? 'Schermata di caricamento con minigioco: giocaci mentre l\'app si apre o quando sei offline.' : 'Schermata di caricamento animata.') + ' È tua per sempre.' }));
+}
+function shopPrev(a, big) {
+  const p = h('div', { class: 'sh-prev' + (big ? ' big' : '') });
+  if (a.cat === 'temi') p.append(temaLayer(a.id));
+  else if (a.cat === 'emoji') { p.classList.add('sh-prev-emo'); p.append(avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { emoji: a.id } }, 'big')); }
+  else { p.style.background = a.bg; p.classList.add('sh-prev-car'); p.append(h('span', {}, a.ico)); }
+  return p;
+}
+function openNegozio(tab = S.shopTab || 'temi') {
+  S.shopTab = tab === 'come' ? 'temi' : tab;
+  let root = document.querySelector('.shop2');
+  if (!root) { root = h('div', { class: 'shop2' }); document.body.append(root); document.body.style.overflow = 'hidden'; }
+  const saldo = S.gemme?.saldo ?? 0, cat = S.shopTab;
+  const chiudi = () => { root.remove(); if (!document.querySelector('.overlay')) document.body.style.overflow = ''; };
+  const ridisegna = () => openNegozio(S.shopTab);
+  const tutti = ['temi', 'emoji', 'carica'].flatMap(shopArticoli);
+  // in vetrina: il più prezioso che non hai ancora (cambia ogni giorno)
+  const nonMiei = tutti.filter((a) => a.own === undefined);
+  const vetrina = nonMiei.length ? nonMiei.sort((x, y) => (y.sempre || y.prezzo) - (x.sempre || x.prezzo)).slice(0, 5)[new Date().getDate() % Math.min(5, nonMiei.length)] : null;
+  const lista = shopArticoli(cat), mie = lista.filter((a) => a.own !== undefined || a.id === 'logo').length;
+  const card = (a) => {
+    const r = rarDi(a), mia = a.own !== undefined || a.id === 'logo';
+    const prezzo = a.solo === 'sempre' ? a.sempre : a.prezzo, manca = prezzo - saldo;
+    return h('button', { class: `sh-card r-${r}` + (a.on && mia ? ' on' : '') + (mia ? ' mia' : ''), style: `--r:${RARITA[r][1]}`, onclick: () => dettaglio(a) },
+      shopPrev(a), h('span', { class: 'sh-rar' }, RARITA[r][0]),
+      a.on && mia ? h('span', { class: 'sh-rib on' }, '✓ In uso') : mia ? h('span', { class: 'sh-rib' }, a.own === null || a.id === 'logo' ? '★ Tuo' : '✓ Tuo') : a.nuovo ? h('span', { class: 'sh-rib nuovo' }, 'NUOVO') : null,
+      h('div', { class: 'sh-nome' }, (a.ico ? a.ico + ' ' : '') + a.nome),
+      h('div', { class: 'sh-sub' }, a.cat === 'carica' ? (a.gioco ? '🎮 con minigioco' : '✨ animazione') : a.cat === 'temi' ? (a.extra ? '🎨 + icone a tema' : '🎨 sfondo animato') : '😺 faccina animata'),
+      mia && a.cat !== 'emoji' ? h('div', { class: 'sh-cta ok' }, a.on ? 'In uso' : a.cat === 'temi' && a.own ? '+7 giorni' : 'Usa')
+        : h('div', { class: 'sh-cta' + (manca > 0 ? ' poveri' : '') }, h('span', {}, '💎'), (a.cat === 'emoji' && !mia ? a.prezzo : prezzo).toLocaleString('it-IT'), a.cat === 'emoji' && !mia ? h('small', {}, '/7gg') : null));
   };
-  const usa = async (k, id) => { const on = look[k] === id; await saveLook({ ...look, [k]: on ? null : id, ...(k === 'emoji' && !on ? { fx: null } : {}) }); openNegozio(tab, true); };
-  const temi = Object.entries(TEMI).map(([id, t]) => { const own = ownedUntil('tema:' + id), on = look.tema === id && own !== undefined, prev = h('div', { class: 'shop-prev' }); prev.append(temaLayer(id));
-    return h('div', { class: 'shop-it' + (on ? ' on' : '') }, prev, own !== undefined ? h('span', { class: 'shop-own' }, on ? '✓ attivo' : 'tuo') : null, h('b', {}, `${t.ico} ${t.name}`),
-      t.icone ? h('small', { class: 'shop-icone', title: 'Cambia anche le icone' }, Object.values(t.icone).slice(0, 6).join(' ')) : null,
-      own !== undefined ? h('small', {}, fino(own)) : h('small', {}, '7 giorni'),
-      own !== undefined ? h('button', { class: 'btn small' + (on ? ' plain' : ''), onclick: () => usa('tema', id) }, on ? 'Togli' : 'Usa') : null,
-      h('button', { class: 'btn small gem' + (saldo < t.sett ? ' no' : ''), onclick: () => compra('tema:' + id, false, t.sett, t.name) }, own !== undefined ? `+7 giorni · ${t.sett} 💎` : `${t.sett} 💎`)); });
-  const emo = Object.entries(EMOJI).map(([id, x]) => { const own = ownedUntil('emoji:' + id), on = look.emoji === id && own !== undefined;
-    return h('div', { class: 'shop-it' + (on ? ' on' : '') }, h('div', { class: 'shop-prev', style: 'background:#fff' }, avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { emoji: id } }, 'big')), own !== undefined ? h('span', { class: 'shop-own' }, on ? '✓ addosso' : 'tua') : null,
-      h('b', {}, x.name), own !== undefined ? h('small', {}, fino(own)) : h('small', {}, 'Faccina animata'),
-      own !== undefined ? h('button', { class: 'btn small' + (on ? ' plain' : ''), onclick: () => usa('emoji', id) }, on ? 'Togli' : 'Mettila') : null,
-      own === null ? null : h('button', { class: 'btn small gem' + (saldo < x.sett ? ' no' : ''), onclick: () => compra('emoji:' + id, false, x.sett, x.name) }, `7 giorni · ${x.sett} 💎`),
-      own === null ? null : h('button', { class: 'btn small gem lux' + (saldo < x.sempre ? ' no' : ''), onclick: () => compra('emoji:' + id, true, x.sempre, x.name) }, `Per sempre · ${x.sempre.toLocaleString('it-IT')} 💎`)); });
-  const SK = window.Carica?.SKIN || {}, mieCar = Object.keys(SK).filter((id) => id === 'logo' || ownedUntil('carica:' + id) !== undefined).length;
-  const car = Object.entries(SK).map(([id, x]) => { const own = id === 'logo' || ownedUntil('carica:' + id) !== undefined, on = (look.carica || 'logo') === id;
-    return h('div', { class: 'shop-it' + (on ? ' on' : '') }, h('div', { class: 'shop-prev car-prev', style: `background:${x.bg}` }, h('span', {}, x.gioco ? { puzzle: '🧩', bolle: '🫧', memory: '🃏', serpente: '🐍', gabbiano: '🕊️' }[x.gioco] : { arcobaleno: '🌈', notte: '🌙', bora: '🪁' }[id] || '💬')),
-      own ? h('span', { class: 'shop-own' }, on ? '✓ in uso' : 'tuo') : null, h('b', {}, x.nome), h('small', {}, x.gioco ? '🎮 con minigioco' : 'Animazione'),
-      h('button', { class: 'btn small ghost', onclick: () => window.Carica.apri(id) }, '👀 Prova'),
-      own ? (on ? null : h('button', { class: 'btn small', onclick: () => usa('carica', id === 'logo' ? (look.carica || 'logo') : id) }, 'Usa'))
-        : h('button', { class: 'btn small gem lux' + (saldo < x.prezzo ? ' no' : ''), onclick: () => compra('carica:' + id, true, x.prezzo, x.nome) }, `Per sempre · ${x.prezzo.toLocaleString('it-IT')} 💎`)); });
-  const body = h('div', { class: 'shop' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, '🛍️ Negozio'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
-    h('div', { class: 'shop-saldo' }, h('span', { style: 'font-size:2rem' }, '💎'), h('div', { style: 'flex:1' }, h('b', {}, saldo), h('div', { class: 'muted small' }, 'gemmine da spendere'))),
-    h('div', { class: 'shop-tabs' }, [['temi', '🎨 Temi animati'], ['emoji', '😺 Emoji animate'], ['carica', '⏳ Caricamenti'], ['come', '💡 Come guadagno']].map(([k, l]) => h('button', { class: 'chip' + (tab === k ? ' on' : ''), onclick: () => openNegozio(k, true) }, l))),
-    tab === 'temi' ? [h('p', { class: 'muted small', style: 'margin:0 0 8px' }, 'Uno sfondo animato per tutta l\'app, per 7 giorni. Lo vedi solo tu.'), h('div', { class: 'shop-grid' }, temi)]
-    : tab === 'carica' ? [h('p', { class: 'muted small', style: 'margin:0 0 8px' }, `La schermata che vedi mentre l'app si apre. Le più care hanno un minigioco, che funziona anche offline! Ne hai ${mieCar} su ${Object.keys(SK).length}: collezionale tutte per il trofeo 🏆`), h('div', { class: 'shop-grid' }, car)]
-    : tab === 'emoji' ? [h('p', { class: 'muted small', style: 'margin:0 0 8px' }, 'Una faccina animata al posto della tua, che vedono tutti. Per 7 giorni… o per sempre, se te lo puoi permettere 😏'), h('div', { class: 'shop-grid' }, emo)]
-    : h('div', {}, h('ul', { class: 'shop-how' }, h('li', {}, '🎮 Ogni partita: +1 (fino a 3 per gioco e 15 al giorno)'), h('li', {}, '🗓️ Ogni sfida del giorno finita: +3'), h('li', {}, '🏆 Trofei: +5 bronzo, +10 argento, +25 oro'), h('li', {}, '👑 Campione della settimana: +30 per gioco'), h('li', {}, '🔔 Attivare le notifiche: +25 (una volta)')),
-        S.gemme && !S.gemme.notifiche ? h('button', { class: 'btn block', style: 'margin-top:12px', onclick: () => { closeSheet(); enablePush(); } }, '🔔 Attiva le notifiche: +25 💎') : null));
-  if (refresh && document.querySelector('.shop')) document.querySelector('.shop').replaceWith(body); else openSheet(body);
+  const dettaglio = (a) => {
+    const mia = a.own !== undefined || a.id === 'logo', r = rarDi(a);
+    const box = h('div', { class: 'sh-det-in', style: `--r:${RARITA[r][1]}` });
+    const m = h('div', { class: 'sh-det', onclick: (e) => { if (e.target === m) m.remove(); } }, box);
+    const compra = async (sempre, prezzo, b) => {
+      if (saldo < prezzo) { b.classList.remove('scuoti'); void b.offsetWidth; b.classList.add('scuoti'); toast(`Ti mancano ${prezzo - saldo} 💎: gioca per guadagnarne!`, 3000); return; }
+      if (!b.dataset.ok) { b.dataset.ok = '1'; b.classList.add('conferma'); b.firstChild.textContent = `Confermi? ${prezzo.toLocaleString('it-IT')} 💎`; setTimeout(() => { if (b.isConnected && b.dataset.ok) { delete b.dataset.ok; b.classList.remove('conferma'); b.firstChild.textContent = b.dataset.txt; } }, 3500); return; }
+      b.disabled = true;
+      const { data, error } = await sb.rpc('negozio_compra', { p_item: a.item, p_sempre: sempre });
+      if (error) { b.disabled = false; return toast(errMsg(error), 3500); }
+      S.gemme.saldo = data.saldo; S.negozio.set(a.item, data.scade ?? null); paintGem(); navigator.vibrate?.([15, 40, 25]);
+      m.remove(); festa(a);
+      const [k, id] = a.item.split(':'); await saveLook({ ...(S.me.look || {}), [k]: id, ...(k === 'emoji' ? { fx: null } : {}) });
+      ridisegna(); checkTrofei();
+    };
+    const usa = async () => { const look = S.me.look || {}, k = a.cat === 'temi' ? 'tema' : a.cat === 'emoji' ? 'emoji' : 'carica';
+      const val = a.id === 'logo' ? null : a.on ? null : a.id; await saveLook({ ...look, [k]: val, ...(k === 'emoji' && val ? { fx: null } : {}) }); m.remove(); ridisegna(); };
+    const bott = (txt, cls, fn) => { const b = h('button', { class: 'sh-buy ' + cls }, h('span', {}, txt)); b.dataset.txt = txt; b.onclick = () => fn(b); return b; };
+    const prezzi = [];
+    if (a.cat === 'temi') prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendilo 7 giorni · ${a.prezzo} 💎`, '', (b) => compra(false, a.prezzo, b)));
+    if (a.cat === 'emoji' && a.own !== null) { prezzi.push(bott(`7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); prezzi.push(bott(`Per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b))); }
+    if (a.cat === 'carica' && !mia) prezzi.push(bott(`Tuo per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b)));
+    box.append(...[
+      h('button', { class: 'sh-det-x', onclick: () => m.remove() }, '✕'),
+      shopPrev(a, true), h('span', { class: 'sh-rar big' }, RARITA[r][0]),
+      h('h2', {}, (a.ico ? a.ico + ' ' : '') + a.nome), h('p', {}, a.desc),
+      a.extra ? h('div', { class: 'sh-extra' }, a.extra) : null,
+      mia && a.own ? h('div', { class: 'sh-scade' }, a.own === null ? '★ Tuo per sempre' : `✓ Tuo ${fino(a.own)}`) : null,
+      a.cat === 'carica' ? h('button', { class: 'sh-buy alt', onclick: () => window.Carica?.apri(a.id) }, h('span', {}, '👀 Provalo adesso')) : null,
+      mia && !(a.cat === 'carica' && a.on) ? h('button', { class: 'sh-buy ' + (a.on ? 'alt' : 'ok'), onclick: usa }, h('span', {}, a.on ? (a.cat === 'emoji' ? 'Togli' : 'Togli') : a.cat === 'emoji' ? 'Mettila' : 'Usa')) : null,
+      ...prezzi,
+      h('div', { class: 'sh-saldo-mini' }, `Hai ${saldo.toLocaleString('it-IT')} 💎`)].filter(Boolean));
+    root.append(m);
+  };
+  const festa = (a) => {
+    const f = h('div', { class: 'sh-festa' }, h('div', { class: 'sh-festa-in' }, shopPrev(a, true), h('h2', {}, 'È tuo! 🎉'), h('p', {}, a.nome)));
+    root.append(f); setTimeout(() => f.classList.add('via'), 1600); setTimeout(() => f.remove(), 2100);
+    for (let k = 0; k < 30; k++) { const s = h('span', { class: 'bo-fly' }, ['💎', '✨', '⭐', '🎉', a.ico || '🛍️'][k % 5]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.45 + 'px'; s.style.zIndex = 200; s.style.setProperty('--dx', (Math.random() - 0.5) * 380 + 'px'); s.style.setProperty('--dy', -60 - Math.random() * 320 + 'px'); s.style.animationDelay = k * 22 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1800); }
+  };
+  const come = () => {
+    const m = h('div', { class: 'sh-det', onclick: (e) => { if (e.target === m) m.remove(); } }, h('div', { class: 'sh-det-in', style: '--r:#7c5cff' },
+      h('button', { class: 'sh-det-x', onclick: () => m.remove() }, '✕'), h('div', { style: 'font-size:3rem' }, '💎'), h('h2', {}, 'Come guadagno gemmine'),
+      h('ul', { class: 'sh-come' }, h('li', {}, '🎮 Ogni partita: +1 (fino a 3 per gioco e 15 al giorno)'), h('li', {}, '🗓️ Ogni sfida del giorno finita: +3'), h('li', {}, '🏆 Trofei: +5 bronzo, +10 argento, +25 oro'), h('li', {}, '👑 Campione della settimana: +30 per gioco'), h('li', {}, '🔔 Attivare le notifiche: +25 (una volta)')),
+      S.gemme && !S.gemme.notifiche ? h('button', { class: 'sh-buy', onclick: () => { m.remove(); chiudi(); enablePush(); } }, h('span', {}, '🔔 Attiva le notifiche: +25 💎')) : null));
+    root.append(m);
+  };
+  const TABS = [['temi', '🎨', 'Temi'], ['emoji', '😺', 'Emoji'], ['carica', '⏳', 'Caricamenti']];
+  const scroll = root.querySelector('.sh-body')?.scrollTop || 0;
+  root.replaceChildren(
+    h('div', { class: 'sh-top' }, h('button', { class: 'sh-back', onclick: chiudi }, '✕'), h('div', { class: 'sh-tit' }, '🛍️ Negozio'),
+      h('button', { class: 'sh-gem', onclick: come }, h('span', { class: 'sh-gem-ico' }, '💎'), h('b', {}, saldo.toLocaleString('it-IT')), h('span', { class: 'sh-plus' }, '+'))),
+    h('div', { class: 'sh-body' },
+      vetrina ? h('button', { class: 'sh-hero', style: `--r:${RARITA[rarDi(vetrina)][1]}`, onclick: () => dettaglio(vetrina) },
+        shopPrev(vetrina, true), h('div', { class: 'sh-hero-t' }, h('span', { class: 'sh-hero-tag' }, '⭐ In vetrina oggi'), h('b', {}, (vetrina.ico ? vetrina.ico + ' ' : '') + vetrina.nome),
+          h('span', { class: 'sh-hero-p' }, (vetrina.cat === 'emoji' ? 'da 💎 ' : '💎 ') + (vetrina.solo ? vetrina.sempre : vetrina.prezzo).toLocaleString('it-IT')), h('span', { class: 'sh-hero-sub' }, vetrina.cat === 'temi' ? 'Tema animato' : vetrina.cat === 'emoji' ? 'Emoji animata' : 'Schermata di caricamento'))) : null,
+      h('div', { class: 'sh-tabs' }, TABS.map(([k, i, l]) => h('button', { class: 'sh-tab' + (cat === k ? ' on' : ''), onclick: () => { S.shopTab = k; ridisegna(); root.querySelector('.sh-body').scrollTop = 0; } }, h('span', {}, i), l))),
+      h('div', { class: 'sh-coll' }, h('div', { class: 'sh-coll-t' }, h('b', {}, cat === 'temi' ? 'Temi animati' : cat === 'emoji' ? 'Emoji animate' : 'Schermate di caricamento'), h('span', {}, `${mie}/${lista.length}`)),
+        h('div', { class: 'sh-bar' }, h('i', { style: `width:${Math.round((mie / lista.length) * 100)}%` })),
+        h('small', {}, cat === 'carica' ? '🏆 Collezionale tutte per il trofeo Collezionista' : cat === 'temi' ? 'Durano 7 giorni: ricomprali per allungarli' : 'Per 7 giorni… o per sempre, se te lo puoi permettere 😏')),
+      h('div', { class: 'sh-grid' }, lista.sort((x, y) => (x.solo ? x.sempre : x.prezzo) - (y.solo ? y.sempre : y.prezzo)).map(card)),
+      h('button', { class: 'sh-come-btn', onclick: come }, '💡 Come guadagno gemmine?')));
+  const body = root.querySelector('.sh-body'); if (body) body.scrollTop = scroll;
 }
 function gemmeCard() {
   return h('div', { class: 'card' }, h('div', { class: 'row' }, h('span', { style: 'font-size:2rem' }, '💎'), h('div', { style: 'flex:1' }, h('h2', { style: 'margin:0' }, `${S.gemme?.saldo ?? 0} gemmine`), h('div', { class: 'muted small' }, 'Si guadagnano giocando, con i trofei e le sfide del giorno')),
