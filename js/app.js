@@ -1,18 +1,19 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=90';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=90';
-import { initMuro, openMuro } from './muro.js?v=90';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=90';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=90';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=90';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=90';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=90';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=90';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=90';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=90';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=91';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=91';
+import { initMuro, openMuro } from './muro.js?v=91';
+import { ICONE } from './icone-temi.js?v=91';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=91';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=91';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=91';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=91';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=91';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=91';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=91';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=91';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '90';
+const VERSIONE = '91';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -143,9 +144,9 @@ initMuro({ sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
-const openBorgo = lazy('./borgo.js?v=90', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=90', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=90', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=91', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=91', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=91', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
@@ -1620,7 +1621,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=90');
+  const { startTessere } = await import('./tessere.js?v=91');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1704,7 +1705,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=90');
+  const { startGrotta } = await import('./grotta.js?v=91');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1720,7 +1721,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=90');
+  const { startAstro } = await import('./astro.js?v=91');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1735,7 +1736,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=90');
+  const { startMahjong } = await import('./mahjong.js?v=91');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1750,7 +1751,7 @@ async function openMahjong() {
 }
 
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=90');
+  const { startFounder } = await import('./founder.js?v=91');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1766,7 +1767,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=90');
+  const { startBlocchi } = await import('./blocchi.js?v=91');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1782,7 +1783,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=90');
+  const { startRetro } = await import('./retro/hub.js?v=91');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1790,7 +1791,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=90');
+  const { startBus } = await import('./bus.js?v=91');
   startBus({
     level,
     onWin: async (next) => {
@@ -1806,7 +1807,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=90');
+  const { startTopolini } = await import('./topolini.js?v=91');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2368,9 +2369,29 @@ function gemFly(n) {
 }
 const ownedUntil = (item) => { if (!S.negozio?.has(item)) return undefined; const sc = S.negozio.get(item); return sc === null ? null : new Date(sc) > new Date() ? sc : undefined; };
 // le icone dei pulsanti cambiano insieme al tema (navetta al posto del microfono, astronauta per Extra…)
-function temaIco(k, def) { if (k === 'giochi') k = 'extra'; const id = S.me?.look?.tema; return (id && TEMI[id]?.icone?.[k] && ownedUntil('tema:' + id) !== undefined) ? TEMI[id].icone[k] : def; }
+// tema attivo: finché gemme/negozio non sono caricati usa quello salvato sul telefono (niente secondo di attesa all'avvio)
+function temaAttivo() {
+  if (S.negozio && S.me) { const id = S.me.look?.tema, sc = id && ownedUntil('tema:' + id); const ok = id && TEMI[id] && sc !== undefined;
+    try { localStorage.setItem('tema-cache', ok ? JSON.stringify({ id, sc }) : ''); } catch {} return ok ? id : null; }
+  try { const c = JSON.parse(localStorage.getItem('tema-cache') || 'null'); if (c && TEMI[c.id] && (c.sc === null || new Date(c.sc) > new Date())) return c.id; } catch {}
+  return null;
+}
+function temaIcoRaw(k, def) {
+  const id = temaAttivo(); if (!id) return def;
+  const svg = ICONE[id]?.[k]; if (svg) { const e = h('span', { class: 'ti-svg' }); e.innerHTML = svg; return e; }
+  return TEMI[id]?.icone?.[k] || def;
+}
+// l'icona resta "viva": se il tema arriva dopo (gemme/negozio caricati in ritardo) si aggiorna da sola
+function temaIco(k, def) {
+  if (k === 'giochi') k = 'extra';
+  const w = h('span', { class: 'ti-wrap' }, temaIcoRaw(k, def)); w.dataset.ti = k; w.dataset.def = def; return w;
+}
+function refreshIcone() {
+  document.querySelectorAll('.ti-wrap[data-ti]').forEach((w) => w.replaceChildren(temaIcoRaw(w.dataset.ti, w.dataset.def)));
+}
 function applyTema() {
-  const id = S.me?.look?.tema, ok = id && TEMI[id] && ownedUntil('tema:' + id) !== undefined, cur = document.getElementById('tema-bg');
+  refreshIcone();
+  const id = temaAttivo(), ok = !!id, cur = document.getElementById('tema-bg');
   if (!ok) { cur?.remove(); document.body.classList.remove('con-tema', 'tema-scuro'); return; }
   if (cur?.dataset.id === id) return;
   cur?.remove(); const el = temaLayer(id); el.id = 'tema-bg'; el.dataset.id = id; document.body.prepend(el);
@@ -2600,3 +2621,4 @@ function showInstall(manual) {
   }
   openSheet(body);
 }
+try { applyTema(); } catch {} // sfondo del tema subito, dalla cache

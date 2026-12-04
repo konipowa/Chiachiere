@@ -1597,3 +1597,16 @@ body.con-tema .nav button.on .ico { opacity: 1; animation: ico-float 2.6s ease-i
 /* temi scuri: nomi e orari in chat leggibili */
 body.tema-scuro .msg .who, body.tema-scuro .msg .time, body.tema-scuro .day-sep, body.tema-scuro .chat > .muted { color: rgba(255,255,255,.88) !important; text-shadow: 0 1px 4px rgba(0,0,0,.6); }
 .shop-icone { font-size: .9rem !important; letter-spacing: 1px; }
+/* ✨ tema attivo: barre squadrate da bordo a bordo (come quella in alto) e fumetti di vetro */
+body.con-tema .nav { left: 0; right: 0; bottom: 0; max-width: none; border-radius: 0 !important; border-width: 1px 0 0 !important; padding-bottom: var(--safe-b); }
+body.con-tema .nav::before { border-radius: 0; }
+body.con-tema .chat-input { bottom: calc(var(--nav-h) + var(--safe-b)); padding: 0; }
+body.con-tema .chat-input .inner { max-width: none; border-radius: 0; padding: 6px 10px; background: linear-gradient(180deg, rgba(255,255,255,.55), rgba(255,255,255,.4)); backdrop-filter: blur(16px) saturate(1.5); -webkit-backdrop-filter: blur(16px) saturate(1.5); border-top: 1px solid rgba(255,255,255,.6); box-shadow: inset 0 1px 0 rgba(255,255,255,.8); }
+body.con-tema .chat-input .btn.ghost { background: rgba(255,255,255,.45); }
+body.con-tema .page.chat-page { padding-bottom: calc(var(--nav-h) + 80px + var(--safe-b)); }
+body.con-tema .msg .bubble { background: linear-gradient(160deg, rgba(255,255,255,.72), rgba(255,255,255,.5)); backdrop-filter: blur(10px) saturate(1.4); -webkit-backdrop-filter: blur(10px) saturate(1.4); border: 1px solid rgba(255,255,255,.65); box-shadow: inset 0 1px 0 rgba(255,255,255,.9), 0 4px 14px rgba(0,0,0,.12); }
+body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143,107,.78), rgba(255,106,90,.66)); border-color: rgba(255,200,180,.7); color: #fff; text-shadow: 0 1px 2px rgba(120,30,10,.25); box-shadow: inset 0 1px 0 rgba(255,255,255,.45), 0 4px 14px rgba(255,90,60,.25); }
+.ti-svg { display: inline-grid; place-items: center; width: 1em; height: 1em; } .ti-svg svg { width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(0,0,0,.25)); }
+.nav button .ico .ti-svg { width: 26px; height: 26px; }
+.chat-input .btn .ti-svg { width: 26px; height: 26px; }
+.ti-wrap { display: inline-grid; place-items: center; line-height: 1; }
