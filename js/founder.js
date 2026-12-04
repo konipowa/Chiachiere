@@ -2,7 +2,7 @@
 // (scelto a caso tra quelli della cerchia): una per riga, una per colonna, una per zona colorata,
 // e due copie non si toccano mai, neanche in diagonale. Hai 3 vite ❤️: ogni casella sbagliata ne costa una.
 // Modalità "Amico" (tocca = cerchi l'amico lì) o "Segna ✕" (tocca = segna/togli una ✕). Trascinando segni tante ✕.
-import { generate, sizeFor } from './founder-gen.js?v=97';
+import { generate, sizeFor } from './founder-gen.js?v=98';
 
 const PAL = ['#ffb4a2', '#ffd97d', '#b5e48c', '#90dbf4', '#cdb4db', '#f4acb7', '#a3c4f3', '#ffcf9f', '#98f5e1', '#e9c46a'];
 const FINTI = [
@@ -43,7 +43,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
       el('div', 'ff-who', [face(), el('div', 'ff-who-t', [el('b', '', `Trova ${N} volte ${who.username}`), progress()]), viteEl()]),
       boardEl(),
       el('div', 'ff-modo', [modoBtn('amico', [face(), el('span', '', 'Cerca')]), modoBtn('segna', [el('span', 'ff-xi', '✕'), el('span', '', 'Segna')])]),
-      el('div', 'ff-tools', [btn('ff-tool', '↩️ Annulla', undo, !hist.length), btn('ff-tool', '💡 Aiuto', hint), btn('ff-tool', '❔ Regole', regole)]),
+      el('div', 'ff-tools', [btn('ff-tool', '↩️ Annulla', undo, !hist.length), btn('ff-tool', MAXH === Infinity ? '💡 Aiuto' : `💡 Aiuto ${Math.max(0, MAXH - hints)}/${MAXH}`, hint, hints >= MAXH), btn('ff-tool', '❔ Regole', regole)]),
     );
   }
   function progress() { const p = el('div', 'ff-prog'); for (let k = 0; k < N; k++) p.append(el('i', k < trovati() ? 'on' : '')); return p; }
@@ -124,19 +124,23 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
     if (k) { k.classList.add('rotto'); for (let p = 0; p < 6; p++) { const s = el('span', 'ff-scheggia'); s.style.setProperty('--a', p * 60 + 'deg'); k.append(s); } }
     setTimeout(() => { root.querySelector('.ff-board')?.classList.remove('shake'); c.classList.remove('wrong'); fill(c, i); k?.classList.replace('rotto', 'vuoto'); k?.querySelectorAll('.ff-scheggia').forEach((s) => s.remove()); if (vite <= 0) perso(); }, 900);
   }
+  function flashMsg(t) { const m = el('div', 'ff-msg', t); root.append(m); setTimeout(() => m.remove(), 1800); }
   function anello(c) { const a = el('span', 'ff-anello'); c.append(a); for (let k = 0; k < 6; k++) { const s = el('span', 'ff-spark', '✦'); s.style.setProperty('--a', k * 60 + 'deg'); c.append(s); setTimeout(() => s.remove(), 700); } setTimeout(() => a.remove(), 700); }
   function push() { hist.push(grid.slice()); if (hist.length > 200) hist.shift(); }
   function undo() { // annulla solo le ✕ e gli amici: gli errori (e le vite perse) restano
     if (!hist.length || won || lost) return; const prev = hist.pop();
     grid = prev.map((v, i) => (grid[i] === 4 ? 4 : v)); draw(); save();
   }
+  const MAXH = Date.now() >= Date.parse('2026-12-04T22:30:00+01:00') ? 3 : Infinity; // massimo 3 aiuti per livello
   function hint() {
     if (won || lost) return;
+    if (hints >= MAXH) { const b = [...root.querySelectorAll('.ff-tool')].find((x) => x.textContent.includes('Aiuto')); b?.classList.remove('nudge'); void b?.offsetWidth; b?.classList.add('nudge'); flashMsg('Aiuti finiti per questo livello 💡'); return; }
     const free = G.sol.map((col, r) => r * N + col).filter((i) => grid[i] !== 2);
     // preferisco una zona dove hai già sbagliato o la zona più piccola
     free.sort((a, b) => G.reg.filter((g) => g === G.reg[a]).length - G.reg.filter((g) => g === G.reg[b]).length);
     const i = free[0]; hints++;
     const c = cell(i); c?.classList.add('hint'); const t = el('span', 'ff-tip', '💡 Eccolo!'); c?.append(t);
+    const hb = [...root.querySelectorAll('.ff-tool')].find((x) => x.textContent.includes('Aiuto')); if (hb && MAXH !== Infinity) { hb.textContent = `💡 Aiuto ${Math.max(0, MAXH - hints)}/${MAXH}`; hb.disabled = hints >= MAXH; }
     setTimeout(() => { c?.classList.remove('hint'); t.remove(); trovato(i); }, 650);
   }
 

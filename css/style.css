@@ -1683,3 +1683,5 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .vt-over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(10,15,30,.55); backdrop-filter: blur(4px); animation: fadein .3s; }
 .vt-card { background: #fff; color: #2b3346; border-radius: 26px; padding: 22px 20px; width: min(330px, 88vw); text-align: center; display: flex; flex-direction: column; gap: 6px; animation: tr-pop .5s cubic-bezier(.2,1.6,.4,1); }
 .vt-card h2 { margin: 0; } .vt-card p { color: #5b6478; margin: 4px 0 8px; } .vt-stars { font-size: 2rem; letter-spacing: 4px; } .vt-big { font-size: 3rem; }
+.ptitle.manu { background-image: linear-gradient(100deg, #1b1f5e 0%, #3b4bb5 22%, #dcdcff 38%, #6a4cc4 52%, #24206b 70%, #a99cff 86%, #2e2a85 100%); }
+.ff-msg { position: fixed; left: 50%; bottom: calc(90px + var(--safe-b)); transform: translateX(-50%); background: #3a2c4a; color: #fff; font-weight: 800; padding: 9px 16px; border-radius: 14px; z-index: 95; animation: fadein .2s; }
