@@ -1,12 +1,13 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=82';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=82';
+import { QUIZ, CHI } from './muro-dati.js?v=83';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=83';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
 const SCENE = {
+  blocchi: ['radial-gradient(circle at 50% 20%,#6a5cff,#1a1450 70%)', ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪'], 'down'],
   palline: ['linear-gradient(180deg,#bfeaff,#2f8fc4)', ['🫧', '🫧', '🫧', '🍊', '🍒', '🍋', '🫐', '🐠'], 'up'],
   astro: ['radial-gradient(circle at 50% 30%,#3b2a8a,#0c0626 70%)', ['⭐', '✨', '☄️', '🛸', '⭐'], 'down'],
   grotta: ['radial-gradient(circle at 50% 40%,#5a3a8a,#140a20 75%)', ['🦇', '🦇', '💎', '🔥', '🕸️'], 'drift'],
@@ -24,7 +25,7 @@ const SCENE = {
   foto: ['#111', [], 'up'],
   argomento: ['linear-gradient(160deg,#ff7a59,#ffb347)', ['🔥', '💬', '🗣️'], 'up'],
 };
-const PROG = [['palline', '🐠', "Palline d'acquario", 'palline', (l) => `${l.toLocaleString('it-IT')} punti`], ['astro', '🚀', 'Astro Assalto', 'astro', (l) => `${l.toLocaleString('it-IT')} punti`],
+const PROG = [['blocchi', '🟦', 'Blocchi 8×8', 'blocchi', (l) => `${l.toLocaleString('it-IT')} punti`], ['palline', '🐠', "Palline d'acquario", 'palline', (l) => `${l.toLocaleString('it-IT')} punti`], ['astro', '🚀', 'Astro Assalto', 'astro', (l) => `${l.toLocaleString('it-IT')} punti`],
   ['grotta', '🔫', 'Grotta dei Proiettili', 'grotta', (l) => `${l.toLocaleString('it-IT')} punti`], ['topolini', '🐭', 'Topolini Golosi', 'topolini', (l) => `livello ${l}`],
   ['bus', '🚌', 'Ingorgo di Bus', 'bus', (l) => `livello ${l}`], ['parole', '🔤', 'Parole a Tessere', 'tessere', (l) => `livello ${l}`], ['parola-inf-5', '♾️', 'Parola infinita', 'parola-inf', (l) => `${l} parole di fila`]];
 const DAILY = [['parola', '🔤', 'Parola', 'parola'], ['sudoku', '🔢', 'Sudoku', 'sudoku-oggi'], ['puzzle', '🧩', 'Puzzle', 'puzzle-oggi'], ['ponti', '🌉', 'Ponti', 'ponti-oggi'], ['riflessi', '⚡', 'Riflessi', 'riflessi']];
@@ -70,10 +71,12 @@ export async function openMuro(root) {
   const visti = new Set(JSON.parse(localStorage.getItem('muro-visti') || '[]'));
   real.forEach((r) => { if (visti.has(r.k)) r.w -= 60; }); // le novità prima, quello che hai già visto dopo
   real.sort((a, b) => b.w - a.w + (Math.random() - 0.5) * 20);
+  // ✨ giochi nuovi: escono per primi finché non li hai visti
+  const novita = D.gameCatalog().filter((g) => g.nuovo && Date.now() - new Date(g.nuovo) < 21 * 864e5 && !visti.has(`novita:${g.id}`)).map((g) => ({ w: 999, k: `novita:${g.id}`, make: () => cardNovita(g) }));
   // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
   const mixed = []; while ([...byType.values()].some((l) => l.length)) for (const l of byType.values()) if (l.length) mixed.push(l.shift());
-  real.splice(0, real.length, ...mixed);
+  real.splice(0, real.length, ...novita, ...mixed);
 
   // ───── contenuti infiniti
   const qOrder = shuffle(QUIZ.map((_, i) => i)); let qi = 0;
@@ -203,6 +206,16 @@ export async function openMuro(root) {
       h('button', { class: 'btn mc-btn', onclick: () => D.playGame(g) }, mai ? '▶ Provalo ora' : '▶ Gioca'));
     el.style.background = g.bg; el.classList.add('sc-gioco');
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-drift'; pb.replaceChildren(...Array.from({ length: 12 }, (_, i) => { const s2 = h('span', {}, i % 3 ? g.ico : '✨'); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 18 + Math.random() * 30 + 'px'; s2.style.animationDuration = 4 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 6 + 's'; s2.style.opacity = 0.25 + Math.random() * 0.35; return s2; }));
+    return el;
+  }
+  function cardNovita(g) {
+    const el = shell('quiz', `novita:${g.id}`, h('div', { class: 'mc-novita' }, '✨ NOVITÀ ✨'), h('div', { class: 'mc-gico mc-gnew', style: `background:${g.bg}` }, g.ico, h('i', { class: 'mc-shine' })),
+      h('h1', {}, g.name), h('p', { class: 'mc-sub', style: 'font-size:1.05rem' }, g.desc), h('small', { class: 'mc-dim' }, 'Appena arrivato in Chiacchiere: provalo per primo!'),
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.playGame(g) }, '▶ Provalo subito'));
+    el.style.background = `radial-gradient(circle at 50% 35%, rgba(255,255,255,.25), transparent 55%), ${g.bg}`; el.classList.add('sc-gioco', 'sc-novita');
+    const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
+    pb.replaceChildren(...Array.from({ length: 18 }, (_, i) => { const s2 = h('span', {}, ['✨', '🎉', '⭐', g.ico, '🎊'][i % 5]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 16 + Math.random() * 26 + 'px'; s2.style.animationDuration = 5 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 8 + 's'; s2.style.opacity = 0.5 + Math.random() * 0.4; return s2; }));
+    el.prepend(h('div', { class: 'mc-rays mc-rays-big' }));
     return el;
   }
   function cardQuiz([q, ans, ok]) {
