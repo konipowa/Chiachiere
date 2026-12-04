@@ -127,9 +127,16 @@ export async function openBorgo() {
     try { if (document.fullscreenElement) await document.exitFullscreen(); else await root.requestFullscreen({ navigationUI: 'hide' }); screen.orientation?.lock?.('any')?.catch?.(() => {}); } catch { D.toast('Schermo intero non disponibile qui: aggiungi l\'app alla Home'); }
     setTimeout(() => { hud(); W?.resize(); }, 200);
   }
+  window.__bo = { lots: () => lotsOf(me), buyable: () => buyableLots(), signs: () => W?.debugSigns() }; // per i test automatici
   function startLots() { closePanel(); lotMode = true; buildKind = null; W?.focusMine(1.05); W?.sync(); hud(); }
   function endLots() { lotMode = false; W?.sync(); hud(); }
+  let buying = false;
   async function buyLot([a, b]) {
+    if (buying) return; // niente doppi acquisti se tocchi due volte
+    if (lotsOf(me).some(([x, y]) => x === a && y === b)) return D.toast('Questo lotto è già tuo 🙂');
+    buying = true; try { await buyLot2([a, b]); } finally { buying = false; }
+  }
+  async function buyLot2([a, b]) {
     const c = lotCost(lotsOf(me).length);
     if ((myShop()?.coins || 0) < c) return D.toast(`Servono ${c} 🪙 per questo lotto`);
     if (!(await D.askConfirm('🧩 Comprare questo lotto?', `Un nuovo pezzo di terreno 3×3 per il tuo rione: ${c} 🪙`, `Compra · ${c} 🪙`))) return;
@@ -563,18 +570,19 @@ export async function openBorgo() {
     // ── camera e controlli
     function resize() { const w = host.clientWidth || innerWidth, h = host.clientHeight || innerHeight; renderer.setSize(w, h, false); const vh = 18, a = w / h; cam.left = (-vh * a) / 2; cam.right = (vh * a) / 2; cam.top = vh / 2; cam.bottom = -vh / 2; cam.updateProjectionMatrix(); }
     const ro = new ResizeObserver(resize); ro.observe(host); resize();
-    const cv = renderer.domElement, ptrs = new Map(); let down = null, moved = 0, last2 = null;
+    const cv = renderer.domElement, ptrs = new Map(); let down = null, moved = 0, dragging = false, last2 = null;
     const upp = () => (cam.top - cam.bottom) / cam.zoom / (cv.clientHeight || 1);
     function pan(dx, dy) { const u = upp(), ca = Math.cos(view.az), sa = Math.sin(view.az), k = 1 / Math.sin(view.el); goal.tx += -ca * dx * u - sa * dy * u * k; goal.tz += sa * dx * u - ca * dy * u * k; clampT(); view.tx = goal.tx; view.tz = goal.tz; }
     const clampT = () => { goal.tx = Math.max(-half - 4, Math.min(half + 4, goal.tx)); goal.tz = Math.max(-half - 4, Math.min(half + 6, goal.tz)); };
-    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { down = { x: e.clientX, y: e.clientY }; moved = 0; } else { down = null; last2 = null; } });
+    cv.addEventListener('pointerdown', (e) => { cv.setPointerCapture(e.pointerId); ptrs.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (ptrs.size === 1) { down = { x: e.clientX, y: e.clientY, t: performance.now() }; moved = 0; dragging = false; } else { down = null; last2 = null; } });
     cv.addEventListener('pointermove', (e) => {
       const p = ptrs.get(e.pointerId); if (!p) return; const dx = e.clientX - p.x, dy = e.clientY - p.y; p.x = e.clientX; p.y = e.clientY;
-      if (ptrs.size === 1) { moved += Math.abs(dx) + Math.abs(dy); if (moved > 6) pan(dx, dy); }
+      // il dito trema sempre un po': la mappa si sposta solo se ti allontani di più di 12 pixel dal punto toccato
+      if (ptrs.size === 1) { moved = down ? Math.hypot(e.clientX - down.x, e.clientY - down.y) : 99; if (!dragging && moved > 12) { dragging = true; pan(e.clientX - down.x, e.clientY - down.y); } else if (dragging) pan(dx, dy); }
       else if (ptrs.size === 2) { const [a, b] = [...ptrs.values()], d = Math.hypot(a.x - b.x, a.y - b.y), ang = Math.atan2(b.y - a.y, b.x - a.x);
         if (last2) { goal.zoom = view.zoom = Math.max(0.45, Math.min(4, view.zoom * (d / last2.d))); const da = ang - last2.a; if (Math.abs(da) < 0.5) { goal.az = view.az = view.az - da; } } last2 = { d, a: ang }; }
     });
-    const up = (e) => { if (down && moved < 8 && ptrs.size === 1) tap(e.clientX, e.clientY); ptrs.delete(e.pointerId); if (ptrs.size < 2) last2 = null; if (!ptrs.size) down = null; };
+    const up = (e) => { if (down && !dragging && ptrs.size === 1) tap(down.x, down.y); ptrs.delete(e.pointerId); if (ptrs.size < 2) last2 = null; if (!ptrs.size) down = null; };
     cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', (e) => { ptrs.delete(e.pointerId); down = null; last2 = null; });
     cv.addEventListener('wheel', (e) => { e.preventDefault(); goal.zoom = Math.max(0.45, Math.min(4, goal.zoom * (e.deltaY < 0 ? 1.12 : 1 / 1.12))); }, { passive: false });
     const ray = new T.Raycaster(), ndc = new T.Vector2();
@@ -587,6 +595,12 @@ export async function openBorgo() {
         ghostDraw(); hud(); return;
       }
       const hits = ray.intersectObjects(picks, true);
+      if (lotMode && !hits.some((h) => { let o = h.object; while (o && !o.userData.lot) o = o.parent; return o; })) {
+        // nessun lotto colpito in pieno: prendo il cartello più vicino al dito (entro 50 pixel)
+        const r = cv.getBoundingClientRect(); let best = null, bd = 50;
+        picks.filter((p) => p.userData.lot).forEach((p) => { const v = new T.Vector3(); p.getWorldPosition(v); v.y = 0.5; v.project(cam); const d = Math.hypot(r.left + ((v.x + 1) / 2) * r.width - px, r.top + ((1 - v.y) / 2) * r.height - py); if (d < bd) { bd = d; best = p; } });
+        if (best) { navigator.vibrate?.(8); return buyLot(best.userData.lot); }
+      }
       for (const h of hits) {
         let o = h.object; while (o && !o.userData.b && !o.userData.collect && !o.userData.site && !o.userData.lot && o.userData.plot == null && o.userData.monument == null) o = o.parent;
         if (!o) continue;
@@ -636,6 +650,7 @@ export async function openBorgo() {
     const focus = (uid, z = 1.6) => { const c = rioneCenter(uid); if (!c) return; goal.tx = c[0]; goal.tz = c[1]; goal.zoom = z; };
     return {
       sync, resize, ghost: ghostDraw, relight: () => { dl = 0; },
+      debugSigns: () => { const r = cv.getBoundingClientRect(); return picks.filter((p) => p.userData.lot).map((p) => { const v = new T.Vector3(); p.getWorldPosition(v); v.y = 0.6; v.project(cam); return { lot: p.userData.lot, x: r.left + ((v.x + 1) / 2) * r.width, y: r.top + ((1 - v.y) / 2) * r.height }; }); },
       focusMine: (z = 1.3) => (slotOf(me) ? focus(me, z) : D.toast('Prima fonda il tuo rione')), focusUser: (u) => focus(u, 1.6),
       rotate: (dir) => { goal.az += (dir * Math.PI) / 2; }, zoomBy: (k) => { goal.zoom = Math.max(0.45, Math.min(4, goal.zoom * k)); },
       dispose: () => { cancelAnimationFrame(raf); ro.disconnect(); renderer.dispose(); renderer.forceContextLoss?.(); },
