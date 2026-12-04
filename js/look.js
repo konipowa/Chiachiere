@@ -131,16 +131,16 @@ export function fxSvg(id) {
 // 🛍️ Negozio: temi animati per lo sfondo (7 giorni) ed emoji animate per la faccina (7 giorni o per sempre)
 // prezzi uguali a negozio_catalogo() sul server
 export const TEMI = {
-  neve: { name: 'Neve', ico: '❄️', sett: 40, bg: 'linear-gradient(180deg,#dfefff,#f7fbff)', parts: ['❄️', '❅', '❆', '•'], mode: 'fall' },
-  natale: { name: 'Natale', ico: '🎄', sett: 60, bg: 'linear-gradient(180deg,#fde6e6,#eaf7ea)', parts: ['❄️', '⭐', '🎁', '🔔', '•'], mode: 'fall', lights: true },
-  mare: { name: 'Mare di Barcola', ico: '🌊', sett: 40, bg: 'linear-gradient(180deg,#d9f1ff,#bfe6fb)', parts: ['⛵', '🐟', '🫧', '🐚'], mode: 'drift', waves: true },
-  spazio: { name: 'Spazio', ico: '🌌', sett: 50, bg: 'radial-gradient(circle at 30% 20%,#3b2a8a,#0c0626 75%)', parts: ['✦', '✧', '⭐', '🪐', '☄️'], mode: 'twinkle', dark: true },
-  aurora: { name: 'Aurora boreale', ico: '🌈', sett: 60, bg: 'linear-gradient(160deg,#a8edea,#fed6e3,#c3b1ff,#a8edea)', parts: ['✨'], mode: 'twinkle', aurora: true },
-  bora: { name: 'Bora', ico: '💨', sett: 50, bg: 'linear-gradient(180deg,#e7eef5,#f6f8fb)', parts: ['🍃', '🍂', '💨', '🍃', '—'], mode: 'wind' },
-  sakura: { name: 'Ciliegi in fiore', ico: '🌸', sett: 50, bg: 'linear-gradient(180deg,#fff0f5,#ffe4ee)', parts: ['🌸', '🌸', '💮', '•'], mode: 'fall' },
-  lucciole: { name: 'Lucciole', ico: '✨', sett: 50, bg: 'radial-gradient(circle at 50% 120%,#1e3a2b,#0b1712 70%)', parts: ['•'], mode: 'firefly', dark: true },
-  bolle: { name: 'Bolle', ico: '🫧', sett: 40, bg: 'linear-gradient(180deg,#e6fbff,#d4f1ff)', parts: ['🫧', '○', '🫧', '◦'], mode: 'rise' },
-  neon: { name: 'Neon anni 80', ico: '🕹️', sett: 80, bg: 'linear-gradient(180deg,#2b0a3d 0%,#6a1b6e 55%,#ff6ec7 100%)', parts: ['✦', '◆', '▲'], mode: 'twinkle', dark: true, grid: true },
+  neve: { name: 'Neve', ico: '❄️', sett: 40, bg: 'linear-gradient(180deg,#dfefff,#f7fbff)', parts: ['❄️', '❅', '❆', '•'], mode: 'fall', icone: { oggi: '🌨️', amici: '⛄', mic: '❄️' } },
+  natale: { name: 'Natale', ico: '🎄', sett: 60, bg: 'linear-gradient(180deg,#fde6e6,#eaf7ea)', parts: ['❄️', '⭐', '🎁', '🔔', '•'], mode: 'fall', icone: { muro: '❄️', oggi: '⭐', chat: '💌', extra: '🎁', amici: '⛄', profilo: '🎅', mic: '🔔', cam: '🎄', clip: '🍬' }, lights: true },
+  mare: { name: 'Mare di Barcola', ico: '🌊', sett: 40, bg: 'linear-gradient(180deg,#d9f1ff,#bfe6fb)', parts: ['⛵', '🐟', '🫧', '🐚'], mode: 'drift', icone: { muro: '🌊', oggi: '🐚', chat: '🐬', extra: '⚓', amici: '🐟', profilo: '🦀', mic: '🐳', cam: '🐠', clip: '🪝' }, waves: true },
+  spazio: { name: 'Spazio', ico: '🌌', sett: 50, bg: 'radial-gradient(circle at 30% 20%,#3b2a8a,#0c0626 75%)', parts: ['✦', '✧', '⭐', '🪐', '☄️'], mode: 'twinkle', icone: { muro: '🌌', oggi: '🪐', chat: '🛸', extra: '🧑‍🚀', amici: '👽', profilo: '🌙', mic: '🚀', cam: '🔭', clip: '🛰️' }, dark: true },
+  aurora: { name: 'Aurora boreale', ico: '🌈', sett: 60, bg: 'linear-gradient(160deg,#a8edea,#fed6e3,#c3b1ff,#a8edea)', parts: ['✨'], mode: 'twinkle', icone: { muro: '🌈', oggi: '🌅', chat: '🦋', extra: '🔮', amici: '🦄', profilo: '💫', mic: '🎵', clip: '🪄' }, aurora: true },
+  bora: { name: 'Bora', ico: '💨', sett: 50, bg: 'linear-gradient(180deg,#e7eef5,#f6f8fb)', parts: ['🍃', '🍂', '💨', '🍃', '—'], mode: 'wind', icone: { muro: '🌬️', oggi: '🌤️', chat: '🪁', extra: '🍃', amici: '🍂', profilo: '🧣', mic: '💨', cam: '⛵' } },
+  sakura: { name: 'Ciliegi in fiore', ico: '🌸', sett: 50, bg: 'linear-gradient(180deg,#fff0f5,#ffe4ee)', parts: ['🌸', '🌸', '💮', '•'], mode: 'fall', icone: { muro: '🌸', oggi: '🍡', chat: '🍵', extra: '🏮', amici: '🎎', profilo: '🌺', mic: '🎐', cam: '🗻', clip: '🎋' } },
+  lucciole: { name: 'Lucciole', ico: '✨', sett: 50, bg: 'radial-gradient(circle at 50% 120%,#1e3a2b,#0b1712 70%)', parts: ['•'], mode: 'firefly', icone: { muro: '✨', oggi: '🌙', chat: '🦉', extra: '🍄', amici: '🦊', profilo: '🌿', mic: '🦗', cam: '🏕️', clip: '🪵' }, dark: true },
+  bolle: { name: 'Bolle', ico: '🫧', sett: 40, bg: 'linear-gradient(180deg,#e6fbff,#d4f1ff)', parts: ['🫧', '○', '🫧', '◦'], mode: 'rise', icone: { muro: '🫧', chat: '🐡', mic: '🐠' } },
+  neon: { name: 'Neon anni 80', ico: '🕹️', sett: 80, bg: 'linear-gradient(180deg,#2b0a3d 0%,#6a1b6e 55%,#ff6ec7 100%)', parts: ['✦', '◆', '▲'], mode: 'twinkle', icone: { muro: '🕹️', oggi: '🌇', chat: '📟', extra: '👾', amici: '🎮', profilo: '😎', mic: '📻', cam: '📼', clip: '💾' }, dark: true, grid: true },
 };
 export const EMOJI = {
   fantasma: { name: 'Fantasmino', e: '👻', sett: 150, sempre: 1500, anim: 'float' },

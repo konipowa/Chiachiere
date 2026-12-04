@@ -1,18 +1,18 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=89';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=89';
-import { initMuro, openMuro } from './muro.js?v=89';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=89';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=89';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=89';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=89';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=89';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=89';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=89';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=89';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=90';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=90';
+import { initMuro, openMuro } from './muro.js?v=90';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=90';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=90';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=90';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=90';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=90';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=90';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=90';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=90';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '89';
+const VERSIONE = '90';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -143,9 +143,9 @@ initMuro({ sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
-const openBorgo = lazy('./borgo.js?v=89', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=89', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=89', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=90', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=90', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=90', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
@@ -498,7 +498,7 @@ function render() {
   document.querySelector('.topfix')?.remove(); document.querySelector('.cmenu')?.remove();
   const nav = h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' }, TABS.map(([id, ico, lbl]) =>
     h('button', { class: S.tab === id ? 'on' : '', onclick: () => { S.tab = id; if (id === 'chat') markRead(); render(); window.scrollTo(0, 0); } },
-      h('span', { class: 'ico' }, ico), lbl,
+      h('span', { class: 'ico' }, temaIco(id, ico)), lbl,
       badgeCount(id) ? h('span', { class: 'badge' }, badgeCount(id) > 9 ? '9+' : badgeCount(id)) : null))));
   $app.replaceChildren(picker, page, nav);
   ({ oggi: tabOggi, muro: (r) => openMuro(r).then((stop) => (S.muroStop = stop)).catch((e) => { console.warn(e); r.replaceChildren(h('p', { class: 'error center' }, 'Il Muro non si è caricato: riprova')); }), chat: tabChat, giochi: tabGiochi, amici: tabAmici, profilo: tabProfilo })[S.tab](content);
@@ -820,7 +820,7 @@ async function tabChat(root) {
     oninput: () => { ta.style.height = 'auto'; ta.style.height = Math.min(ta.scrollHeight, 120) + 'px'; toggleBtns(); },
     onkeydown: (e) => { if (e.key === 'Enter' && !e.shiftKey && !isIOS()) { e.preventDefault(); sendMsg(); } } });
   const sendBtn = h('button', { class: 'btn round', onclick: sendMsg, 'aria-label': 'Invia' }, '➤');
-  const micBtn = h('button', { class: 'btn round', onclick: startRec, 'aria-label': 'Messaggio vocale' }, '🎤');
+  const micBtn = h('button', { class: 'btn round', onclick: startRec, 'aria-label': 'Messaggio vocale' }, temaIco('mic', '🎤'));
   const toggleBtns = () => { const t = !!ta.value.trim(); sendBtn.style.display = t || pickAudioType() === null ? '' : 'none'; micBtn.style.display = t || pickAudioType() === null ? 'none' : ''; };
   async function sendMsg() {
     const body = ta.value.trim(); if (!body) return;
@@ -833,7 +833,7 @@ async function tabChat(root) {
   // --- registrazione vocale ---
   // --- foto ---
   const photoInput = h('input', { type: 'file', accept: 'image/*', style: 'display:none', onchange: () => { const f = photoInput.files[0]; photoInput.value = ''; if (f) pickPhoto(f); } });
-  const photoBtn = h('button', { class: 'btn round ghost', 'aria-label': 'Manda una foto', onclick: () => photoInput.click() }, '📷');
+  const photoBtn = h('button', { class: 'btn round ghost', 'aria-label': 'Manda una foto', onclick: () => photoInput.click() }, temaIco('cam', '📷'));
   async function pickPhoto(f) {
     let blob;
     try { blob = await compressImage(f); } catch { return toast('Non riesco a leggere la foto.'); }
@@ -854,7 +854,7 @@ async function tabChat(root) {
   }
   // --- file ---
   const fileInput = h('input', { type: 'file', style: 'display:none', onchange: () => { const f = fileInput.files[0]; fileInput.value = ''; if (f) pickFile(f); } });
-  const fileBtn = h('button', { class: 'btn round ghost', 'aria-label': 'Manda un file', onclick: () => fileInput.click() }, '📎');
+  const fileBtn = h('button', { class: 'btn round ghost', 'aria-label': 'Manda un file', onclick: () => fileInput.click() }, temaIco('clip', '📎'));
   async function pickFile(f) {
     if (f.size > FILE_MAX) return toast(`File troppo grande: massimo ${fmtSize(FILE_MAX)}`, 3500);
     if (f.type.startsWith('image/')) return pickPhoto(f);
@@ -1620,7 +1620,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=89');
+  const { startTessere } = await import('./tessere.js?v=90');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1704,7 +1704,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=89');
+  const { startGrotta } = await import('./grotta.js?v=90');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1720,7 +1720,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=89');
+  const { startAstro } = await import('./astro.js?v=90');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1735,7 +1735,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=89');
+  const { startMahjong } = await import('./mahjong.js?v=90');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1750,7 +1750,7 @@ async function openMahjong() {
 }
 
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=89');
+  const { startFounder } = await import('./founder.js?v=90');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1766,7 +1766,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=89');
+  const { startBlocchi } = await import('./blocchi.js?v=90');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1782,7 +1782,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=89');
+  const { startRetro } = await import('./retro/hub.js?v=90');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1790,7 +1790,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=89');
+  const { startBus } = await import('./bus.js?v=90');
   startBus({
     level,
     onWin: async (next) => {
@@ -1806,7 +1806,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=89');
+  const { startTopolini } = await import('./topolini.js?v=90');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2367,6 +2367,8 @@ function gemFly(n) {
   b?.classList.remove('bump'); void b?.offsetWidth; b?.classList.add('bump'); navigator.vibrate?.(12);
 }
 const ownedUntil = (item) => { if (!S.negozio?.has(item)) return undefined; const sc = S.negozio.get(item); return sc === null ? null : new Date(sc) > new Date() ? sc : undefined; };
+// le icone dei pulsanti cambiano insieme al tema (navetta al posto del microfono, astronauta per Extra…)
+function temaIco(k, def) { if (k === 'giochi') k = 'extra'; const id = S.me?.look?.tema; return (id && TEMI[id]?.icone?.[k] && ownedUntil('tema:' + id) !== undefined) ? TEMI[id].icone[k] : def; }
 function applyTema() {
   const id = S.me?.look?.tema, ok = id && TEMI[id] && ownedUntil('tema:' + id) !== undefined, cur = document.getElementById('tema-bg');
   if (!ok) { cur?.remove(); document.body.classList.remove('con-tema', 'tema-scuro'); return; }
@@ -2389,6 +2391,7 @@ function openNegozio(tab = S.shopTab || 'temi', refresh = false) {
   const usa = async (k, id) => { const on = look[k] === id; await saveLook({ ...look, [k]: on ? null : id, ...(k === 'emoji' && !on ? { fx: null } : {}) }); openNegozio(tab, true); };
   const temi = Object.entries(TEMI).map(([id, t]) => { const own = ownedUntil('tema:' + id), on = look.tema === id && own !== undefined, prev = h('div', { class: 'shop-prev' }); prev.append(temaLayer(id));
     return h('div', { class: 'shop-it' + (on ? ' on' : '') }, prev, own !== undefined ? h('span', { class: 'shop-own' }, on ? '✓ attivo' : 'tuo') : null, h('b', {}, `${t.ico} ${t.name}`),
+      t.icone ? h('small', { class: 'shop-icone', title: 'Cambia anche le icone' }, Object.values(t.icone).slice(0, 6).join(' ')) : null,
       own !== undefined ? h('small', {}, fino(own)) : h('small', {}, '7 giorni'),
       own !== undefined ? h('button', { class: 'btn small' + (on ? ' plain' : ''), onclick: () => usa('tema', id) }, on ? 'Togli' : 'Usa') : null,
       h('button', { class: 'btn small gem' + (saldo < t.sett ? ' no' : ''), onclick: () => compra('tema:' + id, false, t.sett, t.name) }, own !== undefined ? `+7 giorni · ${t.sett} 💎` : `${t.sett} 💎`)); });
