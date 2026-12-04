@@ -2,7 +2,7 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=100';
+import { MOSAICI } from './livelli-topolini.js?v=101';
 
 const SLOTS = 5;
 
@@ -281,6 +281,28 @@ function drawTank(ctx, cx, cy, w, col, n, opts = {}) {
   ctx.restore();
 }
 
+/* ---------------- LIVELLI PRONTI ---------------- */
+// il livello dopo si prepara in un worker mentre giochi e resta salvato sul telefono
+const CACHE_V = 'topo-liv-v2-';
+function livelloSalvato(lv) { try { const j = localStorage.getItem(CACHE_V + lv); return j ? JSON.parse(j) : null; } catch { return null; } }
+function salvaLivello(lv, L) {
+  try {
+    localStorage.setItem(CACHE_V + lv, JSON.stringify(L));
+    Object.keys(localStorage).filter((k) => k.startsWith('topo-liv-') && (!k.startsWith(CACHE_V) || +k.slice(CACHE_V.length) < lv - 1)).forEach((k) => localStorage.removeItem(k));
+  } catch {}
+}
+let worker = null;
+function preparaDopo(lv) {
+  if (livelloSalvato(lv)) return;
+  try {
+    worker ??= new Worker(new URL('./topolini-worker.js?v=101', import.meta.url), { type: 'module' });
+    worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
+    worker.postMessage(lv);
+  } catch {}
+}
+function prendiLivello(lv) { const c = livelloSalvato(lv); if (c) return c; const L = buildLevel(lv); salvaLivello(lv, L); return L; }
+export { buildLevel };
+
 /* ---------------- PARTITA ---------------- */
 export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
   let level = startLevel;
@@ -308,7 +330,8 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
 
   function load(lv) {
     level = lv; modal.hidden = true; over = false; stuckTimer = 0;
-    const L = buildLevel(lv); NS = L.slots || SLOTS;
+    const L = prendiLivello(lv); NS = L.slots || SLOTS;
+    setTimeout(() => preparaDopo(lv + 1), 1500);
     G = L.grid.map((r) => r.slice()); HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
     lanes = L.lanes.map((l) => l.map((t) => ({ ...t, left: t.count })));
     slots = Array(NS).fill(null); mice = []; particles = []; eating = new Map();
