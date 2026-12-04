@@ -1,12 +1,13 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=86';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=86';
+import { QUIZ, CHI } from './muro-dati.js?v=87';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=87';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
 const SCENE = {
+  mahjong: ['radial-gradient(circle at 50% 30%,#3fae86,#0b3a2b 75%)', ['🀄', '🌸', '🎋', '🀄'], 'drift'],
   founder: ['linear-gradient(160deg,#ffd6a5,#ffadad 50%,#bdb2ff)', ['🔎', '✕', '😀', '🙂', '😎'], 'drift'],
   blocchi: ['radial-gradient(circle at 50% 20%,#6a5cff,#1a1450 70%)', ['🟥', '🟧', '🟨', '🟩', '🟦', '🟪'], 'down'],
   palline: ['linear-gradient(180deg,#bfeaff,#2f8fc4)', ['🫧', '🫧', '🫧', '🍊', '🍒', '🍋', '🫐', '🐠'], 'up'],
@@ -26,7 +27,7 @@ const SCENE = {
   foto: ['#111', [], 'up'],
   argomento: ['linear-gradient(160deg,#ff7a59,#ffb347)', ['🔥', '💬', '🗣️'], 'up'],
 };
-const PROG = [['founder', '🔎', 'Friend Founder', 'founder', (l) => `livello ${l}`], ['blocchi', '🟦', 'Blocchi 8×8', 'blocchi', (l) => `${l.toLocaleString('it-IT')} punti`], ['palline', '🐠', "Palline d'acquario", 'palline', (l) => `${l.toLocaleString('it-IT')} punti`], ['astro', '🚀', 'Astro Assalto', 'astro', (l) => `${l.toLocaleString('it-IT')} punti`],
+const PROG = [['mahjong', '🀄', 'Mahjong', 'mahjong', (l) => `livello ${l}`], ['founder', '🔎', 'Friend Founder', 'founder', (l) => `livello ${l}`], ['blocchi', '🟦', 'Blocchi 8×8', 'blocchi', (l) => `${l.toLocaleString('it-IT')} punti`], ['palline', '🐠', "Palline d'acquario", 'palline', (l) => `${l.toLocaleString('it-IT')} punti`], ['astro', '🚀', 'Astro Assalto', 'astro', (l) => `${l.toLocaleString('it-IT')} punti`],
   ['grotta', '🔫', 'Grotta dei Proiettili', 'grotta', (l) => `${l.toLocaleString('it-IT')} punti`], ['topolini', '🐭', 'Topolini Golosi', 'topolini', (l) => `livello ${l}`],
   ['bus', '🚌', 'Ingorgo di Bus', 'bus', (l) => `livello ${l}`], ['parole', '🔤', 'Parole a Tessere', 'tessere', (l) => `livello ${l}`], ['parola-inf-5', '♾️', 'Parola infinita', 'parola-inf', (l) => `${l} parole di fila`]];
 const DAILY = [['parola', '🔤', 'Parola', 'parola'], ['sudoku', '🔢', 'Sudoku', 'sudoku-oggi'], ['puzzle', '🧩', 'Puzzle', 'puzzle-oggi'], ['ponti', '🌉', 'Ponti', 'ponti-oggi'], ['riflessi', '⚡', 'Riflessi', 'riflessi']];

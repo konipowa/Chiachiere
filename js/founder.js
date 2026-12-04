@@ -2,7 +2,7 @@
 // (scelto a caso tra quelli della cerchia): una per riga, una per colonna, una per zona colorata,
 // e due copie non si toccano mai, neanche in diagonale. Tocca una casella: ✕ → amico → vuota.
 // Trascina il dito sulle caselle vuote per segnare tante ✕ in un colpo.
-import { generate, sizeFor } from './founder-gen.js?v=86';
+import { generate, sizeFor } from './founder-gen.js?v=87';
 
 const PAL = ['#ffd6a5', '#caffbf', '#9bf6ff', '#bdb2ff', '#ffc6ff', '#fdffb6', '#a0c4ff', '#ffadad', '#b9fbc0'];
 const FINTI = [
