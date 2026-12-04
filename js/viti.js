@@ -15,7 +15,7 @@ function rng(seed) { let h = 2166136261; for (const c of String(seed)) h = Math.
 // ── generatore di livelli ──
 export function genera(L) {
   const R = rng('viti-' + L), ri = (a, b) => a + Math.floor(R() * (b - a + 1));
-  const nP = Math.min(5 + Math.floor(L * 0.8), 14), nC = Math.min(3 + Math.floor(L / 3), 8);
+  const nP = Math.min(7 + L, 16), nC = Math.min(3 + Math.floor(L / 3), 6);
   const plates = [], used = new Set();
   for (let tries = 0; plates.length < nP && tries < 400; tries++) {
     const w = ri(1, 3), h = ri(0, 3) || (w > 1 ? 0 : 1);
@@ -34,16 +34,52 @@ export function genera(L) {
   for (const p of [...plates].reverse()) { while (tot % 3 && p.screws.length > 1) { const s = p.screws.pop(); used.delete(s.x + ',' + s.y); tot--; } }
   for (const p of plates) { if (!(tot % 3)) break; const c = [[p.x, p.y], [p.x + p.w, p.y], [p.x, p.y + p.h], [p.x + p.w, p.y + p.h]].find(([a, b]) => !used.has(a + ',' + b)); if (c) { p.screws.push({ x: c[0], y: c[1] }); used.add(c.join(',')); tot++; } }
   while (tot % 3) { const p = plates.find((q) => q.screws.length > 1); const s = p.screws.pop(); used.delete(s.x + ',' + s.y); tot--; }
-  // ordine di smontaggio possibile → colori a gruppi di 3 nell'ordine delle scatole
-  const alive = new Set(plates.map((p) => p.id)), left = new Map(plates.map((p) => [p.id, [...p.screws]])), order = [];
-  while (order.length < tot) {
-    const freeS = []; for (const p of plates) if (alive.has(p.id)) for (const s of left.get(p.id)) if (!coperta(plates, alive, p.id, s)) freeS.push([p.id, s]);
-    const [pid, s] = freeS[Math.floor(R() * freeS.length)]; order.push(s);
-    const l = left.get(pid); l.splice(l.indexOf(s), 1); if (!l.length) alive.delete(pid);
+  // colori a caso (a terne) e ordine delle scatole a caso; poi un risolutore prova il livello:
+  // lo tengo solo se si risolve con la cassetta e se la cassetta serve davvero (più livelli = più posti usati)
+  const target = Math.min(4, 2 + Math.floor(L / 3));
+  let best = null;
+  for (let k = 0; k < 300; k++) {
+    const R2 = rng(`viti-${L}-${k}`), triple = [];
+    for (let i = 0; i < tot / 3; i++) triple.push(i < nC ? i : Math.floor(R2() * nC));
+    const cols = triple.flatMap((c) => [c, c, c]).sort(() => R2() - 0.5);
+    const all = plates.flatMap((p) => p.screws); all.forEach((sc, i) => (sc.c = cols[i]));
+    const boxes = triple.slice().sort(() => R2() - 0.5);
+    const r = risolvi(plates, boxes);
+    const score = !r.ok || r.max > 4 ? -1 : r.max >= target ? 100 - (r.max - target) : r.max;
+    if (score >= 0 && (!best || score > best.score)) best = { score, max: r.max, cols: all.map((sc) => sc.c), boxes };
+    if (score === 100) break;
   }
-  const boxes = []; let last = -1;
-  for (let i = 0; i < order.length; i += 3) { let c; do c = Math.floor(R() * nC); while (c === last && nC > 1); last = c; boxes.push(c); order.slice(i, i + 3).forEach((s) => (s.c = c)); }
+  if (!best) { // ripiego sicuro: ordine di smontaggio diretto
+    const alive = new Set(plates.map((p) => p.id)), left = new Map(plates.map((p) => [p.id, [...p.screws]])), order = [];
+    while (order.length < tot) { const fs = []; for (const p of plates) if (alive.has(p.id)) for (const x of left.get(p.id)) if (!coperta(plates, alive, p.id, x)) fs.push([p.id, x]); const [pid, x] = fs[0]; order.push(x); const l = left.get(pid); l.splice(l.indexOf(x), 1); if (!l.length) alive.delete(pid); }
+    const boxes = []; for (let i = 0; i < order.length; i += 3) { const c = (i / 3) % nC; boxes.push(c); order.slice(i, i + 3).forEach((x) => (x.c = c)); }
+    return { plates, boxes };
+  }
+  plates.flatMap((p) => p.screws).forEach((sc, i) => (sc.c = best.cols[i]));
+  const boxes = best.boxes;
   return { plates, boxes };
+}
+// risolutore "furbo": prende le viti che vanno in scatola, altrimenti mette in cassetta quella che servirà prima
+export function risolvi(plates, boxesQ, cap = BUF) {
+  const alive = new Set(plates.map((p) => p.id)), via = new Set(); let vis = [{ c: boxesQ[0], n: 0 }, boxesQ[1] != null ? { c: boxesQ[1], n: 0 } : null], qi = 2, buf = [], max = 0;
+  const rest = (p) => p.screws.filter((x) => !via.has(x)).length;
+  for (let guard = 0; guard < 400; guard++) {
+    const free = []; for (const p of plates) if (alive.has(p.id)) for (const x of p.screws) if (!via.has(x) && !coperta(plates, alive, p.id, x)) free.push([p, x]);
+    if (!free.length) break;
+    let pick = free.find(([, x]) => vis.some((b) => b && b.c === x.c && b.n < 3));
+    let inBox = !!pick;
+    if (!pick) {
+      if (buf.length >= cap) return { ok: false, max };
+      const when = (c) => { const i = boxesQ.indexOf(c, qi); return i < 0 ? 999 : i; };
+      pick = free.slice().sort((a, b) => when(a[1].c) - when(b[1].c) || rest(a[0]) - rest(b[0]))[0];
+    }
+    const [p, x] = pick; via.add(x);
+    if (inBox) vis.find((b) => b && b.c === x.c && b.n < 3).n++; else buf.push(x.c);
+    if (!rest(p)) alive.delete(p.id);
+    max = Math.max(max, buf.length);
+    for (let i = 0; i < 2; i++) while (vis[i] && vis[i].n >= 3) { vis[i] = qi < boxesQ.length ? { c: boxesQ[qi++], n: 0 } : null; if (vis[i]) { let k; while (vis[i].n < 3 && (k = buf.indexOf(vis[i].c)) >= 0) { buf.splice(k, 1); vis[i].n++; } } }
+  }
+  return { ok: plates.every((p) => !rest(p)) && !buf.length, max };
 }
 function coperta(plates, alive, pid, s) {
   for (const q of plates) if (q.id > pid && alive.has(q.id) && s.x >= q.x - 0.42 && s.x <= q.x + q.w + 0.42 && s.y >= q.y - 0.42 && s.y <= q.y + q.h + 0.42) return true;
