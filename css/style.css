@@ -1855,3 +1855,30 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .ls-del { flex: none; border: 0; background: transparent; color: #c9b98f; font-weight: 900; font-size: .9rem; width: 28px; height: 28px; border-radius: 8px; }
 .ls-sep { display: flex; align-items: center; justify-content: space-between; margin: 14px 4px 2px; font-weight: 900; font-size: .8rem; color: #8a7650; text-transform: uppercase; letter-spacing: .05em; }
 .ls-modelli { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .ls-mod { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; border-radius: 14px; padding: 10px 4px; background: #fdf6e3; font: inherit; font-size: .78rem; font-weight: 800; } .ls-mod span { font-size: 1.5rem; } .ls-mod.on { background: #ffcc4d; }
+/* ── 🎡 Ruota della decisione ── */
+.ru-root { background: radial-gradient(circle at 50% 35%, #5b3fb0, #2a1a5e 60%, #1a1040); color: #fff; }
+.ru-root .cg-title b, .ru-root .cg-title span { color: #fff; }
+.ru-main { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; align-items: center; gap: 14px; padding-bottom: 30px; }
+.ru-dom { display: flex; gap: 6px; overflow-x: auto; width: 100%; scrollbar-width: none; padding: 2px; } .ru-dom::-webkit-scrollbar { display: none; }
+.ru-d { flex: none; display: flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 9px 14px; font: inherit; font-weight: 800; font-size: .85rem; background: rgba(255,255,255,.12); color: #fff; white-space: nowrap; }
+.ru-d.on { background: #fff; color: #3b2a6b; }
+.ru-wheel { position: relative; display: grid; place-items: center; filter: drop-shadow(0 14px 30px rgba(0,0,0,.45)); }
+.ru-freccia { position: absolute; top: -10px; left: 50%; width: 0; height: 0; margin-left: -16px; border-left: 16px solid transparent; border-right: 16px solid transparent; border-top: 34px solid #ff4d6d; filter: drop-shadow(0 3px 2px rgba(0,0,0,.35)); transform-origin: 50% 0; }
+.ru-freccia::after { content: ''; position: absolute; left: -7px; top: -32px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+.ru-freccia.tic { animation: ru-tic .12s ease-out; } @keyframes ru-tic { 50% { transform: rotate(-14deg); } }
+.ru-gira { position: absolute; width: 27%; aspect-ratio: 1; border-radius: 50%; border: 5px solid #fff; background: radial-gradient(circle at 35% 30%, #ff8fa3, #ff4d6d 60%, #c9184a); color: #fff; font: inherit; font-weight: 900; font-size: clamp(.9rem, 4.2vw, 1.25rem); letter-spacing: .03em; box-shadow: 0 6px 14px rgba(0,0,0,.35), inset 0 -4px 0 rgba(0,0,0,.2); animation: ru-pulsa 1.6s ease-in-out infinite; }
+.ru-gira:disabled { animation: none; filter: grayscale(.4); } .ru-wheel.va .ru-gira { animation: none; }
+@keyframes ru-pulsa { 50% { transform: scale(1.07); } }
+.ru-sotto { width: 100%; display: flex; flex-direction: column; gap: 8px; }
+.ru-lab { font-weight: 800; opacity: .8; font-size: .85rem; }
+.ru-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.ru-chip { display: inline-flex; align-items: center; gap: 6px; border: 0; border-radius: 99px; padding: 5px 10px 5px 5px; font: inherit; font-weight: 800; font-size: .85rem; background: rgba(255,255,255,.1); color: rgba(255,255,255,.5); }
+.ru-chip.on { background: rgba(255,255,255,.92); color: #3b2a6b; } span.ru-chip { padding: 7px 6px 7px 12px; }
+.ru-chip .avatar { width: 28px; height: 28px; }
+.ru-x { border: 0; background: rgba(59,42,107,.12); color: #3b2a6b; width: 22px; height: 22px; border-radius: 50%; font-size: .7rem; font-weight: 900; }
+.ru-add { display: flex; gap: 6px; } .ru-add input { flex: 1; border: 0; border-radius: 14px; padding: 10px 12px; font: inherit; }
+.ru-rip { font-size: .82rem; opacity: .85; display: flex; align-items: center; gap: 6px; }
+.ru-esito { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(10,5,30,.6); backdrop-filter: blur(4px); animation: fadein .25s; }
+.ru-esito-in { background: #fff; color: #2b1d4f; border-radius: 28px; padding: 24px 20px; width: min(320px, 86vw); text-align: center; display: flex; flex-direction: column; align-items: center; gap: 6px; animation: tr-pop .5s cubic-bezier(.2,1.6,.4,1); }
+.ru-esito-in h2 { margin: 0 0 8px; font-size: 1.8rem; } .ru-esito-in small { font-weight: 800; color: #7a6aa5; text-transform: uppercase; letter-spacing: .05em; } .ru-esito-emo { font-size: 3.4rem; }
+.ru-esito-in .btn { width: 100%; }
