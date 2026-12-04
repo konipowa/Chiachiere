@@ -129,7 +129,7 @@ export function startMahjong({ level, onWin, onClose }) {
   const match = (a, b) => a !== b && a.m === b.m;
 
   function build() {
-    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>Mahjong</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
+    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>Tesserato</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
       <div class="mj-prog"><i></i><span></span></div><div class="mj-wrap"><div class="mj-board"></div></div><div class="mj-combo"></div>
       <div class="mj-tools"><button class="mj-tool mj-undo">↩️ Annulla</button><button class="mj-tool mj-hint">💡 Aiuto</button><button class="mj-tool mj-shuf">🔀 Mescola <em></em></button></div>`;
     root.querySelector('.mj-x').onclick = close; root.querySelector('.mj-undo').onclick = undo; root.querySelector('.mj-hint').onclick = hint; root.querySelector('.mj-shuf').onclick = () => reshuffle(false);

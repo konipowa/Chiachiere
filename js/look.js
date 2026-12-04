@@ -71,7 +71,7 @@ export const FX = {
     <circle class="lk-num" cx="10" cy="10" r="3.4" fill="#ff7a59"/><circle class="lk-num lk-d1" cx="29" cy="12" r="3.4" fill="#4fb3d9"/>
     <circle class="lk-num lk-d2" cx="17" cy="30" r="3.4" fill="#9b59b6"/><circle class="lk-num lk-d3" cx="30" cy="30" r="3.4" fill="#27ae60" opacity="0"/>
     <text x="22" y="22" font-size="7" font-weight="900" fill="#3b2f2f" text-anchor="middle" font-family="system-ui" opacity=".5">✕</text>` },
-  mahjong: { name: 'La tessera', from: 'Mahjong', bg: '#1f7a5a', svg: `
+  mahjong: { name: 'La tessera', from: 'Tesserato', bg: '#1f7a5a', svg: `
     <g class="lk-flip2"><rect x="9" y="6" width="22" height="29" rx="4" fill="#2b8f6b"/><rect x="7.5" y="4.5" width="22" height="29" rx="4" fill="#fffdf6" stroke="#d8c7a2"/>
     <text x="18.5" y="26" font-size="17" font-weight="900" text-anchor="middle" fill="#c0392b" font-family="serif">中</text></g>
     <circle class="lk-spark" cx="31" cy="7" r="1.8" fill="#ffd23f"/>` },
@@ -103,7 +103,7 @@ export const TROFEI = [
   ['parola_inf', '♾️', 'Parola infinita', 'parole di fila', [5, 15, 30]],
   ['blocchi', '🟦', 'Blocchi 8×8', 'punti record', [2000, 8000, 20000]],
   ['founder', '🔎', 'Friend Founder', 'livelli finiti', [5, 20, 50]],
-  ['mahjong', '🀄', 'Mahjong', 'tavoli puliti', [3, 15, 40]],
+  ['mahjong', '🀄', 'Tesserato', 'tavoli puliti', [3, 15, 40]],
   ['palline', '🫧', "Palline d'acquario", 'punti record', [5000, 20000, 50000]],
   ['astro', '🚀', 'Astro Assalto', 'punti record', [100000, 800000, 2000000]],
   ['topolini', '🐭', 'Topolini', 'livello raggiunto', [5, 15, 30]],
@@ -115,7 +115,7 @@ export const TROFEI = [
   ['borgo_lotti', '🗺️', 'Latifondista', 'lotti nel rione', [6, 10, 16]],
 ];
 export const TROFEO_FX = { mahjong: 'mahjong', founder: 'founder', blocchi: 'blocchi', borgo_edifici: 'gru', palline: 'acquario', astro: 'razzo', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', tavolo: 'dado', grotta: 'pipistrello', topolini: 'topo', retro: 'invasore', chiacchierone: 'fumetto', costante: 'fiamma' };
-export const CAMPIONI = { mahjong: ['🀄', 'Mahjong'], founder: ['🔎', 'Friend Founder'], blocchi: ['🟦', 'Blocchi 8×8'], borgo: ['🏘️', 'Borgo'], parola: ['🔤', 'Parola del giorno'], sudoku: ['🔢', 'Sudoku'], puzzle: ['🧩', 'Puzzle'], ponti: ['🌉', 'Ponti'], riflessi: ['⚡', 'Riflessi'], palline: ['🫧', "Palline d'acquario"], astro: ['🚀', 'Astro Assalto'], topolini: ['🐭', 'Topolini'], grotta: ['🦇', 'Grotta'], retro: ['👾', 'Sala giochi'], tavolo: ['🎲', 'Giochi da tavolo'] };
+export const CAMPIONI = { mahjong: ['🀄', 'Tesserato'], founder: ['🔎', 'Friend Founder'], blocchi: ['🟦', 'Blocchi 8×8'], borgo: ['🏘️', 'Borgo'], parola: ['🔤', 'Parola del giorno'], sudoku: ['🔢', 'Sudoku'], puzzle: ['🧩', 'Puzzle'], ponti: ['🌉', 'Ponti'], riflessi: ['⚡', 'Riflessi'], palline: ['🫧', "Palline d'acquario"], astro: ['🚀', 'Astro Assalto'], topolini: ['🐭', 'Topolini'], grotta: ['🦇', 'Grotta'], retro: ['👾', 'Sala giochi'], tavolo: ['🎲', 'Giochi da tavolo'] };
 export const CAMPIONE_FX = { mahjong: 'mahjong', founder: 'founder', blocchi: 'blocchi', borgo: 'gru', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', palline: 'acquario', astro: 'razzo', topolini: 'topo', grotta: 'pipistrello', retro: 'invasore', tavolo: 'dado' };
 export const TIER = ['', 'bronzo', 'argento', 'oro'];
 
