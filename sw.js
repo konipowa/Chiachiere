@@ -1,7 +1,9 @@
 // Service worker: rete prima, cache come riserva (solo file dell'app, mai i dati).
-const CACHE = 'chiacchiere-v88';
-const SHELL = ['./', './index.html', './css/style.css', './js/app.js', './js/parole.js', './js/topolini.js', './js/livelli-topolini.js', './giochi/palline/index.html', './js/vendor/supabase.js', './manifest.webmanifest', './icons/icon-192.png'];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL))); self.skipWaiting(); });
+const CACHE = 'chiacchiere-v89';
+// file dell'avvio già con la loro versione: li scarico in anticipo, così la prima apertura dopo un aggiornamento è veloce
+const SHELL = ['./', './index.html', './css/style.css?v=89', './js/app.js?v=89', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
+  ...['balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=89`)];
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chiacchiere-v') && k !== CACHE).map((k) => caches.delete(k)))));
   self.clients.claim();
@@ -22,9 +24,20 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  e.respondWith(fetch(e.request.url, { cache: 'no-cache' }).then((r) => {
-    const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); return r;
-  }).catch(() => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'))));
+  // ⚡ file con la versione nel nome (…?v=89) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
+  const fisso = url.searchParams.has('v') || /\/(icons|fonts|giochi|vendor)\//.test(url.pathname) || /\.(png|jpg|jpeg|webp|svg|woff2?|mp3|ogg)$/.test(url.pathname);
+  if (fisso) {
+    e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })));
+    return;
+  }
+  // la pagina e i pochi file senza versione: internet prima (per avere gli aggiornamenti), ma se tarda più di 2,5 secondi uso quella salvata
+  e.respondWith(new Promise((resolve) => {
+    let done = false; const fine = (r) => { if (!done && r) { done = true; resolve(r); } };
+    const cached = () => caches.match(e.request, { ignoreSearch: true }).then((r) => r || caches.match('./index.html'));
+    const t = setTimeout(() => cached().then(fine), 2500);
+    fetch(e.request.url, { cache: 'no-cache' }).then((r) => { clearTimeout(t); const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); fine(r); })
+      .catch(() => { clearTimeout(t); cached().then((r) => fine(r || Response.error())); });
+  }));
 });
 
 // ---- notifiche push ----
