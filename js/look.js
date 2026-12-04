@@ -103,6 +103,8 @@ export const TROFEI = [
   ['parola_inf', '♾️', 'Parola infinita', 'parole di fila', [5, 15, 30]],
   ['blocchi', '🟦', 'Blocchi 8×8', 'punti record', [2000, 8000, 20000]],
   ['founder', '🔎', 'Friend Founder', 'livelli finiti', [5, 20, 50]],
+  ['travasi', '🧪', 'Travasi', 'livelli finiti', [5, 20, 50]],
+  ['viti', '🔩', 'Svitati!', 'livelli finiti', [5, 15, 40]],
   ['mahjong', '🀄', 'Tesserato', 'tavoli puliti', [3, 15, 40]],
   ['palline', '🫧', "Palline d'acquario", 'punti record', [5000, 20000, 50000]],
   ['astro', '🚀', 'Astro Assalto', 'punti record', [100000, 800000, 2000000]],
