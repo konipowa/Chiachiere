@@ -1540,3 +1540,9 @@ body.con-tema .topfix { background: rgba(255,255,255,.55); }
 .ff-over { position: fixed; inset: 0; z-index: 90; display: grid; place-items: center; background: rgba(40,20,30,.45); backdrop-filter: blur(3px); animation: fadein .3s; }
 .ff-card { background: #fff; border-radius: 26px; padding: 20px; width: min(320px, 86vw); text-align: center; animation: tr-pop .5s cubic-bezier(.2,1.6,.4,1); display: flex; flex-direction: column; gap: 6px; }
 .ff-card h2 { margin: 0; } .ff-card p { color: #6b5d48; margin: 4px 0 8px; } .ff-stars { font-size: 2rem; letter-spacing: 4px; color: #f2c94c; }
+.nov-toast { position: fixed; z-index: 9990; top: calc(56px + var(--safe-t)); left: 50%; transform: translateX(-50%); width: min(92vw, 380px); display: flex; align-items: center; gap: 10px; border: 0; font: inherit; text-align: left; background: #fff; border-radius: 18px; padding: 8px 10px; box-shadow: 0 10px 30px rgba(0,0,0,.22); cursor: pointer; animation: nov-in .5s cubic-bezier(.2,1.5,.4,1); }
+@keyframes nov-in { from { transform: translate(-50%, -30px); opacity: 0; } }
+.nov-ico { width: 42px; height: 42px; border-radius: 12px; display: grid; place-items: center; font-size: 24px; flex-shrink: 0; }
+.nov-txt { flex: 1; display: flex; flex-direction: column; } .nov-txt small { color: #8a7a64; font-weight: 700; }
+.nov-go { background: linear-gradient(135deg, #ff4d6d, #ff9f43); color: #fff; font-weight: 900; font-size: .8rem; border-radius: 99px; padding: 6px 12px; }
+.nov-x { font-style: normal; color: #b8a890; padding: 4px 6px; }
