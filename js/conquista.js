@@ -1,7 +1,7 @@
 // 🗺️ Conquista: gioco di strategia stile "conquista il mondo", su una mappa a esagoni delle nostre parti.
 // Rinforzi → attacchi coi dadi (fino a 3 contro 3) → uno spostamento. Le carte si scambiano per truppe extra.
 
-import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=101';
+import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=102';
 
 const ROWS = [
   'AAA.BBB',
