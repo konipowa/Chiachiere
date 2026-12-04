@@ -109,3 +109,55 @@ export function fxSvg(id) {
   s.innerHTML = `<svg viewBox="0 0 40 40" aria-hidden="true">${f.svg.replaceAll('lkaq', k)}</svg>`;
   return s;
 }
+
+// 🛍️ Negozio: temi animati per lo sfondo (7 giorni) ed emoji animate per la faccina (7 giorni o per sempre)
+// prezzi uguali a negozio_catalogo() sul server
+export const TEMI = {
+  neve: { name: 'Neve', ico: '❄️', sett: 40, bg: 'linear-gradient(180deg,#dfefff,#f7fbff)', parts: ['❄️', '❅', '❆', '•'], mode: 'fall' },
+  natale: { name: 'Natale', ico: '🎄', sett: 60, bg: 'linear-gradient(180deg,#fde6e6,#eaf7ea)', parts: ['❄️', '⭐', '🎁', '🔔', '•'], mode: 'fall', lights: true },
+  mare: { name: 'Mare di Barcola', ico: '🌊', sett: 40, bg: 'linear-gradient(180deg,#d9f1ff,#bfe6fb)', parts: ['⛵', '🐟', '🫧', '🐚'], mode: 'drift', waves: true },
+  spazio: { name: 'Spazio', ico: '🌌', sett: 50, bg: 'radial-gradient(circle at 30% 20%,#3b2a8a,#0c0626 75%)', parts: ['✦', '✧', '⭐', '🪐', '☄️'], mode: 'twinkle', dark: true },
+  aurora: { name: 'Aurora boreale', ico: '🌈', sett: 60, bg: 'linear-gradient(160deg,#a8edea,#fed6e3,#c3b1ff,#a8edea)', parts: ['✨'], mode: 'twinkle', aurora: true },
+  bora: { name: 'Bora', ico: '💨', sett: 50, bg: 'linear-gradient(180deg,#e7eef5,#f6f8fb)', parts: ['🍃', '🍂', '💨', '🍃', '—'], mode: 'wind' },
+  sakura: { name: 'Ciliegi in fiore', ico: '🌸', sett: 50, bg: 'linear-gradient(180deg,#fff0f5,#ffe4ee)', parts: ['🌸', '🌸', '💮', '•'], mode: 'fall' },
+  lucciole: { name: 'Lucciole', ico: '✨', sett: 50, bg: 'radial-gradient(circle at 50% 120%,#1e3a2b,#0b1712 70%)', parts: ['•'], mode: 'firefly', dark: true },
+  bolle: { name: 'Bolle', ico: '🫧', sett: 40, bg: 'linear-gradient(180deg,#e6fbff,#d4f1ff)', parts: ['🫧', '○', '🫧', '◦'], mode: 'rise' },
+  neon: { name: 'Neon anni 80', ico: '🕹️', sett: 80, bg: 'linear-gradient(180deg,#2b0a3d 0%,#6a1b6e 55%,#ff6ec7 100%)', parts: ['✦', '◆', '▲'], mode: 'twinkle', dark: true, grid: true },
+};
+export const EMOJI = {
+  fantasma: { name: 'Fantasmino', e: '👻', sett: 150, sempre: 1500, anim: 'float' },
+  robot: { name: 'Robottino', e: '🤖', sett: 150, sempre: 1500, anim: 'beep' },
+  polpo: { name: 'Polpo', e: '🐙', sett: 150, sempre: 1500, anim: 'wobble' },
+  gatto: { name: 'Gattino', e: '🐱', sett: 150, sempre: 1500, anim: 'tilt' },
+  pinguino: { name: 'Pinguino', e: '🐧', sett: 150, sempre: 1500, anim: 'waddle' },
+  dino: { name: 'Dinosauro', e: '🦖', sett: 200, sempre: 2000, anim: 'stomp' },
+  alieno: { name: 'Alieno', e: '👽', sett: 200, sempre: 2000, anim: 'ufo' },
+  volpe: { name: 'Volpe', e: '🦊', sett: 200, sempre: 2000, anim: 'tilt' },
+  unicorno: { name: 'Unicorno', e: '🦄', sett: 250, sempre: 2500, anim: 'gallop', fx: 'rainbow' },
+  drago: { name: 'Drago', e: '🐉', sett: 300, sempre: 3000, anim: 'float', fx: 'fire' },
+  corona: { name: 'Corona reale', e: '👑', sett: 400, sempre: 4000, anim: 'spin', fx: 'gold' },
+  diamante: { name: 'Diamante', e: '💎', sett: 500, sempre: 5000, anim: 'spin', fx: 'shine' },
+};
+export function emojiEl(id) {
+  const x = EMOJI[id]; if (!x) return null;
+  const s = document.createElement('span'); s.className = `em em-${x.anim}${x.fx ? ' emfx-' + x.fx : ''}`;
+  s.innerHTML = `<i>${x.e}</i>`; return s;
+}
+// lo sfondo animato dietro tutta l'app
+export function temaLayer(id) {
+  const t = TEMI[id]; if (!t) return null;
+  const el = document.createElement('div'); el.className = `tema tm-${t.mode}${t.dark ? ' tm-dark' : ''}`; el.style.background = t.bg;
+  if (t.aurora) el.insertAdjacentHTML('beforeend', '<div class="tm-aurora"></div>');
+  if (t.grid) el.insertAdjacentHTML('beforeend', '<div class="tm-grid"></div><div class="tm-sun"></div>');
+  if (t.waves) el.insertAdjacentHTML('beforeend', '<div class="tm-wave w1"></div><div class="tm-wave w2"></div>');
+  if (t.lights) el.insertAdjacentHTML('beforeend', `<div class="tm-lights">${Array.from({ length: 16 }, (_, i) => `<b style="--c:${['#ff4d4d', '#ffd23f', '#4fd16b', '#4fb3ff'][i % 4]};animation-delay:${(i % 4) * 0.35}s"></b>`).join('')}</div>`);
+  const n = t.mode === 'firefly' ? 26 : t.mode === 'twinkle' ? 34 : 22;
+  for (let i = 0; i < n; i++) {
+    const p = document.createElement('span'); p.textContent = t.parts[i % t.parts.length];
+    p.style.left = Math.random() * 100 + '%'; p.style.top = Math.random() * 100 + '%';
+    p.style.fontSize = (t.mode === 'twinkle' || t.mode === 'firefly' ? 6 + Math.random() * 12 : 12 + Math.random() * 18) + 'px';
+    p.style.animationDuration = (t.mode === 'wind' ? 3 + Math.random() * 4 : 7 + Math.random() * 10) + 's'; p.style.animationDelay = -Math.random() * 14 + 's';
+    p.style.opacity = 0.35 + Math.random() * 0.5; el.append(p);
+  }
+  return el;
+}
