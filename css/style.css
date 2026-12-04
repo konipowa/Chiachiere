@@ -1826,3 +1826,32 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .sp-root .cg-title b, .sp-root .cg-title span { color: #1d4a32; }
 .sp-form + *, .sheet input.sp-imp { box-sizing: border-box; }
 .sheet .sp-imp-box + input { width: 100%; box-sizing: border-box; padding: 12px 14px; border-radius: 14px; border: 2px solid #e1ece5; font: inherit; font-size: 1rem; }
+/* ── 📝 Liste condivise ── */
+.ls-root { background: linear-gradient(180deg, #fffaea, #fff1d1); }
+.ls-root .cg-title b, .ls-root .cg-title span { color: #5a4210; }
+.ls-main { max-width: 560px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; padding-bottom: 40px; }
+.ls-new { padding: 14px; font-size: 1rem; }
+.ls-cards { display: flex; flex-direction: column; gap: 10px; }
+.ls-card { display: flex; align-items: center; gap: 12px; border: 0; background: #fff; border-radius: 20px; padding: 12px 14px; font: inherit; text-align: left; color: inherit; box-shadow: 0 3px 0 rgba(120,90,20,.08), 0 6px 16px rgba(120,90,20,.06); }
+.ls-card.finita { background: #f2fbf2; }
+.ls-card-emo { width: 50px; height: 50px; border-radius: 15px; display: grid; place-items: center; font-size: 1.7rem; background: #fff4cf; flex: none; }
+.ls-card-t { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 3px; } .ls-card-t b { font-size: 1.02rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ls-card-t small { color: #8a7650; font-weight: 700; }
+.ls-bar { height: 6px; border-radius: 99px; background: #f3ead2; overflow: hidden; } .ls-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffcc4d, #3ccf7a); border-radius: 99px; transition: width .5s; }
+.ls-card-go { font-size: 1.4rem; color: #c9a54a; font-weight: 900; }
+.ls-vuoto { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.ls-add { position: sticky; top: 0; z-index: 2; display: flex; gap: 8px; padding: 6px 0; background: linear-gradient(180deg, #fffaea 75%, transparent); }
+.ls-add input { flex: 1; border: 2px solid #f0deaa; border-radius: 16px; padding: 12px 14px; font: inherit; font-size: 1rem; background: #fff; }
+.ls-add .btn.round { width: 48px; height: 48px; font-size: 1.5rem; flex: none; }
+.ls-voci { display: flex; flex-direction: column; gap: 6px; }
+.ls-voce { display: flex; align-items: center; gap: 10px; background: #fff; border-radius: 16px; padding: 8px 10px; box-shadow: 0 2px 0 rgba(120,90,20,.06); animation: ls-in .25s ease-out; }
+@keyframes ls-in { from { transform: translateY(-6px); opacity: 0; } }
+.ls-chk { width: 30px; height: 30px; flex: none; border-radius: 10px; border: 2.5px solid #e0c47a; background: #fff; color: #fff; font-weight: 900; font-size: 1rem; transition: background .2s, border-color .2s, transform .2s; }
+.ls-voce.fatto .ls-chk { background: #3ccf7a; border-color: #3ccf7a; }
+.ls-voce.scatto .ls-chk { transform: scale(1.25); }
+.ls-voce-t { flex: 1; min-width: 0; display: flex; flex-direction: column; cursor: pointer; } .ls-voce-t span { font-weight: 700; word-break: break-word; } .ls-voce-t small { font-size: .72rem; color: #8a7650; } .ls-voce-t small.porta { color: #d97706; font-weight: 800; }
+.ls-voce.fatto { background: #f7f5ee; box-shadow: none; } .ls-voce.fatto .ls-voce-t span { text-decoration: line-through; color: #a49a82; }
+.ls-porta { flex: none; width: 38px; height: 38px; border: 0; border-radius: 12px; background: #fff4cf; font-size: 1.1rem; display: grid; place-items: center; padding: 0; }
+.ls-porta.on { background: transparent; } .ls-porta .avatar { width: 32px; height: 32px; }
+.ls-del { flex: none; border: 0; background: transparent; color: #c9b98f; font-weight: 900; font-size: .9rem; width: 28px; height: 28px; border-radius: 8px; }
+.ls-sep { display: flex; align-items: center; justify-content: space-between; margin: 14px 4px 2px; font-weight: 900; font-size: .8rem; color: #8a7650; text-transform: uppercase; letter-spacing: .05em; }
+.ls-modelli { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; } .ls-mod { display: flex; flex-direction: column; align-items: center; gap: 2px; border: 0; border-radius: 14px; padding: 10px 4px; background: #fdf6e3; font: inherit; font-size: .78rem; font-weight: 800; } .ls-mod span { font-size: 1.5rem; } .ls-mod.on { background: #ffcc4d; }
