@@ -107,7 +107,8 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     flying.push({ c, to: i, t: 0 });
   }
   function checkLose() {
-    if (over || flying.length || board.some((v) => v.moving) || parked.some((p) => p && (p.arriving || p.leaving))) return;
+    // aspetto che tutto sia fermo: omini in volo, bus in arrivo, bus pieni che stanno per partire o che partono
+    if (over || flying.length || board.some((v) => v.moving) || parked.some((p) => p && (p.arriving || p.leaving || p.pending > 0 || p.seats >= p.cap || (p.inT ?? 1) < 1))) return;
     if (!queue.length) return;
     const c = queue[0];
     if (parked.every((p) => p !== null) && !parked.some((p) => p.color === c && p.seats < p.cap)) lose();
