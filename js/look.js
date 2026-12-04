@@ -65,6 +65,12 @@ export const FX = {
     <rect x="7" y="27" width="6" height="6" rx="1.5" fill="#ff5a5f"/><rect x="14" y="27" width="6" height="6" rx="1.5" fill="#ffb02e"/><rect x="21" y="27" width="6" height="6" rx="1.5" fill="#4cd97b"/>
     <rect x="7" y="20" width="6" height="6" rx="1.5" fill="#36c5f0"/><rect x="27" y="27" width="6" height="6" rx="1.5" fill="#b06fff" class="lk-blk"/>
     <g class="lk-drop"><rect x="20" y="6" width="6" height="6" rx="1.5" fill="#ffd93d"/><rect x="27" y="6" width="6" height="6" rx="1.5" fill="#ffd93d"/><rect x="27" y="13" width="6" height="6" rx="1.5" fill="#ffd93d"/></g>` },
+  founder: { name: 'Gli amici', from: 'Friend Founder', bg: '#fff1e0', svg: `
+    <rect x="5" y="5" width="30" height="30" rx="4" fill="#ffd6a5" stroke="#3b2f2f" stroke-width="1.5"/>
+    <path d="M5 15 H22 V25 H35 M15 5 V15 M22 25 V35" stroke="#3b2f2f" stroke-width="1.5" fill="none"/>
+    <circle class="lk-num" cx="10" cy="10" r="3.4" fill="#ff7a59"/><circle class="lk-num lk-d1" cx="29" cy="12" r="3.4" fill="#4fb3d9"/>
+    <circle class="lk-num lk-d2" cx="17" cy="30" r="3.4" fill="#9b59b6"/><circle class="lk-num lk-d3" cx="30" cy="30" r="3.4" fill="#27ae60" opacity="0"/>
+    <text x="22" y="22" font-size="7" font-weight="900" fill="#3b2f2f" text-anchor="middle" font-family="system-ui" opacity=".5">✕</text>` },
   fiamma: { name: 'La fiamma', from: 'Costante', bg: '#fff1e0', svg: `
     <path class="lk-fire" d="M20 4 C24 11 31 14 31 24 C31 31 26 36 20 36 C14 36 9 31 9 24 C9 18 13 15 15 10 C16 15 18 16 19 15 C19 11 18 8 20 4Z" fill="#ff6a3d"/>
     <path class="lk-fire lk-d1" d="M20 16 C22 20 26 22 26 27 C26 31 23 34 20 34 C17 34 14 31 14 27 C14 24 16 22 17 20 C18 22 19 22 20 21Z" fill="#ffd23f"/>` },
@@ -92,6 +98,7 @@ export const TROFEI = [
   ['parole', '🀄', 'Tessere', 'livello raggiunto', [5, 15, 30]],
   ['parola_inf', '♾️', 'Parola infinita', 'parole di fila', [5, 15, 30]],
   ['blocchi', '🟦', 'Blocchi 8×8', 'punti record', [2000, 8000, 20000]],
+  ['founder', '🔎', 'Friend Founder', 'livelli finiti', [5, 20, 50]],
   ['palline', '🫧', "Palline d'acquario", 'punti record', [5000, 20000, 50000]],
   ['astro', '🚀', 'Astro Assalto', 'punti record', [100000, 800000, 2000000]],
   ['topolini', '🐭', 'Topolini', 'livello raggiunto', [5, 15, 30]],
@@ -102,9 +109,9 @@ export const TROFEI = [
   ['borgo_edifici', '🏗️', 'Costruttore', 'livelli di botteghe e case', [20, 60, 150]],
   ['borgo_lotti', '🗺️', 'Latifondista', 'lotti nel rione', [6, 10, 16]],
 ];
-export const TROFEO_FX = { blocchi: 'blocchi', borgo_edifici: 'gru', palline: 'acquario', astro: 'razzo', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', tavolo: 'dado', grotta: 'pipistrello', topolini: 'topo', retro: 'invasore', chiacchierone: 'fumetto', costante: 'fiamma' };
-export const CAMPIONI = { blocchi: ['🟦', 'Blocchi 8×8'], borgo: ['🏘️', 'Borgo'], parola: ['🔤', 'Parola del giorno'], sudoku: ['🔢', 'Sudoku'], puzzle: ['🧩', 'Puzzle'], ponti: ['🌉', 'Ponti'], riflessi: ['⚡', 'Riflessi'], palline: ['🫧', "Palline d'acquario"], astro: ['🚀', 'Astro Assalto'], topolini: ['🐭', 'Topolini'], grotta: ['🦇', 'Grotta'], retro: ['👾', 'Sala giochi'], tavolo: ['🎲', 'Giochi da tavolo'] };
-export const CAMPIONE_FX = { blocchi: 'blocchi', borgo: 'gru', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', palline: 'acquario', astro: 'razzo', topolini: 'topo', grotta: 'pipistrello', retro: 'invasore', tavolo: 'dado' };
+export const TROFEO_FX = { founder: 'founder', blocchi: 'blocchi', borgo_edifici: 'gru', palline: 'acquario', astro: 'razzo', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', tavolo: 'dado', grotta: 'pipistrello', topolini: 'topo', retro: 'invasore', chiacchierone: 'fumetto', costante: 'fiamma' };
+export const CAMPIONI = { founder: ['🔎', 'Friend Founder'], blocchi: ['🟦', 'Blocchi 8×8'], borgo: ['🏘️', 'Borgo'], parola: ['🔤', 'Parola del giorno'], sudoku: ['🔢', 'Sudoku'], puzzle: ['🧩', 'Puzzle'], ponti: ['🌉', 'Ponti'], riflessi: ['⚡', 'Riflessi'], palline: ['🫧', "Palline d'acquario"], astro: ['🚀', 'Astro Assalto'], topolini: ['🐭', 'Topolini'], grotta: ['🦇', 'Grotta'], retro: ['👾', 'Sala giochi'], tavolo: ['🎲', 'Giochi da tavolo'] };
+export const CAMPIONE_FX = { founder: 'founder', blocchi: 'blocchi', borgo: 'gru', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', palline: 'acquario', astro: 'razzo', topolini: 'topo', grotta: 'pipistrello', retro: 'invasore', tavolo: 'dado' };
 export const TIER = ['', 'bronzo', 'argento', 'oro'];
 
 let uid = 0;
