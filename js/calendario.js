@@ -113,8 +113,17 @@ export async function openCalendario(focusId = null) {
     render();
     if (!meteoCache || Date.now() - meteoCache.at > 3600e3 || meteoCache.key !== `${getLoc().lat},${getLoc().lon}`) loadMeteo().then(() => view && render());
   }
+  // 🎂 compleanni dei membri (giorno e mese) per il mese mostrato e i prossimi
+  const compleanni = (y, m) => (D.compleanni?.() ? [...D.S.members.values()].filter((p) => p.compleanno && +p.compleanno.slice(0, 2) === m + 1).map((p) => ({ p, k: `${y}-${p.compleanno}` })) : []);
+  function prossimiComple() {
+    if (!D.compleanni?.()) return [];
+    const oggi = new Date(); oggi.setHours(0, 0, 0, 0);
+    return [...D.S.members.values()].filter((p) => p.compleanno).map((p) => { let d = new Date(oggi.getFullYear(), +p.compleanno.slice(0, 2) - 1, +p.compleanno.slice(3)); if (d < oggi) d = new Date(oggi.getFullYear() + 1, d.getMonth(), d.getDate()); return { p, d }; })
+      .sort((a, b) => a.d - b.d).filter((x) => x.d - oggi < 60 * 864e5);
+  }
   function render() {
     const first = new Date(month.getFullYear(), month.getMonth(), 1), offset = (first.getDay() + 6) % 7;
+    const bday = new Map(); for (const b of compleanni(month.getFullYear(), month.getMonth())) { if (!bday.has(b.k)) bday.set(b.k, []); bday.get(b.k).push(b.p); }
     const days = new Date(month.getFullYear(), month.getMonth() + 1, 0).getDate();
     const byDay = new Map();
     for (const e of events) { const k = dayKey(new Date(e.starts_at)); if (!byDay.has(k)) byDay.set(k, []); byDay.get(k).push(e); }
@@ -124,7 +133,7 @@ export async function openCalendario(focusId = null) {
       const date = new Date(month.getFullYear(), month.getMonth(), d), k = dayKey(date), evs = byDay.get(k) || [];
       const mine = evs.some((e) => e.event_rsvp.some((r) => r.user_id === D.S.me.id && r.status !== 'no'));
       cells.push(D.h('button', { class: 'cal-day' + (k === dayKey(today) ? ' today' : '') + (k === sel ? ' sel' : '') + (evs.length ? ' has' : ''), onclick: () => { sel = k; render(); } },
-        D.h('span', {}, d), meteoCache?.days[k] ? D.h('em', { class: 'cal-wx' }, WMO(meteoCache.days[k].code)[0]) : null, evs.length ? D.h('i', { class: 'cal-dot' + (mine ? ' mine' : '') }, evs.length > 1 ? evs.length : '') : null));
+        D.h('span', {}, d), bday.has(k) ? D.h('em', { class: 'cal-bday' }, '🎂') : null, meteoCache?.days[k] ? D.h('em', { class: 'cal-wx' }, WMO(meteoCache.days[k].code)[0]) : null, evs.length ? D.h('i', { class: 'cal-dot' + (mine ? ' mine' : '') }, evs.length > 1 ? evs.length : '') : null));
     }
     const dayEvs = byDay.get(sel) || [];
     const selDate = new Date(sel + 'T12:00:00');
@@ -139,7 +148,10 @@ export async function openCalendario(focusId = null) {
         D.h('button', { class: 'btn small', onclick: () => editEvent(null, sel) }, '➕ Evento')),
       D.h('div', { class: 'cal-meteo' }, D.h('div', { class: 'cal-meteo-t' }, meteoCache?.days[sel] ? meteoLine(meteoCache.days[sel]) : meteoCache ? 'Previsioni non ancora disponibili per questo giorno' : 'Carico il meteo…'),
         D.h('button', { class: 'cal-meteo-loc', onclick: () => pickCity(() => loadMeteo(true).then(render)) }, `${getLoc().auto ? '📍' : '🏙️'} ${getLoc().name}`, D.h('b', {}, 'Cambia'))),
-      dayEvs.length ? D.h('div', { class: 'stack' }, dayEvs.map(eventRow)) : D.h('p', { class: 'muted small', style: 'margin:0 2px 12px' }, 'Niente in programma questo giorno.'),
+      (bday.get(sel) || []).map((p) => D.h('div', { class: 'cal-bday-row' }, D.avatarEl(p, 'sm'), D.h('div', { style: 'flex:1' }, D.h('b', {}, `🎂 Compleanno di ${p.id === D.S.me.id ? 'te!' : p.username}`), D.h('div', { class: 'small muted' }, 'Tutto il giorno')),
+        p.id !== D.S.me.id && sel === dayKey(today) ? D.h('button', { class: 'btn small', onclick: async () => { await D.sb.from('messages').insert({ circle_id: D.S.circleId, user_id: D.S.me.id, body: `🎂🎉 Tanti auguri ${p.username}! 🥳` }); D.toast('🎉 Auguri mandati!'); } }, '🎉 Auguri') : null)),
+      dayEvs.length ? D.h('div', { class: 'stack' }, dayEvs.map(eventRow)) : (bday.get(sel) || []).length ? null : D.h('p', { class: 'muted small', style: 'margin:0 2px 12px' }, 'Niente in programma questo giorno.'),
+      prossimiComple().length ? D.h('div', { class: 'cal-bday-next' }, D.h('b', {}, '🎂 Prossimi compleanni'), ...prossimiComple().slice(0, 5).map((x) => D.h('div', { class: 'row', style: 'gap:8px;align-items:center' }, D.avatarEl(x.p, 'sm'), D.h('span', { style: 'flex:1' }, x.p.id === D.S.me.id ? 'Tu' : x.p.username), D.h('small', { class: 'muted' }, x.d.toDateString() === new Date().toDateString() ? 'oggi! 🎉' : x.d.toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))))) : null,
       D.h('h3', { style: 'margin:18px 2px 8px' }, '🔜 Prossimi eventi'),
       upcoming.length ? D.h('div', { class: 'stack' }, upcoming.slice(0, 15).map((e) => eventRow(e, true))) : D.h('p', { class: 'muted small', style: 'margin:0 2px' }, 'Nessun evento in arrivo. Crea il primo con ➕!'),
       D.h('button', { class: 'btn ghost block', style: 'margin-top:16px', onclick: openCollega }, '🔗 Collega al calendario del telefono'));
