@@ -2,7 +2,7 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=99';
+import { MOSAICI } from './livelli-topolini.js?v=100';
 
 const SLOTS = 5;
 
@@ -38,7 +38,8 @@ const DESIGNS = [
 ];
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
-function designFor(level) {
+function designFor(level) { const d = designBase(level); return level > LIV_DURI ? indurisci(d, level) : d; }
+function designBase(level) {
   if (level <= DESIGNS.length) {
     const d = DESIGNS[level - 1];
     const colors = [...new Set(d.map.join('').replace(/\./g, ''))];
@@ -52,6 +53,40 @@ function designFor(level) {
   const grid = [];
   for (let y = 0; y < m.h; y++) grid.push([...m.g.slice(y * m.w, (y + 1) * m.w)].map((ch) => (ch === '.' ? -1 : 'abcdefgh'.indexOf(ch))));
   return { name: m.n + (giro ? ' ' + '✦'.repeat(Math.min(giro, 5)) : ''), grid, colors: m.c };
+}
+
+// Dal livello dopo il record di tutti (56) i disegni si fanno più fitti e con più sfumature,
+// e i posti scendono a 4: con più colori che posti bisogna scegliere bene che tana aprire.
+const LIV_DURI = 56;
+const slotsFor = (level) => (level > LIV_DURI + 2 ? 4 : SLOTS);
+function hexShade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16), f = (v) => Math.max(0, Math.min(255, Math.round(v + amt * 255)));
+  return '#' + [f(n >> 16), f((n >> 8) & 255), f(n & 255)].map((v) => v.toString(16).padStart(2, '0')).join('');
+}
+function indurisci(d, level) {
+  const k = level - LIV_DURI, r = rng(level * 31 + 7);
+  let grid = d.grid.map((row) => row.slice()); const colors = d.colors.slice();
+  // più blocchi: i disegni piccoli diventano il doppio più fitti
+  if (k >= 2 && Math.max(grid.length, grid[0].length) <= 14) grid = grid.flatMap((row) => { const w = row.flatMap((c) => [c, c]); return [w, w.slice()]; });
+  // più sfumature: divido i colori più grandi in due tonalità (una più chiara, una più scura)
+  const extra = Math.min(5, 1 + Math.floor((k - 1) / 3));
+  for (let e = 0; e < extra && colors.length < 10; e++) {
+    const cnt = colors.map(() => 0); grid.forEach((row) => row.forEach((c) => c >= 0 && cnt[c]++));
+    const c = cnt.indexOf(Math.max(...cnt)); if (cnt[c] < 12) break;
+
+    // la parte interna del colore (lontana dal bordo del disegno) diventa una tonalità nuova:
+    // così quella tonalità si raggiunge solo dopo aver mangiato quello che ha intorno
+    const H2 = grid.length, W2 = grid[0].length, dep = grid.map((row) => row.map(() => 99)), q = [];
+    for (let y = 0; y < H2; y++) for (let x = 0; x < W2; x++) if (grid[y][x] >= 0 && [[1, 0], [-1, 0], [0, 1], [0, -1]].some(([dy, dx]) => (grid[y + dy]?.[x + dx] ?? -1) < 0)) { dep[y][x] = 0; q.push([y, x]); }
+    for (let h = 0; h < q.length; h++) { const [y, x] = q[h]; for (const [dy, dx] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const ny = y + dy, nx = x + dx; if (grid[ny]?.[nx] >= 0 && dep[ny][nx] > dep[y][x] + 1) { dep[ny][nx] = dep[y][x] + 1; q.push([ny, nx]); } } }
+    const cells = []; grid.forEach((row, y) => row.forEach((v, x) => v === c && cells.push([y, x, dep[y][x]])));
+    const ds = cells.map((t) => t[2]).sort((m, n) => m - n), cut = Math.max(1, ds[Math.floor(ds.length * (0.4 + r() * 0.2))]);
+    if (!cells.some((t) => t[2] >= cut) || cells.every((t) => t[2] >= cut)) break;
+    const nc = colors.length, light = e % 2 === 0;
+    colors.push(hexShade(colors[c], light ? 0.26 : -0.26));
+    for (const [y, x, dd] of cells) if (dd >= cut) grid[y][x] = nc;
+  }
+  return { ...d, grid, colors, name: d.name + ' 🎨' };
 }
 
 /* ---------------- LOGICA ---------------- */
@@ -110,7 +145,7 @@ function partnerLane(lanes, li) {
 }
 
 // controllo che il livello sia risolvibile (giocatore "ragionevole")
-function solvable(grid0, hp0, lanes0, slots) {
+function solvable(grid0, hp0, lanes0, slots, scegli = null) {
   const grid = grid0.map((r) => r.slice()), hp = hp0.map((r) => r.slice()), W = grid[0].length;
   const lanes = lanes0.map((l) => l.map((t) => ({ ...t })));
   const active = [];
@@ -144,7 +179,7 @@ function solvable(grid0, hp0, lanes0, slots) {
       return { li, pj, good: expColors.has(l[0].color) || expColors.has(lanes[pj][0].color) };
     }).filter(Boolean);
     if (!options.length) return false;
-    const o = options.find((x) => x.good) || options[0];
+    const o = scegli ? scegli(options) : options.find((x) => x.good) || options[0];
     const t = lanes[o.li].shift(); active.push(t);
     if (o.pj >= 0) active.push(lanes[o.pj].shift());
   }
@@ -153,7 +188,7 @@ function solvable(grid0, hp0, lanes0, slots) {
 
 function buildLevel(level) {
   const d = designFor(level);
-  const nLanes = 3;
+  const nLanes = 3, NSL = slotsFor(level);
   const base = d.grid.map((row) => row.map((c) => (c >= 0 ? 1 : 0)));
   const tryBuild = (attempt, f) => {
     const r = rng(level * 1000 + attempt);
@@ -175,9 +210,16 @@ function buildLevel(level) {
       if (!a || !b || a.link != null || b.link != null || a.color === b.color) continue;
       a.link = b.link = k++;
     }
-    return solvable(d.grid, hp, lanes, SLOTS) ? { ...d, hp, lanes, feats: { links: lanes.flat().some((t) => t.link != null), hard: hp.flat().some((v) => v > 1) } } : null;
+    return solvable(d.grid, hp, lanes, NSL) ? { ...d, slots: NSL, hp, lanes, feats: { links: lanes.flat().some((t) => t.link != null), hard: hp.flat().some((v) => v > 1) } } : null;
   };
   const f = features(level);
+  if (level > LIV_DURI) { // livelli nuovi: tra le combinazioni di tane scelgo quella dove toccare a caso funziona meno
+    const k = level - LIV_DURI, soglia = Math.max(0.35, 0.85 - k * 0.025), r2 = rng(level * 13 + 1);
+    const caso = (L) => { let v = 0; for (let i = 0; i < 8; i++) if (solvable(L.grid, L.hp, L.lanes, L.slots, (o) => o[Math.floor(r2() * o.length)])) v++; return v / 8; };
+    let best = null;
+    for (let attempt = 0; attempt < 40; attempt++) { const L = tryBuild(attempt, f); if (!L) continue; const e = caso(L); if (e <= soglia) return L; if (!best || e < best.e) best = { L, e }; }
+    if (best) return best.L;
+  }
   for (let attempt = 0; attempt < 80; attempt++) { const L = tryBuild(attempt, f); if (L) return L; }
   for (let attempt = 80; attempt < 200; attempt++) { const L = tryBuild(attempt, { links: 0, hard: 0, hpMax: 0 }); if (L) return L; }
   return tryBuild(999, { links: 0, hard: 0, hpMax: 0 }) || { ...d, hp: base, lanes: [makeTanks(d.grid, base, d.colors.length, level, rng(level)), [], []], feats: {} };
@@ -189,7 +231,7 @@ function shade(hex, amt) {
   const f = (v) => Math.max(0, Math.min(255, Math.round(v + amt * 255)));
   return `rgb(${f(n >> 16)},${f((n >> 8) & 255)},${f(n & 255)})`;
 }
-function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, w, h, r) : ctx.rect(x, y, w, h); }
+function rr(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect ? ctx.roundRect(x, y, Math.max(0, w), Math.max(0, h), Math.max(0, r)) : ctx.rect(x, y, w, h); }
 function drawBlock(ctx, x, y, s, col, scale = 1) {
   const pad = s * 0.06, w = (s - pad * 2) * scale, o = (s - w) / 2;
   const g = ctx.createLinearGradient(0, y + o, 0, y + o + w);
@@ -261,14 +303,15 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
   root.querySelector('.topo-x').onclick = close;
   root.querySelector('.topo-restart').onclick = () => load(level);
 
+  let NS = SLOTS;
   let G, HP, W, H, colors, lanes, slots, mice, particles, eating, exposed, totalBlocks, leftBlocks, cell, ox, oy, layout, running, over, stuckTimer, raf, last;
 
   function load(lv) {
     level = lv; modal.hidden = true; over = false; stuckTimer = 0;
-    const L = buildLevel(lv);
+    const L = buildLevel(lv); NS = L.slots || SLOTS;
     G = L.grid.map((r) => r.slice()); HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
     lanes = L.lanes.map((l) => l.map((t) => ({ ...t, left: t.count })));
-    slots = Array(SLOTS).fill(null); mice = []; particles = []; eating = new Map();
+    slots = Array(NS).fill(null); mice = []; particles = []; eating = new Map();
     exposed = exposedSet(G);
     totalBlocks = leftBlocks = HP.flat().reduce((a, b) => a + b, 0);
     root.querySelector('.topo-lvl').textContent = `Livello ${lv}`;
@@ -294,14 +337,14 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     // spazio attorno al disegno per il sentiero dei topolini (1 casella + margine), così non escono dallo schermo
     cell = Math.min(cw / (W + 3.4), (picH - 6) / (H + 3.4));
     ox = (cw - cell * W) / 2; oy = 6 + cell * 1.7 + (picH - 6 - cell * (H + 3.4)) / 2;
-    const slotW = Math.min(62, (cw - 24) / SLOTS - 10);
+    const slotW = Math.min(62, (cw - 24) / NS - 10);
     const slotY = picH + slotW * 0.75 + 12;
     const laneTop = slotY + slotW * 0.6 + 24;
     const laneW = cw / lanes.length;
     const tankW = Math.max(40, Math.min(84, laneW * 0.66, (ch - laneTop - 10) / (1.05 * 2.8)));
     layout = { cw, ch, picH, slotY, slotW, laneTop, laneW, tankW };
   }
-  const slotX = (i) => layout.cw / 2 + (i - (SLOTS - 1) / 2) * (layout.slotW + 10);
+  const slotX = (i) => layout.cw / 2 + (i - (NS - 1) / 2) * (layout.slotW + 10);
   const laneX = (i) => layout.laneW * (i + 0.5);
   const laneY = (k) => layout.laneTop + layout.tankW * 0.53 + k * layout.tankW * 0.95;
 
@@ -483,7 +526,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     }
     // posti
     const shake = now - buzzT < 300 ? Math.sin(now / 20) * 4 : 0;
-    for (let i = 0; i < SLOTS; i++) {
+    for (let i = 0; i < NS; i++) {
       const x = slotX(i) + shake;
       ctx.strokeStyle = 'rgba(200,140,110,.45)'; ctx.setLineDash([6, 6]); ctx.lineWidth = 2;
       rr(ctx, x - slotW / 2, slotY - slotW / 2, slotW, slotW * 1.05, slotW * 0.3); ctx.stroke(); ctx.setLineDash([]);
