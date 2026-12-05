@@ -2087,3 +2087,4 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .rec-ok { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: #d9f7e6; color: #1f6b3a; font-weight: 700; word-break: break-all; }
 .rec-wait { margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff3c4; color: #5a3a10; line-height: 1.4; }
 .rec-card .input { margin-top: 10px; }
+.condividi-fuori { display: block; width: 100%; background: linear-gradient(135deg, #ff4d7d, #8f6fff); color: #fff; border: 0; }
