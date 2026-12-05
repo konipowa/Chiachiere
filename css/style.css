@@ -2084,3 +2084,6 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .sh-rib.escl { background: linear-gradient(90deg, #ff4d7d, #f2b51c); color: #fff; }
 .tm-badge { position: absolute; bottom: -40px; padding: 3px 8px; border-radius: 99px; background: #ff3b5c; color: #fff; font: 900 12px system-ui, sans-serif; box-shadow: 0 3px 8px rgba(255,59,92,.35); opacity: .75; animation: tm-badge linear infinite; }
 @keyframes tm-badge { 0% { transform: translateY(0) scale(.8); } 50% { transform: translateY(-60vh) scale(1) rotate(-4deg); } 100% { transform: translateY(-125vh) scale(.9) rotate(4deg); } }
+.rec-ok { margin: 10px 0 4px; padding: 10px 12px; border-radius: 12px; background: #d9f7e6; color: #1f6b3a; font-weight: 700; word-break: break-all; }
+.rec-wait { margin-top: 10px; padding: 12px; border-radius: 12px; background: #fff3c4; color: #5a3a10; line-height: 1.4; }
+.rec-card .input { margin-top: 10px; }
