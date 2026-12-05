@@ -1959,3 +1959,8 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .olv-chat-g i.x::after { left: 2px; right: 2px; top: 7px; height: 2px; background: #8a2b2b; transform: rotate(-10deg); opacity: .7; }
 .olv-timbro.small { font-size: .7rem; padding: 2px 8px; margin: 8px 0 2px; animation: none; border-width: 3px; }
 .olv-chat-f { margin-top: 8px; font-size: .75rem; font-weight: 700; display: flex; flex-direction: column; gap: 2px; } .olv-chat-f span { opacity: .75; font-size: .7rem; }
+/* animazioni del Muro più raccolte al centro: sfumano verso i bordi e non passano sotto la barra in alto */
+.mc-parts { top: calc(70px + var(--safe-t)); bottom: calc(var(--nav-h) + 20px); -webkit-mask-image: radial-gradient(ellipse 70% 62% at 50% 48%, #000 45%, transparent 100%); mask-image: radial-gradient(ellipse 70% 62% at 50% 48%, #000 45%, transparent 100%); }
+@keyframes mp-up { from { transform: translateY(35vh); } to { transform: translateY(-45vh); } }
+@keyframes mp-down { from { transform: translateY(-40vh); } to { transform: translateY(40vh); } }
+@keyframes mp-side { from { transform: translateX(-45vw); } to { transform: translateX(45vw); } }

@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=110';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=110';
+import { QUIZ, CHI } from './muro-dati.js?v=111';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=111';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -49,7 +49,7 @@ export async function openMuro(root) {
 
   // ───── dati veri della cerchia
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [prog, scores, trof, posts, rioni, blds, votes, plays] = await Promise.all([
+  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari] = await Promise.all([
     sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
     sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
     sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
@@ -58,6 +58,7 @@ export async function openMuro(root) {
     sb.from('borgo_buildings').select('user_id,kind,level').in('user_id', ids).then((r) => r.data || []),
     sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
     sb.from('game_plays').select('game,user_id,n').or(`user_id.eq.${me},circle_id.eq.${circle}`).then((r) => r.data || []),
+    sb.from('muro_react').select('card,user_id').eq('circle_id', circle).limit(3000).then((r) => r.data || []),
   ]);
   const real = [];
   // 👑 campioni
@@ -74,6 +75,10 @@ export async function openMuro(root) {
   if (rioni.length) real.push({ w: 50, k: `borgo:${today}`, make: () => cardBorgo(rioni, blds) });
   const visti = new Set(JSON.parse(localStorage.getItem('muro-visti') || '[]'));
   real.forEach((r) => { if (visti.has(r.k)) r.w -= 60; }); // le novità prima, quello che hai già visto dopo
+  // 🔥 le card più votate tornano più spesso a chi non le ha ancora votate (chi l'ha già fatto le vede meno)
+  const nVoti = new Map(), mieVoti = new Set();
+  popolari.forEach((x) => { nVoti.set(x.card, (nVoti.get(x.card) || 0) + 1); if (x.user_id === me) mieVoti.add(x.card); });
+  real.forEach((r) => { const n = nVoti.get(r.k) || 0; if (!n) return; if (mieVoti.has(r.k)) r.w -= 15; else r.w += Math.min(50, 10 + n * 10); });
   real.sort((a, b) => b.w - a.w + (Math.random() - 0.5) * 20);
   // ✨ giochi nuovi: escono per primi finché non li hai visti
   const novita = D.gameCatalog().filter((g) => g.nuovo && Date.now() - new Date(g.nuovo) < 21 * 864e5 && !visti.has(`novita:${g.id}`)).map((g) => ({ w: 999, k: `novita:${g.id}`, make: () => cardNovita(g) }));
@@ -144,7 +149,7 @@ export async function openMuro(root) {
   function shell(scene, k, ...content) {
     const [bg, parts, mode] = SCENE[scene] || SCENE.quiz;
     const pbox = h('div', { class: 'mc-parts m-' + mode });
-    for (let i = 0; i < Math.min(14, parts.length * 3); i++) { const s = h('span', {}, parts[i % parts.length]); s.style.left = Math.random() * 100 + '%'; s.style.top = Math.random() * 100 + '%'; s.style.fontSize = 16 + Math.random() * 26 + 'px'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; s.style.opacity = 0.35 + Math.random() * 0.5; pbox.append(s); }
+    for (let i = 0; i < Math.min(14, parts.length * 3); i++) { const s = h('span', {}, parts[i % parts.length]); s.style.left = 10 + Math.random() * 72 + '%'; s.style.top = 16 + Math.random() * 62 + '%'; s.style.fontSize = 16 + Math.random() * 26 + 'px'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; s.style.opacity = 0.35 + Math.random() * 0.5; pbox.append(s); }
     const el = h('section', { class: 'mc sc-' + scene, 'data-k': k, style: `background:${bg}` }, pbox, h('div', { class: 'mc-in' }, ...content), h('div', { class: 'mc-side' }));
     el.addEventListener('pointerup', (ev) => { if (ev.target.closest('button,input,a,.mc-side')) return; const t = Date.now(); if (t - lastTap < 320) { const rs = react.get(k) || []; if (rs.find((r) => r.user_id === me)?.emoji !== '❤️') toggleReact(k, '❤️', el.querySelector('.mc-r')); heart(ev.clientX, ev.clientY); } lastTap = t; });
     return el;
