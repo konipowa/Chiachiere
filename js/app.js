@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=117';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=117';
-import { initMuro, openMuro } from './muro.js?v=117';
-import { ICONE } from './icone-temi.js?v=117';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=117';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=117';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=117';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=117';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=117';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=117';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=117';
-import { initSpese, openSpese } from './spese.js?v=117';
-import { initListe, openListe } from './liste.js?v=117';
-import { initRuota, openRuota } from './ruota.js?v=117';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=117';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=118';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=118';
+import { initMuro, openMuro } from './muro.js?v=118';
+import { ICONE } from './icone-temi.js?v=118';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=118';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=118';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=118';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=118';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=118';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=118';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=118';
+import { initSpese, openSpese } from './spese.js?v=118';
+import { initListe, openListe } from './liste.js?v=118';
+import { initRuota, openRuota } from './ruota.js?v=118';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=118';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '117';
+const VERSIONE = '118';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -149,9 +149,9 @@ initMuro({ sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g) });
-const openBorgo = lazy('./borgo.js?v=117', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=117', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=117', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=118', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=118', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=118', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -1712,7 +1712,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=117');
+  const { startTessere } = await import('./tessere.js?v=118');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1852,7 +1852,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=117');
+  const { startGrotta } = await import('./grotta.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1868,7 +1868,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=117');
+  const { startAstro } = await import('./astro.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1883,7 +1883,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=117');
+  const { startMahjong } = await import('./mahjong.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1898,7 +1898,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=117');
+  const { startTravasi } = await import('./travasi.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -1912,7 +1912,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=117');
+  const { startViti } = await import('./viti.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -1926,7 +1926,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=117');
+  const { startFounder } = await import('./founder.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1942,7 +1942,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=117');
+  const { startBlocchi } = await import('./blocchi.js?v=118');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1958,7 +1958,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=117');
+  const { startRetro } = await import('./retro/hub.js?v=118');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1966,7 +1966,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=117');
+  const { startBus } = await import('./bus.js?v=118');
   startBus({
     level,
     onWin: async (next) => {
@@ -1982,7 +1982,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=117');
+  const { startTopolini } = await import('./topolini.js?v=118');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2624,19 +2624,19 @@ function rarita(cat, prezzo) {
   return prezzo >= 1000 ? 'leggendario' : prezzo >= 600 ? 'epico' : prezzo >= 300 ? 'raro' : 'comune';
 }
 const SKINS = [
-  { gioco: 'parola', id: 'olivetti', nome: 'Olivetti Lettera 22', ico: '🖋️', gnome: 'Parola del giorno', prezzo: 90,
-    desc: 'Parola del giorno battuta a macchina: foglio nel rullo, martelletto a ogni lettera, timbri e matita per i risultati, e alla fine il foglio esce col timbro. Nei risultati in chat compare «battuta a macchina da te». Dura 7 giorni.' },
-  { gioco: 'borgo', id: 'premium', nome: 'Borgo Premium', ico: '🏰', gnome: 'Borgo', prezzo: 150,
-    desc: 'Il tuo rione diventa da gioco gestionale di lusso: case e botteghe rifatte con tetti di tegole, persiane, fioriere, balconi, tende a strisce e insegne. Il borgo intorno a te si arricchisce di siepi, acciottolato, alberi da frutto e lampioni in ferro battuto. La merce raccolta vola nel contatore. Gli amici vedono le tue case premium. Dura 7 giorni.' },
+  { gioco: 'parola', id: 'olivetti', nome: 'Olivetti Lettera 22', ico: '🖋️', gnome: 'Parola del giorno', prezzo: 90, sempre: 1500,
+    desc: 'Parola del giorno battuta a macchina: foglio nel rullo, martelletto a ogni lettera, timbri e matita per i risultati, e alla fine il foglio esce col timbro. Nei risultati in chat compare «battuta a macchina da te». Per 7 giorni o per sempre.' },
+  { gioco: 'borgo', id: 'premium', nome: 'Borgo Premium', ico: '🏰', gnome: 'Borgo', prezzo: 150, sempre: 2500,
+    desc: 'Il tuo rione diventa da gioco gestionale di lusso: case e botteghe rifatte con tetti di tegole, persiane, fioriere, balconi, tende a strisce e insegne. Il borgo intorno a te si arricchisce di siepi, acciottolato, alberi da frutto e lampioni in ferro battuto. La merce raccolta vola nel contatore. Gli amici vedono le tue case premium. Per 7 giorni o per sempre.' },
 ];
 const CAR_ICO = { logo: '🧩', arcobaleno: '🌈', bolle: '🫧', notte: '🌙', bora: '🪁', memory: '🃏', serpente: '🐍', gabbiano: '🕊️' };
 function shopArticoli(cat) {
   const look = S.me.look || {};
-  if (cat === 'temi') return Object.entries(TEMI).map(([id, t]) => ({ cat, id, item: 'tema:' + id, nome: t.name, ico: t.ico, prezzo: t.sett, sempre: null, own: ownedUntil('tema:' + id), on: look.tema === id, esclusivo: t.esclusivo,
-    desc: t.esclusivo ? 'Tema esclusivo: non si compra, si guadagna portando 5 amici su Chiacchiere. Cuoricini, like, notifiche e fumetti che salgono, con le icone a tema. Tuo per sempre.' : 'Sfondo animato per tutta l\'app' + (t.icone ? ', con icone e tasti a tema' : '') + '. Dura 7 giorni (ricomprandolo si allunga). Lo vedi solo tu.', extra: t.icone ? Object.values(t.icone).slice(0, 5).join(' ') : null }));
+  if (cat === 'temi') return Object.entries(TEMI).map(([id, t]) => ({ cat, id, item: 'tema:' + id, nome: t.name, ico: t.ico, prezzo: t.sett, sempre: t.sett ? t.sett * 15 : null, own: ownedUntil('tema:' + id), on: look.tema === id, esclusivo: t.esclusivo,
+    desc: t.esclusivo ? 'Tema esclusivo: non si compra, si guadagna portando 5 amici su Chiacchiere. Cuoricini, like, notifiche e fumetti che salgono, con le icone a tema. Tuo per sempre.' : 'Sfondo animato per tutta l\'app' + (t.icone ? ', con icone e tasti a tema' : '') + '. Per 7 giorni (ricomprandolo si allunga) o per sempre. Lo vedi solo tu.', extra: t.icone ? Object.values(t.icone).slice(0, 5).join(' ') : null }));
   if (cat === 'emoji') return Object.entries(EMOJI).map(([id, x]) => ({ cat, id, item: 'emoji:' + id, nome: x.name, prezzo: x.sett, sempre: x.sempre, own: ownedUntil('emoji:' + id), on: look.emoji === id, esclusivo: x.esclusivo,
     desc: x.esclusivo ? 'Faccina esclusiva con l\'aura dorata: non si compra, si guadagna portando 10 amici su Chiacchiere. La vedono tutti, in chat e in classifica. Tua per sempre.' : 'Faccina animata al posto della tua: la vedono tutti, in chat e in classifica. Per 7 giorni o per sempre.' }));
-  if (cat === 'skin') return SKINS.map((x) => ({ cat, id: x.id, gioco: x.gioco, item: `skin:${x.gioco}-${x.id}`, nome: x.nome, ico: x.ico, prezzo: x.prezzo, sempre: null, own: ownedUntil(`skin:${x.gioco}-${x.id}`), on: look['skin_' + x.gioco] === x.id, nuovo: true,
+  if (cat === 'skin') return SKINS.map((x) => ({ cat, id: x.id, gioco: x.gioco, item: `skin:${x.gioco}-${x.id}`, nome: x.nome, ico: x.ico, prezzo: x.prezzo, sempre: x.sempre, own: ownedUntil(`skin:${x.gioco}-${x.id}`), on: look['skin_' + x.gioco] === x.id, nuovo: true,
     desc: x.desc, sub: '🎮 ' + x.gnome }));
   const SK = window.Carica?.SKIN || {};
   return Object.entries(SK).map(([id, x]) => ({ cat, id, item: 'carica:' + id, nome: x.nome, ico: CAR_ICO[id], prezzo: x.prezzo, sempre: x.prezzo, solo: 'sempre', bg: x.bg, gioco: !!x.gioco,
@@ -2695,9 +2695,10 @@ function openNegozio(tab = S.shopTab || 'temi') {
       const val = a.id === 'logo' ? null : a.on ? null : a.id; await saveLook({ ...look, [k]: val, ...(k === 'emoji' && val ? { fx: null } : {}) }); m.remove(); ridisegna(); };
     const bott = (txt, cls, fn) => { const b = h('button', { class: 'sh-buy ' + cls }, h('span', {}, txt)); b.dataset.txt = txt; b.onclick = () => fn(b); return b; };
     const prezzi = [];
-    if (a.cat === 'skin') prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendila 7 giorni · ${a.prezzo} 💎`, '', (b) => compra(false, a.prezzo, b)));
+    const perSempre = () => { if (a.own !== null && a.sempre) prezzi.push(bott(`Per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b))); };
+    if (a.cat === 'skin' && a.own !== null) { prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendila 7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); perSempre(); }
     if (a.esclusivo) { if (!mia) prezzi.push(bott(`👋 ${a.esclusivo} per sbloccarlo`, 'lux', () => { m.remove(); chiudi(); openInviti(); })); }
-    else if (a.cat === 'temi') prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendilo 7 giorni · ${a.prezzo} 💎`, '', (b) => compra(false, a.prezzo, b)));
+    else if (a.cat === 'temi' && a.own !== null) { prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendilo 7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); perSempre(); }
     if (a.cat === 'emoji' && a.own !== null && !a.esclusivo) { prezzi.push(bott(`7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); prezzi.push(bott(`Per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b))); }
     if (a.cat === 'carica' && !mia) prezzi.push(bott(`Tuo per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b)));
     box.append(...[
@@ -2705,7 +2706,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
       shopPrev(a, true), h('span', { class: 'sh-rar big' }, RARITA[r][0]),
       h('h2', {}, (a.ico ? a.ico + ' ' : '') + a.nome), h('p', {}, a.desc),
       a.extra ? h('div', { class: 'sh-extra' }, a.extra) : null,
-      mia && a.own ? h('div', { class: 'sh-scade' }, a.own === null ? '★ Tuo per sempre' : `✓ Tuo ${fino(a.own)}`) : null,
+      mia && a.cat !== 'carica' ? h('div', { class: 'sh-scade' }, a.own === null ? '★ Tuo per sempre' : `✓ Tuo ${fino(a.own)}`) : null,
       a.cat === 'carica' ? h('button', { class: 'sh-buy alt', onclick: () => window.Carica?.apri(a.id) }, h('span', {}, '👀 Provalo adesso')) : null,
       mia && !(a.cat === 'carica' && a.on) ? h('button', { class: 'sh-buy ' + (a.on ? 'alt' : 'ok'), onclick: usa }, h('span', {}, a.on ? (a.cat === 'emoji' ? 'Togli' : 'Togli') : a.cat === 'emoji' ? 'Mettila' : 'Usa')) : null,
       ...prezzi,
