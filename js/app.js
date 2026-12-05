@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=109';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=109';
-import { initMuro, openMuro } from './muro.js?v=109';
-import { ICONE } from './icone-temi.js?v=109';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=109';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=109';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=109';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=109';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=109';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=109';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=109';
-import { initSpese, openSpese } from './spese.js?v=109';
-import { initListe, openListe } from './liste.js?v=109';
-import { initRuota, openRuota } from './ruota.js?v=109';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=109';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=110';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=110';
+import { initMuro, openMuro } from './muro.js?v=110';
+import { ICONE } from './icone-temi.js?v=110';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=110';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=110';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=110';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=110';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=110';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti } from './ponti.js?v=110';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=110';
+import { initSpese, openSpese } from './spese.js?v=110';
+import { initListe, openListe } from './liste.js?v=110';
+import { initRuota, openRuota } from './ruota.js?v=110';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=110';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '109';
+const VERSIONE = '110';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -147,9 +147,9 @@ initMuro({ sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
-const openBorgo = lazy('./borgo.js?v=109', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=109', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=109', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=110', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=110', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=110', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -1013,6 +1013,15 @@ async function cleanOldAudio() {
   if (old.length) sb.storage.from('audio').remove(old);
 }
 
+// 🖋️ chi ha la skin Olivetti e indovina la parola: in chat compare il foglio battuto a macchina
+function olvChatCard(m, w) {
+  const n = m.body.match(/ (\d)\/6/)[1], righe = m.body.split('\n').filter((r) => /^[🟩🟨⬜]+$/u.test(r));
+  return h('div', { class: 'bubble olv-chat', onclick: () => { openNegozio('skin'); } },
+    h('div', { class: 'olv-chat-foglio' }, h('div', { class: 'olv-chat-t' }, 'PAROLA DEL GIORNO'),
+      h('div', { class: 'olv-chat-g' }, righe.map((r) => h('div', {}, [...r].map((c) => h('i', { class: c === '🟩' ? 'g' : c === '🟨' ? 'y' : 'x' }))))),
+      h('div', { class: 'olv-timbro small' }, `INDOVINATA ${n}/6`)),
+    h('div', { class: 'olv-chat-f' }, `🖋️ battuta a macchina da ${w.username}`, h('span', {}, 'Vuoi anche tu la skin? 🛍️')));
+}
 function appendMsg(m, scroll) {
   const list = document.getElementById('chat'); if (!list) return;
   if (list.querySelector(`[data-id="${m.id}"]`)) return;
@@ -1022,6 +1031,7 @@ function appendMsg(m, scroll) {
   const bubble = m.board_id ? boardChatCard(m.board_id) : m.ponti ? pontiChatCard(m) : m.event_id ? eventChatCard(m.event_id) : m.lupus_id ? paeseChatCard(m.lupus_id) : m.file_path ? fileBubble(m) : m.sudoku ? sudokuChatCard(m) : m.puzzle ? puzzleChatCard(m) : m.game_id ? chessChatCard(m.game_id) : m.pool_id ? poolChatCard(m.pool_id) : m.foos_id ? torneoChatCard(m.foos_id) : m.audio_path ? audioBubble(m)
     : imgUrl ? h('div', { class: 'bubble photo' }, h('img', { src: imgUrl, loading: 'lazy', alt: 'foto', onclick: () => openPhoto(imgUrl),
         onload: () => { if (scroll) window.scrollTo({ top: document.body.scrollHeight }); } }), m.body ? h('div', { class: 'cap' }, m.body) : null)
+    : /^🔤 Parola del giorno [1-6]\/6/.test(m.body || '') && m.body.includes('🖋️ battuta a macchina') ? olvChatCard(m, w)
     : h('div', { class: 'bubble' }, m.body);
   const row = h('div', { class: 'msg' + (me ? ' me' : ''), 'data-id': m.id },
     me ? null : avatarEl(w, 'sm'),
@@ -1646,7 +1656,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=109');
+  const { startTessere } = await import('./tessere.js?v=110');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1730,7 +1740,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=109');
+  const { startGrotta } = await import('./grotta.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1746,7 +1756,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=109');
+  const { startAstro } = await import('./astro.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1761,7 +1771,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=109');
+  const { startMahjong } = await import('./mahjong.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1776,7 +1786,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=109');
+  const { startTravasi } = await import('./travasi.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -1790,7 +1800,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=109');
+  const { startViti } = await import('./viti.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -1804,7 +1814,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=109');
+  const { startFounder } = await import('./founder.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1820,7 +1830,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=109');
+  const { startBlocchi } = await import('./blocchi.js?v=110');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1836,7 +1846,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=109');
+  const { startRetro } = await import('./retro/hub.js?v=110');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1844,7 +1854,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=109');
+  const { startBus } = await import('./bus.js?v=110');
   startBus({
     level,
     onWin: async (next) => {
@@ -1860,7 +1870,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=109');
+  const { startTopolini } = await import('./topolini.js?v=110');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -1980,7 +1990,28 @@ function evaluate(guess, sol) {
   for (let i = 0; i < 5; i++) if (res[i] !== 'g' && left[guess[i]]) { res[i] = 'y'; left[guess[i]]--; }
   return res;
 }
+// 🎨 skin dei giochi comprate nel negozio (look.skin_<gioco> = id)
+// 🔊 suoni della macchina da scrivere, sintetizzati (niente file da scaricare)
+const olvSuono = (() => { let ac = null;
+  const ctx = () => { try { ac ??= new (window.AudioContext || window.webkitAudioContext)(); if (ac.state === 'suspended') ac.resume(); return ac; } catch { return null; } };
+  const on = () => localStorage.getItem('olv-suono') !== '0';
+  const rumore = (dur, freq, q, vol, t0 = 0) => { const a = ctx(); if (!a) return; const n = Math.floor(a.sampleRate * dur), b = a.createBuffer(1, n, a.sampleRate), d = b.getChannelData(0);
+    for (let i = 0; i < n; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / n, 6);
+    const src = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); src.buffer = b; f.type = 'bandpass'; f.frequency.value = freq; f.Q.value = q; g.gain.value = vol;
+    src.connect(f).connect(g).connect(a.destination); src.start(a.currentTime + t0); };
+  return {
+    on, toggle() { localStorage.setItem('olv-suono', on() ? '0' : '1'); return on(); },
+    tasto() { if (!on()) return; rumore(0.05, 1800 + Math.random() * 600, 1.2, 0.9); rumore(0.03, 400, 0.8, 0.5, 0.012); },
+    spazio() { if (!on()) return; rumore(0.06, 900, 1, 0.6); },
+    ding() { if (!on()) return; const a = ctx(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = 'sine'; o.frequency.value = 2350; g.gain.setValueAtTime(0.25, a.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.001, a.currentTime + 1.2);
+      o.connect(g).connect(a.destination); o.start(a.currentTime + 0.05); o.stop(a.currentTime + 1.25); rumore(0.35, 600, 0.6, 0.35, 0.25); },
+    carrello() { if (!on()) return; const a = ctx(); if (!a) return; for (let i = 0; i < 14; i++) rumore(0.02, 2400 - i * 60, 3, 0.25, i * 0.018); rumore(0.08, 300, 0.7, 0.9, 0.27); },
+    rullo() { if (!on()) return; for (let i = 0; i < 9; i++) rumore(0.025, 1200, 2, 0.35, i * 0.045); },
+  }; })();
+const skinAttiva = (g) => { const id = S.me?.look?.['skin_' + g]; return id && ownedUntil(`skin:${g}-${id}`) !== undefined ? id : null; };
 function gameParola() {
+  const olv = skinAttiva('parola') === 'olivetti';
+  let battuta = -1; // indice dell'ultima lettera battuta (per l'animazione del martelletto)
   const day = todayRome(), sol = wordOfDay(day), key = `parola-${day}-${S.me.id}`;
   let guesses = JSON.parse(localStorage.getItem(key) || '[]'), cur = '';
   const won = () => guesses.includes(sol), over = () => won() || guesses.length >= 6;
@@ -1988,8 +2019,9 @@ function gameParola() {
   function draw() {
     boardEl.replaceChildren(...Array.from({ length: 6 }, (_, r) => {
       const g = guesses[r], ev = g ? evaluate(g, sol) : null, txt = g || (r === guesses.length ? cur : '');
-      return h('div', { class: 'r' }, Array.from({ length: 5 }, (_, i) => h('div', { class: 'tile' + (ev ? ' ' + ev[i] : txt[i] ? ' filled' : '') }, txt[i] || '')));
+      return h('div', { class: 'r' + (olv && ev && r === guesses.length - 1 && justSent ? ' carrello nuova' : '') }, Array.from({ length: 5 }, (_, i) => h('div', { class: 'tile' + (ev ? ' ' + ev[i] : txt[i] ? ' filled' : '') + (olv && !g && r === guesses.length && i === battuta ? ' battuta' : ''), style: olv && ev ? `--d:${i * 120}ms;--rot:${((i * 37 + r * 11) % 9) - 4}deg` : '' }, txt[i] || '')));
     }));
+    justSent = false;
     const st = {};
     guesses.forEach((g) => evaluate(g, sol).forEach((v, i) => { const c = g[i], o = st[c]; if (v === 'g' || (v === 'y' && o !== 'g') || !o) st[c] = v; }));
     kbEl.replaceChildren(...['qwertyuiop', 'asdfghjkl', '⌫zxcvbnm⏎'].map((row) => h('div', { class: 'kr' }, [...row].map((k) =>
@@ -1998,30 +2030,42 @@ function gameParola() {
       kbEl.style.display = 'none';
       const n = won() ? guesses.length : 7;
       const grid = guesses.map((g) => evaluate(g, sol).map((v) => ({ g: '🟩', y: '🟨', x: '⬜' })[v]).join('')).join('\n');
+      if (olv && !foglioMostrato) { foglioMostrato = true; setTimeout(() => foglioFinale(n), 900); }
       msg.replaceChildren(h('div', {}, won() ? `Bravo! L'hai trovata in ${n} ${n === 1 ? 'tentativo' : 'tentativi'} 🎉` : `Peccato! La parola era: ${sol.toUpperCase()}`),
         h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async () => {
-          const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔤 Parola del giorno ${won() ? n : 'X'}/6\n${grid}` });
+          const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔤 Parola del giorno ${won() ? n : 'X'}/6\n${grid}` + (olv ? `\n🖋️ battuta a macchina da ${S.me.username}` : '') });
           toast(error ? errMsg(error) : 'Risultato mandato in chat! 💬');
         } }, '💬 Manda il risultato in chat'));
     }
   }
+  let justSent = false, foglioMostrato = over();
+  function foglioFinale(n) { // il foglio esce dal rullo e si posa sulla scrivania col timbro
+    const box = boardEl.closest('.olv'); if (!box) return;
+    const f = h('div', { class: 'olv-foglio' }, h('div', { class: 'olv-foglio-t' }, 'PAROLA DEL GIORNO'), h('div', { class: 'olv-foglio-d' }, new Date().toLocaleDateString('it-IT', { day: 'numeric', month: 'long', year: 'numeric' })),
+      h('div', { class: 'olv-foglio-p' }, sol.toUpperCase()), h('div', { class: 'olv-foglio-n' }, won() ? `${n}/6` : 'X/6'),
+      h('div', { class: 'olv-timbro' + (won() ? '' : ' no') }, won() ? 'INDOVINATA ✓' : 'NON TROVATA'), h('button', { class: 'olv-foglio-x', onclick: () => f.remove() }, 'Riponi il foglio'));
+    box.append(f); navigator.vibrate?.([8, 60, 8, 60, 30]); olvSuono.rullo();
+  }
   async function press(k) {
     if (over()) return;
-    if (k === '⌫' || k === 'Backspace') cur = cur.slice(0, -1);
+    if (k === '⌫' || k === 'Backspace') { cur = cur.slice(0, -1); battuta = -1; if (olv) olvSuono.spazio(); }
     else if (k === '⏎' || k === 'Enter') {
       if (cur.length < 5) { boardEl.children[guesses.length]?.classList.add('shake'); setTimeout(() => boardEl.children[guesses.length]?.classList.remove('shake'), 400); msg.textContent = 'Servono 5 lettere'; return; }
-      guesses.push(cur); cur = ''; localStorage.setItem(key, JSON.stringify(guesses));
+      guesses.push(cur); cur = ''; battuta = -1; justSent = true; localStorage.setItem(key, JSON.stringify(guesses)); if (olv) { navigator.vibrate?.([5, 50, 25]); olvSuono.carrello(); }
       if (over()) saveScore('parola', won() ? guesses.length : 7, { tentativi: guesses.length });
-    } else if (/^[a-z]$/i.test(k) && cur.length < 5) cur += k.toLowerCase();
+    } else if (/^[a-z]$/i.test(k) && cur.length < 5) { cur += k.toLowerCase(); battuta = cur.length - 1; if (olv) { navigator.vibrate?.(cur.length === 5 ? [6, 40, 20] : 6); olvSuono.tasto(); if (cur.length === 5) olvSuono.ding(); } }
     msg.textContent = ''; draw();
   }
   const onKey = (e) => { if (e.ctrlKey || e.metaKey) return; press(e.key); };
   document.addEventListener('keydown', onKey);
   draw();
-  openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, '🔤 Parola del giorno'),
+  if (olv && !guesses.length && !over()) setTimeout(() => olvSuono.rullo(), 250);
+  openSheet(h('div', { class: olv ? 'olv' : '' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, olv ? '🖋️ Parola del giorno' : '🔤 Parola del giorno'),
+    olv ? h('button', { class: 'btn plain olv-audio', 'aria-label': 'Suono', onclick: (e) => { e.currentTarget.textContent = olvSuono.toggle() ? '🔊' : '🔇'; olvSuono.tasto(); } }, olvSuono.on() ? '🔊' : '🔇') : null,
     h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
-  h('p', { class: 'muted small' }, '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
-  boardEl, msg, kbEl,
+  olv ? h('p', { class: 'muted small olv-leg' }, h('span', { class: 'lg g' }, 'A'), ' giusta · ', h('span', { class: 'lg y' }, 'A'), ' c\'è, altro posto · ', h('span', { class: 'lg x' }, 'A'), ' non c\'è')
+    : h('p', { class: 'muted small' }, '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
+  olv ? h('div', { class: 'olv-macchina' }, h('div', { class: 'olv-rullo' }, h('i'), h('i')), h('div', { class: 'olv-carta' + (guesses.length || over() ? '' : ' entra') }, boardEl), h('div', { class: 'olv-corpo' }, h('span', {}, 'olivetti'), h('small', {}, 'Lettera 22'))) : boardEl, msg, kbEl,
   h('button', { class: 'btn ghost block', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(() => openParolaInfinita(), 250); } }, '♾️ Parola infinita')), () => { document.removeEventListener('keydown', onKey); if (S.tab === 'giochi') render(); });
 }
 
@@ -2463,9 +2507,14 @@ const RARITA = { comune: ['Comune', '#8fa3bf'], raro: ['Raro', '#3d8bff'], epico
 const rarDi = (a) => rarita(a.cat, a.cat === 'emoji' || a.solo ? a.sempre : a.prezzo);
 function rarita(cat, prezzo) {
   if (cat === 'temi') return prezzo >= 80 ? 'leggendario' : prezzo >= 60 ? 'epico' : prezzo >= 50 ? 'raro' : 'comune';
+  if (cat === 'skin') return prezzo >= 150 ? 'leggendario' : 'epico';
   if (cat === 'emoji') return prezzo >= 3000 ? 'leggendario' : prezzo >= 2000 ? 'epico' : 'raro';
   return prezzo >= 1000 ? 'leggendario' : prezzo >= 600 ? 'epico' : prezzo >= 300 ? 'raro' : 'comune';
 }
+const SKINS = [
+  { gioco: 'parola', id: 'olivetti', nome: 'Olivetti Lettera 22', ico: '🖋️', gnome: 'Parola del giorno', prezzo: 90,
+    desc: 'Parola del giorno battuta a macchina: foglio nel rullo, martelletto a ogni lettera, timbri e matita per i risultati, e alla fine il foglio esce col timbro. Nei risultati in chat compare «battuta a macchina da te». Dura 7 giorni.' },
+];
 const CAR_ICO = { logo: '🧩', arcobaleno: '🌈', bolle: '🫧', notte: '🌙', bora: '🪁', memory: '🃏', serpente: '🐍', gabbiano: '🕊️' };
 function shopArticoli(cat) {
   const look = S.me.look || {};
@@ -2473,6 +2522,8 @@ function shopArticoli(cat) {
     desc: 'Sfondo animato per tutta l\'app' + (t.icone ? ', con icone e tasti a tema' : '') + '. Dura 7 giorni (ricomprandolo si allunga). Lo vedi solo tu.', extra: t.icone ? Object.values(t.icone).slice(0, 5).join(' ') : null }));
   if (cat === 'emoji') return Object.entries(EMOJI).map(([id, x]) => ({ cat, id, item: 'emoji:' + id, nome: x.name, prezzo: x.sett, sempre: x.sempre, own: ownedUntil('emoji:' + id), on: look.emoji === id,
     desc: 'Faccina animata al posto della tua: la vedono tutti, in chat e in classifica. Per 7 giorni o per sempre.' }));
+  if (cat === 'skin') return SKINS.map((x) => ({ cat, id: x.id, gioco: x.gioco, item: `skin:${x.gioco}-${x.id}`, nome: x.nome, ico: x.ico, prezzo: x.prezzo, sempre: null, own: ownedUntil(`skin:${x.gioco}-${x.id}`), on: look['skin_' + x.gioco] === x.id, nuovo: true,
+    desc: x.desc, sub: '🎮 ' + x.gnome }));
   const SK = window.Carica?.SKIN || {};
   return Object.entries(SK).map(([id, x]) => ({ cat, id, item: 'carica:' + id, nome: x.nome, ico: CAR_ICO[id], prezzo: x.prezzo, sempre: x.prezzo, solo: 'sempre', bg: x.bg, gioco: !!x.gioco,
     own: id === 'logo' ? null : ownedUntil('carica:' + id), on: (look.carica || 'logo') === id, nuovo: id !== 'logo',
@@ -2482,6 +2533,7 @@ function shopPrev(a, big) {
   const p = h('div', { class: 'sh-prev' + (big ? ' big' : '') });
   if (a.cat === 'temi') p.append(temaLayer(a.id));
   else if (a.cat === 'emoji') { p.classList.add('sh-prev-emo'); p.append(avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { emoji: a.id } }, 'big')); }
+  else if (a.cat === 'skin') { p.classList.add('sh-prev-skin', 'skin-' + a.id); p.append(h('div', { class: 'olv-mini' }, h('div', { class: 'olv-mini-r' }), h('div', { class: 'olv-mini-c' }, h('b', {}, 'P'), h('b', { class: 'g' }, 'A'), h('b', { class: 'y' }, 'R'), h('b', {}, 'O'), h('b', { class: 'x' }, 'L')), h('div', { class: 'olv-mini-k' }, h('i'), h('i'), h('i'), h('i'), h('i')))); }
   else { p.style.background = a.bg; p.classList.add('sh-prev-car'); p.append(h('span', {}, a.ico)); }
   return p;
 }
@@ -2492,7 +2544,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
   const saldo = S.gemme?.saldo ?? 0, cat = S.shopTab;
   const chiudi = () => { root.remove(); if (!document.querySelector('.overlay')) document.body.style.overflow = ''; };
   const ridisegna = () => openNegozio(S.shopTab);
-  const tutti = ['temi', 'emoji', 'carica'].flatMap(shopArticoli);
+  const tutti = ['skin', 'temi', 'emoji', 'carica'].flatMap(shopArticoli);
   // in vetrina: il più prezioso che non hai ancora (cambia ogni giorno)
   const nonMiei = tutti.filter((a) => a.own === undefined);
   const vetrina = nonMiei.length ? nonMiei.sort((x, y) => (y.sempre || y.prezzo) - (x.sempre || x.prezzo)).slice(0, 5)[new Date().getDate() % Math.min(5, nonMiei.length)] : null;
@@ -2504,8 +2556,8 @@ function openNegozio(tab = S.shopTab || 'temi') {
       shopPrev(a), h('span', { class: 'sh-rar' }, RARITA[r][0]),
       a.on && mia ? h('span', { class: 'sh-rib on' }, '✓ In uso') : mia ? h('span', { class: 'sh-rib' }, a.own === null || a.id === 'logo' ? '★ Tuo' : '✓ Tuo') : a.nuovo ? h('span', { class: 'sh-rib nuovo' }, 'NUOVO') : null,
       h('div', { class: 'sh-nome' }, (a.ico ? a.ico + ' ' : '') + a.nome),
-      h('div', { class: 'sh-sub' }, a.cat === 'carica' ? (a.gioco ? '🎮 con minigioco' : '✨ animazione') : a.cat === 'temi' ? (a.extra ? '🎨 + icone a tema' : '🎨 sfondo animato') : '😺 faccina animata'),
-      mia && a.cat !== 'emoji' ? h('div', { class: 'sh-cta ok' }, a.on ? 'In uso' : a.cat === 'temi' && a.own ? '+7 giorni' : 'Usa')
+      h('div', { class: 'sh-sub' }, a.sub ? a.sub : a.cat === 'carica' ? (a.gioco ? '🎮 con minigioco' : '✨ animazione') : a.cat === 'temi' ? (a.extra ? '🎨 + icone a tema' : '🎨 sfondo animato') : '😺 faccina animata'),
+      mia && a.cat !== 'emoji' ? h('div', { class: 'sh-cta ok' }, a.on ? 'In uso' : (a.cat === 'temi' || a.cat === 'skin') && a.own ? 'Usa' : 'Usa')
         : h('div', { class: 'sh-cta' + (manca > 0 ? ' poveri' : '') }, h('span', {}, '💎'), (a.cat === 'emoji' && !mia ? a.prezzo : prezzo).toLocaleString('it-IT'), a.cat === 'emoji' && !mia ? h('small', {}, '/7gg') : null));
   };
   const dettaglio = (a) => {
@@ -2520,13 +2572,14 @@ function openNegozio(tab = S.shopTab || 'temi') {
       if (error) { b.disabled = false; return toast(errMsg(error), 3500); }
       S.gemme.saldo = data.saldo; S.negozio.set(a.item, data.scade ?? null); paintGem(); navigator.vibrate?.([15, 40, 25]);
       m.remove(); festa(a);
-      const [k, id] = a.item.split(':'); await saveLook({ ...(S.me.look || {}), [k]: id, ...(k === 'emoji' ? { fx: null } : {}) });
+      const [k, id] = a.cat === 'skin' ? ['skin_' + a.gioco, a.id] : a.item.split(':'); await saveLook({ ...(S.me.look || {}), [k]: id, ...(k === 'emoji' ? { fx: null } : {}) });
       ridisegna(); checkTrofei();
     };
-    const usa = async () => { const look = S.me.look || {}, k = a.cat === 'temi' ? 'tema' : a.cat === 'emoji' ? 'emoji' : 'carica';
+    const usa = async () => { const look = S.me.look || {}, k = a.cat === 'skin' ? 'skin_' + a.gioco : a.cat === 'temi' ? 'tema' : a.cat === 'emoji' ? 'emoji' : 'carica';
       const val = a.id === 'logo' ? null : a.on ? null : a.id; await saveLook({ ...look, [k]: val, ...(k === 'emoji' && val ? { fx: null } : {}) }); m.remove(); ridisegna(); };
     const bott = (txt, cls, fn) => { const b = h('button', { class: 'sh-buy ' + cls }, h('span', {}, txt)); b.dataset.txt = txt; b.onclick = () => fn(b); return b; };
     const prezzi = [];
+    if (a.cat === 'skin') prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendila 7 giorni · ${a.prezzo} 💎`, '', (b) => compra(false, a.prezzo, b)));
     if (a.cat === 'temi') prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendilo 7 giorni · ${a.prezzo} 💎`, '', (b) => compra(false, a.prezzo, b)));
     if (a.cat === 'emoji' && a.own !== null) { prezzi.push(bott(`7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); prezzi.push(bott(`Per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b))); }
     if (a.cat === 'carica' && !mia) prezzi.push(bott(`Tuo per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b)));
@@ -2554,7 +2607,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
       S.gemme && !S.gemme.notifiche ? h('button', { class: 'sh-buy', onclick: () => { m.remove(); chiudi(); enablePush(); } }, h('span', {}, '🔔 Attiva le notifiche: +25 💎')) : null));
     root.append(m);
   };
-  const TABS = [['temi', '🎨', 'Temi'], ['emoji', '😺', 'Emoji'], ['carica', '⏳', 'Caricamenti']];
+  const TABS = [['skin', '🎮', 'Skin'], ['temi', '🎨', 'Temi'], ['emoji', '😺', 'Emoji'], ['carica', '⏳', 'Avvio']];
   const scroll = root.querySelector('.sh-body')?.scrollTop || 0;
   root.replaceChildren(
     h('div', { class: 'sh-top' }, h('button', { class: 'sh-back', onclick: chiudi }, '✕'), h('div', { class: 'sh-tit' }, '🛍️ Negozio'),
@@ -2564,9 +2617,9 @@ function openNegozio(tab = S.shopTab || 'temi') {
         shopPrev(vetrina, true), h('div', { class: 'sh-hero-t' }, h('span', { class: 'sh-hero-tag' }, '⭐ In vetrina oggi'), h('b', {}, (vetrina.ico ? vetrina.ico + ' ' : '') + vetrina.nome),
           h('span', { class: 'sh-hero-p' }, (vetrina.cat === 'emoji' ? 'da 💎 ' : '💎 ') + (vetrina.solo ? vetrina.sempre : vetrina.prezzo).toLocaleString('it-IT')), h('span', { class: 'sh-hero-sub' }, vetrina.cat === 'temi' ? 'Tema animato' : vetrina.cat === 'emoji' ? 'Emoji animata' : 'Schermata di caricamento'))) : null,
       h('div', { class: 'sh-tabs' }, TABS.map(([k, i, l]) => h('button', { class: 'sh-tab' + (cat === k ? ' on' : ''), onclick: () => { S.shopTab = k; ridisegna(); root.querySelector('.sh-body').scrollTop = 0; } }, h('span', {}, i), l))),
-      h('div', { class: 'sh-coll' }, h('div', { class: 'sh-coll-t' }, h('b', {}, cat === 'temi' ? 'Temi animati' : cat === 'emoji' ? 'Emoji animate' : 'Schermate di caricamento'), h('span', {}, `${mie}/${lista.length}`)),
+      h('div', { class: 'sh-coll' }, h('div', { class: 'sh-coll-t' }, h('b', {}, cat === 'skin' ? 'Skin dei giochi' : cat === 'temi' ? 'Temi animati' : cat === 'emoji' ? 'Emoji animate' : 'Schermate di caricamento'), h('span', {}, `${mie}/${lista.length}`)),
         h('div', { class: 'sh-bar' }, h('i', { style: `width:${Math.round((mie / lista.length) * 100)}%` })),
-        h('small', {}, cat === 'carica' ? '🏆 Collezionale tutte per il trofeo Collezionista' : cat === 'temi' ? 'Durano 7 giorni: ricomprali per allungarli' : 'Per 7 giorni… o per sempre, se te lo puoi permettere 😏')),
+        h('small', {}, cat === 'skin' ? 'Cambiano la grafica del gioco per 7 giorni. Ne arrivano di nuove!' : cat === 'carica' ? '🏆 Collezionale tutte per il trofeo Collezionista' : cat === 'temi' ? 'Durano 7 giorni: ricomprali per allungarli' : 'Per 7 giorni… o per sempre, se te lo puoi permettere 😏')),
       h('div', { class: 'sh-grid' }, lista.sort((x, y) => (x.solo ? x.sempre : x.prezzo) - (y.solo ? y.sempre : y.prezzo)).map(card)),
       h('button', { class: 'sh-come-btn', onclick: come }, '💡 Come guadagno gemmine?')));
   const body = root.querySelector('.sh-body'); if (body) body.scrollTop = scroll;
