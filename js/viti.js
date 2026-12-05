@@ -161,11 +161,12 @@ export function startViti({ level, onWin, onClose }) {
   function tocca(v) {
     if (won || lost) return;
     const s = v.__s, p = v.__p;
+    if (s.via) return; // doppio tocco sulla stessa vite mentre vola: la contavo due volte
     if (coperta(G.plates, alive, p.id, s)) { anima(v, 380, (k) => [Math.sin(k * Math.PI * 4) * 0.07 * (1 - k), 1, Math.sin(k * Math.PI * 4) * 12 * (1 - k)]); navigator.vibrate?.(25); bloccanti(p, s); return; }
     const bi = boxes.findIndex((b) => b && b.c === s.c && b.n < 3);
     const dest = bi >= 0 ? { box: bi } : buf.length < BUF + (extra ? 1 : 0) ? { buf: buf.length } : null;
     if (!dest) { cassettaPiena(); return; }
-    s.via = true; navigator.vibrate?.(8);
+    s.via = true; v.style.pointerEvents = 'none'; navigator.vibrate?.(8);
     if (dest.box != null) boxes[bi].n++; else buf.push(s.c);
     volo(v, s.c, dest, () => {
       if (!p.screws.some((x) => !x.via)) cade(p); else ridisegna();
