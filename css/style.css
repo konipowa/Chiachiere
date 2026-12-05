@@ -2061,3 +2061,5 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 @keyframes bo-festa-s { from { transform: translateX(-50%) scale(0) rotate(-180deg); } }
 .bo-festa-c .btn { width: 100%; border: 0; border-radius: 14px; color: #fff; font-weight: 900; font-size: 1.05rem; padding: 13px; text-shadow: 0 2px 0 rgba(0,0,0,.3); background: linear-gradient(180deg, #8ee86a, #43b832 55%, #2f9228); box-shadow: inset 0 2px 0 rgba(255,255,255,.5), 0 4px 0 #1f6b1a, 0 6px 10px rgba(0,0,0,.25); }
 @keyframes bo-fade { from { opacity: 0; } }
+.invito-premio { display: flex; align-items: center; gap: 10px; margin: 4px 0 10px; padding: 10px 12px; border-radius: 14px; background: linear-gradient(135deg, #fff3c4, #ffe0f0); border: 2px dashed #f2b51c; color: #5a3a10; }
+.invito-premio > span { font-size: 1.8rem; animation: bobounce 2s ease-in-out infinite; } .invito-premio div { display: flex; flex-direction: column; } .invito-premio small { opacity: .8; }
