@@ -2,7 +2,7 @@
 // (scelto a caso tra quelli della cerchia): una per riga, una per colonna, una per zona colorata,
 // e due copie non si toccano mai, neanche in diagonale. Hai 3 vite ❤️: ogni casella sbagliata ne costa una.
 // Modalità "Amico" (tocca = cerchi l'amico lì) o "Segna ✕" (tocca = segna/togli una ✕). Trascinando segni tante ✕.
-import { generate, sizeFor } from './founder-gen.js?v=116';
+import { generate, sizeFor } from './founder-gen.js?v=117';
 
 const PAL = ['#ffb4a2', '#ffd97d', '#b5e48c', '#90dbf4', '#cdb4db', '#f4acb7', '#a3c4f3', '#ffcf9f', '#98f5e1', '#e9c46a'];
 const FINTI = [
