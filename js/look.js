@@ -143,6 +143,7 @@ export const TEMI = {
   sakura: { name: 'Ciliegi in fiore', ico: '🌸', sett: 50, bg: 'linear-gradient(180deg,#fff0f5,#ffe4ee)', parts: ['🌸', '🌸', '💮', '•'], mode: 'fall', icone: { muro: '🌸', oggi: '🍡', chat: '🍵', extra: '🏮', amici: '🎎', profilo: '🌺', mic: '🎐', cam: '🗻', clip: '🎋' } },
   lucciole: { name: 'Lucciole', ico: '✨', sett: 50, bg: 'radial-gradient(circle at 50% 120%,#1e3a2b,#0b1712 70%)', parts: ['•'], mode: 'firefly', icone: { muro: '✨', oggi: '🌙', chat: '🦉', extra: '🍄', amici: '🦊', profilo: '🌿', mic: '🦗', cam: '🏕️', clip: '🪵' }, dark: true },
   bolle: { name: 'Bolle', ico: '🫧', sett: 40, bg: 'linear-gradient(180deg,#e6fbff,#d4f1ff)', parts: ['🫧', '○', '🫧', '◦'], mode: 'rise', icone: { muro: '🫧', chat: '🐡', mic: '🐠' } },
+  social: { name: 'Social', ico: '📣', esclusivo: 'Invita 5 amici', bg: 'linear-gradient(160deg,#ffe1f0 0%,#efe3ff 45%,#dcefff 100%)', parts: ['❤️', '👍', '💬', '🔔', '#', '@', '⭐', '📸', '🔁', '😍'], mode: 'rise', icone: { muro: '📰', oggi: '❤️', chat: '💬', extra: '📣', amici: '👥', profilo: '🤳', mic: '🎙️', cam: '📸', clip: '#️⃣' }, badges: true },
   neon: { name: 'Neon anni 80', ico: '🕹️', sett: 80, bg: 'linear-gradient(180deg,#2b0a3d 0%,#6a1b6e 55%,#ff6ec7 100%)', parts: ['✦', '◆', '▲'], mode: 'twinkle', icone: { muro: '🕹️', oggi: '🌇', chat: '📟', extra: '👾', amici: '🎮', profilo: '😎', mic: '📻', cam: '📼', clip: '💾' }, dark: true, grid: true },
 };
 export const EMOJI = {
@@ -157,6 +158,7 @@ export const EMOJI = {
   unicorno: { name: 'Unicorno', e: '🦄', sett: 250, sempre: 2500, anim: 'gallop', fx: 'rainbow' },
   drago: { name: 'Drago', e: '🐉', sett: 300, sempre: 3000, anim: 'float', fx: 'fire' },
   corona: { name: 'Corona reale', e: '👑', sett: 400, sempre: 4000, anim: 'spin', fx: 'gold' },
+  influencer: { name: 'Influencer', e: '🤳', esclusivo: 'Invita 10 amici', anim: 'tilt', fx: 'gold' },
   diamante: { name: 'Diamante', e: '💎', sett: 500, sempre: 5000, anim: 'spin', fx: 'shine' },
 };
 export function emojiEl(id) {
@@ -170,6 +172,7 @@ export function temaLayer(id) {
   const el = document.createElement('div'); el.className = `tema tm-${t.mode}${t.dark ? ' tm-dark' : ''}`; el.style.background = t.bg;
   if (t.aurora) el.insertAdjacentHTML('beforeend', '<div class="tm-aurora"></div>');
   if (t.grid) el.insertAdjacentHTML('beforeend', '<div class="tm-grid"></div><div class="tm-sun"></div>');
+  if (t.badges) el.insertAdjacentHTML('beforeend', Array.from({ length: 9 }, (_, i) => `<b class="tm-badge" style="left:${8 + ((i * 37) % 84)}%;animation-delay:${-i * 1.7}s;animation-duration:${11 + (i % 4) * 2}s">${['1', '3', '9+', '❤️ 12', '2', '👍 5', '99+', '💬 4', '7'][i]}</b>`).join(''));
   if (t.waves) el.insertAdjacentHTML('beforeend', '<div class="tm-wave w1"></div><div class="tm-wave w2"></div>');
   if (t.lights) el.insertAdjacentHTML('beforeend', `<div class="tm-lights">${Array.from({ length: 16 }, (_, i) => `<b style="--c:${['#ff4d4d', '#ffd23f', '#4fd16b', '#4fb3ff'][i % 4]};animation-delay:${(i % 4) * 0.35}s"></b>`).join('')}</div>`);
   const n = t.mode === 'firefly' ? 26 : t.mode === 'twinkle' ? 34 : 22;
