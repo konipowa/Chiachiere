@@ -1,6 +1,6 @@
 // 🔎 Delitto in Villa: giallo a deduzione. Nella busta ci sono colpevole, arma e stanza: scoprili prima degli altri.
 // Le carte in mano e la busta stanno sul server (board_secrets): ognuno vede solo le sue.
-import { pawnSVG } from './pezzi.js?v=128';
+import { pawnSVG } from './pezzi.js?v=129';
 
 const SOSPETTI = ['Conte Bora', 'Signora Molo', 'Dottor Carso', 'Contessa Miramare', 'Capitano Barcola', 'Zia Opicina'];
 const SCOL = { 'Conte Bora': '#3fa0ff', 'Signora Molo': '#ffffff', 'Dottor Carso': '#2e9e5b', 'Contessa Miramare': '#e8396a', 'Capitano Barcola': '#f2c94c', 'Zia Opicina': '#9b51e0' };
@@ -100,6 +100,8 @@ export default {
     'Usa il taccuino per segnare cosa hai scoperto: le tue carte e quelle che ti mostrano si segnano da sole.'],
   isOut: (s, pid) => (s.eliminati || []).includes(pid),
   local: LOCAL, localStart, bot: botTurn,
+  // chi deve toccare il telefono adesso (per «passa il telefono»): anche chi smentisce un'ipotesi
+  attore: (g) => (g.state.fase === 'smentita' && g.state.ipotesi?.smentisce) || g.turn,
   initialState(players) {
     const pos = Object.fromEntries(players.map((p) => [p, Math.floor(Math.random() * 9)]));
     return { mazzo: { sospetti: SOSPETTI, armi: ARMI, stanze: STANZE }, pos, pedine: {}, fase: 'muovi', eliminati: [], log: ['Un delitto nella villa! Le carte sono state distribuite.'] };

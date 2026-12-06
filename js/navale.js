@@ -32,6 +32,7 @@ export default {
   initialState() { return { fase: 'schiera', pronti: [], colpi: {}, affondate: {}, log: ['Schierate le flotte!'] }; },
   skip(state, ctx) { return { state: clone(state), turn: ctx.nextAfter(ctx.g.turn) }; },
   // ── contro il computer: le stesse regole del server, eseguite sul telefono
+  attore: (g) => (g.state.fase === 'schiera' ? g.players.find((p) => !(g.state.pronti || []).includes(p) && !p.startsWith('bot:')) : null) || g.turn,
   localStart(L) { L.g.players.filter((p) => p.startsWith('bot:')).forEach((b) => { L.sec[b] = { navi: randomFleet() }; L.g.state.pronti.push(b); }); if (L.g.state.pronti.length === L.g.players.length) L.g.state.fase = 'fuoco'; },
   local: {
     navale_place(L, me, { p_ships }, nm) {

@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=128';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=128';
-import { initMuro, openMuro } from './muro.js?v=128';
-import { ICONE } from './icone-temi.js?v=128';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=128';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=128';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=128';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=128';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=128';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=128';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=128';
-import { initSpese, openSpese } from './spese.js?v=128';
-import { initListe, openListe } from './liste.js?v=128';
-import { initRuota, openRuota } from './ruota.js?v=128';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=128';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=129';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=129';
+import { initMuro, openMuro } from './muro.js?v=129';
+import { ICONE } from './icone-temi.js?v=129';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=129';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=129';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=129';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=129';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=129';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=129';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=129';
+import { initSpese, openSpese } from './spese.js?v=129';
+import { initListe, openListe } from './liste.js?v=129';
+import { initRuota, openRuota } from './ruota.js?v=129';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=129';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '128';
+const VERSIONE = '129';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -145,14 +145,59 @@ initScacchi({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, 
 initBalilla({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initBiliardo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, inviteOutside: (...a) => inviteOutside(...a) });
 initTavolo({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, inviteOutside: (...a) => inviteOutside(...a) });
+/* ============ 📴 GIOCHI OFFLINE ============ */
+// Si comprano nello shop (per sempre). Senza internet compaiono nella tendina della schermata di caricamento:
+// contro il computer, passa il telefono, o con amici vicini (stessa rete o hotspot, collegati con due QR). Niente punti.
+const GIOCHI_OFF = [['affari', 'Affari a Trieste', '🏠', 'linear-gradient(135deg,#6fcf97,#27ae60)'], ['carcarso', 'CarCarso', '🧩', 'linear-gradient(135deg,#a8d672,#c8553a)'],
+  ['conquista', 'Conquista', '🗺️', 'linear-gradient(135deg,#5aa6d6,#2b6a8f)'], ['delitto', 'Delitto in Villa', '🔎', 'linear-gradient(135deg,#b0667f,#6a2a4a)'],
+  ['ludo', 'Non t\'arrabbiare', '🎲', 'linear-gradient(135deg,#f6c26b,#f2994a)'], ['navale', 'Battaglia navale', '🚢', 'linear-gradient(135deg,#5b9bd0,#1f5a8a)'],
+  ['dama', 'Dama', '⚪', 'linear-gradient(135deg,#c9a27a,#8a5a3a)'], ['forza', 'Quattro in fila', '🔴', 'linear-gradient(135deg,#f07a7a,#2f6fd8)']];
+const PREZZO_OFF = 400;
+const vicino = () => import('./vicino.js?v=129').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
+const offMiei = () => GIOCHI_OFF.filter(([k]) => S.negozio ? ownedUntil('offline:' + k) !== undefined : (JSON.parse(localStorage.getItem('offline-giochi') || '[]')).includes(k));
+// mi tengo sul telefono chi sono e cosa ho comprato, per quando non c'è internet
+function salvaOffline() {
+  if (!S.me) return;
+  try { localStorage.setItem('offline-io', JSON.stringify({ id: S.me.id, username: S.me.username, avatar: S.me.avatar, color: S.me.color }));
+    if (S.negozio) localStorage.setItem('offline-giochi', JSON.stringify(GIOCHI_OFF.filter(([k]) => ownedUntil('offline:' + k) !== undefined).map(([k]) => k))); } catch {}
+}
+function openOfflineHub(kind) {
+  const [, nome, ico, bg] = GIOCHI_OFF.find(([k]) => k === kind) || [];
+  const voce = (i, t, sub, f) => h('button', { class: 'off-voce', onclick: () => { closeSheet(); f(); } }, h('span', {}, i), h('div', {}, h('b', {}, t), h('small', {}, sub)));
+  openSheet(h('div', { class: 'off-hub' }, h('div', { class: 'off-hub-top', style: `background:${bg}` }, h('span', {}, ico), h('h2', {}, nome), h('small', {}, '📴 versione offline · niente punti né gemme')),
+    voce('🤖', 'Contro il computer', 'Da solo, contro 1-4 avversari', () => botSetup(kind)),
+    voce('📱', 'Passa il telefono', 'Più persone su questo telefono, a turno', () => passaSetup(kind)),
+    voce('📶', 'Con amici vicini', 'Ognuno col suo telefono, stessa rete o hotspot', () => vicino().then((m) => m.ospita(kind))),
+    h('button', { class: 'btn block plain', onclick: closeSheet }, 'Chiudi')));
+}
+const scegliOffline = (k) => (k === 'unisciti' ? vicino().then((m) => m.unisciti()) : k === 'pagina' ? null : openOfflineHub(k));
+// la pagina che si vede senza internet
+function renderOffline(motivo) {
+  let me = null; try { me = JSON.parse(localStorage.getItem('offline-io')); } catch {}
+  S.me = S.me || me || { id: 'io', username: 'Io', avatar: '😀', color: '#7c5cff' };
+  const lista = offMiei();
+  $app.replaceChildren(h('div', { class: 'page no-nav off-page' },
+    h('div', { class: 'off-head' }, h('div', { class: 'off-ico' }, '📴'), h('h1', {}, 'Sei offline'), h('p', { class: 'muted' }, motivo || 'Niente internet, ma si gioca lo stesso!')),
+    lista.length ? h('div', { class: 'off-grid' }, lista.map(([k, nome, ico, bg]) => h('button', { class: 'off-g', style: `background:${bg}`, onclick: () => openOfflineHub(k) }, h('span', {}, ico), h('b', {}, nome))))
+      : h('div', { class: 'card center' }, h('p', {}, '🛍️ Non hai ancora giochi offline.'), h('p', { class: 'muted small' }, 'Quando torni online li trovi nello shop, nella sezione «📴 Offline».')),
+    h('button', { class: 'off-uni', onclick: () => scegliOffline('unisciti') }, h('span', {}, '📶'), h('div', {}, h('b', {}, 'Unisciti a un amico'), h('small', {}, 'Gioca col suo gioco, sulla stessa rete o hotspot'))),
+    h('button', { class: 'btn block ghost', style: 'margin-top:14px', onclick: () => location.reload() }, '🔄 Riprova a collegarti')));
+  window.Carica?.offline?.(lista, scegliOffline);
+  window.Carica?.pronto?.();
+}
+// appena c'è internet scarico in silenzio i giochi da tavolo, così poi vanno anche offline (anche per chi si unisce)
+function prefetchOffline() {
+  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=129').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
+  (window.requestIdleCallback || setTimeout)(go, 15000);
+}
 initMuro({ SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g), loadGemme: () => loadGemme() });
-const openBorgo = lazy('./borgo.js?v=128', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=128', 'initPoker', 'openPoker');
-const openTombola = lazy('./tombola.js?v=128', 'initTombola', 'openTombola');
-const openParolaInfinita = lazy('./parola-infinita.js?v=128', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=129', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=129', 'initPoker', 'openPoker');
+const openTombola = lazy('./tombola.js?v=129', 'initTombola', 'openTombola');
+const openParolaInfinita = lazy('./parola-infinita.js?v=129', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -167,11 +212,14 @@ async function boot() {
     if (localStorage.getItem('resetPw')) return renderReset(localStorage.getItem('resetPw'));
     const vt = localStorage.getItem('verificaMail');
     if (vt) { localStorage.removeItem('verificaMail'); recupero({ azione: 'verifica', token: vt }).then((r) => toast(r.errore ? '⚠️ ' + r.errore : r.gemme ? '✅ Mail confermata! +20 💎' : '✅ Mail confermata!', 4500)); }
+    if (!navigator.onLine && localStorage.getItem('offline-io')) return renderOffline();
     const { data } = await sb.auth.getSession();
     if (!data.session) return renderAuth();
     S.user = data.session.user;
     await afterLogin();
+    prefetchOffline();
   } catch (e) {
+    if (localStorage.getItem('offline-io') && (!navigator.onLine || /fetch|network|rete|Failed/i.test(e?.message || ''))) return renderOffline('La connessione non risponde: intanto si gioca offline.');
     $app.replaceChildren(h('div', { class: 'page no-nav center' }, h('p', { class: 'error' }, errMsg(e)),
       h('button', { class: 'btn', onclick: () => location.reload() }, 'Riprova')));
   }
@@ -1729,7 +1777,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=128');
+  const { startTessere } = await import('./tessere.js?v=129');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1885,7 +1933,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=128');
+  const { startGrotta } = await import('./grotta.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1902,7 +1950,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=128');
+  const { startAstro } = await import('./astro.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1918,7 +1966,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=128');
+  const { startMahjong } = await import('./mahjong.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -1934,7 +1982,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=128');
+  const { startTravasi } = await import('./travasi.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -1949,7 +1997,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=128');
+  const { startViti } = await import('./viti.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -1964,7 +2012,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=128');
+  const { startFounder } = await import('./founder.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1981,7 +2029,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=128');
+  const { startBlocchi } = await import('./blocchi.js?v=129');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -1998,7 +2046,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=128');
+  const { startRetro } = await import('./retro/hub.js?v=129');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -2006,14 +2054,14 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=128');
+  const { startBus } = await import('./bus.js?v=129');
   startBus({
-    level,
+    level, skin: skinAttiva('bus'),
     onWin: async (next) => {
       ggSegna('bus');
       localStorage.setItem(key, next);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'bus', level: next, updated_at: new Date().toISOString() });
-      if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🚌 Ho finito il livello ${next - 1} di Ingorgo di Bus! Chi mi batte?` }).then(() => {});
+      if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: skinAttiva('bus') === 'trieste' ? `🚋 Go portà tuti a casa: livello ${next - 1} di Ingorgo di Bus, a Trieste! Chi me bati?` : `🚌 Ho finito il livello ${next - 1} di Ingorgo di Bus! Chi mi batte?` }).then(() => {});
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
@@ -2023,7 +2071,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=128');
+  const { startTopolini } = await import('./topolini.js?v=129');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2240,7 +2288,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=128');
+    const { riflessiWest } = await import('./farwest.js?v=129');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });
@@ -2667,6 +2715,7 @@ function refreshIcone() {
 }
 function applyTema() {
   refreshIcone();
+  if (S.negozio && S.me) salvaOffline();
   if (S.negozio && S.me) { const sk = S.me.look?.carica; try { localStorage.setItem('carica-skin', sk && ownedUntil('carica:' + sk) !== undefined ? sk : 'logo'); } catch {} }
   const id = temaAttivo(), ok = !!id, cur = document.getElementById('tema-bg');
   if (!ok) { cur?.remove(); document.body.classList.remove('con-tema', 'tema-scuro'); return; }
@@ -2691,9 +2740,11 @@ const SKINS = [
     desc: 'Riflessi diventa un duello nel Far West al tramonto: aspetti la campana, al «FUOCO!» spari. Sei rivali sempre più veloci, la pistola che s\'inceppa se tocchi troppo presto, cappelli che volano, vento e balle di fieno. Alla fine il tuo tempo finisce su un manifesto WANTED da appendere in chat. Per 7 giorni o per sempre.' },
   { gioco: 'ponti', id: 'stelle', nome: 'Costellazioni', ico: '✨', gnome: 'Ponti', prezzo: 70, sempre: 1050,
     desc: 'Ponti diventa un cielo stellato: le isole sono stelle, i ponti fili di luce dorata. Ogni filo suona una nota di carillon, le stelle complete si accendono, e alla fine scopri il nome della tua costellazione e puoi mostrarla in chat. Per 7 giorni o per sempre.' },
+  { gioco: 'bus', id: 'trieste', nascosta: true, nome: 'Trieste in bus', ico: '🚋', gnome: 'Ingorgo di Bus', prezzo: 80, sempre: 1200,
+    desc: 'Ingorgo di Bus si sposta a Trieste: si aspetta sulle Rive col mare e il Molo Audace, i mezzi partono dai masegni di piazza Unità. Bus coi numeri delle linee, specchietti e condizionatore, e il Tram de Opcina col pantografo e la campanella. Lampioni in ghisa, bitte, gabbiani, vespe… e ogni tanto arriva la BORA che spazza foglie e pagine del Piccolo e fa sventolare le sciarpe. Freno ad aria, clacson e din-din del tram. Per 7 giorni o per sempre.' },
   { gioco: 'borgo', id: 'premium', nome: 'Borgo Premium', ico: '🏰', gnome: 'Borgo', prezzo: 150, sempre: 2500,
     desc: 'Il tuo rione diventa da gioco gestionale di lusso: case e botteghe rifatte con tetti di tegole, persiane, fioriere, balconi, tende a strisce e insegne. Il borgo intorno a te si arricchisce di siepi, acciottolato, alberi da frutto e lampioni in ferro battuto. La merce raccolta vola nel contatore. Gli amici vedono le tue case premium. Per 7 giorni o per sempre.' },
-];
+].filter((x) => !x.nascosta); // nascosta = pronta ma non ancora in vendita
 const CAR_ICO = { logo: '🧩', arcobaleno: '🌈', bolle: '🫧', notte: '🌙', bora: '🪁', memory: '🃏', serpente: '🐍', gabbiano: '🕊️' };
 function shopArticoli(cat) {
   const look = S.me.look || {};
@@ -2703,6 +2754,8 @@ function shopArticoli(cat) {
     desc: x.esclusivo ? 'Faccina esclusiva con l\'aura dorata: non si compra, si guadagna portando 10 amici su Chiacchiere. La vedono tutti, in chat e in classifica. Tua per sempre.' : 'Faccina animata al posto della tua: la vedono tutti, in chat e in classifica. Per 7 giorni o per sempre.' }));
   if (cat === 'skin') return SKINS.map((x) => ({ cat, id: x.id, gioco: x.gioco, item: `skin:${x.gioco}-${x.id}`, nome: x.nome, ico: x.ico, prezzo: x.prezzo, sempre: x.sempre, own: ownedUntil(`skin:${x.gioco}-${x.id}`), on: look['skin_' + x.gioco] === x.id, nuovo: true,
     desc: x.desc, sub: '🎮 ' + x.gnome }));
+  if (cat === 'offline') return GIOCHI_OFF.map(([k, nome, ico, bg]) => ({ cat, id: k, item: 'offline:' + k, nome, ico, bg, prezzo: PREZZO_OFF, sempre: PREZZO_OFF, solo: 'sempre', own: ownedUntil('offline:' + k), nuovo: true, sub: '📴 si gioca senza internet',
+    desc: `${nome} anche senza internet: contro il computer, passando il telefono tra amici, oppure ognuno col suo telefono collegati sulla stessa rete o con l'hotspot (basta che gli amici abbiano l'app, il gioco serve solo a te). Partite per divertimento: niente punti né gemme. Tuo per sempre.` }));
   const SK = window.Carica?.SKIN || {};
   return Object.entries(SK).map(([id, x]) => ({ cat, id, item: 'carica:' + id, nome: x.nome, ico: CAR_ICO[id], prezzo: x.prezzo, sempre: x.prezzo, solo: 'sempre', bg: x.bg, gioco: !!x.gioco,
     own: id === 'logo' ? null : ownedUntil('carica:' + id), on: (look.carica || 'logo') === id, nuovo: id !== 'logo',
@@ -2711,7 +2764,9 @@ function shopArticoli(cat) {
 function shopPrev(a, big) {
   const p = h('div', { class: 'sh-prev' + (big ? ' big' : '') });
   if (a.cat === 'temi') p.append(temaLayer(a.id));
+  else if (a.cat === 'offline') { p.classList.add('sh-prev-off'); p.style.background = a.bg; p.append(h('span', { class: 'off-pe' }, a.ico), h('span', { class: 'off-pb' }, '📴'), h('span', { class: 'off-pw' }, '📶')); }
   else if (a.cat === 'emoji') { p.classList.add('sh-prev-emo'); p.append(avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { emoji: a.id } }, 'big')); }
+  else if (a.cat === 'skin' && a.gioco === 'bus') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-bus-trieste.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'ponti') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-ponti-stelle.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'riflessi') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-riflessi-west.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'borgo') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-borgo-premium.jpg', alt: '', loading: 'lazy' })); }
@@ -2740,7 +2795,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
       h('div', { class: 'sh-nome' }, (a.ico ? a.ico + ' ' : '') + a.nome),
       h('div', { class: 'sh-sub' }, a.sub ? a.sub : a.cat === 'carica' ? (a.gioco ? '🎮 con minigioco' : '✨ animazione') : a.cat === 'temi' ? (a.extra ? '🎨 + icone a tema' : '🎨 sfondo animato') : '😺 faccina animata'),
       a.esclusivo && !mia ? h('div', { class: 'sh-cta escl' }, '🔒 ' + a.esclusivo)
-      : mia && a.cat !== 'emoji' ? h('div', { class: 'sh-cta ok' }, a.on ? 'In uso' : (a.cat === 'temi' || a.cat === 'skin') && a.own ? 'Usa' : 'Usa')
+      : mia && a.cat !== 'emoji' ? h('div', { class: 'sh-cta ok' }, a.cat === 'offline' ? '▶️ Gioca' : a.on ? 'In uso' : 'Usa')
         : h('div', { class: 'sh-cta' + (manca > 0 ? ' poveri' : '') }, h('span', {}, '💎'), (a.cat === 'emoji' && !mia ? a.prezzo : prezzo).toLocaleString('it-IT'), a.cat === 'emoji' && !mia ? h('small', {}, '/7gg') : null));
   };
   const dettaglio = (a) => {
@@ -2755,6 +2810,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
       if (error) { b.disabled = false; return toast(errMsg(error), 3500); }
       S.gemme.saldo = data.saldo; S.negozio.set(a.item, data.scade ?? null); paintGem(); navigator.vibrate?.([15, 40, 25]);
       m.remove(); festa(a);
+      if (a.cat === 'offline') { salvaOffline(); ridisegna(); checkTrofei(); return; }
       const [k, id] = a.cat === 'skin' ? ['skin_' + a.gioco, a.id] : a.item.split(':'); await saveLook({ ...(S.me.look || {}), [k]: id, ...(k === 'emoji' ? { fx: null } : {}) });
       ridisegna(); checkTrofei();
     };
@@ -2767,15 +2823,17 @@ function openNegozio(tab = S.shopTab || 'temi') {
     if (a.esclusivo) { if (!mia) prezzi.push(bott(`👋 ${a.esclusivo} per sbloccarlo`, 'lux', () => { m.remove(); chiudi(); openInviti(); })); }
     else if (a.cat === 'temi' && a.own !== null) { prezzi.push(bott(mia ? `+7 giorni · ${a.prezzo} 💎` : `Prendilo 7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); perSempre(); }
     if (a.cat === 'emoji' && a.own !== null && !a.esclusivo) { prezzi.push(bott(`7 giorni · ${a.prezzo} 💎`, 'alt', (b) => compra(false, a.prezzo, b))); prezzi.push(bott(`Per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b))); }
+    if (a.cat === 'offline' && !mia) prezzi.push(bott(`Tuo per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b)));
     if (a.cat === 'carica' && !mia) prezzi.push(bott(`Tuo per sempre · ${a.sempre.toLocaleString('it-IT')} 💎`, 'lux', (b) => compra(true, a.sempre, b)));
     box.append(...[
       h('button', { class: 'sh-det-x', onclick: () => m.remove() }, '✕'),
       shopPrev(a, true), h('span', { class: 'sh-rar big' }, RARITA[r][0]),
       h('h2', {}, (a.ico ? a.ico + ' ' : '') + a.nome), h('p', {}, a.desc),
       a.extra ? h('div', { class: 'sh-extra' }, a.extra) : null,
-      mia && a.cat !== 'carica' ? h('div', { class: 'sh-scade' }, a.own === null ? '★ Tuo per sempre' : `✓ Tuo ${fino(a.own)}`) : null,
+      mia && a.cat !== 'carica' && a.cat !== 'offline' ? h('div', { class: 'sh-scade' }, a.own === null ? '★ Tuo per sempre' : `✓ Tuo ${fino(a.own)}`) : null,
       a.cat === 'carica' ? h('button', { class: 'sh-buy alt', onclick: () => window.Carica?.apri(a.id) }, h('span', {}, '👀 Provalo adesso')) : null,
-      mia && !(a.cat === 'carica' && a.on) ? h('button', { class: 'sh-buy ' + (a.on ? 'alt' : 'ok'), onclick: usa }, h('span', {}, a.on ? (a.cat === 'emoji' ? 'Togli' : 'Togli') : a.cat === 'emoji' ? 'Mettila' : 'Usa')) : null,
+      mia && a.cat === 'offline' ? h('button', { class: 'sh-buy ok', onclick: () => { m.remove(); chiudi(); openOfflineHub(a.id); } }, h('span', {}, '▶️ Gioca adesso')) : null,
+      mia && a.cat !== 'offline' && !(a.cat === 'carica' && a.on) ? h('button', { class: 'sh-buy ' + (a.on ? 'alt' : 'ok'), onclick: usa }, h('span', {}, a.on ? (a.cat === 'emoji' ? 'Togli' : 'Togli') : a.cat === 'emoji' ? 'Mettila' : 'Usa')) : null,
       ...prezzi,
       h('div', { class: 'sh-saldo-mini' }, `Hai ${saldo.toLocaleString('it-IT')} 💎`)].filter(Boolean));
     root.append(m);
@@ -2792,7 +2850,7 @@ function openNegozio(tab = S.shopTab || 'temi') {
       S.gemme && !S.gemme.notifiche ? h('button', { class: 'sh-buy', onclick: () => { m.remove(); chiudi(); enablePush(); } }, h('span', {}, '🔔 Attiva le notifiche: +25 💎')) : null));
     root.append(m);
   };
-  const TABS = [['skin', '🎮', 'Skin'], ['temi', '🎨', 'Temi'], ['emoji', '😺', 'Emoji'], ['carica', '⏳', 'Avvio']];
+  const TABS = [['skin', '🎮', 'Skin'], ['offline', '📴', 'Offline'], ['temi', '🎨', 'Temi'], ['emoji', '😺', 'Emoji'], ['carica', '⏳', 'Avvio']];
   const scroll = root.querySelector('.sh-body')?.scrollTop || 0;
   root.replaceChildren(
     h('div', { class: 'sh-top' }, h('button', { class: 'sh-back', onclick: chiudi }, '✕'), h('div', { class: 'sh-tit' }, '🛍️ Negozio'),
@@ -2802,9 +2860,9 @@ function openNegozio(tab = S.shopTab || 'temi') {
         shopPrev(vetrina, true), h('div', { class: 'sh-hero-t' }, h('span', { class: 'sh-hero-tag' }, '⭐ In vetrina oggi'), h('b', {}, (vetrina.ico ? vetrina.ico + ' ' : '') + vetrina.nome),
           h('span', { class: 'sh-hero-p' }, (vetrina.cat === 'emoji' ? 'da 💎 ' : '💎 ') + (vetrina.solo ? vetrina.sempre : vetrina.prezzo).toLocaleString('it-IT')), h('span', { class: 'sh-hero-sub' }, vetrina.cat === 'temi' ? 'Tema animato' : vetrina.cat === 'emoji' ? 'Emoji animata' : 'Schermata di caricamento'))) : null,
       h('div', { class: 'sh-tabs' }, TABS.map(([k, i, l]) => h('button', { class: 'sh-tab' + (cat === k ? ' on' : ''), onclick: () => { S.shopTab = k; ridisegna(); root.querySelector('.sh-body').scrollTop = 0; } }, h('span', {}, i), l))),
-      h('div', { class: 'sh-coll' }, h('div', { class: 'sh-coll-t' }, h('b', {}, cat === 'skin' ? 'Skin dei giochi' : cat === 'temi' ? 'Temi animati' : cat === 'emoji' ? 'Emoji animate' : 'Schermate di caricamento'), h('span', {}, `${mie}/${lista.length}`)),
+      h('div', { class: 'sh-coll' }, h('div', { class: 'sh-coll-t' }, h('b', {}, cat === 'skin' ? 'Skin dei giochi' : cat === 'offline' ? 'Giochi offline' : cat === 'temi' ? 'Temi animati' : cat === 'emoji' ? 'Emoji animate' : 'Schermate di caricamento'), h('span', {}, `${mie}/${lista.length}`)),
         h('div', { class: 'sh-bar' }, h('i', { style: `width:${Math.round((mie / lista.length) * 100)}%` })),
-        h('small', {}, cat === 'skin' ? 'Cambiano la grafica del gioco per 7 giorni. Ne arrivano di nuove!' : cat === 'carica' ? '🏆 Collezionale tutte per il trofeo Collezionista' : cat === 'temi' ? 'Durano 7 giorni: ricomprali per allungarli' : 'Per 7 giorni… o per sempre, se te lo puoi permettere 😏')),
+        h('small', {}, cat === 'offline' ? 'Senza internet: col computer, passando il telefono o con amici vicini. Tuoi per sempre.' : cat === 'skin' ? 'Cambiano la grafica del gioco per 7 giorni. Ne arrivano di nuove!' : cat === 'carica' ? '🏆 Collezionale tutte per il trofeo Collezionista' : cat === 'temi' ? 'Durano 7 giorni: ricomprali per allungarli' : 'Per 7 giorni… o per sempre, se te lo puoi permettere 😏')),
       h('div', { class: 'sh-grid' }, lista.sort((x, y) => (x.solo ? x.sempre : x.prezzo) - (y.solo ? y.sempre : y.prezzo)).map(card)),
       h('button', { class: 'sh-come-btn', onclick: come }, '💡 Come guadagno gemmine?')));
   const body = root.querySelector('.sh-body'); if (body) body.scrollTop = scroll;

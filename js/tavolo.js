@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=128'), affari: () => import('./affari.js?v=128'), delitto: () => import('./delitto.js?v=128'), forza: () => import('./forza.js?v=128'), dama: () => import('./dama.js?v=128'), navale: () => import('./navale.js?v=128'), ludo: () => import('./ludo.js?v=128'), carcarso: () => import('./carcarso.js?v=128') };
+const MODS = { conquista: () => import('./conquista.js?v=129'), affari: () => import('./affari.js?v=129'), delitto: () => import('./delitto.js?v=129'), forza: () => import('./forza.js?v=129'), dama: () => import('./dama.js?v=129'), navale: () => import('./navale.js?v=129'), ludo: () => import('./ludo.js?v=129'), carcarso: () => import('./carcarso.js?v=129') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -87,7 +87,7 @@ export const BOTS = [{ id: 'bot:1', username: 'Bepi', avatar: '🤖', color: '#5
   { id: 'bot:3', username: 'Toni', avatar: '🦾', color: '#c9a26b' }, { id: 'bot:4', username: 'Mariuccia', avatar: '🧠', color: '#e86fa0' }, { id: 'bot:5', username: 'Ugo', avatar: '🎩', color: '#7bc67e' }];
 const isBot = (id) => typeof id === 'string' && id.startsWith('bot:');
 const botPerson = (id) => { const b = BOTS.find((x) => x.id === id); return b ? { ...b, username: b.username + ' 🤖' } : null; };
-const LS = (kind) => 'bot-game-' + kind;
+const LS = (kind, modo) => (modo === 'passa' ? 'passa-game-' : 'bot-game-') + kind;
 const botSaved = (kind) => { try { const x = JSON.parse(localStorage.getItem(LS(kind))); return x?.g?.status === 'in_corso' ? x : null; } catch { return null; } };
 export async function botSetup(kind) {
   const M = await mod(kind), saved = botSaved(kind);
@@ -116,29 +116,41 @@ export function closeBoard() { if (!view) return; view.stop(); view.root.remove(
 export async function openBoard(id, local = null) {
   closeBoard();
   if (local) id = local.g.id;
-  const person = (pid) => botPerson(pid) || D.person(pid);
+  const person = (pid) => local?.nomi?.[pid] || botPerson(pid) || D.person(pid);
+  // chi gioca il computer: i bot, e chi in «amici vicini» ha perso la connessione ed è stato sostituito
+  const botQui = (pid) => isBot(pid) || (local?.botAl || []).includes(pid);
+  const ospite = !!(local?.rete && !local.rete.host);
   const root = D.h('div', { class: 'bg-root', 'data-apri': 'tavolo:' + id });
   document.body.append(root); document.body.style.overflow = 'hidden';
   let g = null, M = null, secret = null, ticker = null, alive = true, uiState = {};
-  const me = D.S.me.id;
+  let me = local?.io || D.S.me.id, copertina = false;
   const ch = local ? null : D.sb.channel('bg-' + id + Math.random())
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'board_games', filter: `id=eq.${id}` }, () => load())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'board_secrets', filter: `game_id=eq.${id}` }, () => load());
   ch?.subscribe();
   let botBusy = false;
-  view = { id, root, stop: () => { alive = false; clearInterval(ticker); if (ch) D.sb.removeChannel(ch); }, reload: () => load() };
+  view = { id, root, stop: () => { alive = false; clearInterval(ticker); if (ch) D.sb.removeChannel(ch); local?.rete?.chiusa?.(); }, reload: () => load(),
+    // «amici vicini»: chi ospita riceve mosse e richieste dagli altri telefoni e le esegue qui
+    esterna: {
+      mossa: async (actor, p) => { if (!g || p.version !== g.version || g.status !== 'in_corso') return false; return await move(p.state, p.nextTurn, p.extra || {}); },
+      rpc: (actor, name, args) => rpcFor(actor)(name, args),
+    } };
   const head = D.h('div', { class: 'bg-head' }), main = D.h('div', { class: 'bg-main' });
   fill(root, head, main);
-  const save = () => { try { localStorage.setItem(LS(local.kind), JSON.stringify(local)); } catch {} };
+  const save = () => { if (local.rete) return; try { const { rete, ...dati } = local; localStorage.setItem(LS(local.kind, local.modo), JSON.stringify(dati)); } catch {} };
   let prevTurn;
   const turnBuzz = () => { if (g && prevTurn !== undefined && g.turn === me && prevTurn !== me && g.status === 'in_corso') navigator.vibrate?.([40, 60, 40]); prevTurn = g?.turn; };
   async function load() {
     if (local) {
-      g = local.g; secret = local.sec[me] || null; M = M || (await mod(g.kind)); if (!alive) return;
-      render(); save();
-      if (g.status === 'in_corso' && isBot(g.turn) && M.bot && !botBusy) {
+      g = local.g; M = M || (await mod(g.kind)); if (!alive) return;
+      // passa il telefono: «io» è chi deve giocare adesso; tra un giocatore e l'altro copro lo schermo
+      if (local.modo === 'passa' && g.status === 'in_corso') { const chi = M.attore?.(g) || g.turn; if (!botQui(chi) && chi !== me) { me = chi; uiState = {}; ctx.ui = uiState; copertina = local.g.players.filter((x) => !botQui(x)).length > 1; } }
+      secret = local.sec[me] || null;
+      render(); if (ospite) return; save();
+      local.rete?.cambio?.();
+      if (g.status === 'in_corso' && botQui(g.turn) && M.bot && !botBusy) {
         botBusy = true;
-        setTimeout(async () => { if (!alive) return; try { await M.bot(makeCtx(g.turn), local.level); } catch (e) { console.error('bot', e); } botBusy = false; if (alive && isBot(g.turn) && g.status === 'in_corso') load(); }, window.__botDelay ?? 700 + Math.random() * 500);
+        setTimeout(async () => { if (!alive) return; try { await M.bot(makeCtx(g.turn), local.level); } catch (e) { console.error('bot', e); } botBusy = false; if (alive && botQui(g.turn) && g.status === 'in_corso') load(); }, window.__botDelay ?? 700 + Math.random() * 500);
       }
       return;
     }
@@ -149,9 +161,10 @@ export async function openBoard(id, local = null) {
     render();
   }
   async function move(state, nextTurn, extra = {}) {
+    if (ospite) { const ok = await local.rete.mossa({ state: JSON.parse(JSON.stringify(state)), nextTurn, extra, version: g.version }); if (!ok) D.toast('La mossa non è arrivata: riprova'); return ok; }
     if (local) {
       Object.assign(g, { state: JSON.parse(JSON.stringify(state)), turn: extra.status === 'finita' ? null : nextTurn, status: extra.status || 'in_corso', winner: extra.winner || null, result: extra.result || null }); g.version++;
-      if (extra.status === 'finita') try { localStorage.removeItem(LS(local.kind)); } catch {}
+      if (extra.status === 'finita') try { localStorage.removeItem(LS(local.kind, local.modo)); } catch {}
       await load(); return true;
     }
     const { error } = await D.sb.rpc('bg_move', { p_game: id, p_version: g.version, p_state: state, p_turn: nextTurn, p_status: extra.status || 'in_corso', p_winner: extra.winner || null, p_result: extra.result || null });
@@ -162,11 +175,12 @@ export async function openBoard(id, local = null) {
   // rpc: online va al server; col computer la esegue il modulo del gioco (M.local) sullo stato in memoria
   const rpcFor = (actor) => async (name, args) => {
     if (!local) return D.sb.rpc(name, args);
+    if (ospite) return local.rete.rpc(name, args);
     try { const data = await M.local[name](local, actor, args, (x) => person(x).username); await load(); return { data, error: null }; } catch (e) { return { data: null, error: { message: e.message } }; }
   };
   const makeCtx = (actor) => ({ ...ctx, me: actor, get g() { return g; }, get secret() { return local ? local.sec[actor] || null : secret; }, ui: actor === me ? uiState : {}, rpc: rpcFor(actor), myTurn: () => g.status === 'in_corso' && g.turn === actor, bot: true });
   const ctx = {
-    get g() { return g; }, me, get secret() { return secret; }, ui: uiState, person, avatarEl: D.avatarEl, h: D.h, toast: D.toast, sb: D.sb, errMsg: D.errMsg, openSheet: D.openSheet, closeSheet: D.closeSheet, askConfirm: D.askConfirm,
+    get g() { return g; }, get me() { return me; }, get secret() { return secret; }, ui: uiState, person, avatarEl: D.avatarEl, h: D.h, toast: D.toast, sb: D.sb, errMsg: D.errMsg, openSheet: D.openSheet, closeSheet: D.closeSheet, askConfirm: D.askConfirm,
     move, reload: load, rerender: () => render(), rpc: rpcFor(me), local: !!local,
     myTurn: () => g.status === 'in_corso' && g.turn === me,
     nextAfter: (pid, out = []) => { const P = g.players.filter((x) => !out.includes(x) && !(g.state.abbandoni || []).includes(x)); if (!P.length) return null; const i = g.players.indexOf(pid); for (let k = 1; k <= g.players.length; k++) { const c = g.players[(i + k) % g.players.length]; if (P.includes(c)) return c; } return P[0]; },
@@ -178,7 +192,7 @@ export async function openBoard(id, local = null) {
     const expired = st === 'in_corso' && g.turn_deadline && new Date(g.turn_deadline) < Date.now() && g.turn !== me && g.players.includes(me);
     fill(head,
       D.h('button', { class: 'topo-x', 'aria-label': 'Chiudi', onclick: closeBoard }, '✕'),
-      D.h('div', { class: 'bg-title' }, D.h('b', {}, `${M.emoji} ${M.name}`), D.h('span', {}, local ? '🤖 contro il computer' : tempoLabel(g.turn_secs))),
+      D.h('div', { class: 'bg-title' }, D.h('b', {}, `${M.emoji} ${M.name}`), D.h('span', {}, local ? (local.modo === 'passa' ? '📱 passa il telefono' : local.rete ? '📶 amici vicini · senza punti' : '🤖 contro il computer') : tempoLabel(g.turn_secs))),
       D.h('button', { class: 'bg-menu', onclick: menu }, '⋯'));
     const players = D.h('div', { class: 'bg-players' }, g.players.map((pid, i) => {
       const P = person(pid), on = st === 'in_corso' && g.turn === pid, out = (g.state.abbandoni || []).includes(pid) || (M.isOut?.(g.state, pid));
@@ -202,16 +216,26 @@ export async function openBoard(id, local = null) {
         await move(st2, res.turn);
       } }, `⏰ ${person(g.turn).username} è in ritardo: salta il suo turno`) : null,
       st === 'finita' ? D.h('div', { class: 'bg-end' }, g.winner ? (g.winner === me ? '🏆 Hai vinto tu!' : `🏆 Ha vinto ${person(g.winner).username}!`) : '🏁 Partita finita',
-        local ? D.h('button', { class: 'btn small', style: 'margin-left:8px', onclick: () => { closeBoard(); botSetup(local.kind); } }, '🔁 Rivincita') : null) : null,
+        local && !local.rete ? D.h('button', { class: 'btn small', style: 'margin-left:8px', onclick: () => { closeBoard(); (local.modo === 'passa' ? passaSetup : botSetup)(local.kind); } }, '🔁 Rivincita') : null,
+        local?.rete?.host && local.rete.rivincita ? D.h('button', { class: 'btn small', style: 'margin-left:8px', onclick: () => local.rete.rivincita() }, '🔁 Rivincita') : null) : null,
+      local?.rete?.avviso ? D.h('div', { class: 'bg-wait' }, local.rete.avviso) : null,
       area);
     try { M.view(area, ctx); } catch (e) { console.error(e); fill(area, D.h('p', { class: 'muted' }, 'Errore nel disegnare la partita: ' + e.message)); }
+    if (copertina) {
+      const P = person(me);
+      root.append(D.h('div', { class: 'bg-passa', onclick: (e) => { copertina = false; e.currentTarget.remove(); } },
+        D.h('div', { class: 'bg-passa-in' }, D.h('div', { class: 'bg-passa-tel' }, '📱'), D.avatarEl(P, 'big'),
+          D.h('h2', {}, `Tocca a ${P.username}`), D.h('p', {}, 'Passa il telefono: gli altri non guardano! 🙈'),
+          D.h('button', { class: 'btn block' }, `Sono ${P.username}, vai!`))));
+    }
   }
   function menu() {
     const mine = g.created_by === me;
     D.openSheet(D.h('div', {}, D.h('h2', {}, `${M.emoji} ${M.name}`),
       M.rules ? D.h('div', { class: 'bg-rules' }, M.rules.map((r) => D.h('p', {}, r))) : null,
       g.state.log?.length ? D.h('details', { class: 'bg-log' }, D.h('summary', {}, `📜 Cronaca (${g.state.log.length})`), D.h('div', {}, g.state.log.slice().reverse().slice(0, 80).map((l) => D.h('p', {}, l)))) : null,
-      local ? D.h('button', { class: 'btn block ghost', onclick: () => { D.closeSheet(); closeBoard(); try { localStorage.removeItem(LS(local.kind)); } catch {} botSetup(local.kind); } }, '🆕 Ricomincia col computer') : null,
+      local && !local.rete ? D.h('button', { class: 'btn block ghost', onclick: () => { D.closeSheet(); closeBoard(); try { localStorage.removeItem(LS(local.kind, local.modo)); } catch {} (local.modo === 'passa' ? passaSetup : botSetup)(local.kind); } }, local.modo === 'passa' ? '🆕 Nuova partita' : '🆕 Ricomincia col computer') : null,
+      local?.rete?.host ? D.h('div', {}, (local.rete.persi?.() || []).map((pid) => D.h('button', { class: 'btn block ghost', onclick: () => { local.botAl = [...(local.botAl || []), pid]; D.closeSheet(); load(); } }, `🤖 Fai giocare il computer al posto di ${person(pid).username}`))) : null,
       !local && mine && ['invito', 'in_corso'].includes(g.status) ? D.h('button', { class: 'btn block plain', style: 'color:#c0392b', onclick: async () => {
         if (!(await D.askConfirm('Annullare la partita?', 'Finisce per tutti.', 'Annulla partita'))) return;
         const { error } = await D.sb.rpc('bg_cancel', { p_game: id }); if (error) D.toast(D.errMsg(error)); D.closeSheet(); load();
@@ -221,7 +245,44 @@ export async function openBoard(id, local = null) {
   ticker = setInterval(() => { if (g?.turn_deadline) { const el = head.parentElement?.querySelector('.bg-pl.on .bg-left'); if (el) el.textContent = `⏱️ ${left(g.turn_deadline)}`; } }, 1000);
   fill(main, D.h('p', { class: 'center muted', style: 'margin-top:40px' }, 'Carico la partita…'));
   load();
+  return view;
 }
+
+/* ---------------- passa il telefono ---------------- */
+// Più persone sullo stesso telefono, a turno (anche senza internet). Niente punti né gemme: si gioca e basta.
+const COLORI_P = ['#e74c3c', '#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#e86fa0'];
+const AVATAR_P = ['😀', '😎', '🤠', '🥳', '🤓', '😺'];
+export async function passaSetup(kind) {
+  const M = await mod(kind), saved = (() => { try { const x = JSON.parse(localStorage.getItem(LS(kind, 'passa'))); return x?.g?.status === 'in_corso' ? x : null; } catch { return null; } })();
+  let umani = Math.max(2, M.min), bot = 0, opts = Object.fromEntries((M.options || []).map((o) => [o.key, o.def])), level = localStorage.getItem('bot-level') || 'normale';
+  const nomi = (() => { try { return JSON.parse(localStorage.getItem('passa-nomi')) || []; } catch { return []; } })();
+  if (!nomi[0]) nomi[0] = D.S.me?.username || 'Giocatore 1';
+  const body = D.h('div');
+  const chip = (l, on, f) => D.h('button', { class: 'chip' + (on ? ' on' : ''), onclick: f }, l);
+  const draw = () => fill(body,
+    saved ? D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); openBoard(null, saved); } }, '▶️ Riprendi la partita di prima') : null,
+    D.h('div', { class: 'field' }, D.h('label', {}, '👥 Quante persone giocano su questo telefono'), D.h('div', { class: 'row wrap', style: 'gap:6px' },
+      Array.from({ length: M.max - 1 }, (_, i) => i + 2).map((k) => chip(`${k}`, umani === k, () => { umani = k; bot = Math.min(bot, M.max - k); draw(); })))),
+    D.h('div', { class: 'bg-nomi' }, Array.from({ length: umani }, (_, i) => D.h('label', { class: 'bg-nome', style: `--pc:${COLORI_P[i]}` }, D.h('span', {}, AVATAR_P[i]),
+      D.h('input', { value: nomi[i] || '', placeholder: `Giocatore ${i + 1}`, maxlength: 14, oninput: (e) => { nomi[i] = e.target.value; } })))),
+    M.max - umani > 0 ? D.h('div', { class: 'field' }, D.h('label', {}, '🤖 Aggiungi il computer'), D.h('div', { class: 'row wrap', style: 'gap:6px' },
+      Array.from({ length: M.max - umani + 1 }, (_, i) => i).map((k) => chip(k ? `+${k}` : 'No', bot === k, () => { bot = k; draw(); })))) : null,
+    bot ? D.h('div', { class: 'field' }, D.h('label', {}, '🧠 Bravura del computer'), D.h('div', { class: 'row wrap', style: 'gap:6px' }, [['facile', '😊 Facile'], ['normale', '🙂 Normale'], ['difficile', '😈 Difficile']].map(([v, l]) => chip(l, level === v, () => { level = v; draw(); })))) : null,
+    (M.options || []).length ? D.h('div', { class: 'bg-sels' }, M.options.map((o) => selRow(o.label, opts[o.key], o.choices, (v) => { opts[o.key] = v; draw(); }))) : null,
+    D.h('button', { class: saved ? 'btn block ghost' : 'btn block', onclick: () => {
+      try { localStorage.setItem('passa-nomi', JSON.stringify(nomi.slice(0, 6))); localStorage.setItem('bot-level', level); } catch {}
+      const umaniId = Array.from({ length: umani }, (_, i) => 'p:' + (i + 1));
+      const players = [...umaniId, ...BOTS.slice(0, bot).map((b) => b.id)];
+      const nm = Object.fromEntries(umaniId.map((pid, i) => [pid, { id: pid, username: (nomi[i] || '').trim() || `Giocatore ${i + 1}`, avatar: AVATAR_P[i], color: COLORI_P[i] }]));
+      const local = { kind, modo: 'passa', level, sec: {}, nomi: nm, io: 'p:1', g: { id: 'passa-' + Date.now(), kind, players, accepted: players, created_by: 'p:1', status: 'in_corso', turn: players[0], version: 1, turn_secs: null, winner: null, state: M.initialState(players, opts) } };
+      M.localStart?.(local);
+      D.closeSheet(); openBoard(null, local);
+    } }, saved ? '🆕 Nuova partita' : '🎲 Si gioca!'));
+  draw();
+  D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, `📱 ${M.name}: passa il telefono`), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')),
+    D.h('p', { class: 'muted small' }, 'Giocate tutti su questo telefono, a turno. Funziona anche senza internet. Partita per divertimento: niente punti né gemme.'), body));
+}
+export const GIOCHI_TAVOLO = Object.keys(MODS);
 
 /* ---------------- scheda in chat ---------------- */
 export function boardChatCard(id) {

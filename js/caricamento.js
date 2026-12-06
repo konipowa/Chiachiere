@@ -27,6 +27,16 @@
 @keyframes cr-dot{40%{opacity:1;transform:translateY(-6px)}}
 #carica .cr-btn{z-index:3;border:0;border-radius:99px;padding:12px 22px;font:inherit;font-weight:900;font-size:1rem;background:#ff7a5c;color:#fff;box-shadow:0 6px 16px rgba(255,90,90,.35);animation:cr-pop .4s cubic-bezier(.2,1.6,.4,1)}
 #carica .cr-x{position:absolute;top:calc(12px + env(safe-area-inset-top));right:14px;width:42px;height:42px;border-radius:14px;border:0;background:rgba(255,255,255,.75);font-size:1.1rem;font-weight:900;z-index:4}
+#carica .cr-tend{position:absolute;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:6;display:flex;flex-direction:column-reverse;align-items:center;gap:8px;width:min(330px,88vw)}
+#carica .cr-tend>button.cr-tb{border:0;border-radius:99px;padding:12px 20px;font:900 1rem system-ui;background:#fff;color:#2a2440;box-shadow:0 8px 22px rgba(0,0,0,.35);display:flex;gap:8px;align-items:center}
+#carica .cr-tend>button.cr-tb i{font-style:normal;transition:transform .3s}#carica .cr-tend.open>button.cr-tb i{transform:rotate(180deg)}
+#carica .cr-tl{display:flex;flex-direction:column;gap:7px;width:100%;max-height:0;overflow:hidden;transition:max-height .45s ease}
+#carica .cr-tend.open .cr-tl{max-height:70vh;overflow:auto}
+#carica .cr-ti{display:flex;align-items:center;gap:10px;border:0;border-radius:16px;padding:10px 14px;font:800 .95rem system-ui;color:#fff;text-align:left;box-shadow:0 6px 16px rgba(0,0,0,.3);opacity:0;transform:translateY(16px) scale(.96)}
+#carica .cr-ti span{font-size:1.6rem}#carica .cr-ti small{display:block;font-weight:600;opacity:.85;font-size:.72rem}
+#carica .cr-tend.open .cr-ti{animation:cr-scala .4s cubic-bezier(.3,1.4,.5,1) forwards}
+@keyframes cr-scala{to{opacity:1;transform:none}}
+#carica .cr-ti.uni{background:rgba(255,255,255,.95)!important;color:#2a2440}
 #carica .cr-off{z-index:3;background:rgba(0,0,0,.55);color:#fff;font-weight:800;font-size:.85rem;padding:7px 14px;border-radius:99px}
 @keyframes cr-pop{from{transform:scale(.5);opacity:0}}
 #carica .cr-gioco{z-index:2;position:relative;display:flex;flex-direction:column;align-items:center}
@@ -193,6 +203,19 @@
     pronto() { pronta = true; if (!el || anteprima) return; if (giocato || !navigator.onLine) entra(); else chiudi(); },
     apri(id) { mostra(id, { anteprima: true }); },
     chiudi: () => chiudi(),
+    // 📴 offline: tendina «a scaletta» coi giochi offline comprati; scegli(kind|'unisciti')
+    offline(lista, scegli) {
+      if (!el || anteprima || el.querySelector('.cr-tend')) return;
+      const t = document.createElement('div'); t.className = 'cr-tend';
+      const b = document.createElement('button'); b.className = 'cr-tb'; b.innerHTML = '🎲 Giochi offline <i>▴</i>'; b.onclick = () => t.classList.toggle('open');
+      const l = document.createElement('div'); l.className = 'cr-tl';
+      const voce = (ico, nome, sotto, bg, f, cls = '') => { const v = document.createElement('button'); v.className = 'cr-ti ' + cls; v.style.background = bg; v.innerHTML = `<span>${ico}</span><div>${nome}<small>${sotto}</small></div>`; v.onclick = () => { chiudi(); scegli(f); }; return v; };
+      lista.forEach(([k, nome, ico, bg]) => l.append(voce(ico, nome, '🤖 computer · 📱 passa il telefono · 📶 amici', bg, k)));
+      if (!lista.length) l.append(voce('🛍️', 'Nessun gioco offline', 'Li trovi nello shop quando torni online', 'rgba(0,0,0,.55)', 'pagina'));
+      l.append(voce('📶', 'Unisciti a un amico', 'Gioca col suo gioco, senza internet', '', 'unisciti', 'uni'));
+      [...l.children].reverse().forEach((v, i) => (v.style.animationDelay = i * 0.06 + 's'));
+      t.append(b, l); el.append(t); el.querySelector('.cr-off')?.remove();
+    },
   };
   // partenza: la skin scelta (ricordata sul telefono)
   const go = () => { mostra(skinScelta()); document.querySelector('#app .splash')?.remove(); };

@@ -44,7 +44,8 @@ export function makeLevel(level) {
 }
 
 /* ---------------- gioco ---------------- */
-export function startBus({ level: startLevel = 1, onWin, onClose }) {
+export function startBus({ level: startLevel = 1, onWin, onClose, skin = null }) {
+  const TSP = skin === 'trieste' ? import('./bus-trieste.js?v=129') : null; let TS = null;
   const root = document.createElement('div');
   root.className = 'bus-root';
   root.innerHTML = `<div class="bus-top"><button class="topo-x" aria-label="Chiudi">✕</button><div class="bus-title"><b>🚌 Ingorgo di Bus</b><span></span></div>
@@ -65,6 +66,7 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     layout(); updateLeft();
   }
   function layout() {
+    if (!L) return;
     dpr = window.devicePixelRatio || 1;
     const stage = root.querySelector('.bus-stage');
     CW = Math.min(stage.clientWidth, 520); CH = stage.clientHeight;
@@ -73,6 +75,7 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     const top = qH + sH + 34, cell = Math.min((CW - 20) / L.W, (CH - top - 10) / L.H);
     geo = { qH, sH, slotY: qH + 14, cell, bx: (CW - cell * L.W) / 2, by: top + Math.max(0, (CH - top - 10 - cell * L.H) / 2) };
     makeDecor();
+    if (TS) { TS.layout(CW, CH, geo, level, L, dpr); TS.arredo(decor, level); }
   }
   const updateLeft = () => { leftEl.textContent = `👥 ${queue.length} in fila`; };
 
@@ -90,11 +93,11 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
   const vehCells = (v) => Array.from({ length: v.len }, (_, k) => (v.horiz ? [v.x + k, v.y] : [v.x, v.y + k]));
   function tap(v) {
     if (over || v.gone || v.moving) return;
-    if (!pathFree(v)) { v.shake = 1; v.flash = 1; navigator.vibrate?.([15, 30, 15]); return; }
+    if (!pathFree(v)) { v.shake = 1; v.flash = 1; navigator.vibrate?.([15, 30, 15]); TS?.suono('clacson'); return; }
     const slot = parked.findIndex((s) => s === null);
-    if (slot < 0) { toastMsg('Piazzole piene! 🅿️'); return; }
+    if (slot < 0) { toastMsg(TS ? TS.testi.piazzole : 'Piazzole piene! 🅿️'); return; }
     parked[slot] = { color: v.color, cap: v.cap, seats: 0, arriving: true, len: v.len, leaving: 0 };
-    v.moving = true; v.t = 0; v.slot = slot;
+    v.moving = true; v.t = 0; v.slot = slot; TS?.suono(v.len === 3 ? 'tram' : 'bus');
     navigator.vibrate?.(10);
   }
   function boardStep() {
@@ -115,14 +118,14 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
   }
   function lose() {
     over = true;
-    sheet('😵 Piazzole piene!', 'Nessun mezzo del colore giusto per chi è in fila.', [
+    sheet(...(TS ? TS.testi.piene : ['😵 Piazzole piene!', 'Nessun mezzo del colore giusto per chi è in fila.']), [
       !extraUsed ? ['➕ Usa la piazzola extra', () => { over = false; useExtra(); }] : null,
       ['🔁 Riprova il livello', () => load(level)]]);
   }
   function win() {
     over = true; navigator.vibrate?.([20, 40, 20]);
-    onWin?.(level + 1); confetti();
-    setTimeout(() => sheet('🎉 Livello superato!', `Tutti a bordo! Livello ${level} completato.`, [['▶️ Livello ' + (level + 1), () => { parts = []; load(level + 1); }]]), 1100);
+    onWin?.(level + 1); confetti(); TS?.suono('vince');
+    setTimeout(() => sheet(TS ? TS.testi.vinto[0] : '🎉 Livello superato!', TS ? TS.testi.vinto[1](level) : `Tutti a bordo! Livello ${level} completato.`, [['▶️ Livello ' + (level + 1), () => { parts = []; load(level + 1); }]]), 1100);
   }
   function useExtra() {
     if (extraUsed) return;
@@ -231,19 +234,20 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     parked.forEach((p, i) => {
       if (!p) return;
       if (p.leaving) { p.leaving += dt * 1.6; if (p.leaving >= 1) parked[i] = null; }
-      else if (p.seats >= p.cap && !(p.pending > 0) && (p.inT ?? 1) >= 1) { p.leaving = 0.001; navigator.vibrate?.(6); const s = slotRect(i); stars(s.x + s.w / 2, s.y + s.h / 2); }
+      else if (p.seats >= p.cap && !(p.pending > 0) && (p.inT ?? 1) >= 1) { p.leaving = 0.001; navigator.vibrate?.(6); TS?.suono(p.len === 3 ? 'tram' : 'bus'); const s = slotRect(i); stars(s.x + s.w / 2, s.y + s.h / 2); }
     });
     for (const f of flying) f.t += dt * 4.5;
-    for (const f of flying.filter((f) => f.t >= 1)) { const p = parked[f.to]; if (p) { p.seats++; p.pending--; } }
+    for (const f of flying.filter((f) => f.t >= 1)) { const p = parked[f.to]; if (p) { p.seats++; p.pending--; TS?.suono('sale'); } }
     flying = flying.filter((f) => f.t < 1);
     boardStep(); boardStep();
     if (!over && !queue.length && !flying.length && parked.every((p) => !p)) win();
-    stepFx(dt);
+    stepFx(dt); TS?.passo(dt);
     draw();
     raf = requestAnimationFrame(frame);
   }
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    if (TS) TS.sfondo(); else {
     // prato
     const g = ctx.createLinearGradient(0, 0, 0, CH); g.addColorStop(0, '#a5e27f'); g.addColorStop(1, '#6dbd57');
     ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
@@ -264,36 +268,42 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     ctx.strokeStyle = '#7d8a96'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#2f80ed'; ctx.beginPath(); ctx.arc(px0 + 17, 26, 11, 0, 7); ctx.fill(); ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
     ctx.fillStyle = '#fff'; ctx.font = '900 9px system-ui'; ctx.textAlign = 'center'; ctx.fillText('BUS', px0 + 17, 29);
+    }
+    if (TS) TS.fila();
     // persone in fila (saltellano)
-    const show = Math.min(queue.length, 72);
+    let show = Math.min(queue.length, 72);
+    if (TS) { const per = Math.max(8, Math.floor((CW - 70) / 22)), sz = Math.min(20, (CW - 70) / per), righe = Math.max(2, Math.floor((geo.qH - 14 - TS.mare() - sz * 0.7) / (sz + 5)) + 1); show = Math.min(queue.length, per * righe); }
     for (let k = show - 1; k >= 0; k--) {
       const { x, y, r } = queuePos(k);
       const bob = k === 0 ? -Math.abs(Math.sin(time * 7)) * 3 : Math.sin(time * 4 + k * 1.3) * 0.9;
-      drawPerson(x, y + bob, r * 1.05, COLORS[queue[k]], k + queue.length);
+      (TS ? TS.persona : drawPerson)(x, y + bob, r * 1.05, COLORS[queue[k]], k + queue.length);
     }
-    if (queue.length > show) { ctx.fillStyle = '#5b5446'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'right'; ctx.fillText(`+${queue.length - show}`, CW - 52, 20); }
+    if (TS && queue.length > show) TS.piu(queue.length - show); else if (queue.length > show) { ctx.fillStyle = '#5b5446'; ctx.font = '800 12px system-ui'; ctx.textAlign = 'right'; ctx.fillText(`+${queue.length - show}`, CW - 52, 20); }
     // strada con le piazzole
     const ry = geo.slotY - 8, rh = geo.sH + 16;
+    if (TS) TS.strada(ry, rh); else {
     ctx.fillStyle = '#c8c1b2'; ctx.fillRect(0, ry - 4, CW, rh + 8);
     ctx.fillStyle = '#4b5560'; ctx.fillRect(0, ry, CW, rh);
-    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([10, 9]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ry + rh - 4); ctx.lineTo(CW, ry + rh - 4); ctx.stroke(); ctx.setLineDash([]);
+    ctx.strokeStyle = 'rgba(255,255,255,.35)'; ctx.setLineDash([10, 9]); ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, ry + rh - 4); ctx.lineTo(CW, ry + rh - 4); ctx.stroke(); ctx.setLineDash([]); }
     parked.forEach((p, i) => {
       const s = slotRect(i);
+      if (TS) { TS.slot(s, i, !p, i >= 5); if (!p) return; } else {
       ctx.strokeStyle = i >= 5 ? '#8fe3ff' : '#ffd23f'; ctx.lineWidth = 2.5; ctx.beginPath();
       ctx.moveTo(s.x, s.y + s.h); ctx.lineTo(s.x, s.y); ctx.lineTo(s.x + s.w, s.y); ctx.lineTo(s.x + s.w, s.y + s.h); ctx.stroke();
-      if (!p) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = `900 ${Math.min(22, s.w * 0.45)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('P', s.x + s.w / 2, s.y + s.h / 2 + 7); return; }
+      if (!p) { ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.font = `900 ${Math.min(22, s.w * 0.45)}px system-ui`; ctx.textAlign = 'center'; ctx.fillText('P', s.x + s.w / 2, s.y + s.h / 2 + 7); return; } }
       if (p.arriving) return;
       const ein = 1 - Math.pow(1 - (p.inT ?? 1), 3);
       let off = (1 - ein) * (s.h + 30);
       if (p.leaving) off = -p.leaving * p.leaving * (geo.qH + s.h + 40);
       ctx.save(); if (p.leaving) { ctx.beginPath(); ctx.rect(0, -400, CW, ry + rh + 400); ctx.clip(); }
       else { ctx.beginPath(); ctx.rect(0, ry, CW, rh); ctx.clip(); }
-      drawBus(s.x + s.w / 2, s.y + s.h / 2 + off, s.h - 8, s.w * 0.72, 'u', p.color, { seats: { n: p.seats, cap: p.cap } });
+      (TS ? TS.mezzo : drawBus)(s.x + s.w / 2, s.y + s.h / 2 + off, s.h - 8, s.w * 0.72, 'u', p.color, { seats: { n: p.seats, cap: p.cap }, len: p.len });
       ctx.restore();
       if (p.leaving && Math.random() < 0.25) puff(s.x + s.w / 2, s.y + s.h + off, 1, 'rgba(230,230,230,.8)');
     });
     // parcheggio
     const { bx, by, cell } = geo;
+    if (!TS) {
     roundRect(bx - 10, by - 10, cell * L.W + 20, cell * L.H + 20, 18, '#cfc8b9');
     roundRect(bx - 6, by - 6, cell * L.W + 12, cell * L.H + 12, 14, '#59636d');
     ctx.strokeStyle = 'rgba(255,255,255,.22)'; ctx.lineWidth = 1.5; ctx.beginPath();
@@ -301,6 +311,7 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
     ctx.stroke();
     ctx.fillStyle = 'rgba(255,255,255,.12)';
     for (let y = 0; y < L.H; y++) for (let x = 0; x < L.W; x++) if ((x * 3 + y * 5) % 7 === 0) { ctx.beginPath(); ctx.arc(bx + (x + 0.3) * cell, by + (y + 0.7) * cell, 1.2, 0, 7); ctx.fill(); }
+    }
     for (const v of board) {
       if (v.gone) continue;
       let px = bx + v.x * cell, py = by + v.y * cell;
@@ -308,16 +319,17 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
       if (v.moving) { const [dx, dy] = DIR[v.dir], dist = Math.max(L.W, L.H) * cell + 80; px += dx * dist * v.t * v.t; py += dy * dist * v.t * v.t;
         if (Math.random() < 0.25) { const [ddx, ddy] = DIR[v.dir]; puff(px + w / 2 - ddx * w / 2, py + hh / 2 - ddy * hh / 2, 1); } }
       if (v.shake) px += Math.sin(v.shake * 30) * 4 * v.shake;
-      drawBus(px + w / 2, py + hh / 2, v.len * cell - 7, cell - 9, v.dir, v.color, { alpha: v.moving ? Math.max(0, 1 - v.t * 0.7) : 1, flash: v.flash });
+      (TS ? TS.mezzo : drawBus)(px + w / 2, py + hh / 2, v.len * cell - 7, cell - 9, v.dir, v.color, { alpha: v.moving ? Math.max(0, 1 - v.t * 0.7) : 1, flash: v.flash, len: v.len, id: v.id });
     }
     // persone che salgono (camminano a saltelli)
     for (const f of flying) {
       const a = queuePos(0), s = slotRect(f.to), tx = s.x + s.w / 2, ty = s.y + s.h / 2;
       const x = a.x + (tx - a.x) * f.t, y = a.y + (ty - a.y) * f.t - Math.sin(f.t * Math.PI) * 26;
-      drawPerson(x, y, a.r * 1.05 * (1 - f.t * 0.35), COLORS[f.c], f.c * 3);
+      (TS ? TS.persona : drawPerson)(x, y, a.r * 1.05 * (1 - f.t * 0.35), COLORS[f.c], f.c * 3);
     }
     // alberi e cespugli
-    for (const d of decor) {
+    if (TS) TS.arredo2();
+    else for (const d of decor) {
       if (d.k === 'tuft') continue;
       const sway = Math.sin(time * 1.5 + d.x) * 0.8;
       ctx.fillStyle = 'rgba(0,0,0,.18)'; ctx.beginPath(); ctx.ellipse(d.x + 4, d.y + d.rr * 0.5, d.rr, d.rr * 0.55, 0, 0, 7); ctx.fill();
@@ -330,6 +342,7 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
         if (d.c) { ctx.fillStyle = d.c; for (const [ox, oy] of [[-0.4, -0.1], [0.3, -0.3], [0.1, 0.2]]) { ctx.beginPath(); ctx.arc(d.x + ox * d.rr, d.y + oy * d.rr, 2, 0, 7); ctx.fill(); } }
       }
     }
+    if (TS) TS.sopra();
     // particelle
     for (const p of parts) {
       ctx.globalAlpha = Math.max(0, Math.min(1, p.life)) * (p.kind === 'puff' ? 0.6 : 1);
@@ -358,6 +371,15 @@ export function startBus({ level: startLevel = 1, onWin, onClose }) {
   btnR.onclick = () => load(level);
   const onResize = () => layout();
   window.addEventListener('resize', onResize);
-  root.__dbg = { get board() { return board; }, tap: (v) => tap(v), get queue() { return queue; } };
-  requestAnimationFrame(() => { load(startLevel); raf = requestAnimationFrame(frame); });
+  root.__dbg = { get TS() { return TS; }, get board() { return board; }, tap: (v) => tap(v), get queue() { return queue; } };
+  const parti = (m) => {
+    if (m) {
+      TS = m.creaTrieste({ ctx, COLORS, SKIN, HAIR }); root.classList.add('ts');
+      root.querySelector('.bus-title b').textContent = TS.testi.titolo;
+      const sb = document.createElement('button'); sb.className = 'btn small ghost bus-suono'; const on = () => (sb.textContent = TS.suonoOn() ? '🔊' : '🔇'); on();
+      sb.onclick = () => { try { localStorage.setItem('bus-suono', TS.suonoOn() ? '0' : '1'); } catch {} on(); }; root.querySelector('.bus-bar').insertBefore(sb, leftEl);
+    }
+    load(startLevel); raf = requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(() => (TSP ? TSP.then(parti, () => parti(null)) : parti(null)));
 }

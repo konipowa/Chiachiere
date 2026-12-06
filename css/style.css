@@ -2410,3 +2410,60 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .vt-card { position: relative; transform: none; }
 .vt-card h2 { margin: 0 0 6px; } .vt-card p { margin: 0 0 6px; }
 .vt-ov .gf-top { animation: vt-su .6s cubic-bezier(.3,1.5,.5,1); } @keyframes vt-su { from { transform: translateY(-30px); opacity: 0; } }
+/* 🚋 skin Trieste in bus */
+.bus-root.ts { background: radial-gradient(ellipse at 20% 0%, rgba(255,196,120,.55), transparent 55%), linear-gradient(180deg, #1c4a72 0%, #2c6a99 45%, #3d4f6b 100%); }
+.bus-root.ts .bus-stage canvas { box-shadow: 0 10px 30px rgba(5,20,40,.5), 0 0 0 3px rgba(255,255,255,.18); }
+.bus-root.ts .bus-title b { letter-spacing: .3px; }
+.bus-root.ts .bus-bar .btn.ghost { background: rgba(255,248,235,.92); color: #2a3442; }
+.bus-root.ts .bus-card h2 { color: #1c4a72; }
+.bus-suono { min-width: 44px; }
+/* 📴 giochi offline */
+.sh-prev-off { display: grid; place-items: center; position: relative; overflow: hidden; }
+.sh-prev-off .off-pe { font-size: 3.2rem; filter: drop-shadow(0 6px 10px rgba(0,0,0,.3)); animation: off-gal 3s ease-in-out infinite; }
+.sh-prev.big.sh-prev-off .off-pe { font-size: 5rem; }
+.sh-prev-off .off-pb, .sh-prev-off .off-pw { position: absolute; font-size: 1.1rem; background: rgba(255,255,255,.92); border-radius: 99px; padding: 2px 6px; box-shadow: 0 3px 8px rgba(0,0,0,.25); }
+.sh-prev-off .off-pb { left: 8px; top: 8px; } .sh-prev-off .off-pw { right: 8px; bottom: 8px; animation: off-onda 1.6s ease-in-out infinite; }
+@keyframes off-gal { 50% { transform: translateY(-6px) rotate(-4deg); } } @keyframes off-onda { 50% { transform: scale(1.15); } }
+.off-hub { display: flex; flex-direction: column; gap: 8px; }
+.off-hub-top { border-radius: 18px; padding: 16px; color: #fff; text-align: center; text-shadow: 0 2px 6px rgba(0,0,0,.3); }
+.off-hub-top span { font-size: 3rem; display: block; } .off-hub-top h2 { margin: 2px 0; } .off-hub-top small { opacity: .9; font-weight: 700; }
+.off-voce { display: flex; gap: 12px; align-items: center; text-align: left; border: 0; border-radius: 16px; padding: 12px 14px; background: var(--card, #fff); box-shadow: 0 3px 10px rgba(0,0,0,.08); font: inherit; color: inherit; }
+.off-voce > span { font-size: 1.9rem; } .off-voce b { display: block; } .off-voce small { opacity: .7; }
+.off-page { padding-top: 30px; }
+.off-head { text-align: center; } .off-ico { font-size: 3.4rem; } .off-head h1 { margin: 4px 0; }
+.off-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 14px 0; }
+.off-g { border: 0; border-radius: 18px; padding: 16px 8px; color: #fff; font: 800 .95rem system-ui; display: flex; flex-direction: column; align-items: center; gap: 6px; box-shadow: 0 6px 16px rgba(0,0,0,.15); text-shadow: 0 2px 5px rgba(0,0,0,.3); }
+.off-g span { font-size: 2.4rem; }
+.off-uni { width: 100%; display: flex; gap: 12px; align-items: center; text-align: left; border: 2px dashed rgba(124,92,255,.5); border-radius: 18px; padding: 12px 14px; background: rgba(124,92,255,.08); font: inherit; color: inherit; }
+.off-uni > span { font-size: 1.9rem; } .off-uni b { display: block; } .off-uni small { opacity: .7; }
+/* passa il telefono */
+.bg-nomi { display: flex; flex-direction: column; gap: 6px; margin: 6px 0 10px; }
+.bg-nome { display: flex; gap: 8px; align-items: center; border-left: 5px solid var(--pc); padding-left: 8px; }
+.bg-nome span { font-size: 1.4rem; } .bg-nome input { flex: 1; }
+.bg-passa { position: fixed; inset: 0; z-index: 120; display: grid; place-items: center; background: radial-gradient(circle at 50% 30%, #4b3c8f, #1b1535); color: #fff; animation: cc-pesca .3s ease-out; }
+.bg-passa-in { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 24px; max-width: 340px; }
+.bg-passa-tel { font-size: 3.4rem; animation: off-passa 1.2s ease-in-out infinite; }
+@keyframes off-passa { 0%,100% { transform: translateX(-14px) rotate(-10deg); } 50% { transform: translateX(14px) rotate(10deg); } }
+.bg-passa h2 { margin: 4px 0 0; font-size: 1.6rem; } .bg-passa p { margin: 0 0 10px; opacity: .85; }
+/* amici vicini */
+.vc-root { position: fixed; inset: 0; z-index: 110; background: var(--bg, #f6f4fb); overflow: auto; padding: calc(10px + env(safe-area-inset-top)) 14px 30px; }
+.vc-head { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .vc-head b { font-size: 1.05rem; }
+.vc-body { max-width: 440px; margin: 0 auto; display: flex; flex-direction: column; gap: 10px; }
+.vc-intro { text-align: center; } .vc-intro p { margin: 4px 0; } .vc-big { font-size: 3.2rem; } .vc-big.ok { animation: cc-mulo-giu .5s cubic-bezier(.3,1.6,.5,1); }
+.vc-step { display: flex; gap: 10px; align-items: center; } .vc-step p { margin: 0; }
+.vc-n { flex: none; width: 28px; height: 28px; border-radius: 50%; background: #7c5cff; color: #fff; display: grid; place-items: center; font-weight: 900; }
+.vc-qr { display: block; margin: 0 auto; width: min(280px, 80vw); height: auto; border-radius: 14px; box-shadow: 0 8px 24px rgba(0,0,0,.18); image-rendering: pixelated; }
+.vc-cam { position: relative; border-radius: 18px; overflow: hidden; background: #000; aspect-ratio: 1; width: min(320px, 86vw); margin: 0 auto; }
+.vc-video { width: 100%; height: 100%; object-fit: cover; }
+.vc-mirino { position: absolute; inset: 14%; border: 4px solid rgba(255,255,255,.85); border-radius: 18px; box-shadow: 0 0 0 999px rgba(0,0,0,.35); animation: off-onda 1.6s ease-in-out infinite; }
+.vc-mirino.ok { border-color: #2ecc71; }
+.vc-alt { font-size: .85rem; } .vc-alt summary { cursor: pointer; opacity: .75; } .vc-incolla { width: 100%; margin: 6px 0; font-size: .75rem; }
+.vc-err { background: #fff1f0; color: #a33; padding: 10px; border-radius: 12px; }
+.vc-lista { display: flex; flex-direction: column; gap: 6px; }
+.vc-pl { display: flex; align-items: center; gap: 10px; background: var(--card, #fff); border-radius: 14px; padding: 8px 12px; box-shadow: 0 2px 8px rgba(0,0,0,.06); }
+.vc-pl span { flex: 1; font-weight: 800; } .vc-pl.off { opacity: .5; }
+.vc-spin { width: 34px; height: 34px; border-radius: 50%; border: 4px solid rgba(124,92,255,.25); border-top-color: #7c5cff; animation: vc-gira 1s linear infinite; margin: 0 auto; }
+@keyframes vc-gira { to { transform: rotate(360deg); } }
+.vc-via { font-size: 1.1rem; padding: 14px; }
+.sh-tabs { grid-template-columns: repeat(5, 1fr); } .sh-tab { font-size: .72rem; gap: 2px; flex-direction: column; padding: 7px 2px; } .sh-tab span { font-size: 1.1rem; }
+.sh-prev-off .off-pb { left: 8px; top: auto; bottom: 8px; }
