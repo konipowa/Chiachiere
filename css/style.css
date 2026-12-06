@@ -2192,3 +2192,35 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .fw-avvoltoi { animation: fw-avv 7s ease-in-out infinite alternate; } @keyframes fw-avv { to { transform: translate(14px, 6px); } }
 .fw-sole { top: 44%; }
 .pt-root .cg-title b, .pt-root .pz-score { color: #14435a; } .pt-root .cg-title span { color: #4b7a90; }
+/* ✨ Ponti · Costellazioni */
+.pt-root.pt-stelle { background: radial-gradient(ellipse at 50% -10%, #3a2d78 0%, transparent 60%), linear-gradient(180deg, #120f2e, #0a0a1c 70%, #140d26); }
+.pt-stelle .cg-title b, .pt-stelle .pz-score { color: #f4ecff; } .pt-stelle .cg-title span, .pt-stelle .sd-info { color: #b8b2e0; }
+.pt-stelle .topo-x { background: rgba(255,255,255,.1); color: #fff; }
+.pt-stelle .pz-score { display: flex; align-items: center; gap: 8px; }
+.pt-audio { border: 0; background: rgba(255,255,255,.1); color: #fff; width: 36px; height: 36px; border-radius: 10px; font-size: 1rem; }
+.pt-stelle .pt-board { background: radial-gradient(ellipse at 30% 20%, rgba(130,110,255,.28), transparent 55%), radial-gradient(ellipse at 80% 85%, rgba(255,120,200,.16), transparent 50%), linear-gradient(160deg, transparent 30%, rgba(200,190,255,.1) 45%, rgba(255,220,240,.08) 55%, transparent 70%), #0d0b26 !important; border-color: rgba(160,150,255,.25) !important; box-shadow: 0 0 40px rgba(110,90,255,.25), inset 0 0 40px rgba(0,0,0,.5) !important; }
+.pt-tw { animation: pt-tw ease-in-out infinite alternate; } @keyframes pt-tw { from { opacity: .15; } to { opacity: .95; } }
+.pt-cadente { opacity: 0; animation: pt-cadente 9s linear infinite 3s; } @keyframes pt-cadente { 0% { transform: translate(10px, 4px); opacity: 0; } 2% { opacity: 1; } 8% { transform: translate(80px, 52px); opacity: 0; } 100% { opacity: 0; transform: translate(80px, 52px); } }
+.pt-scorre { animation: pt-scorre 2.4s linear infinite; opacity: .9; } @keyframes pt-scorre { to { stroke-dashoffset: -12.8; } }
+.pt-filo { animation: pt-filo .45s ease-out; } @keyframes pt-filo { from { opacity: 0; } }
+.pt-stella { cursor: pointer; } .pt-stella .pt-alone { animation: pt-pulsa 3s ease-in-out infinite; transform-box: fill-box; transform-origin: center; }
+@keyframes pt-pulsa { 50% { opacity: .7; } }
+.pt-stella.ok .pt-raggi { animation: pt-gira 9s linear infinite; } @keyframes pt-gira { to { transform: rotate(360deg); } }
+.pt-stella.sel .pt-orbita { animation: pt-gira 4s linear infinite; }
+.pt-stella.lampo { animation: pt-lampo .9s ease-out; } @keyframes pt-lampo { 0% { transform: scale(1); filter: brightness(1); } 25% { transform: scale(1.5); filter: brightness(2) drop-shadow(0 0 3px #ffe38a); } 100% { transform: scale(1); } }
+.pt-stelle .pt-board.win .pt-filo line:nth-child(2) { stroke-width: .7; } .pt-stelle .pt-board.win .pt-filo { animation: pt-vince 1.2s ease-in-out 2; } @keyframes pt-vince { 50% { filter: brightness(2.2) drop-shadow(0 0 2px #fff3c4); } }
+.pt-stelle .pt-wrap { position: relative; }
+.pt-rivela { position: absolute; left: 50%; top: 50%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; animation: pt-rivela 2.6s ease-out forwards; text-shadow: 0 0 18px rgba(255,220,140,.9), 0 2px 0 rgba(0,0,0,.4); color: #fff6d6; white-space: nowrap; }
+.pt-rivela small { display: block; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; font-size: .72rem; opacity: .85; } .pt-rivela b { font-size: 1.9rem; font-family: Georgia, serif; font-style: italic; }
+@keyframes pt-rivela { 0% { opacity: 0; transform: translate(-50%, -40%) scale(.8); } 20%, 80% { opacity: 1; transform: translate(-50%, -50%) scale(1); } 100% { opacity: 0; } }
+.pt-fine-cielo { margin: 0 auto 6px; width: 200px; border-radius: 18px; overflow: hidden; background: radial-gradient(ellipse at 30% 20%, rgba(130,110,255,.35), transparent 60%), #0d0b26; box-shadow: 0 0 30px rgba(110,90,255,.35); }
+.pt-cost-fine, .pt-cost-mini { display: block; width: 100%; }
+.pt-manda { background: linear-gradient(135deg, #6d5cff, #b06cff); margin: 6px 0 2px; }
+.pt-chat { padding: 0 !important; overflow: hidden; width: 210px; background: #0d0b26 !important; color: #f4ecff !important; cursor: pointer; }
+.pt-chat-cielo { background: radial-gradient(ellipse at 30% 20%, rgba(130,110,255,.35), transparent 60%), #0d0b26; }
+.pt-chat-t { padding: 8px 12px 10px; } .pt-chat-t b { display: block; font-family: Georgia, serif; font-style: italic; font-size: 1.05rem; } .pt-chat-t small { opacity: .75; }
+.pt-stelle .pt-wrap { background: radial-gradient(ellipse at 30% 15%, rgba(140,115,255,.4), transparent 55%), radial-gradient(ellipse at 85% 90%, rgba(255,120,200,.2), transparent 50%), linear-gradient(155deg, transparent 28%, rgba(210,200,255,.12) 44%, rgba(255,225,245,.09) 56%, transparent 72%), #0d0b26; box-shadow: 0 0 44px rgba(110,90,255,.3), inset 0 0 0 2px rgba(170,160,255,.25), inset 0 0 50px rgba(0,0,0,.55); }
+.pt-stelle .pt-board { background: transparent !important; box-shadow: none !important; }
+.pt-stelle .sd-tool { color: #e8e2ff; } .pt-stelle .sd-tool span { color: #b8b2e0; }
+.sheet:has(.pt-fine) { background: radial-gradient(ellipse at 50% 0%, #3a2d78, transparent 60%), #120f2e !important; color: #f4ecff; }
+.sheet:has(.pt-fine) h2 { color: #fff6d6; font-family: Georgia, serif; font-style: italic; } .sheet:has(.pt-fine) .btn.plain { color: #cfc8ff; }
