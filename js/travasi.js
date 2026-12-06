@@ -251,11 +251,22 @@ export function startTravasi({ level, onWin, onClose }) {
     await tween(300, (k) => { va.ox = tx * (1 - k); va.oy = ty * (1 - k); va.rot = ang * (1 - k); va.wob = 0.1 * Math.sin(k * Math.PI); });
     va.ox = va.oy = va.rot = 0; va.wob = 0.08; busy = false; draw(); save();
     if (done(T[b]) && T[b].length) { vb.chiusa = 0.001; vb.glow = 1; vb.salto = 1; stelle(b, 22); setTimeout(sTappo, 120); navigator.vibrate?.([10, 30, 20]); }
-    if (T.every(done)) vinto(); else if (!mosseDisponibili()) bloccato();
+    if (T.every(done)) vinto(); else if (!mosseDisponibili()) bloccato(); else controllaVicolo();
   }
   function mosseDisponibili() { for (let i = 0; i < T.length; i++) for (let j = 0; j < T.length; j++) if (i !== j && canPour(T[i], T[j]) && !(done(T[i]))) return true; return false; }
   function undo() { if (!hist.length || !undos || busy || won) return; const h = hist.pop(); T = h.T; Hd = h.Hd; undos--; moves++; sel = -1; rifaiV(); draw(); save(); tin(0.9); }
   function addTube() { if (extra || won) return; extra = true; T.push([]); Hd.push([]); V.push({ lift: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: [], bolle: [], chiusa: 0, glow: 0, salto: 1 }); layout(); draw(); save(); tin(1.2); navigator.vibrate?.(10); }
+  // ci sono mosse, ma nessuna porta alla vittoria: lo diciamo subito invece di lasciar girare in tondo
+  let vicoloVisto = -1;
+  function controllaVicolo() {
+    const m0 = moves; setTimeout(() => {
+      if (!alive || won || moves !== m0 || vicoloVisto === moves) return;
+      const LIM = 40000, r = risolvi(T, LIM); if (r.ok || r.nodi > LIM) return; // risolvibile, o troppo difficile da dire: zitti
+      if (!extra) { const r2 = risolvi([...T, []], LIM); if (r2.ok) { vicoloVisto = moves; return avviso('🧪 Serve una provetta in più', 'Da qui non ne esci con le provette che hai. Usa la provetta extra, oppure "Annulla" per tornare indietro.'); } if (r2.nodi > LIM) return; }
+      vicoloVisto = moves;
+      avviso('🌀 Vicolo cieco', 'Da qui non si può più vincere: le mosse che restano girano solo in tondo. Torna indietro con "Annulla"' + (undos && hist.length ? '' : ' (li hai finiti)') + ' oppure ricomincia il livello.', [['🔄 Ricomincia', () => { setup(L, true); save(); }]]);
+    }, 350);
+  }
   function bloccato() {
     setTimeout(() => avviso('😵 Nessuna mossa', undos && hist.length ? 'Non puoi più versare niente. Usa "Annulla" o la provetta extra, oppure ricomincia.' : 'Non puoi più versare niente: ricomincia il livello' + (extra ? '.' : ' o usa la provetta extra.')), 300);
   }
@@ -272,7 +283,7 @@ export function startTravasi({ level, onWin, onClose }) {
       root.append(p);
     }, 1700);
   }
-  function avviso(t, txt) { const p = el('div', 'tv-over', [el('div', 'tv-card', [el('h2', '', t), el('p', '', txt), btn('btn block', 'Ok', () => p.remove())])]); p.onclick = (e) => { if (e.target === p) p.remove(); }; root.append(p); }
+  function avviso(t, txt, extraBtn = []) { const p = el('div', 'tv-over', [el('div', 'tv-card', [el('h2', '', t), el('p', '', txt), ...extraBtn.map(([l, f]) => btn('btn block', l, () => { p.remove(); f(); })), btn('btn block' + (extraBtn.length ? ' ghost' : ''), 'Ok', () => p.remove())])]); p.onclick = (e) => { if (e.target === p) p.remove(); }; root.append(p); }
   function regole() { avviso('🧪 Come si gioca', 'Tocca una provetta e poi un\'altra per versare. Puoi versare solo sopra lo stesso colore o in una provetta vuota, finché c\'è posto. Sistema ogni colore in una provetta tutta sua!'); }
   function close() { save(); alive = false; ro.disconnect(); root.remove(); document.body.style.overflow = ''; onClose?.(); }
   function el(tag, cls, kids) { const e = document.createElement(['b', 'small', 'p', 'h2', 'span'].includes(tag) ? tag : 'div'); if (cls) e.className = cls; if (typeof kids === 'string') e.textContent = kids; else if (kids) e.append(...kids.filter(Boolean)); return e; }
