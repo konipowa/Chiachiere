@@ -110,11 +110,12 @@ function shuffle(a, R) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { co
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // ───────── il gioco ─────────
-export function startMahjong({ level, onWin, onClose }) {
+export function startMahjong({ level, onWin, onClose, skin = null }) {
   const SAVE = 'mahjong-partita', root = document.createElement('div'); root.className = 'mj-root';
   document.body.append(root); document.body.style.overflow = 'hidden';
   let L, lay, tiles, sel = null, hist, secs, timer, shuffles, hints, won = false, combo = 0, lastMatch = 0, scale = 1;
   const TW = 44, TH = 58, DZ = 5; // misure di una tessera e spessore di uno strato
+  let PC = null; // skin «Porcellana e Sakura»
 
   function setup(lvl, fresh) {
     L = lvl; lay = LAYOUTS[(L - 1) % LAYOUTS.length];
@@ -129,7 +130,7 @@ export function startMahjong({ level, onWin, onClose }) {
   const match = (a, b) => a !== b && a.m === b.m;
 
   function build() {
-    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>Tesserato</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
+    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>${PC ? '🏺 Porcellana' : 'Tesserato'}</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
       <div class="mj-prog"><i></i><span></span></div><div class="mj-wrap"><div class="mj-board"></div></div><div class="mj-combo"></div>
       <div class="mj-tools"><button class="mj-tool mj-undo">↩️ Annulla</button><button class="mj-tool mj-hint">💡 Aiuto</button><button class="mj-tool mj-shuf">🔀 Mescola <em></em></button></div>`;
     root.querySelector('.mj-x').onclick = close; root.querySelector('.mj-undo').onclick = undo; root.querySelector('.mj-hint').onclick = hint; root.querySelector('.mj-shuf').onclick = () => reshuffle(false);
@@ -144,7 +145,7 @@ export function startMahjong({ level, onWin, onClose }) {
       e.innerHTML = `<svg viewBox="0 0 30 40">${face(t.k)}</svg>`;
       e.onclick = () => tap(t); t.el = e; board.append(e);
     });
-    fit(); paint();
+    fit(); paint(); PC?.monta();
     addEventListener('resize', fit);
   }
   function fit() {
@@ -163,12 +164,12 @@ export function startMahjong({ level, onWin, onClose }) {
   const movesLeft = () => freePairs().length;
   function tap(t) {
     if (won || t.gone) return;
-    if (!isFree(t, live())) { t.el.classList.remove('nope'); void t.el.offsetWidth; t.el.classList.add('nope'); navigator.vibrate?.([10, 30, 10]); return; }
-    if (!sel) { sel = t; navigator.vibrate?.(6); paint(); return; }
+    if (!isFree(t, live())) { t.el.classList.remove('nope'); void t.el.offsetWidth; t.el.classList.add('nope'); navigator.vibrate?.([10, 30, 10]); PC?.tok(); return; }
+    if (!sel) { sel = t; navigator.vibrate?.(6); PC?.tink(); paint(); return; }
     if (sel === t) { sel = null; paint(); return; }
-    if (!match(sel, t)) { sel = t; navigator.vibrate?.(6); paint(); return; }
+    if (!match(sel, t)) { sel = t; navigator.vibrate?.(6); PC?.tink(); paint(); return; }
     const a = sel, b = t; sel = null; hist.push([a.id, b.id]); a.gone = b.gone = true;
-    flyAway(a, b); navigator.vibrate?.(14);
+    if (PC) PC.frantuma(a.el, b.el); else { flyAway(a, b); navigator.vibrate?.(14); }
     const now = Date.now(); combo = now - lastMatch < 3500 ? combo + 1 : 1; lastMatch = now;
     if (combo >= 3) { const c = root.querySelector('.mj-combo'); c.textContent = `🔥 Combo ×${combo}`; c.classList.remove('on'); void c.offsetWidth; c.classList.add('on'); }
     setTimeout(() => { paint(); save(); after(); }, 30);
@@ -211,17 +212,17 @@ export function startMahjong({ level, onWin, onClose }) {
     [a, b].forEach((t) => { t.el.classList.remove('hint'); void t.el.offsetWidth; t.el.classList.add('hint'); }); save();
   }
   function win() {
-    won = true; clearInterval(timer); localStorage.removeItem(SAVE); navigator.vibrate?.([30, 50, 30, 50, 80]);
+    won = true; clearInterval(timer); localStorage.removeItem(SAVE); navigator.vibrate?.([30, 50, 30, 50, 80]); PC?.vittoria();
     for (let k = 0; k < 40; k++) { const s = document.createElement('span'); s.className = 'bo-fly'; s.textContent = ['🎉', '🀄', '✨', '🌸', '🎊'][k % 5]; s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.5 + 'px'; s.style.zIndex = 9001; s.style.setProperty('--dx', (Math.random() - 0.5) * 380 + 'px'); s.style.setProperty('--dy', -80 - Math.random() * 320 + 'px'); s.style.animationDelay = k * 22 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1800); }
     const stars = hints === 0 && shuffles === 3 ? 3 : hints <= 2 ? 2 : 1;
     onWin?.(L, secs);
     setTimeout(() => {
       const p = document.createElement('div'); p.className = 'mj-over';
-      p.innerHTML = `<div class="mj-card"><div class="mj-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>Tavolo pulito!</h2><p>Livello ${L} · ${lay.name}<br>finito in ${fmt(secs)}${hints ? ` con ${hints} aiut${hints === 1 ? 'o' : 'i'}` : ' senza aiuti'}</p><button class="btn block mj-next">▶ Livello ${L + 1}</button><button class="btn plain block mj-out">Esci</button></div>`;
+      p.innerHTML = `<div class="mj-card"><div class="mj-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>${PC ? 'Che eleganza! 🌸' : 'Tavolo pulito!'}</h2><p>Livello ${L} · ${lay.name}<br>finito in ${fmt(secs)}${hints ? ` con ${hints} aiut${hints === 1 ? 'o' : 'i'}` : ' senza aiuti'}</p><button class="btn block mj-next">▶ Livello ${L + 1}</button><button class="btn plain block mj-out">Esci</button></div>`;
       root.append(p); p.querySelector('.mj-next').onclick = () => { p.remove(); setup(L + 1, true); }; p.querySelector('.mj-out').onclick = close;
     }, 900);
   }
-  function close() { clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  setup(level);
+  function close() { PC?.chiudi(); clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
+  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=133').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
   window.__mj = { get tiles() { return tiles; }, freePairs, tap: (t) => tap(t) }; // per i test automatici
 }

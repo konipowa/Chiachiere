@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=132';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=132';
+import { QUIZ, CHI } from './muro-dati.js?v=133';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=133';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -221,7 +221,7 @@ export async function openMuro(root) {
     return el;
   }
   function cardSkin(sk) {
-    const mia = D.haSkin(sk), usata = D.provaUsata(sk), img = { parola: null, borgo: 'img/skin-borgo-premium.jpg', riflessi: 'img/skin-riflessi-west.jpg', ponti: 'img/skin-ponti-stelle.jpg', bus: 'img/skin-bus-trieste.jpg' }[sk.gioco];
+    const mia = D.haSkin(sk), usata = D.provaUsata(sk), img = { parola: null, borgo: 'img/skin-borgo-premium.jpg', riflessi: 'img/skin-riflessi-west.jpg', ponti: 'img/skin-ponti-stelle.jpg', bus: 'img/skin-bus-trieste.jpg', mahjong: 'img/skin-mahjong-porcellana.jpg' }[sk.gioco];
     const prev = img ? h('div', { class: 'mc-skin-prev' }, h('img', { src: img, alt: '' }), h('i', { class: 'mc-shine' }))
       : h('div', { class: 'mc-skin-prev mc-skin-olv' }, h('div', { class: 'mc-olv-foglio' }, h('b', {}, 'C I A O !'), h('span', {}, 'battuto a macchina'), h('em', {}, '🖋️')), h('i', { class: 'mc-shine' }));
     const el = shell('quiz', `skin:${sk.gioco}-${sk.id}`, h('div', { class: 'mc-novita mc-skin-tag' }, `✨ SKIN · ${sk.gnome.toUpperCase()}`), prev,

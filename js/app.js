@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=132';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=132';
-import { initMuro, openMuro } from './muro.js?v=132';
-import { ICONE } from './icone-temi.js?v=132';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=132';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=132';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=132';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=132';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=132';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=132';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=132';
-import { initSpese, openSpese } from './spese.js?v=132';
-import { initListe, openListe } from './liste.js?v=132';
-import { initRuota, openRuota } from './ruota.js?v=132';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=132';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=133';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=133';
+import { initMuro, openMuro } from './muro.js?v=133';
+import { ICONE } from './icone-temi.js?v=133';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=133';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=133';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=133';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=133';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=133';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=133';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=133';
+import { initSpese, openSpese } from './spese.js?v=133';
+import { initListe, openListe } from './liste.js?v=133';
+import { initRuota, openRuota } from './ruota.js?v=133';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=133';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '132';
+const VERSIONE = '133';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -153,7 +153,7 @@ const GIOCHI_OFF = [['affari', 'Affari a Trieste', '🏠', 'linear-gradient(135d
   ['ludo', 'Non t\'arrabbiare', '🎲', 'linear-gradient(135deg,#f6c26b,#f2994a)'], ['navale', 'Battaglia navale', '🚢', 'linear-gradient(135deg,#5b9bd0,#1f5a8a)'],
   ['dama', 'Dama', '⚪', 'linear-gradient(135deg,#c9a27a,#8a5a3a)'], ['forza', 'Quattro in fila', '🔴', 'linear-gradient(135deg,#f07a7a,#2f6fd8)']];
 const PREZZO_OFF = 400;
-const vicino = () => import('./vicino.js?v=132').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
+const vicino = () => import('./vicino.js?v=133').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
 const offMiei = () => GIOCHI_OFF.filter(([k]) => S.negozio ? ownedUntil('offline:' + k) !== undefined : (JSON.parse(localStorage.getItem('offline-giochi') || '[]')).includes(k));
 // mi tengo sul telefono chi sono e cosa ho comprato, per quando non c'è internet
 function salvaOffline() {
@@ -191,17 +191,17 @@ function renderOffline(motivo) {
 }
 // appena c'è internet scarico in silenzio i giochi da tavolo, così poi vanno anche offline (anche per chi si unisce)
 function prefetchOffline() {
-  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=132').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
-  (window.requestIdleCallback || setTimeout)(go, 15000);
+  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=133').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
+  setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 5000 }) : go()), 15000);
 }
 initMuro({ SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g), loadGemme: () => loadGemme() });
-const openBorgo = lazy('./borgo.js?v=132', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=132', 'initPoker', 'openPoker');
-const openTombola = lazy('./tombola.js?v=132', 'initTombola', 'openTombola');
-const openParolaInfinita = lazy('./parola-infinita.js?v=132', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=133', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=133', 'initPoker', 'openPoker');
+const openTombola = lazy('./tombola.js?v=133', 'initTombola', 'openTombola');
+const openParolaInfinita = lazy('./parola-infinita.js?v=133', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -1785,7 +1785,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=132');
+  const { startTessere } = await import('./tessere.js?v=133');
   startTessere({
     level,
     onWin: async (next) => {
@@ -1941,7 +1941,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=132');
+  const { startGrotta } = await import('./grotta.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -1958,7 +1958,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=132');
+  const { startAstro } = await import('./astro.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -1974,11 +1974,11 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=132');
+  const { startMahjong } = await import('./mahjong.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
-    level: best + 1,
+    level: best + 1, skin: skinAttiva('mahjong'),
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('mahjong-fatti', lvl);
       ggSegna('mahjong');
@@ -1990,7 +1990,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=132');
+  const { startTravasi } = await import('./travasi.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -2005,7 +2005,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=132');
+  const { startViti } = await import('./viti.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -2020,7 +2020,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=132');
+  const { startFounder } = await import('./founder.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -2037,7 +2037,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=132');
+  const { startBlocchi } = await import('./blocchi.js?v=133');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -2054,7 +2054,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=132');
+  const { startRetro } = await import('./retro/hub.js?v=133');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -2062,7 +2062,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=132');
+  const { startBus } = await import('./bus.js?v=133');
   startBus({
     level, skin: skinAttiva('bus'),
     onWin: async (next) => {
@@ -2079,7 +2079,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=132');
+  const { startTopolini } = await import('./topolini.js?v=133');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2296,7 +2296,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=132');
+    const { riflessiWest } = await import('./farwest.js?v=133');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });
@@ -2750,6 +2750,8 @@ const SKINS = [
     desc: 'Ponti diventa un cielo stellato: le isole sono stelle, i ponti fili di luce dorata. Ogni filo suona una nota di carillon, le stelle complete si accendono, e alla fine scopri il nome della tua costellazione e puoi mostrarla in chat. Per 7 giorni o per sempre.' },
   { gioco: 'bus', id: 'trieste', nome: 'Trieste in bus', ico: '🚋', gnome: 'Ingorgo di Bus', prezzo: 80, sempre: 1200,
     desc: 'Ingorgo di Bus si sposta a Trieste: si aspetta sulle Rive col mare e il Molo Audace, i mezzi partono dai masegni di piazza Unità. Bus coi numeri delle linee, specchietti e condizionatore, e il Tram de Opcina col pantografo e la campanella. Lampioni in ghisa, bitte, gabbiani, vespe… e ogni tanto arriva la BORA che spazza foglie e pagine del Piccolo e fa sventolare le sciarpe. Freno ad aria, clacson e din-din del tram. Per 7 giorni o per sempre.' },
+  { gioco: 'mahjong', id: 'porcellana', nascosta: true, nome: 'Porcellana e Sakura', ico: '🏺', gnome: 'Tesserato', prezzo: 80, sempre: 1200,
+    desc: 'Tesserato diventa elegante: tavolo di marmo bianco con le venature d\'oro, tessere di porcellana col bordo dorato e il filo blu, petali di ciliegio che cadono piano. In sottofondo una melodia di koto giapponese (la puoi spegnere). E quando fai una coppia le tessere si crepano e si frantumano in schegge, col suono della ceramica che si rompe. Per 7 giorni o per sempre.' },
   { gioco: 'borgo', id: 'premium', nome: 'Borgo Premium', ico: '🏰', gnome: 'Borgo', prezzo: 150, sempre: 2500,
     desc: 'Il tuo rione diventa da gioco gestionale di lusso: case e botteghe rifatte con tetti di tegole, persiane, fioriere, balconi, tende a strisce e insegne. Il borgo intorno a te si arricchisce di siepi, acciottolato, alberi da frutto e lampioni in ferro battuto. La merce raccolta vola nel contatore. Gli amici vedono le tue case premium. Per 7 giorni o per sempre.' },
 ].filter((x) => !x.nascosta); // nascosta = pronta ma non ancora in vendita
@@ -2774,6 +2776,7 @@ function shopPrev(a, big) {
   if (a.cat === 'temi') p.append(temaLayer(a.id));
   else if (a.cat === 'offline') { p.classList.add('sh-prev-off'); p.style.background = a.bg; p.append(h('span', { class: 'off-pe' }, a.ico), h('span', { class: 'off-pb' }, '📴'), h('span', { class: 'off-pw' }, '📶')); }
   else if (a.cat === 'emoji') { p.classList.add('sh-prev-emo'); p.append(avatarEl({ color: S.me.color, avatar: S.me.avatar, look: { emoji: a.id } }, 'big')); }
+  else if (a.cat === 'skin' && a.gioco === 'mahjong') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-mahjong-porcellana.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'bus') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-bus-trieste.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'ponti') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-ponti-stelle.jpg', alt: '', loading: 'lazy' })); }
   else if (a.cat === 'skin' && a.gioco === 'riflessi') { p.classList.add('sh-prev-skin', 'sh-prev-img'); p.append(h('img', { src: 'img/skin-riflessi-west.jpg', alt: '', loading: 'lazy' })); }

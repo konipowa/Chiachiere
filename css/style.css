@@ -2467,3 +2467,34 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .vc-via { font-size: 1.1rem; padding: 14px; }
 .sh-tabs { grid-template-columns: repeat(5, 1fr); } .sh-tab { font-size: .72rem; gap: 2px; flex-direction: column; padding: 7px 2px; } .sh-tab span { font-size: 1.1rem; }
 .sh-prev-off .off-pb { left: 8px; top: auto; bottom: 8px; }
+/* 🏺 skin Porcellana e Sakura (Tesserato) */
+.mj-root.pc { background-color: #efebe4; background-size: cover, cover; background-position: center; color: #3a2f25; }
+.mj-root.pc::before { background: radial-gradient(ellipse at 50% 0%, rgba(255,240,220,.35), transparent 60%); }
+.pc .mj-hud, .pc .mj-prog, .pc .mj-wrap, .pc .mj-tools { z-index: 1; }
+.pc .mj-b { background: rgba(255,255,255,.75); color: #4a3a2a; box-shadow: 0 3px 10px rgba(80,60,40,.18), inset 0 0 0 1px rgba(201,162,78,.5); }
+.pc .mj-mus.off { opacity: .45; filter: grayscale(1); }
+.pc .mj-title b { font-family: Georgia, 'Times New Roman', serif; letter-spacing: .3px; } .pc .mj-title small { color: #8a6d45; opacity: 1; }
+.pc .mj-time { background: rgba(255,255,255,.7); color: #4a3a2a; box-shadow: inset 0 0 0 1px rgba(201,162,78,.5); }
+.pc .mj-prog { background: rgba(90,70,45,.14); box-shadow: inset 0 0 0 1px rgba(201,162,78,.35); }
+.pc .mj-prog i { background: linear-gradient(90deg, #e9c46a, #c9a24e, #f4d58d); }
+.pc .mj-prog span { color: #3a2f25; text-shadow: 0 1px 0 rgba(255,255,255,.6); }
+.pc .mj-t { border-radius: 8px;
+  background: radial-gradient(130% 90% at 28% 12%, #ffffff 0%, #fbfcfe 35%, #eef2f7 72%, #e1e7f0 100%);
+  box-shadow: inset 0 0 0 1.4px #c9a24e, inset 0 0 0 3px rgba(255,255,255,.95), inset 0 -4px 7px rgba(60,85,130,.13),
+    1.5px 1.5px 0 #eef1f5, 3px 3px 0 #d5dce7, 4.5px 4.5px 0 #b9c4d4, 6px 9px 12px rgba(70,50,25,.35); }
+.pc .mj-t::before { content: ''; position: absolute; inset: 3.5px; border-radius: 5px; border: 1px solid rgba(38,77,150,.35); pointer-events: none; }
+.pc .mj-t::after { content: ''; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; background: linear-gradient(125deg, rgba(255,255,255,.85) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 70%, rgba(255,255,255,.25) 82%, rgba(255,255,255,0) 90%); }
+.pc .mj-t.blocked { filter: brightness(.86) saturate(.8) sepia(.08); }
+.pc .mj-t.sel { box-shadow: inset 0 0 0 2px #d4a63a, 0 0 0 3px rgba(233,196,106,.9), 0 0 18px rgba(233,196,106,.8), 1.5px 1.5px 0 #eef1f5, 3px 3px 0 #d5dce7, 4.5px 4.5px 0 #b9c4d4, 6px 12px 14px rgba(70,50,25,.4); }
+.pc .mj-tool { background: rgba(255,252,245,.92); color: #6b4f2a; box-shadow: 0 3px 10px rgba(80,60,40,.2), inset 0 0 0 1px rgba(201,162,78,.5); }
+.pc .mj-tool em { background: #c9a24e; }
+.pc .mj-over { background: rgba(70,50,30,.35); }
+.pc .mj-card { border: 2px solid #e9c46a; } .pc .mj-card h2 { font-family: Georgia, serif; color: #6b4f2a; }
+.pc-petali { position: absolute; inset: 0; pointer-events: none; overflow: hidden; z-index: 0; }
+.pc-pet { position: absolute; top: -20px; border-radius: 80% 0 80% 0; background: radial-gradient(circle at 30% 30%, #fff0f5, #f7b6cb 55%, #ea8fb0); box-shadow: 0 2px 3px rgba(150,60,90,.2); opacity: .9; animation: pc-cade linear forwards; }
+@keyframes pc-cade { 0% { transform: translate(0, 0) rotate(0); } 25% { transform: translate(calc(var(--dx) * .5), 28vh) rotate(calc(var(--r) * .25)); } 50% { transform: translate(calc(var(--dx) * -.2), 55vh) rotate(calc(var(--r) * .5)); } 100% { transform: translate(var(--dx), 110vh) rotate(var(--r)); } }
+.pc-rotta, .pc-scheggia { pointer-events: none; }
+.pc-crepe { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; z-index: 3; }
+.pc-crepe path { fill: none; stroke: #4b4038; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100; stroke-dashoffset: 100; animation: pc-crepa .34s ease-out forwards; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
+@keyframes pc-crepa { to { stroke-dashoffset: 0; } }
+.pc-polvere { position: fixed; z-index: 9002; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.35); pointer-events: none; }

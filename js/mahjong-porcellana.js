@@ -79,7 +79,7 @@ export function creaPorcellana(root) {
   const petalo = (tanti) => {
     const s = document.createElement('i'); s.className = 'pc-pet';
     const dur = rnd(7, 13); s.style.left = rnd(-5, 100) + '%'; s.style.setProperty('--dx', rnd(-90, 60) + 'px'); s.style.setProperty('--r', rnd(180, 720) + 'deg'); s.style.animationDuration = dur + 's';
-    s.style.transform = `scale(${rnd(0.6, 1.2)})`; if (tanti) s.style.animationDelay = rnd(0, 2) + 's';
+    const k = rnd(0.6, 1.25); s.style.width = 13 * k + 'px'; s.style.height = 10 * k + 'px'; if (tanti) s.style.animationDelay = rnd(0, 2) + 's';
     cielo.append(s); setTimeout(() => s.remove(), (dur + 3) * 1000);
   };
   for (let i = 0; i < 5; i++) setTimeout(() => petalo(), i * 900);
@@ -114,9 +114,9 @@ export function creaPorcellana(root) {
     const burst = (at, dur, f, q, g) => { const n = AC.createBufferSource(), fl = AC.createBiquadFilter(), v = AC.createGain(); n.buffer = rumore(AC); fl.type = 'bandpass'; fl.frequency.value = f; fl.Q.value = q; v.gain.setValueAtTime(g, at); v.gain.exponentialRampToValueAtTime(0.0001, at + dur); n.connect(fl).connect(v); dest(v, 0.35); n.start(at, Math.random() * 0.8); n.stop(at + dur + 0.02); };
     const ping = (at, f, g, dur) => { const o = AC.createOscillator(), v = AC.createGain(); o.frequency.value = f; v.gain.setValueAtTime(0.0001, at); v.gain.exponentialRampToValueAtTime(g, at + 0.002); v.gain.exponentialRampToValueAtTime(0.0001, at + dur); o.connect(v); dest(v, 0.45); o.start(at); o.stop(at + dur + 0.02); };
     // le crepe: piccoli schiocchi secchi
-    for (let i = 0; i < 5; i++) burst(t + i * 0.035 + rnd(0, 0.02), 0.025, rnd(2500, 5000), 1.5, 0.25);
+    for (let i = 0; i < 6; i++) burst(t + i * 0.055 + rnd(0, 0.02), 0.025, rnd(2500, 5000), 1.5, 0.25);
     // la rottura: botta + tintinnio delle schegge di porcellana
-    const r = t + 0.24; burst(r, 0.18, 1800, 0.8, 0.45); burst(r, 0.32, 5200, 1.2, 0.22);
+    const r = t + 0.38; burst(r, 0.18, 1800, 0.8, 0.45); burst(r, 0.32, 5200, 1.2, 0.22);
     for (let i = 0; i < 14; i++) ping(r + rnd(0, 0.5), rnd(2800, 7800), rnd(0.02, 0.06), rnd(0.06, 0.2));
     // schegge che toccano il marmo
     for (let i = 0; i < 6; i++) burst(r + rnd(0.35, 0.9), 0.02, rnd(3000, 6000), 2, rnd(0.04, 0.1));
@@ -143,29 +143,54 @@ export function creaPorcellana(root) {
     const base = el.cloneNode(true); base.className = 'mj-t pc-rotta'; base.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px;z-index:9000;margin:0;transform:none`;
     const crepe = Q.map((q, i) => `M${P[0] * 100} ${P[1] * 100}L${A[i][0] * 100} ${A[i][1] * 100}L${q[0] * 100} ${q[1] * 100}`).join('') + 'M' + A.map((a) => `${a[0] * 100} ${a[1] * 100}`).join('L') + 'Z';
     const sv = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); sv.setAttribute('viewBox', '0 0 100 100'); sv.setAttribute('preserveAspectRatio', 'none'); sv.setAttribute('class', 'pc-crepe');
-    sv.innerHTML = `<path d="${crepe}" pathLength="100"/>`; base.append(sv); document.body.append(base);
-    base.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-1.5px,1px) rotate(-1deg)' }, { transform: 'translate(1.5px,-1px) rotate(1deg)' }, { transform: 'translate(0,0)' }], { duration: 220, iterations: 1 });
+    sv.innerHTML = `<path d="${crepe}" pathLength="100"/>`; base.append(sv); root.append(base);
+    base.animate([{ transform: 'translate(0,0)' }, { transform: 'translate(-1.5px,1px) rotate(-1deg)' }, { transform: 'translate(1.5px,-1px) rotate(1deg)' }, { transform: 'translate(0,0)' }], { duration: 120, iterations: 3 });
     setTimeout(() => {
       // le schegge: copie della tessera ritagliate con clip-path, che volano via
       pezzi.forEach((poly) => {
         const g = el.cloneNode(true); g.className = 'mj-t pc-scheggia'; g.style.cssText = `position:fixed;left:${r.left}px;top:${r.top}px;width:${W}px;height:${H}px;z-index:9001;margin:0;transform:none;clip-path:polygon(${poly.map(([x, y]) => `${(x * 100).toFixed(1)}% ${(y * 100).toFixed(1)}%`).join(',')})`;
-        document.body.append(g);
+        root.append(g);
         const cx = poly.reduce((s, p) => s + p[0], 0) / poly.length, cy = poly.reduce((s, p) => s + p[1], 0) / poly.length;
-        const dx = (cx - P[0]) * W * rnd(2.2, 4.5) + rnd(-12, 12), dy = (cy - P[1]) * H * rnd(1.8, 3.5) - rnd(10, 40), rot = rnd(-260, 260), dur = rnd(650, 1000);
+        const dx = (cx - P[0]) * W * rnd(2.2, 4.5) + rnd(-12, 12), dy = (cy - P[1]) * H * rnd(1.8, 3.5) - rnd(10, 40), rot = rnd(-260, 260), dur = rnd(900, 1300);
         g.animate([{ transform: 'translate(0,0) rotate(0)', opacity: 1 }, { transform: `translate(${dx * 0.6}px,${dy * 0.6}px) rotate(${rot * 0.5}deg)`, opacity: 1, offset: 0.45 }, { transform: `translate(${dx}px,${dy + rnd(70, 130)}px) rotate(${rot}deg) scale(.7)`, opacity: 0 }],
           { duration: dur, easing: 'cubic-bezier(.2,.7,.4,1)', fill: 'forwards' }).onfinish = () => g.remove();
       });
       // polvere di porcellana
-      for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.className = 'pc-polvere'; s.style.left = r.left + P[0] * W + 'px'; s.style.top = r.top + P[1] * H + 'px'; document.body.append(s);
+      for (let i = 0; i < 12; i++) { const s = document.createElement('i'); s.className = 'pc-polvere'; s.style.left = r.left + P[0] * W + 'px'; s.style.top = r.top + P[1] * H + 'px'; root.append(s);
         s.animate([{ transform: 'translate(0,0) scale(1)', opacity: 0.9 }, { transform: `translate(${rnd(-60, 60)}px,${rnd(-50, 40)}px) scale(.2)`, opacity: 0 }], { duration: rnd(400, 800), easing: 'ease-out', fill: 'forwards' }).onfinish = () => s.remove(); }
       base.remove();
-    }, 260);
+    }, 400);
   }
 
+  // dopo ogni ridisegno del gioco rimetto petali e bottone della musica
+  function monta() {
+    if (!cielo.isConnected) root.prepend(cielo);
+    const hud = root.querySelector('.mj-hud'); if (!hud || hud.querySelector('.mj-mus')) return;
+    const b = document.createElement('button'); b.className = 'mj-b mj-mus' + (musicaOn() ? '' : ' off'); b.textContent = '🎵'; b.title = 'Musica';
+    b.onclick = (e) => { e.stopPropagation(); try { localStorage.setItem('mj-musica', musicaOn() ? '0' : '1'); } catch {} b.classList.toggle('off', !musicaOn()); if (musicaOn()) avviaMusica(); else fermaMusica(); };
+    hud.insertBefore(b, hud.querySelector('.mj-time'));
+  }
   return {
+    monta,
     frantuma: (a, b) => { crack(); frantuma(a); frantuma(b); navigator.vibrate?.([8, 30, 20, 10, 40]); },
     tink, tok, vittoria,
-    musicaOn, toggleMusica() { try { localStorage.setItem('mj-musica', musicaOn() ? '0' : '1'); } catch {} if (musicaOn()) avviaMusica(); else fermaMusica(); return musicaOn(); },
     chiudi() { fermaMusica(); clearInterval(tPet); document.removeEventListener('visibilitychange', visib); },
   };
+}
+
+// anteprima audio (per provare la melodia senza giocare): suona qualche frase su un contesto audio dato
+export function anteprimaMusica(ctx, frasi = 5) {
+  AC = ctx; OUT = null; RIV = null; RUMORE = null;
+  OUT = AC.createGain(); OUT.gain.value = 0.9; OUT.connect(AC.destination);
+  RIV = AC.createConvolver(); const len = AC.sampleRate * 2.6, b = AC.createBuffer(2, len, AC.sampleRate);
+  for (let ch = 0; ch < 2; ch++) { const d = b.getChannelData(ch); for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 2.6); }
+  RIV.buffer = b; const wet = AC.createGain(); wet.gain.value = 0.32; RIV.connect(wet).connect(OUT);
+  let t = 0.3, ult = -1;
+  for (let k = 0; k < frasi; k++) {
+    let i; do i = Math.floor(Math.random() * FRASI.length); while (i === ult); ult = i;
+    const beat = 0.62; koto(NOTE.E3, t, 0.07, 3.2); koto(NOTE.B3, t + 0.02, 0.05, 3);
+    for (const [n, d] of FRASI[i]) { koto(NOTE[n], t, rnd(0.09, 0.13)); t += beat * d; }
+    t += beat * 2.5;
+  }
+  return t;
 }
