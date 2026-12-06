@@ -2243,3 +2243,30 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .sc-skin h1 { font-size: 1.6rem; margin: 2px 0 0; }
 .mc-skin-prev { width: min(60vw, 250px); border-radius: 18px; }
 .sc-skin .mc-btn { margin-top: 2px; padding: 11px 18px; }
+/* 🎲 Gioco del giorno */
+.gg-card { position: relative; overflow: hidden; background: radial-gradient(circle at 85% 0%, rgba(255,216,96,.45), transparent 50%), linear-gradient(135deg, #6d5cff, #b05cff 55%, #ff6fa8); color: #fff; border: 0; box-shadow: 0 10px 26px rgba(109,92,255,.35); }
+.gg-card::after { content: '🎲'; position: absolute; right: -14px; bottom: -20px; font-size: 6rem; opacity: .12; transform: rotate(-18deg); }
+.gg-head { display: flex; justify-content: space-between; align-items: center; }
+.gg-tag { display: inline-block; padding: 4px 10px; border-radius: 99px; background: rgba(0,0,0,.25); font-weight: 900; font-size: .72rem; letter-spacing: .08em; color: #ffe37a; }
+.gg-tempo { font-weight: 800; font-size: .8rem; opacity: .9; }
+.gg-gioco { display: flex; align-items: center; gap: 12px; margin: 10px 0; } .gg-gioco h2 { margin: 0; color: #fff; } .gg-gioco p { margin: 2px 0 0; font-size: .85rem; opacity: .92; }
+.gg-ico { flex: none; width: 58px; height: 58px; border-radius: 16px; display: grid; place-items: center; font-size: 2rem; box-shadow: 0 0 0 3px rgba(255,255,255,.6), 0 6px 14px rgba(0,0,0,.25); }
+.gg-podio { display: flex; flex-direction: column; gap: 5px; }
+.gg-riga { display: flex; align-items: center; gap: 8px; padding: 6px 10px; border-radius: 12px; background: rgba(255,255,255,.16); } .gg-riga.io { background: rgba(255,227,122,.35); box-shadow: inset 0 0 0 2px #ffe37a; }
+.gg-riga b { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gg-med { font-size: 1.2rem; } .gg-v { font-weight: 900; font-size: .85rem; }
+.gg-mio { margin-top: 6px; text-align: center; font-weight: 800; font-size: .82rem; opacity: .95; }
+.gg-premi { display: flex; justify-content: center; flex-wrap: wrap; gap: 6px; margin: 8px 0; } .gg-premi span { font-size: .72rem; font-weight: 800; padding: 3px 8px; border-radius: 99px; background: rgba(0,0,0,.2); }
+.gg-gioca { background: #fff !important; color: #6d3cff !important; font-weight: 900; }
+.gg-pod-sheet .gg-tag { background: linear-gradient(90deg, #6d5cff, #ff6fa8); color: #fff; }
+.gg-podio3 { display: grid; grid-template-columns: 1fr 1.15fr 1fr; align-items: end; gap: 8px; margin: 14px 0 6px; }
+.gg-p { display: flex; flex-direction: column; align-items: center; gap: 3px; animation: gg-sale .7s cubic-bezier(.3,1.5,.5,1) both; } .gg-p b { font-size: .85rem; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; } .gg-p small { font-size: .72rem; opacity: .75; }
+.gg-p.p1 { animation-delay: .5s; } .gg-p.p2 { animation-delay: .25s; }
+@keyframes gg-sale { from { transform: translateY(40px); opacity: 0; } }
+.gg-gradino { width: 100%; display: grid; place-items: center; font-size: 1.6rem; border-radius: 12px 12px 0 0; background: linear-gradient(180deg, #ffe37a, #f2b51c); box-shadow: inset 0 2px 0 rgba(255,255,255,.6); }
+.gg-p.p1 .gg-gradino { height: 72px; } .gg-p.p2 .gg-gradino { height: 52px; background: linear-gradient(180deg, #eef2f7, #b9c3d0); } .gg-p.p3 .gg-gradino { height: 38px; background: linear-gradient(180deg, #f3c9a0, #c98a52); }
+.gg-vinto { font-weight: 800; color: #6d3cff; }
+.gg-ticket { margin: 0 auto; max-width: 300px; padding: 16px; border-radius: 18px; text-align: center; color: #3a1d00; background: radial-gradient(circle at 0 50%, transparent 12px, #ffe37a 13px) left / 51% 100% no-repeat, radial-gradient(circle at 100% 50%, transparent 12px, #ffe37a 13px) right / 51% 100% no-repeat; box-shadow: 0 8px 20px rgba(200,140,0,.3); }
+.gg-ticket b { display: block; letter-spacing: .06em; } .gg-tgiorni { font-size: 2.2rem; font-weight: 900; } .gg-ticket small { opacity: .75; }
+.gg-skins { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.gg-skin { display: flex; flex-direction: column; align-items: center; gap: 2px; padding: 12px 6px; border-radius: 16px; border: 2px solid var(--line, #eee); background: var(--card, #fff); font: inherit; color: inherit; cursor: pointer; }
+.gg-skin:not(:disabled):active { transform: scale(.97); } .gg-skin:disabled { opacity: .45; } .gg-sico { font-size: 1.8rem; } .gg-skin small { opacity: .7; font-size: .72rem; }

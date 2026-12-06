@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=122';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=122';
-import { initMuro, openMuro } from './muro.js?v=122';
-import { ICONE } from './icone-temi.js?v=122';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=122';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=122';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=122';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=122';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=122';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=122';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=122';
-import { initSpese, openSpese } from './spese.js?v=122';
-import { initListe, openListe } from './liste.js?v=122';
-import { initRuota, openRuota } from './ruota.js?v=122';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=122';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=123';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=123';
+import { initMuro, openMuro } from './muro.js?v=123';
+import { ICONE } from './icone-temi.js?v=123';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=123';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns } from './tavolo.js?v=123';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=123';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=123';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=123';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=123';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=123';
+import { initSpese, openSpese } from './spese.js?v=123';
+import { initListe, openListe } from './liste.js?v=123';
+import { initRuota, openRuota } from './ruota.js?v=123';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=123';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '122';
+const VERSIONE = '123';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -149,9 +149,9 @@ initMuro({ SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g) });
-const openBorgo = lazy('./borgo.js?v=122', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=122', 'initPoker', 'openPoker');
-const openParolaInfinita = lazy('./parola-infinita.js?v=122', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=123', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=123', 'initPoker', 'openPoker');
+const openParolaInfinita = lazy('./parola-infinita.js?v=123', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -376,7 +376,7 @@ async function afterLogin() {
   }
   syncPush();
   setTimeout(checkGifts, 900);
-  loadCrowns(); loadGemme(); setTimeout(() => checkTrofei(), 2500); setTimeout(compleanniOggi, 7000);
+  loadCrowns(); loadGemme(); setTimeout(() => checkTrofei(), 2500); setTimeout(compleanniOggi, 7000); setTimeout(ggPodioIeri, 4500);
   const apri = localStorage.getItem('apri');
   if (apri === 'regalo') localStorage.removeItem('apri');
   if (apri && (APRI[apri] || apri.startsWith('gioco:'))) { localStorage.removeItem('apri'); S.tab = 'giochi'; render(); setTimeout(() => runAction({ apri, reloaded: true }), 300); return; }
@@ -1240,6 +1240,7 @@ async function tabGiochi(root) {
     let recent = []; try { recent = JSON.parse(localStorage.getItem('recent-games') || '[]').map((id) => all.find((g) => g.id === id)).filter((g) => g && !hot.includes(g)); } catch {}
     const SUGG = ['grotta', 'astro', 'scacchi', 'borgo', 'parola-inf', 'conquista'].map((id) => all.find((g) => g.id === id));
     const top = [...hot, ...recent, ...SUGG.filter((g) => !hot.includes(g) && !recent.includes(g))].slice(0, 5);
+    root.append(ggCard());
     root.append(h('div', { class: 'card ghome' }, h('h3', { style: 'margin:0 0 10px' }, hot.length ? '🔥 I più giocati oggi' : recent.length ? '🕘 Giocati di recente' : '✨ Da provare'),
       top.length ? h('div', { class: 'gt-row' }, top.map((g) => { const i = infoOf(g); return gameTile(g, { ...i, sub: i.sub || (tot[g.id] ? `${tot[g.id]} partite oggi` : recent.includes(g) ? 'di recente' : 'da provare') }); }))
         : h('p', { class: 'muted small', style: 'margin:0' }, 'Ancora nessuna partita oggi: inizia tu!')));
@@ -1723,10 +1724,11 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=122');
+  const { startTessere } = await import('./tessere.js?v=123');
   startTessere({
     level,
     onWin: async (next) => {
+      ggSegna('parole');
       localStorage.setItem(key, next);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'parole', level: next, updated_at: new Date().toISOString() });
       if ((next - 1) % 10 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔤 Ho finito il livello ${next - 1} di Parole a Tessere! Chi mi batte?` }).then(() => {});
@@ -1816,6 +1818,7 @@ const APRI = {
   utilita: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); }, ruota: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); if (uscita('ruota')) openRuota(); }, liste: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); if (uscita('liste')) openListe(); }, spese: () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); if (uscita('spese')) openSpese(); }, giochi: () => { S.tab = 'giochi'; S.extraView = 'giochi'; render(); },
   profilo: () => { S.tab = 'profilo'; render(); },
   negozio: () => { S.tab = 'profilo'; render(); setTimeout(() => openNegozio(), 300); },
+  buoni: () => { S.tab = 'profilo'; render(); setTimeout(() => openBuoni(), 300); },
   inviti: () => { S.tab = 'profilo'; render(); setTimeout(() => openInviti(), 300); },
   armadio: () => { S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('armadio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); },
 };
@@ -1863,12 +1866,13 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=122');
+  const { startGrotta } = await import('./grotta.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
     best,
     onEnd: async (score, rec, floor) => {
+      ggSegna('grotta', score);
       if (!rec) return;
       best = score; localStorage.setItem('grotta-best', score);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'grotta', level: score, updated_at: new Date().toISOString() });
@@ -1879,12 +1883,13 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=122');
+  const { startAstro } = await import('./astro.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
     best, author: 'Ciuchino',
     onEnd: async (score, rec, wave) => {
+      ggSegna('astro', score);
       if (!rec) return;
       best = score; localStorage.setItem('astro-best', score);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'astro', level: score, updated_at: new Date().toISOString() });
@@ -1894,13 +1899,14 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=122');
+  const { startMahjong } = await import('./mahjong.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
     level: best + 1,
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('mahjong-fatti', lvl);
+      ggSegna('mahjong');
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'mahjong', level: lvl, updated_at: new Date().toISOString() });
       checkTrofei();
     },
@@ -1909,13 +1915,14 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=122');
+  const { startTravasi } = await import('./travasi.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
     level: done + 1,
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('travasi-fatti', lvl);
+      ggSegna('travasi');
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'travasi', level: lvl, updated_at: new Date().toISOString() });
       checkTrofei();
     },
@@ -1923,13 +1930,14 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=122');
+  const { startViti } = await import('./viti.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
     level: done + 1,
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('viti-fatti', lvl);
+      ggSegna('viti');
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'viti', level: lvl, updated_at: new Date().toISOString() });
       checkTrofei();
     },
@@ -1937,7 +1945,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=122');
+  const { startFounder } = await import('./founder.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -1945,6 +1953,7 @@ async function openFounder() {
     level: done + 1, people, avatarEl,
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('founder-fatti', lvl);
+      ggSegna('founder');
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'founder', level: lvl, updated_at: new Date().toISOString() });
       checkTrofei();
     },
@@ -1953,12 +1962,13 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=122');
+  const { startBlocchi } = await import('./blocchi.js?v=123');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
     best,
     onEnd: async (score, rec) => {
+      ggSegna('blocchi', score);
       if (!rec) return;
       best = score; localStorage.setItem('blocchi-best', score);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'blocchi', level: score, updated_at: new Date().toISOString() });
@@ -1969,7 +1979,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=122');
+  const { startRetro } = await import('./retro/hub.js?v=123');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -1977,10 +1987,11 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=122');
+  const { startBus } = await import('./bus.js?v=123');
   startBus({
     level,
     onWin: async (next) => {
+      ggSegna('bus');
       localStorage.setItem(key, next);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'bus', level: next, updated_at: new Date().toISOString() });
       if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🚌 Ho finito il livello ${next - 1} di Ingorgo di Bus! Chi mi batte?` }).then(() => {});
@@ -1993,10 +2004,11 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=122');
+  const { startTopolini } = await import('./topolini.js?v=123');
   startTopolini({
     level,
     onWin: async (next) => {
+      ggSegna('topolini');
       localStorage.setItem(key, next);
       await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'topolini', level: next, updated_at: new Date().toISOString() });
       if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🐭 Ho finito il livello ${next - 1} di Topolini Golosi! Chi mi batte? 🧀` }).then(() => {});
@@ -2034,6 +2046,7 @@ function openPalline() {
       if (d.type !== 'score') return;
       const sc = Math.floor(+d.score || 0);
       if (sc <= 0) return;
+      ggSegna('palline', sc);
       const { data: mine } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'palline').maybeSingle();
       if (mine && mine.level >= sc) return;
       const ids = [...S.members.keys()].filter((id) => id !== S.me.id);
@@ -2208,7 +2221,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=122');
+    const { riflessiWest } = await import('./farwest.js?v=123');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });
@@ -2924,6 +2937,68 @@ function compleannoCard() {
   g.onchange = salva; m.onchange = salva;
   return h('div', { class: 'card' }, h('h2', { style: 'margin:0 0 4px' }, '🎂 Il tuo compleanno'), h('p', { class: 'muted small', style: 'margin:0 0 10px' }, 'Solo giorno e mese, niente anno. Compare nel calendario della cerchia e quel giorno tutti ricevono un promemoria per farti gli auguri.'),
     h('div', { class: 'row', style: 'gap:8px' }, g, m));
+}
+/* ============ 🎲 GIOCO DEL GIORNO ============ */
+const GG_PREMI = [['🥇', 100, 7], ['🥈', 60, 3], ['🥉', 30, 1]];
+const ggUnita = (tipo, v) => tipo === 'record' ? `${Number(v).toLocaleString('it-IT')} punti` : `${v} ${v === 1 ? 'livello' : 'livelli'}`;
+function ggSegna(game, valore = 1) {
+  sb.rpc('gioco_giorno_segna', { p_game: game, p_valore: valore }).then(({ data }) => {
+    if (data == null) return; S.ggCache = null;
+    const g = gameCatalog().find((x) => x.id === game || x.prog === game);
+    toast(game === 'grotta' || game === 'astro' || game === 'blocchi' || game === 'palline' ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
+  }).catch(() => {});
+}
+async function ggStato() { if (S.ggCache && Date.now() - S.ggCache.t < 30e3) return S.ggCache.d; const { data } = await sb.rpc('gioco_giorno_stato'); if (data) S.ggCache = { t: Date.now(), d: data }; return data; }
+const ggGioco = (id) => gameCatalog().find((x) => x.id === id || x.prog === id);
+function ggCard() {
+  const box = h('div', { class: 'card gg-card' }, h('div', { class: 'muted small' }, '🎲 …'));
+  ggStato().then((st) => {
+    if (!st) { box.remove(); return; }
+    const g = ggGioco(st.game); if (!g) { box.remove(); return; }
+    const fine = new Date(); fine.setHours(24, 0, 0, 0); const ore = Math.max(0, Math.floor((fine - Date.now()) / 3600e3)), min = Math.floor(((fine - Date.now()) % 3600e3) / 60e3);
+    const regola = st.tipo === 'record' ? 'Fai il punteggio più alto di oggi' : 'Supera più livelli nuovi che puoi oggi';
+    const top = (st.top || []).slice(0, 3), meIn = top.some((r) => r.user_id === S.me.id);
+    box.replaceChildren(
+      h('div', { class: 'gg-head' }, h('span', { class: 'gg-tag' }, '🎲 GIOCO DEL GIORNO'), h('span', { class: 'gg-tempo' }, `⏳ ${ore}h ${min}m`)),
+      h('div', { class: 'gg-gioco' }, h('div', { class: 'gg-ico', style: `background:${g.bg}` }, g.ico), h('div', {}, h('h2', {}, g.name), h('p', {}, regola + ' in tutta Chiacchiere!'))),
+      top.length ? h('div', { class: 'gg-podio' }, top.map((r, i) => h('div', { class: 'gg-riga' + (r.user_id === S.me.id ? ' io' : '') }, h('span', { class: 'gg-med' }, GG_PREMI[i][0]), avatarEl({ id: r.user_id, username: r.username, avatar: r.avatar, color: r.color }, 'sm'), h('b', {}, r.username), h('span', { class: 'gg-v' }, ggUnita(st.tipo, r.valore)))))
+        : h('p', { class: 'muted small center', style: 'margin:8px 0' }, 'Nessuno ha ancora giocato oggi: il podio è tutto libero!'),
+      st.mio && !meIn ? h('div', { class: 'gg-mio' }, `Tu sei ${st.pos}° con ${ggUnita(st.tipo, st.mio)} · ${st.partecipanti} in gara`) : st.partecipanti ? h('div', { class: 'gg-mio' }, `${st.partecipanti} in gara`) : '',
+      h('div', { class: 'gg-premi' }, GG_PREMI.map(([m, gem, gg]) => h('span', {}, `${m} ${gem}💎 + 🎟️ ${gg}g`))),
+      h('button', { class: 'btn block gg-gioca', onclick: () => playGame(g) }, `▶ Gioca a ${g.name}`));
+  });
+  return box;
+}
+async function ggPodioIeri() {
+  const st = await ggStato().catch(() => null); const ieri = st?.ieri; if (!ieri?.podio?.length) return;
+  const k = 'gg-podio-' + ieri.day; try { if (localStorage.getItem(k)) return; } catch {}
+  if (document.body.style.overflow === 'hidden' || document.querySelector('.overlay, .shop2, .chess-root')) return setTimeout(ggPodioIeri, 20000);
+  try { localStorage.setItem(k, '1'); } catch {}
+  const g = ggGioco(ieri.game), tipo = ['grotta', 'astro', 'blocchi', 'palline'].includes(ieri.game) ? 'record' : 'livelli', P = ieri.podio;
+  const posto = (i, cls) => P[i] ? h('div', { class: 'gg-p ' + cls }, avatarEl({ id: P[i].user_id, username: P[i].username, avatar: P[i].avatar, color: P[i].color }, 'big'), h('b', {}, P[i].username), h('small', {}, ggUnita(tipo, P[i].valore)), h('div', { class: 'gg-gradino' }, GG_PREMI[i][0])) : h('div', { class: 'gg-p ' + cls });
+  const ioVinto = P.findIndex((r) => r.user_id === S.me.id);
+  openSheet(h('div', { class: 'center gg-pod-sheet' }, h('div', { class: 'gg-tag' }, '🎲 PODIO DI IERI'), h('h2', { style: 'margin:6px 0 2px' }, `${g?.ico || '🎮'} ${g?.name || ieri.game}`),
+    h('div', { class: 'gg-podio3' }, posto(1, 'p2'), posto(0, 'p1'), posto(2, 'p3')),
+    ioVinto >= 0 ? h('p', { class: 'gg-vinto' }, `Sei sul podio! Ti sono arrivate ${GG_PREMI[ioVinto][1]} 💎 e un buono skin da ${GG_PREMI[ioVinto][2]} ${GG_PREMI[ioVinto][2] === 1 ? 'giorno' : 'giorni'} 🎟️`) : h('p', { class: 'muted' }, 'Oggi si ricomincia con un altro gioco: tocca a te salire sul podio!'),
+    ioVinto >= 0 ? h('button', { class: 'btn block', onclick: () => { closeSheet(); openBuoni(); } }, '🎟️ Usa il buono') : h('button', { class: 'btn block', onclick: () => { closeSheet(); S.tab = 'giochi'; render(); } }, '🎲 Vedi il gioco di oggi'),
+    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: closeSheet }, 'Chiudi')));
+  confettiPioggia();
+}
+async function openBuoni() {
+  const { data } = await sb.from('buoni_skin').select('*').eq('user_id', S.me.id).is('usato_at', null).gt('scade', new Date().toISOString()).order('created_at');
+  const buoni = data || [];
+  if (!buoni.length) { openSheet(h('div', { class: 'center' }, h('div', { style: 'font-size:3rem' }, '🎟️'), h('h2', {}, 'Nessun buono'), h('p', { class: 'muted' }, 'I buoni skin si vincono salendo sul podio del Gioco del giorno.'), h('button', { class: 'btn block', onclick: closeSheet }, 'Ok'))); return; }
+  const b = buoni[0];
+  openSheet(h('div', { class: 'gg-buono' }, h('div', { class: 'gg-ticket' }, h('b', {}, '🎟️ Buono skin'), h('div', { class: 'gg-tgiorni' }, `${b.giorni} ${b.giorni === 1 ? 'giorno' : 'giorni'}`), h('small', {}, `${b.motivo || ''} · da usare entro il ${new Date(b.scade).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' })}`)),
+    buoni.length > 1 ? h('p', { class: 'muted small center' }, `Hai ${buoni.length} buoni: ne usi uno alla volta`) : '',
+    h('h3', { style: 'margin:10px 0 6px' }, 'Scegli la skin da attivare'),
+    h('div', { class: 'gg-skins' }, SKINS.map((sk) => { const it = `skin:${sk.gioco}-${sk.id}`, own = ownedUntil(it); return h('button', { class: 'gg-skin', disabled: own === null, onclick: async (e) => {
+      e.currentTarget.disabled = true; const { error } = await sb.rpc('usa_buono', { p_id: b.id, p_item: it });
+      if (error) { toast(errMsg(error)); e.currentTarget.disabled = false; return; }
+      await loadGemme(); try { await sb.from('profiles').update({ look: { ...(S.me.look || {}), ['skin_' + sk.gioco]: sk.id } }).eq('id', S.me.id); S.me.look = { ...(S.me.look || {}), ['skin_' + sk.gioco]: sk.id }; } catch {}
+      closeSheet(); toast(`🎟️ «${sk.nome}» attiva per ${b.giorni} ${b.giorni === 1 ? 'giorno' : 'giorni'}!`, 4000); confettiPioggia();
+    } }, h('span', { class: 'gg-sico' }, sk.ico), h('b', {}, sk.nome), h('small', {}, own === null ? 'ce l\'hai per sempre' : sk.gnome)); })),
+    h('button', { class: 'btn plain block', style: 'margin-top:8px', onclick: closeSheet }, 'Dopo')));
 }
 function compleanniOggi() {
   if (!uscita('compleanni')) return;
