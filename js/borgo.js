@@ -67,7 +67,7 @@ export async function openBorgo() {
     if (panelKey) openPanel(panelKey);
     if (!myShop() && !panelKey && !skipFonda) openPanel('fonda');
   }
-  const prem = (uid) => D.person(uid)?.look?.skin_borgo === 'premium' && (uid !== me || D.skinAttiva?.('borgo') === 'premium');
+  const prem = (uid) => (uid === me ? D.skinAttiva?.('borgo') === 'premium' : D.person(uid)?.look?.skin_borgo === 'premium');
   const PREMIUM = prem(me); if (PREMIUM) root.classList.add('bo-premium');
   const myShop = () => shops.find((x) => x.user_id === me);
   const lotsOf = (uid) => shops.find((x) => x.user_id === uid)?.lots || LOTS0;

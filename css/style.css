@@ -2224,3 +2224,22 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .pt-stelle .sd-tool { color: #e8e2ff; } .pt-stelle .sd-tool span { color: #b8b2e0; }
 .sheet:has(.pt-fine) { background: radial-gradient(ellipse at 50% 0%, #3a2d78, transparent 60%), #120f2e !important; color: #f4ecff; }
 .sheet:has(.pt-fine) h2 { color: #fff6d6; font-family: Georgia, serif; font-style: italic; } .sheet:has(.pt-fine) .btn.plain { color: #cfc8ff; }
+/* ✨ pubblicità skin sul Muro */
+.sc-skin .mc-in { gap: 10px; }
+.mc-skin-tag { background: linear-gradient(90deg, #ffd860, #ff9ad2, #9ad8ff, #ffd860); background-size: 300% 100%; animation: mc-skinTag 4s linear infinite; color: #2a1640 !important; }
+@keyframes mc-skinTag { to { background-position: 300% 0; } }
+.mc-skin-prev { position: relative; width: min(78vw, 320px); aspect-ratio: 480 / 380; border-radius: 22px; overflow: hidden; box-shadow: 0 0 0 3px rgba(255,255,255,.85), 0 0 0 6px rgba(255,216,96,.7), 0 18px 40px rgba(0,0,0,.45); animation: mc-skinIn 4s ease-in-out infinite alternate; }
+.mc-skin-prev img { width: 100%; height: 100%; object-fit: cover; display: block; transform: scale(1.08); animation: mc-kb 9s ease-in-out infinite alternate; }
+@keyframes mc-kb { to { transform: scale(1.18) translate(-3%, 2%); } }
+@keyframes mc-skinIn { from { transform: rotate(-1.5deg); } to { transform: rotate(1.5deg) translateY(-4px); } }
+.mc-skin-olv { display: grid; place-items: center; background: radial-gradient(circle at 50% 0%, #6b7480, #2a2e34); }
+.mc-olv-foglio { width: 62%; padding: 16px 12px 22px; background: #fbf6e8; color: #2a2a2a; font-family: 'Courier New', monospace; text-align: center; transform: rotate(-2deg); box-shadow: 0 8px 18px rgba(0,0,0,.4); display: flex; flex-direction: column; gap: 6px; animation: mc-foglio 3s ease-out infinite alternate; }
+.mc-olv-foglio b { font-size: 1.4rem; letter-spacing: .1em; } .mc-olv-foglio span { font-size: .8rem; opacity: .7; } .mc-olv-foglio em { font-style: normal; font-size: 1.4rem; }
+@keyframes mc-foglio { from { transform: rotate(-2deg) translateY(10px); } to { transform: rotate(-2deg) translateY(-6px); } }
+.mc-skin-prezzo { font-weight: 800; padding: 6px 14px; border-radius: 99px; background: rgba(0,0,0,.35); color: #ffe37a; font-size: .85rem; }
+.mc-prova { background: linear-gradient(135deg, #ffd860, #ff8a3d) !important; color: #3a1d00 !important; }
+.mc-ghost { background: rgba(255,255,255,.16) !important; color: #fff !important; box-shadow: inset 0 0 0 2px rgba(255,255,255,.35) !important; }
+.sc-skin .mc-in { gap: 7px; justify-content: center; }
+.sc-skin h1 { font-size: 1.6rem; margin: 2px 0 0; }
+.mc-skin-prev { width: min(60vw, 250px); border-radius: 18px; }
+.sc-skin .mc-btn { margin-top: 2px; padding: 11px 18px; }

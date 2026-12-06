@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=121';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=121';
+import { QUIZ, CHI } from './muro-dati.js?v=122';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=122';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -96,7 +96,10 @@ export async function openMuro(root) {
   const cat = D.gameCatalog().filter((g) => !skip.has(g.id));
   const gOrder = [...shuffle(cat.filter((g) => !played.has(g.id))), ...shuffle(cat.filter((g) => played.has(g.id)))]; let gq = 0;
   let gi = 0;
+  // ✨ pubblicità delle skin: una ogni tanto, a rotazione
+  const skinOrd = shuffle((D.SKINS?.() || []).map((_, i) => i)); let sq = 0;
   const gen = () => {
+    if (gi > 0 && gi % 7 === 3 && skinOrd.length) { gi++; const sk = D.SKINS()[skinOrd[sq++ % skinOrd.length]]; return { k: `skin:${sk.gioco}-${sk.id}`, make: () => cardSkin(sk) }; }
     const kind = ['quiz', 'gioco', 'ana', 'quiz', others.length && gi < chiToday.length * 5 ? 'chi' : 'gioco'][gi++ % 5];
     if (kind === 'gioco' && gOrder.length) { const g = gOrder[gq++ % gOrder.length]; return { k: `gioco:${g.id}`, make: () => cardGioco(g) }; }
     if (kind === 'chi') { const i = Math.floor(gi / 4) % chiToday.length; return { k: `chi:${today}:${i}`, make: () => cardChi(chiToday[i], i) }; }
@@ -215,6 +218,21 @@ export async function openMuro(root) {
       h('button', { class: 'btn mc-btn', onclick: () => D.playGame(g) }, mai ? '▶ Provalo ora' : '▶ Gioca'));
     el.style.background = g.bg; el.classList.add('sc-gioco');
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-drift'; pb.replaceChildren(...Array.from({ length: 12 }, (_, i) => { const s2 = h('span', {}, i % 3 ? g.ico : '✨'); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 18 + Math.random() * 30 + 'px'; s2.style.animationDuration = 4 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 6 + 's'; s2.style.opacity = 0.25 + Math.random() * 0.35; return s2; }));
+    return el;
+  }
+  function cardSkin(sk) {
+    const mia = D.haSkin(sk), usata = D.provaUsata(sk), img = { parola: null, borgo: 'img/skin-borgo-premium.jpg', riflessi: 'img/skin-riflessi-west.jpg', ponti: 'img/skin-ponti-stelle.jpg' }[sk.gioco];
+    const prev = img ? h('div', { class: 'mc-skin-prev' }, h('img', { src: img, alt: '' }), h('i', { class: 'mc-shine' }))
+      : h('div', { class: 'mc-skin-prev mc-skin-olv' }, h('div', { class: 'mc-olv-foglio' }, h('b', {}, 'C I A O !'), h('span', {}, 'battuto a macchina'), h('em', {}, '🖋️')), h('i', { class: 'mc-shine' }));
+    const el = shell('quiz', `skin:${sk.gioco}-${sk.id}`, h('div', { class: 'mc-novita mc-skin-tag' }, `✨ SKIN · ${sk.gnome.toUpperCase()}`), prev,
+      h('h1', {}, `${sk.ico} ${sk.nome}`), h('p', { class: 'mc-sub', style: 'font-size:.9rem;margin:0' }, sk.desc.split('. ')[0] + '.'),
+      h('div', { class: 'mc-skin-prezzo' }, `${sk.prezzo} 💎 a settimana · ${sk.sempre?.toLocaleString('it-IT')} 💎 per sempre`),
+      mia ? h('button', { class: 'btn mc-btn', onclick: () => D.provaSkin(sk) }, '▶ Ce l\'hai: gioca') : !usata ? h('button', { class: 'btn mc-btn mc-pulse mc-prova', onclick: () => D.provaSkin(sk) }, '🎁 Provala gratis 20 minuti') : null,
+      mia ? null : h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNegozio('skin') }, '🛍️ Vedi nel negozio'));
+    el.classList.add('sc-gioco', 'sc-skin'); el.style.background = { parola: 'linear-gradient(160deg,#3a3f46,#1c1f24)', borgo: 'linear-gradient(160deg,#7d4a22,#3e2410)', riflessi: 'linear-gradient(160deg,#e0603a,#3b1d4a)', ponti: 'linear-gradient(160deg,#3a2d78,#0d0b26)' }[sk.gioco] || 'linear-gradient(160deg,#5a3dff,#1d1440)';
+    const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
+    pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
+    el.prepend(h('div', { class: 'mc-rays' }));
     return el;
   }
   function cardNovita(g) {
