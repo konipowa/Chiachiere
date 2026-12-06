@@ -2191,3 +2191,4 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .fw-root.fuoco .fw-campana { transform-origin: 100px 50px; }
 .fw-avvoltoi { animation: fw-avv 7s ease-in-out infinite alternate; } @keyframes fw-avv { to { transform: translate(14px, 6px); } }
 .fw-sole { top: 44%; }
+.pt-root .cg-title b, .pt-root .pz-score { color: #14435a; } .pt-root .cg-title span { color: #4b7a90; }
