@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=127';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=127';
+import { QUIZ, CHI } from './muro-dati.js?v=128';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=128';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -279,14 +279,16 @@ export async function openMuro(root) {
     const k = `chi:${today}:${i}`, box = h('div', { class: 'mc-chi' });
     const paint = () => {
       const vs = votes.filter((v) => v.card === k), mine = vs.find((v) => v.user_id === me);
+      box.classList.toggle('molti', !mine && ids.length > 9);
       if (!mine) return D.fill(box, shuffle(ids).map((u) => h('button', { class: 'mc-pick', onclick: async (e) => {
-        const { error } = await sb.from('muro_voti').insert({ circle_id: circle, card: k, user_id: me, choice: u });
-        if (error) return D.toast(D.errMsg(error));
-        votes.push({ card: k, user_id: me, choice: u }); burst(e.currentTarget, '🫵'); navigator.vibrate?.(15); paint();
+        const bt = e.currentTarget; bt.disabled = true; // dopo l'await currentTarget non c'è più
+        const { error } = await sb.from('muro_voti').insert({ circle_id: circle, card: k, user_id: me, choice: u, testo: text });
+        if (error) { bt.disabled = false; return D.toast(D.errMsg(error)); }
+        votes.push({ card: k, user_id: me, choice: u }); burst(bt, '🫵'); navigator.vibrate?.(15); paint();
       } }, D.avatarEl({ ...P(u), id: u }, ''), h('small', {}, u === me ? 'Io' : P(u).username))));
       const tot = vs.length, by = ids.map((u) => [u, vs.filter((v) => v.choice === u).length]).filter(([, n]) => n).sort((a, b) => b[1] - a[1]);
       D.fill(box, h('div', { class: 'mc-res' }, by.map(([u, n]) => h('div', { class: 'mc-bar' + (u === mine.choice ? ' mine' : '') }, D.avatarEl({ ...P(u), id: u }, 'sm'), h('div', { class: 'mc-bt' }, h('i', { style: `width:${(n / tot) * 100}%` }), h('b', {}, `${P(u).username} · ${n}`))))),
-        h('p', { class: 'mc-sub' }, `${tot} vot${tot === 1 ? 'o' : 'i'} · domani nuove domande`));
+        h('p', { class: 'mc-sub' }, `${tot} vot${tot === 1 ? 'o' : 'i'} · alle 21:30 il più votato riceve la notizia 🎉`));
     };
     paint();
     return shell('chi', k, tag('🫵 Chi è più probabile che…'), h('h2', { class: 'mc-q' }, `…${text}?`), box);

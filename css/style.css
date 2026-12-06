@@ -2389,3 +2389,24 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .cc-legenda { position: absolute; inset: 10px 56px 10px 10px; z-index: 10; overflow: auto; padding: 12px; border-radius: 16px; background: rgba(255,250,240,.97); color: #3a2a14; box-shadow: 0 8px 20px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 7px; font-size: .8rem; }
 .cc-legenda > div { display: flex; gap: 8px; align-items: flex-start; } .cc-legenda span { font-size: 1.4rem; line-height: 1; } .cc-legenda p { margin: 0; } .cc-legenda small { opacity: .7; }
 .cc-dt { font-size: .75rem; opacity: .75; white-space: nowrap; }
+
+/* chi è più probabile: tante persone → griglia compatta che scorre dentro la card */
+.mc-chi.molti { display: grid; grid-template-columns: repeat(auto-fill, minmax(66px, 1fr)); gap: 8px; max-height: min(52dvh, 430px); overflow-y: auto; overscroll-behavior: contain; padding: 4px 4px 10px; border-radius: 18px; background: rgba(0,0,0,.10); -webkit-mask-image: linear-gradient(180deg, #000 88%, transparent); mask-image: linear-gradient(180deg, #000 88%, transparent); }
+.mc-chi.molti .mc-pick { width: auto; padding: 8px 4px 5px; border-radius: 14px; }
+.mc-chi.molti .mc-pick .avatar { width: 46px; height: 46px; font-size: 1.5rem; }
+.mc-chi.molti .mc-pick small { font-size: .68rem; }
+.mc-chi .mc-res { max-height: min(50dvh, 420px); overflow-y: auto; overscroll-behavior: contain; }
+.sc-chi .mc-parts { opacity: .16; }
+.sc-chi .mc-in { padding-top: 84px; }
+/* notizia del più votato */
+.vt-stage { display: grid; place-items: center; }
+.vt-faccia { font-size: 110px; line-height: 1; animation: vt-ride 1s ease-in-out infinite alternate; filter: drop-shadow(0 10px 18px rgba(0,0,0,.35)); z-index: 1; }
+.vt-dito { position: absolute; font-size: 64px; right: 14%; bottom: 8%; animation: vt-dito .9s ease-in-out infinite alternate; z-index: 2; }
+@keyframes vt-ride { from { transform: rotate(-8deg) scale(1); } to { transform: rotate(8deg) scale(1.08); } }
+@keyframes vt-dito { from { transform: translate(0, 0) rotate(-10deg); } to { transform: translate(-10px, -8px) rotate(4deg); } }
+.vt-voti { display: flex; gap: 4px; justify-content: center; flex-wrap: wrap; margin: 4px 0 10px; } .vt-voti i { width: 12px; height: 12px; border-radius: 50%; background: rgba(0,0,0,.12); } .vt-voti i.on { background: #ffb020; box-shadow: 0 0 6px #ffb020; }
+.vt-ov { justify-content: center; gap: 6px; text-align: center; }
+.vt-ov .vt-stage { width: 200px; height: 180px; flex: none; }
+.vt-card { position: relative; transform: none; }
+.vt-card h2 { margin: 0 0 6px; } .vt-card p { margin: 0 0 6px; }
+.vt-ov .gf-top { animation: vt-su .6s cubic-bezier(.3,1.5,.5,1); } @keyframes vt-su { from { transform: translateY(-30px); opacity: 0; } }
