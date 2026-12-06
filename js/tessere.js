@@ -3,7 +3,7 @@
 let DATA = null, VALID = null;
 async function loadData() {
   if (DATA) return;
-  const r = await fetch(new URL('./parole-tessere.json?v=130', import.meta.url));
+  const r = await fetch(new URL('./parole-tessere.json?v=131', import.meta.url));
   DATA = await r.json(); VALID = new Set(DATA.valide);
 }
 const COIN_KEY = 'tessere-monete', AIUTO = 3;
