@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=125'), affari: () => import('./affari.js?v=125'), delitto: () => import('./delitto.js?v=125'), forza: () => import('./forza.js?v=125'), dama: () => import('./dama.js?v=125'), navale: () => import('./navale.js?v=125'), ludo: () => import('./ludo.js?v=125'), carcarso: () => import('./carcarso.js?v=125') };
+const MODS = { conquista: () => import('./conquista.js?v=126'), affari: () => import('./affari.js?v=126'), delitto: () => import('./delitto.js?v=126'), forza: () => import('./forza.js?v=126'), dama: () => import('./dama.js?v=126'), navale: () => import('./navale.js?v=126'), ludo: () => import('./ludo.js?v=126'), carcarso: () => import('./carcarso.js?v=126') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];

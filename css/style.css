@@ -2340,11 +2340,12 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .cc-pg.on { box-shadow: 0 0 0 2.5px var(--c), 0 4px 10px rgba(0,0,0,.12); }
 .cc-wrap { position: relative; }
 .cc-tavolo { position: relative; height: min(58vh, 520px); overflow: hidden; border-radius: 20px; touch-action: none; cursor: grab;
-  background: radial-gradient(circle at 30% 20%, rgba(255,255,255,.35), transparent 50%), repeating-linear-gradient(45deg, rgba(0,0,0,.025) 0 6px, transparent 6px 12px), linear-gradient(160deg, #d8cfb6, #b9ab88); box-shadow: inset 0 0 0 2px rgba(0,0,0,.08), inset 0 0 40px rgba(60,40,10,.18); }
+  background-color: #43281a; background-size: 100% 100%, 340px 340px; box-shadow: inset 0 0 0 3px #2a170d, inset 0 0 0 5px rgba(255,210,150,.12), inset 0 0 50px rgba(0,0,0,.55), 0 6px 16px rgba(40,20,5,.35); }
 .cc-piano { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
 .cc-cella { position: absolute; }
 .cc-t { display: block; width: 100%; height: 100%; }
-.cc-cella .cc-t { filter: drop-shadow(0 1px 1px rgba(0,0,0,.35)); }
+.cc-cella { border-radius: 3px; box-shadow: 1px 1.5px 0 #d9ceb0, 2px 3px 0 #a8946c, 3px 4.5px 0 #7a6644, 5px 9px 12px rgba(0,0,0,.6); }
+.cc-cella .cc-t { border-radius: 3px; }
 .cc-cella.ultima::after { content: ''; position: absolute; inset: -2px; border-radius: 3px; box-shadow: 0 0 0 2.5px #fff, 0 0 12px 3px rgba(255,255,255,.8); animation: cc-ultima 1.6s ease-in-out infinite alternate; pointer-events: none; }
 @keyframes cc-ultima { to { box-shadow: 0 0 0 2.5px rgba(255,255,255,.5), 0 0 4px 1px rgba(255,255,255,.3); } }
 .cc-cella.ultima { animation: cc-cade .45s cubic-bezier(.3,1.5,.5,1); z-index: 2; } @keyframes cc-cade { from { transform: scale(1.35); opacity: .3; } }
@@ -2354,18 +2355,18 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .cc-posto.scelto { animation: none; background: transparent; outline: 3px solid #fff; outline-offset: -1px; box-shadow: 0 0 18px rgba(255,255,255,.9); z-index: 4; }
 .cc-t.fantasma { opacity: .92; transition: transform .2s; }
 .fantasma-ok { z-index: 4; box-shadow: 0 0 0 3px #fff, 0 0 18px rgba(255,255,255,.9); }
-.cc-mulo-box { position: absolute; width: 22px; height: 22px; transform: translate(-50%, -60%); z-index: 5; pointer-events: none; filter: drop-shadow(0 2px 1px rgba(0,0,0,.45)); }
+.cc-mulo-box { position: absolute; width: 30px; height: 30px; transform: translate(-50%, -62%); z-index: 5; pointer-events: none; animation: cc-mulo-giu .4s cubic-bezier(.3,1.6,.5,1); } @keyframes cc-mulo-giu { from { transform: translate(-50%, -140%) scale(1.2); opacity: 0; } }
 .cc-mulo { width: 100%; height: 100%; display: block; } .cc-mulo.giu { transform: rotate(-90deg) scale(.95); }
-.cc-slot { position: absolute; width: 24px; height: 24px; padding: 0; transform: translate(-50%, -50%); border-radius: 50%; border: 2.5px solid #fff; background: color-mix(in srgb, var(--c) 45%, transparent); z-index: 6; cursor: pointer; box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 0 10px rgba(255,255,255,.7); animation: cc-slot 1s ease-in-out infinite alternate; }
+.cc-slot { position: absolute; width: 34px; height: 34px; padding: 3px; transform: translate(-50%, -50%); border-radius: 50%; border: 2.5px solid #fff; background: color-mix(in srgb, var(--c) 45%, transparent); z-index: 6; cursor: pointer; box-shadow: 0 0 0 2px rgba(0,0,0,.25), 0 0 10px rgba(255,255,255,.7); animation: cc-slot 1s ease-in-out infinite alternate; }
 @keyframes cc-slot { to { transform: translate(-50%, -50%) scale(1.15); } }
-.cc-slot.on { background: transparent; border-color: transparent; box-shadow: none; animation: none; width: 26px; height: 26px; }
+.cc-slot .cc-mulo { opacity: .45; } .cc-slot.on { background: transparent; border-color: transparent; box-shadow: none; animation: none; padding: 0; } .cc-slot.on .cc-mulo { opacity: 1; animation: cc-mulo-giu .35s cubic-bezier(.3,1.6,.5,1); }
 .cc-slot.cc-k-f { border-style: dashed; }
-.cc-pop { position: absolute; z-index: 8; transform: translate(-50%, -50%); padding: 2px 8px; border-radius: 99px; background: var(--c); color: #fff; font-weight: 900; font-size: 14px; box-shadow: 0 3px 8px rgba(0,0,0,.35); pointer-events: none; animation: cc-pop 2s ease-out forwards; }
+.cc-pop { position: absolute; z-index: 8; white-space: nowrap; transform: translate(-50%, -50%); padding: 2px 8px; border-radius: 99px; background: var(--c); color: #fff; font-weight: 900; font-size: 14px; box-shadow: 0 3px 8px rgba(0,0,0,.35); pointer-events: none; animation: cc-pop 2s ease-out forwards; }
 @keyframes cc-pop { 0% { transform: translate(-50%, -20%) scale(.4); opacity: 0; } 15% { transform: translate(-50%, -50%) scale(1.15); opacity: 1; } 100% { transform: translate(-50%, -160%) scale(1); opacity: 0; } }
 .cc-zoom { position: absolute; right: 8px; top: 8px; display: flex; flex-direction: column; gap: 6px; }
 .cc-zoom button { width: 36px; height: 36px; border: 0; border-radius: 10px; background: rgba(255,255,255,.9); font-size: 1.1rem; font-weight: 900; box-shadow: 0 2px 6px rgba(0,0,0,.2); }
 .cc-barra { display: flex; align-items: center; gap: 10px; margin-top: 10px; padding: 10px; border-radius: 18px; background: var(--card, #fff); box-shadow: 0 4px 14px rgba(0,0,0,.1); }
-.cc-pesca { flex: none; width: 66px; height: 66px; border-radius: 8px; overflow: hidden; box-shadow: 0 4px 10px rgba(0,0,0,.3), 0 0 0 3px #fff; cursor: pointer; animation: cc-pesca .5s cubic-bezier(.3,1.5,.5,1); }
+.cc-pesca { flex: none; width: 66px; height: 66px; border-radius: 6px; overflow: visible; box-shadow: 1px 1.5px 0 #d9ceb0, 2px 3px 0 #a8946c, 3px 4.5px 0 #7a6644, 5px 9px 12px rgba(0,0,0,.45); cursor: pointer; animation: cc-pesca .5s cubic-bezier(.3,1.5,.5,1); }
 @keyframes cc-pesca { from { transform: rotateY(90deg) scale(.6); } }
 .cc-pesca .cc-t { transition: transform .25s; }
 .cc-msg { flex: 1; min-width: 0; display: flex; flex-direction: column; } .cc-msg small { opacity: .7; }
@@ -2374,3 +2375,17 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .cc-ok:disabled { filter: grayscale(1); opacity: .5; } .cc-ok:not(:disabled):active { transform: translateY(3px); box-shadow: 0 1px 0 #1d6a2c; }
 .cc-fine { margin-top: 10px; padding: 12px; border-radius: 18px; background: var(--card, #fff); display: flex; flex-direction: column; gap: 6px; }
 .cc-cl { display: flex; align-items: center; gap: 8px; } .cc-cl i { width: 12px; height: 12px; border-radius: 50%; background: var(--c); } .cc-cl b { flex: 1; } .cc-cl em { font-style: normal; font-weight: 900; }
+
+.cc-mulo-box { border: 0; background: none; padding: 0; pointer-events: auto; cursor: pointer; }
+.cc-mulo-box.on .cc-mulo { filter: drop-shadow(0 0 4px #fff) drop-shadow(0 0 2px #fff); }
+.cc-tag { position: absolute; left: 70%; top: -6px; padding: 0 5px; border-radius: 99px; background: #fffaf0; color: #3a2a14; border: 2px solid var(--c); font: 800 10px/14px system-ui, sans-serif; white-space: nowrap; box-shadow: 0 2px 4px rgba(0,0,0,.4); pointer-events: none; }
+.cc-tag.sl { left: 78%; top: -4px; border-color: #fff; font-size: 11px; }
+.cc-zona { position: absolute; z-index: 4; pointer-events: none; background: color-mix(in srgb, var(--c) 22%, transparent); box-shadow: inset 0 0 0 3px var(--c), inset 0 0 14px color-mix(in srgb, var(--c) 70%, transparent); border-radius: 3px; animation: cc-zona 1.2s ease-in-out infinite alternate; }
+@keyframes cc-zona { from { opacity: .65; } to { opacity: 1; } }
+.cc-scheda { position: absolute; left: 10px; bottom: 10px; right: 10px; z-index: 9; padding: 8px 30px 8px 12px; border-radius: 14px; background: rgba(255,250,240,.96); border-left: 6px solid var(--c); box-shadow: 0 6px 16px rgba(0,0,0,.4); font-size: .8rem; display: flex; flex-direction: column; gap: 0; color: #3a2a14; animation: cc-pesca .3s ease-out; }
+.cc-scheda b { font-size: 1rem; } .cc-scheda small { opacity: .7; }
+.cc-x { position: absolute; right: 6px; top: 6px; border: 0; background: none; font-size: 1rem; opacity: .6; }
+.cc-qm { background: #ffd54a !important; }
+.cc-legenda { position: absolute; inset: 10px 56px 10px 10px; z-index: 10; overflow: auto; padding: 12px; border-radius: 16px; background: rgba(255,250,240,.97); color: #3a2a14; box-shadow: 0 8px 20px rgba(0,0,0,.45); display: flex; flex-direction: column; gap: 7px; font-size: .8rem; }
+.cc-legenda > div { display: flex; gap: 8px; align-items: flex-start; } .cc-legenda span { font-size: 1.4rem; line-height: 1; } .cc-legenda p { margin: 0; } .cc-legenda small { opacity: .7; }
+.cc-dt { font-size: .75rem; opacity: .75; white-space: nowrap; }

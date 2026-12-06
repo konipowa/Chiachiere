@@ -90,6 +90,16 @@ function valore(g, finale, A) {
   return 0;
 }
 // assegna i punti di un gruppo a chi ha più muli; restituisce [[giocatore, punti]]
+const ICO = { c: '🏰', r: '👣', m: '🍷', f: '🍇' }, NOMEG = { c: 'Borgo', r: 'Strada', m: 'Osmiza', f: 'Vigneto' };
+function segna(st, q, kind, v) { st.punti[q] += v; if (!st.dett) st.dett = st.punti.map(() => ({ c: 0, r: 0, m: 0, f: 0 })); st.dett[q][kind] = (st.dett[q][kind] || 0) + v; }
+// spiegazione chiara di un gruppo: cosa è, quanto vale adesso
+function spiega(g, A) {
+  if (g.kind === 'r') return { su: `${g.tiles.size} tessere`.replace(/^1 tessere/, '1 tessera'), ora: g.tiles.size, fine: g.tiles.size, chiuso: g.open === 0 };
+  if (g.kind === 'c') { const b = g.tiles.size + g.shields; return { su: `${g.tiles.size} tesser${g.tiles.size === 1 ? 'a' : 'e'}${g.shields ? ` + ${g.shields} stemm${g.shields > 1 ? 'i' : 'a'}` : ''}`, ora: 2 * b, fine: b, chiuso: g.open === 0 }; }
+  if (g.kind === 'm') return { su: `${g.vicini}/8 tessere attorno`, ora: 9, fine: 1 + g.vicini, chiuso: g.vicini === 8 };
+  let n = 0; for (const c of g.cities) if (A.G.get(c)?.open === 0) n++;
+  return { su: `${n} borgh${n === 1 ? 'o chiuso' : 'i chiusi'} vicino`, ora: 3 * n, fine: 3 * n, campo: true };
+}
 function assegna(st, muli, pts) {
   const conta = new Array(st.punti.length).fill(0); muli.forEach((m) => conta[m.p]++);
   const max = Math.max(...conta); if (!max || !pts) return [];
@@ -132,7 +142,7 @@ function applica(st, p, k, rot, j, nomi) {
     const g = A.G.get(r); if (!g || g.kind === 'f' || g.open > 0) continue;
     const mu = M.get(r) || []; if (!mu.length) { if (g.kind === 'c' && g.tiles.size >= 2) eventi.push({ tipo: 'chiuso', kind: g.kind, tiles: [...g.tiles] }); continue; }
     const pts = valore(g, false, A), vinc = assegna(n, mu, pts);
-    vinc.forEach(([q, v]) => { n.punti[q] += v; });
+    vinc.forEach(([q, v]) => segna(n, q, g.kind, v));
     mu.forEach((m) => { n.mano[m.p]++; }); n.muli = n.muli.filter((m) => !mu.includes(m)) ;
     fatti.push({ kind: g.kind, pts, chi: vinc.map(([q]) => q), tiles: [...g.tiles] });
     eventi.push({ tipo: 'punti', kind: g.kind, pts, chi: vinc.map(([q]) => q), tiles: [...g.tiles], at: mu.map((m) => key(m.x, m.y) + '#' + m.j) });
@@ -149,7 +159,7 @@ function finale(st, nomi) {
   for (const [r, mu] of M) {
     const g = A.G.get(r); if (!g) continue;
     const pts = valore(g, true, A), vinc = assegna(n, mu, pts);
-    vinc.forEach(([q, v]) => { n.punti[q] += v; });
+    vinc.forEach(([q, v]) => segna(n, q, g.kind, v));
     if (pts) n.finali.push({ kind: g.kind, pts, chi: vinc.map(([q]) => q) });
   }
   const tot = (k) => n.finali.filter((f) => f.kind === k).length;
@@ -174,7 +184,7 @@ const CASE = { N: [[30, 8], [52, 6], [70, 9], [42, 16], [60, 17]], EO: [[12, 40]
 function svgTessera(tipo) {
   const t = T[tipo], R = rnd(tipo.charCodeAt(0) * 977), parts = [], deco = []; // deco: [x, y, svg] sempre dritti, anche se la tessera è girata
   // campo: verde del Carso con i filari e qualche sasso e sommaco rosso
-  parts.push('<rect width="100" height="100" fill="url(#cc-prato)"/>', '<rect width="100" height="100" fill="url(#cc-filari)" opacity=".55"/>');
+  parts.push('<rect width="100" height="100" fill="url(#cc-prato)"/>', '<rect width="100" height="100" fill="url(#cc-filari)" opacity=".55"/>', '<rect width="100" height="100" fill="url(#cc-erba)"/>');
   for (let i = 0; i < 5; i++) parts.push(`<ellipse cx="${(8 + R() * 84).toFixed(1)}" cy="${(8 + R() * 84).toFixed(1)}" rx="${(1.6 + R() * 1.6).toFixed(1)}" ry="${(1 + R()).toFixed(1)}" fill="#cfcabb" stroke="#a9a493" stroke-width=".4"/>`);
   for (let i = 0; i < 2; i++) { const x = 10 + R() * 80, y = 10 + R() * 80; parts.push(`<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><ellipse cy="2.6" rx="4.4" ry="1.4" fill="rgba(0,0,0,.18)"/><circle r="3.4" fill="#b8402c"/><circle cx="2.4" cy="-1.6" r="2.4" fill="#d2553a"/><circle cx="-2" cy="-1.2" r="2" fill="#a83524"/><circle cx=".6" cy="-2.6" r="1.2" fill="#e57a52"/></g>`); }
   // muretto a secco del Carso, a pezzi
@@ -206,9 +216,35 @@ function svgTessera(tipo) {
 const DEFS = `<defs>
   <linearGradient id="cc-prato" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#9fcb62"/><stop offset="1" stop-color="#7fb24c"/></linearGradient>
   <pattern id="cc-filari" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(-30)"><path d="M0 4H8" stroke="#5f9a3a" stroke-width="1.6" stroke-dasharray="2 1.4"/></pattern>
+  <linearGradient id="cc-luce" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity=".22"/></linearGradient>
+  <linearGradient id="cc-lucemulo" x1="0" y1="0" x2=".9" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".35" stop-color="#fff" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".3"/></linearGradient>
+  <pattern id="cc-erba" width="14" height="14" patternUnits="userSpaceOnUse"><path d="M2 6l1 -3l1 3M9 12l1 -3l1 3M6 2l.8 -2l.8 2" stroke="#4f8a30" stroke-width=".7" fill="none" opacity=".55"/><circle cx="12" cy="4" r=".8" fill="#f2e27a" opacity=".7"/></pattern>
   <pattern id="cc-pietra" width="12" height="8" patternUnits="userSpaceOnUse"><rect width="12" height="8" fill="#e6dcc4"/><path d="M0 4H12M6 0V4M0 4V8M12 4V8" stroke="#cbbd9c" stroke-width=".7"/></pattern>
 </defs>`;
+const BEVEL = '<rect width="100" height="100" fill="url(#cc-luce)"/><path d="M.8 99.2V.8H99.2" stroke="rgba(255,255,255,.55)" stroke-width="1.6" fill="none"/><path d="M99.2 .8V99.2H.8" stroke="rgba(0,0,0,.35)" stroke-width="1.6" fill="none"/>';
 const CACHE = {};
+// tavolo in legno scuro, disegnato una volta sola
+let LEGNO = null;
+function legno() {
+  if (LEGNO) return LEGNO;
+  const W = 512, H = 512, c = document.createElement('canvas'); c.width = W; c.height = H; const x = c.getContext('2d');
+  const R = rnd(4242), assi = 4, ah = H / assi;
+  for (let a = 0; a < assi; a++) {
+    const y0 = a * ah, tono = [[74, 44, 26], [62, 36, 21], [82, 50, 30], [68, 40, 24]][a];
+    x.fillStyle = `rgb(${tono})`; x.fillRect(0, y0, W, ah);
+    // venature
+    for (let i = 0; i < 130; i++) {
+      const yy = y0 + R() * ah, amp = 1 + R() * 4, f = 0.004 + R() * 0.01, ph = R() * 9, chiaro = R() < 0.5;
+      x.strokeStyle = chiaro ? `rgba(176,122,78,${0.10 + R() * 0.22})` : `rgba(18,8,3,${0.15 + R() * 0.3})`; x.lineWidth = 0.6 + R() * 1.8;
+      x.beginPath(); for (let px = 0; px <= W; px += 8) { const py = yy + Math.sin(px * f + ph) * amp + Math.sin(px * f * 3.1 + ph) * amp * 0.3; px ? x.lineTo(px, py) : x.moveTo(px, py); } x.stroke();
+    }
+    // un nodo ogni tanto
+    if (R() < 0.8) { const nx = 60 + R() * (W - 120), ny = y0 + ah * (0.3 + R() * 0.4); for (let r = 12; r > 1; r -= 2) { x.strokeStyle = `rgba(25,12,5,${0.12 + (12 - r) * 0.02})`; x.lineWidth = 1.2; x.beginPath(); x.ellipse(nx, ny, r * 2.2, r * 0.8, 0, 0, Math.PI * 2); x.stroke(); } }
+    // fessura tra le assi
+    x.fillStyle = 'rgba(0,0,0,.55)'; x.fillRect(0, y0, W, 2); x.fillStyle = 'rgba(255,220,170,.08)'; x.fillRect(0, y0 + 2, W, 1);
+  }
+  LEGNO = c.toDataURL('image/jpeg', 0.85); return LEGNO;
+}
 function tesseraEl(h, tipo, rot, extra = '') {
   if (!CACHE[tipo]) CACHE[tipo] = svgTessera(tipo);
   const s = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -216,10 +252,11 @@ function tesseraEl(h, tipo, rot, extra = '') {
   const { base, deco } = CACHE[tipo], a = rot * Math.PI / 2, co = Math.round(Math.cos(a)), si = Math.round(Math.sin(a));
   // il terreno gira, case/campanili/stemmi/osmize restano dritti (si sposta solo il punto)
   const su = deco.slice().map(([x, y, g]) => [50 + (x - 50) * co - (y - 50) * si, 50 + (x - 50) * si + (y - 50) * co, g]).sort((p, q) => p[1] - q[1]);
-  s.innerHTML = `<g transform="rotate(${rot * 90} 50 50)">${base}</g>` + su.map(([x, y, g]) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${g}</g>`).join('');
+  s.innerHTML = `<g transform="rotate(${rot * 90} 50 50)">${base}</g>` + su.map(([x, y, g]) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})">${g}</g>`).join('') + BEVEL;
   return s;
 }
-const MULO = (col, sdraiato) => `<svg viewBox="0 0 24 24" class="cc-mulo${sdraiato ? ' giu' : ''}"><path d="M12 2.5a3.6 3.6 0 0 1 3.6 3.6c0 1.2-.6 2.3-1.5 2.9 2.7.6 6.6 1.8 7.4 3.2.6 1-1 1.7-3.4 1.4l1.3 6.4c.2 1-.5 1.5-1.5 1.5h-3.6L12 16.6 9.7 21.5H6.1c-1 0-1.7-.5-1.5-1.5l1.3-6.4c-2.4.3-4-.4-3.4-1.4.8-1.4 4.7-2.6 7.4-3.2-.9-.6-1.5-1.7-1.5-2.9A3.6 3.6 0 0 1 12 2.5z" fill="${col}" stroke="rgba(0,0,0,.55)" stroke-width="1.2" stroke-linejoin="round"/><circle cx="10.6" cy="5.8" r=".7" fill="rgba(0,0,0,.6)"/><circle cx="13.4" cy="5.8" r=".7" fill="rgba(0,0,0,.6)"/></svg>`;
+const MULO_D = 'M12 2.5a3.6 3.6 0 0 1 3.6 3.6c0 1.2-.6 2.3-1.5 2.9 2.7.6 6.6 1.8 7.4 3.2.6 1-1 1.7-3.4 1.4l1.3 6.4c.2 1-.5 1.5-1.5 1.5h-3.6L12 16.6 9.7 21.5H6.1c-1 0-1.7-.5-1.5-1.5l1.3-6.4c-2.4.3-4-.4-3.4-1.4.8-1.4 4.7-2.6 7.4-3.2-.9-.6-1.5-1.7-1.5-2.9A3.6 3.6 0 0 1 12 2.5z';
+const MULO = (col, sdraiato) => `<svg viewBox="-2 -1 28 27" class="cc-mulo${sdraiato ? ' giu' : ''}"><ellipse cx="13" cy="23" rx="10" ry="2.4" fill="rgba(0,0,0,.35)"/><path d="${MULO_D}" fill="${col}" transform="translate(1.3 1.6)"/><path d="${MULO_D}" fill="rgba(0,0,0,.45)" transform="translate(1.3 1.6)"/><path d="${MULO_D}" fill="${col}"/><path d="${MULO_D}" fill="url(#cc-lucemulo)" stroke="rgba(0,0,0,.5)" stroke-width=".8" stroke-linejoin="round"/><path d="M9.4 4.2a3 3 0 0 1 3.4-1.1" stroke="rgba(255,255,255,.8)" stroke-width="1" fill="none" stroke-linecap="round"/></svg>`;
 
 /* ─────────── computer: prova ogni posto, rotazione e mulo, e sceglie il meglio ─────────── */
 function stima(st, p) {
@@ -271,7 +308,7 @@ export default {
   color: (s, pid, i) => COLS[i],
   badge: (s, pid, i) => `${s.punti[i]} pt · 🧍${s.mano[i]}`,
   initialState(players) {
-    const st = { board: { '0,0': ['D', 0] }, sacco: nuovoSacco(), muli: [], mano: players.map(() => MULI), punti: players.map(() => 0), log: ['🧩 Si parte dal Molo: la prima tessera è già sul tavolo.'], tessera: null, ultima: '0,0' };
+    const st = { board: { '0,0': ['D', 0] }, sacco: nuovoSacco(), muli: [], mano: players.map(() => MULI), punti: players.map(() => 0), dett: players.map(() => ({ c: 0, r: 0, m: 0, f: 0 })), log: ['🧩 Si parte dal Molo: la prima tessera è già sul tavolo.'], tessera: null, ultima: '0,0' };
     // la D di partenza non è nel sacco
     const i = st.sacco.indexOf('D'); st.sacco.splice(i, 1);
     pesca(st); return st;
@@ -290,21 +327,23 @@ export default {
     const keys = Object.keys(s.board).map(parse), xs = keys.map((k) => k[0]), ys = keys.map((k) => k[1]);
     const minX = Math.min(...xs) - 1, maxX = Math.max(...xs) + 1, minY = Math.min(...ys) - 1, maxY = Math.max(...ys) + 1, TS = 84;
     const W = (maxX - minX + 1) * TS, H = (maxY - minY + 1) * TS;
-    const tav = h('div', { class: 'cc-tavolo' }), piano = h('div', { class: 'cc-piano', style: `width:${W}px;height:${H}px` });
+    const tav = h('div', { class: 'cc-tavolo', style: `background-image:radial-gradient(ellipse at 50% 40%, rgba(255,200,140,.10), rgba(0,0,0,.45) 95%),url(${legno()})` }), piano = h('div', { class: 'cc-piano', style: `width:${W}px;height:${H}px` });
     const at = (x, y) => `left:${(x - minX) * TS}px;top:${(y - minY) * TS}px;width:${TS}px;height:${TS}px`;
     const A = analizza(s.board), M = muliPer(s, A);
     // evidenzia i gruppi appena chiusi
     const lampo = new Set(); (s.eventi || []).forEach((e) => e.tiles.forEach((t) => lampo.add(t)));
-    for (const [k, [t, r]] of Object.entries(s.board)) {
+    for (const [k, [t, r]] of Object.entries(s.board).sort((a, b) => { const p = parse(a[0]), q = parse(b[0]); return p[1] - q[1] || p[0] - q[0]; })) {
       const [x, y] = parse(k), box = h('div', { class: 'cc-cella' + (k === s.ultima ? ' ultima' : '') + (lampo.has(k) && k !== s.ultima ? ' lampo' : ''), style: at(x, y) });
       box.append(tesseraEl(h, t, r)); piano.append(box);
     }
     for (const mu of s.muli) {
       const [t, r] = s.board[key(mu.x, mu.y)], d = T[t].f[mu.j], [px, py] = rotPt(d[2], d[3], r);
-      const m = h('div', { class: 'cc-mulo-box', style: `left:${(mu.x - minX) * TS + (px / 100) * TS}px;top:${(mu.y - minY) * TS + (py / 100) * TS}px` }); m.innerHTML = MULO(COLS[mu.p], d[0] === 'f'); piano.append(m);
+      const rg = A.root(key(mu.x, mu.y), mu.j), gr = A.G.get(rg), sp = gr && spiega(gr, A), val = gr ? (gr.kind === 'c' ? sp.ora : sp.fine) : 0;
+      const m = h('button', { class: 'cc-mulo-box' + (ui.focus?.r === rg ? ' on' : ''), style: `left:${(mu.x - minX) * TS + (px / 100) * TS}px;top:${(mu.y - minY) * TS + (py / 100) * TS}px`, onclick: (e) => { e.stopPropagation(); ui.focus = ui.focus?.r === rg ? null : { r: rg, prova: false }; ctx.rerender(); } });
+      m.innerHTML = MULO(COLS[mu.p], d[0] === 'f'); m.append(h('span', { class: 'cc-tag', style: `--c:${COLS[mu.p]}` }, `${ICO[d[0]]}${val}`)); piano.append(m);
     }
     // punti appena fatti, che salgono
-    (s.eventi || []).filter((e) => e.tipo === 'punti').forEach((e) => { const [x, y] = parse(e.at[0].split('#')[0]); e.chi.forEach((q, i) => { const b = h('div', { class: 'cc-pop', style: `left:${(x - minX) * TS + TS / 2 + i * 18}px;top:${(y - minY) * TS}px;--c:${COLS[q]}` }, `+${e.pts}`); piano.append(b); }); });
+    (ui.popVisto === s.mossa ? [] : (s.eventi || [])).filter((e) => e.tipo === 'punti').forEach((e) => { const [x, y] = parse(e.at[0].split('#')[0]); e.chi.forEach((q, i) => { const b = h('div', { class: 'cc-pop', style: `left:${(x - minX) * TS + TS / 2 + i * 18}px;top:${(y - minY) * TS}px;--c:${COLS[q]}` }, `+${e.pts} ${ICO[e.kind] || ''}`); piano.append(b); }); });
     // posti dove si può mettere la tessera
     const fase = ui.fase || 'posto';
     if (myTurn && tipo && fase === 'posto') cand.forEach((c) => {
@@ -317,13 +356,40 @@ export default {
     if (myTurn && fase === 'mulo' && ui.scelta) {
       const [x, y] = parse(ui.scelta.k), box = h('div', { class: 'cc-cella fantasma-ok', style: at(x, y) }); box.append(tesseraEl(h, tipo, ui.scelta.r)); piano.append(box);
       const prova = clone(s); prova.board[ui.scelta.k] = [tipo, ui.scelta.r];
+      const AP = analizza(prova.board);
       muliPossibili(prova, ui.scelta.k, mi).forEach((j) => {
-        const d = T[tipo].f[j], [px, py] = rotPt(d[2], d[3], ui.scelta.r);
-        const b = h('button', { class: 'cc-slot cc-k-' + d[0] + (ui.mulo === j ? ' on' : ''), title: NOMI_EL[d[0]], style: `left:${(x - minX) * TS + (px / 100) * TS}px;top:${(y - minY) * TS + (py / 100) * TS}px;--c:${COLS[mi]}`, onclick: () => { ui.mulo = ui.mulo === j ? null : j; ctx.rerender(); } });
-        if (ui.mulo === j) b.innerHTML = MULO(COLS[mi], d[0] === 'f');
+        const d = T[tipo].f[j], [px, py] = rotPt(d[2], d[3], ui.scelta.r), rj = AP.root(ui.scelta.k, j);
+        const b = h('button', { class: 'cc-slot cc-k-' + d[0] + (ui.mulo === j ? ' on' : ''), title: NOMI_EL[d[0]], style: `left:${(x - minX) * TS + (px / 100) * TS}px;top:${(y - minY) * TS + (py / 100) * TS}px;--c:${COLS[mi]}`, onclick: () => { ui.mulo = ui.mulo === j ? null : j; ui.focus = ui.mulo == null ? null : { r: rj, prova: true }; ctx.rerender(); } });
+        b.innerHTML = MULO(COLS[mi], d[0] === 'f'); b.append(h('span', { class: 'cc-tag sl' }, ICO[d[0]]));
         piano.append(b);
       });
     }
+    // zona evidenziata: tutte le tessere del gruppo scelto, col colore di chi lo comanda
+    let scheda = null;
+    if (ui.focus) {
+      const prova = ui.focus.prova && ui.scelta ? Object.assign(clone(s), { board: { ...s.board, [ui.scelta.k]: [tipo, ui.scelta.r] }, muli: [...s.muli, ...(ui.mulo != null ? [{ ...Object.fromEntries([['x', parse(ui.scelta.k)[0]], ['y', parse(ui.scelta.k)[1]]]), j: ui.mulo, p: mi }] : [])] }) : s;
+      const AF = prova === s ? A : analizza(prova.board), gr = AF.G.get(ui.focus.r);
+      if (!gr) ui.focus = null; else {
+        const chi = muliPer(prova, AF).get(ui.focus.r) || [], conta = g.players.map((_, q) => chi.filter((m) => m.p === q).length), mx = Math.max(0, ...conta), cap = conta.map((c, q) => (c === mx && mx ? q : -1)).filter((q) => q >= 0);
+        const col = cap.length === 1 ? COLS[cap[0]] : '#fff';
+        for (const tk of gr.tiles) { const [x, y] = parse(tk); piano.append(h('div', { class: 'cc-zona', style: at(x, y) + `;--c:${col}` })); }
+        const sp = spiega(gr, AF), nomi = cap.map((q) => ctx.person(g.players[q]).username).join(' e ');
+        const righe = sp.campo ? [`A fine partita: ${sp.fine} pt (3 per ogni borgo chiuso che tocca)`] : gr.kind === 'm' ? [`Se ha tutte le 8 tessere attorno: 9 pt`, `A fine partita: ${sp.fine} pt (1 + una per tessera attorno)`] : gr.kind === 'c' ? [`Se lo chiudi: ${sp.ora} pt`, `Se resta aperto a fine partita: ${sp.fine} pt`] : [`Se la chiudi: ${sp.ora} pt`, `Anche aperta, a fine partita: ${sp.fine} pt`];
+        scheda = h('div', { class: 'cc-scheda', style: `--c:${col}` },
+          h('button', { class: 'cc-x', onclick: () => { ui.focus = null; ctx.rerender(); } }, '✕'),
+          h('b', {}, `${ICO[gr.kind]} ${NOMEG[gr.kind]}${nomi ? ' di ' + nomi : ''}`), h('small', {}, sp.su + (conta.filter((c) => c).length > 1 ? ' · conteso!' : '')), righe.map((r) => h('div', {}, r)));
+      }
+    }
+    // spiegazione dei punti, sempre a portata
+    const legenda = ui.leg ? h('div', { class: 'cc-legenda', onclick: () => { ui.leg = false; ctx.rerender(); } },
+      h('b', {}, 'Come si fanno i punti'),
+      h('div', {}, h('span', {}, '🏰'), h('p', {}, h('b', {}, 'Borgo chiuso: '), '2 pt per tessera e per stemma. Aperto a fine partita: 1.')),
+      h('div', {}, h('span', {}, '🛤️'), h('p', {}, h('b', {}, 'Strada: '), '1 pt per tessera, chiusa o no.')),
+      h('div', {}, h('span', {}, '🍷'), h('p', {}, h('b', {}, 'Osmiza: '), 'circondata da 8 tessere = 9 pt. A fine partita 1 + una per tessera attorno.')),
+      h('div', {}, h('span', {}, '🍇'), h('p', {}, h('b', {}, 'Vigneto (mulo sdraiato): '), 'resta lì fino alla fine, 3 pt per ogni borgo chiuso che tocca.')),
+      h('div', {}, h('span', {}, '🧍'), h('p', {}, 'Il mulo torna a casa quando chiudi la sua zona. Se in una zona ci sono più muli, vince chi ne ha di più (pari = punti a tutti).')),
+      h('small', {}, 'Tocca un mulo sul tavolo per vedere la sua zona e quanto vale.')) : null;
+    ui.popVisto = s.mossa;
     tav.append(piano);
     // centra sul tavolo la prima volta, poi ricorda dove eri
     requestAnimationFrame(() => {
@@ -356,7 +422,7 @@ export default {
     let barra;
     if (g.status !== 'in_corso') {
       const ordine = g.players.map((pid, i) => [pid, i]).sort((a, b) => s.punti[b[1]] - s.punti[a[1]]);
-      barra = h('div', { class: 'cc-fine' }, h('b', {}, '🏁 Classifica finale'), ordine.map(([pid, i], pos) => h('div', { class: 'cc-cl', style: `--c:${COLS[i]}` }, h('span', {}, ['🥇', '🥈', '🥉', '4°', '5°'][pos]), h('i', {}), h('b', {}, ctx.person(pid).username), h('em', {}, `${s.punti[i]} punti`))));
+      barra = h('div', { class: 'cc-fine' }, h('b', {}, '🏁 Classifica finale'), ordine.map(([pid, i], pos) => h('div', { class: 'cc-cl', style: `--c:${COLS[i]}` }, h('span', {}, ['🥇', '🥈', '🥉', '4°', '5°'][pos]), h('i', {}), h('b', {}, ctx.person(pid).username), h('span', { class: 'cc-dt' }, s.dett ? ['c', 'r', 'm', 'f'].map((k) => `${ICO[k]}${s.dett[i]?.[k] || 0}`).join(' ') : ''), h('em', {}, `${s.punti[i]} punti`))));
     } else if (!myTurn) {
       barra = h('div', { class: 'cc-barra' }, h('div', { class: 'cc-pesca' }, tipo ? tesseraEl(h, tipo, 0) : ''), h('div', { class: 'cc-msg' }, h('b', {}, `⏳ Tocca a ${ctx.person(g.turn).username}`), h('small', {}, `${s.sacco.length + (tipo ? 1 : 0)} tessere ancora da mettere`)));
     } else if (fase === 'posto') {
@@ -370,9 +436,9 @@ export default {
         h('div', { class: 'cc-msg' }, h('b', {}, s.mano[mi] ? (ui.mulo != null ? `Mulo ${NOMI_EL[T[tipo].f[ui.mulo][0]]}` : '🧍 Vuoi mettere un mulo?') : 'Non hai più muli liberi'), h('small', {}, s.mano[mi] ? 'Tocca un cerchio sulla tessera, oppure conferma senza' : 'Tornano quando chiudi qualcosa')),
         h('button', { class: 'cc-ok', onclick: async (e) => { e.currentTarget.disabled = true; const sc = ui.scelta, j = ui.mulo; ui.scelta = null; ui.fase = 'posto'; ui.mulo = null; await gioca(ctx, sc.k, sc.r, j); } }, ui.mulo != null ? '✓ 🧍' : '✓'));
     }
-    const zoom = h('div', { class: 'cc-zoom' }, h('button', { onclick: zoomBtn(1.25) }, '+'), h('button', { onclick: zoomBtn(0.8) }, '−'), h('button', { onclick: () => { ui.pan = null; ui.zoom = 1; ctx.rerender(); } }, '◎'));
+    const zoom = h('div', { class: 'cc-zoom' }, h('button', { onclick: zoomBtn(1.25) }, '+'), h('button', { onclick: zoomBtn(0.8) }, '−'), h('button', { onclick: () => { ui.pan = null; ui.zoom = 1; ctx.rerender(); } }, '◎'), h('button', { class: 'cc-qm', onclick: () => { ui.leg = !ui.leg; ctx.rerender(); } }, '?'));
     const svgDefs = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgDefs.setAttribute('class', 'cc-defs'); svgDefs.innerHTML = DEFS;
-    el.replaceChildren(svgDefs, h('div', { class: 'cc-wrap' }, tav, zoom), barra);
+    el.replaceChildren(svgDefs, h('div', { class: 'cc-wrap' }, tav, zoom, scheda, legenda), barra);
     if (s.eventi?.length && ui.visti !== s.mossa) { ui.visti = s.mossa; const mio = (s.eventi || []).some((e) => e.tipo === 'punti' && e.chi.includes(mi)); if (mio) navigator.vibrate?.([20, 40, 20]); }
   },
   // usato da tavolo.js quando il turno viene saltato: si scarta la tessera e passa la mano
