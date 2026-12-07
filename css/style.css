@@ -2588,3 +2588,32 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .ntz-voce.con-foto .ntz-riga1 { margin-bottom: -2px; }
 button.mc-nzf-cred { border: 0; background: none; color: #fff; font: inherit; font-weight: 800; font-size: .78rem; opacity: .85; text-align: left; padding: 2px 0; }
 .mc-nzf-top { top: calc(66px + var(--safe-t, 0px)); }
+/* 🧹 Turni */
+.tn-root { background: linear-gradient(180deg, #eef8ff, #d9efff); } .tn-root .cg-title b, .tn-root .cg-title span { color: #18456b; }
+.tn-main { max-width: 520px; margin: 0 auto; display: flex; flex-direction: column; gap: 12px; padding-bottom: 30px; }
+.tn-avviso { background: #18456b; color: #fff; border-radius: 16px; padding: 12px 14px; font-weight: 800; }
+.tn-new { padding: 14px; font-size: 1rem; } .tn-vuoto { text-align: center; padding: 24px; }
+.tn-cards { display: flex; flex-direction: column; gap: 12px; }
+.tn-card { background: #fff; border-radius: 20px; padding: 14px; box-shadow: 0 4px 16px rgba(24,69,107,.1); display: flex; flex-direction: column; gap: 10px; }
+.tn-card.mio { box-shadow: 0 0 0 3px #ffb627, 0 6px 20px rgba(255,182,39,.3); }
+.tn-head { display: flex; align-items: center; gap: 10px; } .tn-emo { font-size: 1.8rem; width: 46px; height: 46px; display: grid; place-items: center; background: #eef8ff; border-radius: 14px; }
+.tn-tit { flex: 1; min-width: 0; } .tn-tit b { display: block; font-size: 1.05rem; color: #18456b; } .tn-tit small { color: #6b8aa5; font-weight: 700; }
+.tn-opz { border: 0; background: #eef8ff; width: 36px; height: 36px; border-radius: 50%; font-size: 1.1rem; color: #18456b; }
+.tn-ora { display: flex; align-items: center; gap: 12px; background: linear-gradient(135deg, #fff7e0, #ffe9b0); border-radius: 16px; padding: 10px 12px; }
+.tn-card:not(.mio) .tn-ora { background: #f4f9fd; }
+.tn-ora small { display: block; color: #7a6a40; font-weight: 700; font-size: .78rem; } .tn-ora b { font-size: 1.25rem; color: #2b2418; }
+.tn-ok { display: inline-block; margin-left: 6px; font-size: .78rem; font-weight: 800; color: #1f9d55; }
+.tn-big, .tn-ora .avatar { width: 48px !important; height: 48px !important; font-size: 1.5rem; }
+.tn-iniz { width: 28px; height: 28px; border-radius: 50%; background: #c9def0; color: #18456b; display: inline-grid; place-items: center; font-weight: 900; font-size: .85rem; flex: none; }
+.tn-iniz.tn-big { font-size: 1.3rem; }
+.tn-poi { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; } .tn-poi small { color: #6b8aa5; font-weight: 800; }
+.tn-chip { display: inline-flex; align-items: center; gap: 5px; border: 0; background: #eef4f9; border-radius: 99px; padding: 3px 10px 3px 3px; font: inherit; font-size: .82rem; font-weight: 700; color: #2b3a48; }
+.tn-chip.big { padding: 6px 14px 6px 6px; font-size: .95rem; }
+.tn-btns { display: flex; gap: 8px; } .tn-btns .btn { flex: 1; } .tn-fatto { background: #1f9d55 !important; }
+.tn-scegli, .tn-modelli, .tn-amici { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+.tn-emoji { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .tn-e { border: 0; background: #f1f4f7; width: 40px; height: 40px; border-radius: 12px; font-size: 1.3rem; } .tn-e.on { background: #18456b; box-shadow: 0 0 0 2px #18456b; }
+.tn-giri { display: flex; flex-direction: column; gap: 6px; margin-top: 6px; } .tn-g { border: 1.5px solid #d4e2ee; background: #fff; border-radius: 12px; padding: 10px; font: inherit; font-weight: 700; text-align: left; } .tn-g.on { border-color: #18456b; background: #eef8ff; color: #18456b; }
+.tn-per { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
+.tn-riga { display: flex; align-items: center; gap: 8px; background: #f6f9fc; border-radius: 12px; padding: 5px 8px; } .tn-riga > b { width: 18px; color: #6b8aa5; } .tn-riga > span:not(.tn-iniz) { flex: 1; font-weight: 700; }
+.tn-mini { border: 0; background: #e3edf6; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; color: #18456b; } .tn-mini:disabled { opacity: .3; }
+.tn-form label { display: block; margin-top: 12px; font-weight: 800; }
