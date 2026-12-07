@@ -80,7 +80,8 @@ function isFree(t, live) {
   return !(L && R);
 }
 // distribuisce le coppie in modo che la partita sia sempre risolvibile
-function deal(pos, pairs, R) {
+// vicino (0..1): quanto spesso le due tessere di una coppia stanno vicine (più vicine = più facile)
+function deal(pos, pairs, R, vicino = null) {
   for (let tries = 0; tries < 80; tries++) {
     const live = pos.map((p) => ({ ...p })), order = [];
     let ok = true;
@@ -88,7 +89,11 @@ function deal(pos, pairs, R) {
       const free = live.filter((t) => isFree(t, live)); if (free.length < 2) { ok = false; break; }
       // preferisco togliere dall'alto, così le tessere sotto restano varie
       free.sort((a, b) => b.z - a.z + (R() - 0.5) * 1.6);
-      const a = free[0], rest = free.slice(1), b = rest[Math.floor(R() * Math.min(rest.length, 4))];
+      const a = free[0], rest = free.slice(1);
+      let b;
+      if (vicino == null) b = rest[Math.floor(R() * Math.min(rest.length, 4))];
+      else if (R() < vicino) b = rest.reduce((m, t) => (Math.hypot(t.x - a.x, t.y - a.y) + Math.abs(t.z - a.z) < Math.hypot(m.x - a.x, m.y - a.y) + Math.abs(m.z - a.z) ? t : m));
+      else b = rest[Math.floor(R() * rest.length)];
       order.push([a, b]); live.splice(live.indexOf(a), 1); live.splice(live.indexOf(b), 1);
     }
     if (!ok) continue;
@@ -98,15 +103,84 @@ function deal(pos, pairs, R) {
   }
   return null;
 }
-function makePairs(n, R) {
-  const pairs = [], kinds = shuffle(KINDS.filter((x) => x.m !== 'fiore' && x.m !== 'stagione'), R);
+function makePairs(n, R, quanti = 99) {
+  const pairs = [], kinds = shuffle(KINDS.filter((x) => x.m !== 'fiore' && x.m !== 'stagione'), R).slice(0, quanti);
   let i = 0;
-  if (n >= 30) { pairs.push([KINDS[34], KINDS[35]], [KINDS[36], KINDS[37]], [KINDS[38], KINDS[39]], [KINDS[40], KINDS[41]]); }
+  if (n >= 30 && quanti >= 20) { pairs.push([KINDS[34], KINDS[35]], [KINDS[36], KINDS[37]], [KINDS[38], KINDS[39]], [KINDS[40], KINDS[41]]); }
   while (pairs.length < n) { const k = kinds[i++ % kinds.length]; pairs.push([k, k]); }
   return pairs.slice(0, n);
 }
 function rng(seed) { let h = 2166136261; for (const c of seed) h = Math.imul(h ^ c.charCodeAt(0), 16777619); return () => { h += 0x6d2b79f5; let t = h; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 function shuffle(a, R) { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+// ───────── livelli progressivi (dal 29 in poi) ─────────
+// I livelli 1-28 restano com'erano (qualcuno è già arrivato al 28). Dal 29 la difficoltà sale piano:
+// più tessere, più strati, più tipi diversi e coppie più lontane; ogni 5 livelli uno «rilassante»,
+// ogni 10 una «sfida». Ogni livello è costruito al contrario, quindi si può sempre finire.
+const ULTIMO_VECCHIO = 28;
+const FORME = [
+  ['Piazza Unità', () => true],
+  ['Il Rombo del Carso', (x, y, W, H) => Math.abs(x - (W - 1) / 2) / (W / 2) + Math.abs(y - (H - 1) / 2) / (H / 2) <= 1.08],
+  ['La Croce di San Giusto', (x, y, W, H) => Math.abs(x - (W - 1) / 2) < W / 5 + 0.6 || Math.abs(y - (H - 1) / 2) < H / 5 + 0.6],
+  ['Il Porto', (x, y, W, H) => !(x > 1 && x < W - 2 && y > 1 && y < H - 2) || (y === Math.floor(H / 2))],
+  ['Le Onde di Barcola', (x, y, W, H) => !((y % 2 === 1) && (x === 0 || x === W - 1)) && !((y % 3 === 2) && x === Math.floor(W / 2))],
+  ['Miramare', (x, y, W, H) => { const cx = (W - 1) / 2, cy = (H - 1) / 2; return ((x - cx) / (W / 2)) ** 2 + ((y - cy) / (H / 2)) ** 2 <= 1.12; }],
+  ['Le Due Isole', (x, y, W) => x !== Math.floor(W / 2) && !(W % 2 === 0 && x === W / 2 - 1)],
+  ['La Bora', (x, y, W, H) => x >= Math.floor((y / H) * (W / 3))],
+  ['Il Molo Audace', (x, y, W, H) => y < 2 || Math.abs(x - (W - 1) / 2) < 1.6],
+  ['Opicina', (x, y, W, H) => y >= H - 2 || x % 3 !== 1 || y < 2],
+];
+function sopra(celle) { // strato superiore a mattoncino: una tessera ogni 4 sotto, spostata di mezza
+  const s = new Set(celle.map(([x, y]) => x + ',' + y)), out = [];
+  for (const [x, y] of celle) if (s.has(x + 1 + ',' + y) && s.has(x + ',' + (y + 1)) && s.has(x + 1 + ',' + (y + 1))) out.push([x + 0.5, y + 0.5]);
+  return out;
+}
+function sopraDritto(celle) { // strato superiore dritto: le tessere che hanno tutti e 4 i vicini
+  const s = new Set(celle.map(([x, y]) => x + ',' + y));
+  return celle.filter(([x, y]) => s.has(x - 1 + ',' + y) && s.has(x + 1 + ',' + y) && s.has(x + ',' + (y - 1)) && s.has(x + ',' + (y + 1)));
+}
+function costruisci(W, H, strati, forma, mattone) {
+  let base = []; for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) if (forma(x, y, W, H)) base.push([x, y]);
+  const pos = base.map(([x, y]) => ({ x, y, z: 0 })); let cur = base;
+  for (let z = 1; z < strati && cur.length; z++) { cur = (mattone && z % 2 === 1 ? sopra : sopraDritto)(cur); cur.forEach(([x, y]) => pos.push({ x, y, z })); }
+  if (pos.length % 2) { const top = pos.reduce((m, p, i) => (p.z >= pos[m].z ? i : m), 0); pos.splice(top, 1); }
+  return pos;
+}
+export function parametri(L) {
+  const d = L - ULTIMO_VECCHIO, relax = d % 5 === 0 && d % 10 !== 0, sfida = d % 10 === 0;
+  // si parte più o meno dalla media dei livelli di prima (circa 80 tessere, 3 strati) e si sale piano
+  let tess = Math.min(128, 76 + d * 1.1), strati = Math.min(5, 3 + Math.floor(d / 18));
+  if (relax) { tess *= 0.72; strati = Math.max(2, strati - 1); }
+  if (sfida) { tess = Math.min(136, tess * 1.1); strati = Math.min(5, strati + 1); }
+  return { d, relax, sfida, tess: Math.round(tess), strati, tipi: Math.min(34, 22 + Math.floor(d / 3)), vicino: Math.max(0.15, (relax ? 0.8 : 0.6) - d * 0.006) };
+}
+function livelloNuovo(L) {
+  const P = parametri(L), R = rng('tesserato2-' + L);
+  // piccoli buchi simmetrici diversi per ogni livello, così nessun tavolo è uguale a un altro
+  const seme = Math.floor(R() * 1e9), buco = (x, y, W) => { const mx = Math.min(x, W - 1 - x); let h = (seme ^ Math.imul(mx + 7, 73856093) ^ Math.imul(y + 3, 19349663)) >>> 0; h = Math.imul(h ^ (h >>> 13), 1274126177) >>> 0; return (h % 1000) / 1000 < 0.07; };
+  const ordine = shuffle(FORME.map((_, i) => i), R), tolleranza = Math.max(6, P.tess * 0.07);
+  let scelta = null;
+  for (const fi of ordine) {
+    const [nome, f] = FORME[fi], forma = (x, y, W, H) => f(x, y, W, H) && !buco(x, y, W);
+    let best = null;
+    for (let W = 4; W <= 10; W++) for (let H = 4; H <= 10; H++) for (const m of [true, false]) for (const st of [P.strati, P.strati + 1, P.strati + 2]) {
+      if (st > 6) continue;
+      const pos = costruisci(W, H, st, forma, m), err = Math.abs(pos.length - P.tess) * 2 + Math.abs(W - H * 0.85) * 1.5 + (st - P.strati) * 3;
+      if (pos.length >= 24 && (!best || err < best.err)) best = { pos, err, nome };
+    }
+    if (best && Math.abs(best.pos.length - P.tess) <= tolleranza) { scelta = best; break; }
+    if (best && (!scelta || Math.abs(best.pos.length - P.tess) < Math.abs(scelta.pos.length - P.tess))) scelta = best;
+  }
+  return { lay: { name: scelta.nome + (P.sfida ? ' · 🔥 Sfida' : P.relax ? ' · 😌 Relax' : '') }, pos: scelta.pos, P, R };
+}
+export function preparaLivello(L) {
+  if (L <= ULTIMO_VECCHIO) { const lay = LAYOUTS[(L - 1) % LAYOUTS.length], R = rng('mahjong-' + L), pos = positions(lay); return { lay, tiles: deal(pos, makePairs(pos.length / 2, R), R) }; }
+  const { lay, pos, P, R } = livelloNuovo(L);
+  let t = deal(pos, makePairs(pos.length / 2, R, P.tipi), R, P.vicino);
+  for (let k = 0; !t && k < 5; k++) { const R2 = rng('tesserato2-' + L + '-' + k); t = deal(pos, makePairs(pos.length / 2, R2, P.tipi), R2, P.vicino); }
+  return { lay, tiles: t };
+}
+export { deal, isFree, makePairs, positions, LAYOUTS };
+
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // ───────── il gioco ─────────
@@ -118,10 +192,10 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
   let PC = null; // skin «Porcellana e Sakura»
 
   function setup(lvl, fresh) {
-    L = lvl; lay = LAYOUTS[(L - 1) % LAYOUTS.length];
+    L = lvl; const PL = preparaLivello(L); lay = PL.lay;
     let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {}
     if (!fresh && sv && sv.L === L && sv.tiles) { tiles = sv.tiles; secs = sv.secs; shuffles = sv.shuffles; hints = sv.hints; }
-    else { const R = rng('mahjong-' + L), pos = positions(lay); tiles = deal(pos, makePairs(pos.length / 2, R), R).map((t, i) => ({ ...t, id: i, gone: false })); secs = 0; shuffles = 3; hints = 0; }
+    else { tiles = PL.tiles.map((t, i) => ({ ...t, id: i, gone: false })); secs = 0; shuffles = 3; hints = 0; }
     hist = []; sel = null; won = false; build(); save();
     clearInterval(timer); timer = setInterval(() => { if (!won && !document.hidden) { secs++; const e = root.querySelector('.mj-time'); if (e) e.textContent = '⏱ ' + fmt(secs); if (secs % 5 === 0) save(); } }, 1000);
   }
@@ -151,7 +225,7 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
   function fit() {
     const wrap = root.querySelector('.mj-wrap'), board = root.querySelector('.mj-board'); if (!wrap || !board) return;
     scale = Math.min(wrap.clientWidth / board.offsetWidth, wrap.clientHeight / board.offsetHeight, 1.6);
-    board.style.transform = `scale(${scale})`;
+    board.style.transform = `translate(-50%, -50%) scale(${scale})`;
   }
   function paint() {
     const lv = live();
@@ -223,6 +297,6 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
     }, 900);
   }
   function close() { PC?.chiudi(); clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=136').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
+  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=137').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
   window.__mj = { get tiles() { return tiles; }, freePairs, tap: (t) => tap(t) }; // per i test automatici
 }

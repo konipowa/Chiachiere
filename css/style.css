@@ -1594,7 +1594,7 @@ body.con-tema .topfix { background: rgba(255,255,255,.55); }
 .mj-prog i { position: absolute; inset: 0 auto 0 0; background: linear-gradient(90deg, #ffd23f, #ff9f43); border-radius: 99px; transition: width .4s; }
 .mj-prog span { position: relative; display: block; text-align: center; font-size: .72rem; font-weight: 800; line-height: 22px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .mj-wrap { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; }
-.mj-board { position: relative; transform-origin: center; }
+.mj-board { position: absolute; left: 50%; top: 50%; transform-origin: center; }
 .mj-t { position: absolute; width: 42px; height: 56px; border-radius: 7px; background: linear-gradient(160deg, #fffdf6, #f3ead6 70%, #e9dcc0); box-shadow: inset 0 0 0 1px rgba(160,130,80,.35), 2px 2px 0 #d8c7a2, 4px 4px 0 #2b8f6b, 5px 6px 6px rgba(0,0,0,.35); cursor: pointer; transition: transform .15s, filter .2s; }
 .mj-t svg { position: absolute; inset: 4px 3px; width: calc(100% - 6px); height: calc(100% - 8px); }
 .mj-t.blocked { filter: brightness(.78) saturate(.75); }
