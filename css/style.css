@@ -2525,3 +2525,21 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .mc-nz small { flex: none; font-size: .62rem; font-weight: 800; opacity: .55; margin-top: 2px; }
 .sc-notizie .mc-dim { color: #6b5636; }
 .mc-bandiera { font-size: 5.5rem; line-height: 1; filter: drop-shadow(0 6px 12px rgba(0,0,0,.25)); margin: -4px 0 4px; }
+/* 💬 di' la tua sulle notizie */
+.nz-dici { margin-top: 10px; } .nz-dici summary { cursor: pointer; font-weight: 800; font-size: .88rem; color: #6b5636; list-style: none; } .nz-dici summary::-webkit-details-marker { display: none; }
+.nzc { display: flex; flex-direction: column; gap: 6px; margin-top: 8px; }
+.nzc-c { display: flex; gap: 7px; align-items: flex-start; } .nzc-c .avatar { flex: none; }
+.nzc-b { background: #fff; border-radius: 4px 14px 14px 14px; padding: 6px 10px; font-size: .86rem; box-shadow: 0 1px 4px rgba(60,40,10,.08); color: #2b2418; max-width: 100%; overflow-wrap: anywhere; }
+.nzc-b b { display: block; font-size: .74rem; } .nzc-b small { font-weight: 600; opacity: .55; }
+.nzc-c.mio .nzc-b { background: #fff3d6; }
+.nzc-vuoto { margin: 0; font-size: .8rem; opacity: .6; }
+.nzc-scrivi { display: flex; gap: 6px; margin-top: 2px; }
+.nzc-in { flex: 1; min-width: 0; border: 1.5px solid #e3d6b8; border-radius: 99px; padding: 9px 14px; font: inherit; font-size: .9rem; background: #fff; color: #2b2418; }
+.nzc-invia { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: #c0392b; color: #fff; font-size: 1rem; }
+.nzc-tutti { border: 0; background: none; font-weight: 800; font-size: .78rem; color: inherit; opacity: .75; text-align: left; padding: 0; }
+.sc-dici { color: #fff6e6; } .sc-dici .mc-in { gap: 12px; }
+.mc-dici-n { text-align: center; width: min(380px, 92%); } .mc-dici-e { font-size: 2.2rem; display: block; }
+.mc-dici-n h2 { margin: 4px 0; font: 800 1.25rem/1.3 Georgia, 'Times New Roman', serif; } .mc-dici-n small { opacity: .75; } .mc-dici-n a { color: #ffd27a; font-weight: 800; }
+.sc-dici .nzc { width: min(380px, 92%); } .sc-dici .nzc-b { background: rgba(255,255,255,.95); } .sc-dici .nzc-c.mio .nzc-b { background: #fff3d6; }
+.sc-dici .nzc-in { background: rgba(255,255,255,.95); border-color: transparent; } .sc-dici .nzc-tutti { color: #ffd27a; opacity: 1; }
+.nzc-b { text-align: left; } .sc-dici .nzc { width: min(330px, calc(100% - 96px)); margin-right: 70px; } .sc-dici .mc-dici-n { width: min(330px, calc(100% - 96px)); margin-right: 70px; }

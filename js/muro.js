@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=137';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=137';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=137';
+import { CHI } from './muro-dati.js?v=138';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=138';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=138';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -90,6 +90,12 @@ export async function openMuro(root) {
   // 📰 le notizie di oggi: subito dopo le novità, finché non hai visto questa edizione
   const nzCard = NZ.length ? { w: 0, k: `notizie:${NZ[0].edizione}`, make: () => cardNotizie(NZ) } : null;
   if (nzCard && !visti.has(nzCard.k)) novita.splice(Math.min(1, novita.length), 0, nzCard); else if (nzCard) mixed.splice(Math.min(6, mixed.length), 0, nzCard);
+  // 💬 «Di' la tua»: tre notizie da commentare, sparse nel muro (prima quelle già commentate dalla cerchia)
+  if (NZ.length && D.threadNotizia) {
+    await D.caricaCommenti?.();
+    const com = (n) => (D.S.nzCom?.get(n.url) || []).length;
+    [...NZ].sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 3).forEach((n, i) => mixed.splice(Math.min(3 + i * 6, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
+  }
   real.splice(0, real.length, ...novita, ...mixed);
 
   // ───── contenuti infiniti
@@ -241,6 +247,14 @@ export async function openMuro(root) {
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
     pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
     el.prepend(h('div', { class: 'mc-rays' }));
+    return el;
+  }
+  function cardDici(n) {
+    const el = shell('quiz', `dici:${n.url}`, tag('💬 Di\' la tua'),
+      h('div', { class: 'mc-dici-n' }, h('span', { class: 'mc-dici-e' }, n.emoji || '📰'), h('h2', {}, n.titolo), h('small', {}, `${n.fonte}${(n.fonti || []).length > 1 ? ` e altri ${n.fonti.length - 1} giornali` : ''} · `, h('a', { href: n.url, target: '_blank', rel: 'noopener noreferrer' }, 'leggi ↗'))),
+      D.threadNotizia(n, { compatto: true }));
+    el.classList.add('sc-dici'); el.style.background = 'linear-gradient(170deg,#2b2418 0%,#4a3b26 55%,#6b5636 100%)';
+    el.querySelector('.mc-parts')?.remove();
     return el;
   }
   function cardNotizie(N) {
