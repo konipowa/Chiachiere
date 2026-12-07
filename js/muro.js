@@ -1,8 +1,8 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { QUIZ, CHI } from './muro-dati.js?v=134';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=134';
+import { QUIZ, CHI } from './muro-dati.js?v=135';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=135';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -49,7 +49,7 @@ export async function openMuro(root) {
 
   // ───── dati veri della cerchia
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari] = await Promise.all([
+  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari, NZ] = await Promise.all([
     sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
     sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
     sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
@@ -59,6 +59,7 @@ export async function openMuro(root) {
     sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
     sb.from('game_plays').select('game,user_id,n').or(`user_id.eq.${me},circle_id.eq.${circle}`).then((r) => r.data || []),
     sb.from('muro_react').select('card,user_id').eq('circle_id', circle).limit(3000).then((r) => r.data || []),
+    Promise.resolve(D.notizie?.()).catch(() => []).then((x) => x || []),
   ]);
   const real = [];
   // 👑 campioni
@@ -85,6 +86,9 @@ export async function openMuro(root) {
   // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
   const mixed = []; while ([...byType.values()].some((l) => l.length)) for (const l of byType.values()) if (l.length) mixed.push(l.shift());
+  // 📰 le notizie di oggi: subito dopo le novità, finché non hai visto questa edizione
+  const nzCard = NZ.length ? { w: 0, k: `notizie:${NZ[0].edizione}`, make: () => cardNotizie(NZ) } : null;
+  if (nzCard && !visti.has(nzCard.k)) novita.splice(Math.min(1, novita.length), 0, nzCard); else if (nzCard) mixed.splice(Math.min(6, mixed.length), 0, nzCard);
   real.splice(0, real.length, ...novita, ...mixed);
 
   // ───── contenuti infiniti
@@ -233,6 +237,15 @@ export async function openMuro(root) {
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
     pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
     el.prepend(h('div', { class: 'mc-rays' }));
+    return el;
+  }
+  function cardNotizie(N) {
+    const ora = new Date(N[0].edizione).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+    const el = shell('quiz', `notizie:${N[0].edizione}`, h('div', { class: 'mc-nz-testata' }, h('small', {}, new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })), h('b', {}, '📰 Le 5 notizie di oggi')),
+      h('div', { class: 'mc-nz-lista' }, N.map((n) => h('button', { class: 'mc-nz', onclick: () => D.openNotizie(n.pos) }, h('span', { class: 'mc-nz-e' }, n.emoji || '📰'), h('span', { class: 'mc-nz-t' }, n.titolo), h('small', {}, n.fonte)))),
+      h('button', { class: 'btn mc-btn', onclick: () => D.openNotizie() }, '📰 Leggi le notizie'), h('small', { class: 'mc-dim' }, `aggiornate alle ${ora} · 💡 idea di Andrea`));
+    el.classList.add('sc-notizie'); el.style.background = 'linear-gradient(180deg,#2b2418 0,#3a3122 calc(56px + env(safe-area-inset-top)),#f7f1e3 calc(56px + env(safe-area-inset-top)),#e9dfc8)';
+    el.querySelector('.mc-parts')?.remove();
     return el;
   }
   function cardNovita(g) {

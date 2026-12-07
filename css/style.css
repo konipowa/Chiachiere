@@ -2498,3 +2498,29 @@ body.con-tema .msg.me .bubble { background: linear-gradient(135deg, rgba(255,143
 .pc-crepe path { fill: none; stroke: #4b4038; stroke-width: 1; stroke-linejoin: round; vector-effect: non-scaling-stroke; stroke-dasharray: 100; stroke-dashoffset: 100; animation: pc-crepa .34s ease-out forwards; filter: drop-shadow(0 0 .6px rgba(255,255,255,.9)); }
 @keyframes pc-crepa { to { stroke-dashoffset: 0; } }
 .pc-polvere { position: fixed; z-index: 9002; width: 4px; height: 4px; margin: -2px 0 0 -2px; border-radius: 50%; background: #fff; box-shadow: 0 0 2px rgba(0,0,0,.35); pointer-events: none; }
+/* 📰 notizie del giorno */
+.tf-news { position: relative; border: 0; background: #f3efe5; border-radius: 999px; width: 36px; height: 34px; font-size: 1.05rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.08); }
+.tf-news.nuove { animation: nz-bussa 2.4s ease-in-out infinite; } .tf-news .cdot { position: absolute; top: 1px; right: 1px; width: 10px; height: 10px; min-width: 0; padding: 0; border-radius: 50%; background: #e74c3c; border: 2px solid #fff; }
+@keyframes nz-bussa { 0%, 85%, 100% { transform: none; } 90% { transform: rotate(-12deg); } 95% { transform: rotate(10deg); } }
+.nz { display: flex; flex-direction: column; gap: 12px; }
+.nz-testata { text-align: center; font-family: Georgia, 'Times New Roman', serif; color: #2b2418; }
+.nz-testata small { display: block; opacity: .7; font-family: system-ui; font-size: .75rem; }
+.nz-testata small:first-child { text-transform: capitalize; }
+.nz-testata h2 { margin: 2px 0 6px; font-size: 1.55rem; letter-spacing: .2px; }
+.nz-riga { height: 4px; border-top: 2px solid #2b2418; border-bottom: 1px solid #2b2418; margin: 0 auto 6px; width: 80%; }
+.nz-voce { display: flex; gap: 10px; background: #fbf8f1; border-radius: 16px; padding: 12px 12px 12px 8px; box-shadow: 0 2px 10px rgba(60,40,10,.08); border: 1px solid #ece3cf; animation: nz-entra .4s ease-out both; animation-delay: calc(var(--i) * 70ms); scroll-margin-top: 10px; }
+@keyframes nz-entra { from { opacity: 0; transform: translateY(12px); } }
+.nz-num { flex: none; width: 30px; text-align: center; font: 900 1.6rem/1 Georgia, serif; color: #c0392b; }
+.nz-corpo { flex: 1; min-width: 0; color: #2b2418; } .nz-cat { font-size: 1.2rem; margin-bottom: 2px; }
+.nz-corpo h3 { margin: 0 0 4px; font: 800 1.02rem/1.3 Georgia, 'Times New Roman', serif; } .nz-corpo p { margin: 0 0 6px; font-size: .88rem; opacity: .8; }
+.nz-fonti { display: flex; flex-wrap: wrap; gap: 4px; margin-bottom: 8px; } .nz-fonti span { font-size: .68rem; font-weight: 700; background: #efe6d2; color: #6b5636; border-radius: 99px; padding: 2px 8px; }
+.nz-leggi { display: inline-block; font-weight: 800; font-size: .85rem; color: #fff; background: #2b2418; border-radius: 99px; padding: 6px 14px; text-decoration: none; }
+.nz-piede { font-size: .72rem; opacity: .6; text-align: center; margin: 0; }
+.sc-notizie { color: #2b2418; } .sc-notizie .mc-in { gap: 10px; }
+.mc-nz-testata { text-align: center; font-family: Georgia, serif; border-bottom: 3px double #2b2418; padding-bottom: 6px; width: min(360px, 88%); }
+.mc-nz-testata small { display: block; text-transform: capitalize; opacity: .65; font: 600 .75rem system-ui; } .mc-nz-testata b { font-size: 1.5rem; }
+.mc-nz-lista { display: flex; flex-direction: column; gap: 7px; width: min(380px, 92%); }
+.mc-nz { display: flex; gap: 8px; align-items: flex-start; text-align: left; border: 0; background: rgba(255,255,255,.75); border-radius: 14px; padding: 9px 10px; font: inherit; color: inherit; box-shadow: 0 2px 8px rgba(60,40,10,.08); }
+.mc-nz-e { font-size: 1.15rem; } .mc-nz-t { flex: 1; font: 700 .88rem/1.25 Georgia, serif; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.mc-nz small { flex: none; font-size: .62rem; font-weight: 800; opacity: .55; margin-top: 2px; }
+.sc-notizie .mc-dim { color: #6b5636; }
