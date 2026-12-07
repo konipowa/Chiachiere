@@ -2,7 +2,7 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=133';
+import { MOSAICI } from './livelli-topolini.js?v=134';
 
 const SLOTS = 5;
 
@@ -144,6 +144,29 @@ function partnerLane(lanes, li) {
   return lanes.findIndex((l, j) => j !== li && l[0] && l[0].link === t.link);
 }
 
+// chi mangia cosa: UNA sola regola, usata sia dal controllo dei livelli sia dal gioco vero,
+// così un livello che il controllo dice risolvibile lo è anche quando giochi (prima no: livello 58).
+function mangia(grid, hp, active, W, morso) {
+  let moved = true, tot = 0;
+  while (moved) {
+    moved = false;
+    for (const t of active) {
+      if (!t.count) continue;
+      const exp = exposedSet(grid);
+      for (const i of exp) {
+        const y = Math.floor(i / W), x = i % W;
+        if (grid[y][x] !== t.color) continue;
+        const bite = Math.min(t.count, hp[y][x]);
+        hp[y][x] -= bite; t.count -= bite; tot += bite; moved = true; morso?.(t, i, bite);
+        if (!hp[y][x]) grid[y][x] = -1;
+        break;
+      }
+    }
+    for (let i = active.length - 1; i >= 0; i--) if (!active[i].count) active.splice(i, 1);
+  }
+  return tot;
+}
+
 // controllo che il livello sia risolvibile (giocatore "ragionevole")
 function solvable(grid0, hp0, lanes0, slots, scegli = null) {
   const grid = grid0.map((r) => r.slice()), hp = hp0.map((r) => r.slice()), W = grid[0].length;
@@ -151,23 +174,7 @@ function solvable(grid0, hp0, lanes0, slots, scegli = null) {
   const active = [];
   let left = hp.flat().reduce((a, b) => a + b, 0);
   for (let guard = 0; guard < 4000; guard++) {
-    let moved = true;
-    while (moved) {
-      moved = false;
-      for (const t of active) {
-        if (!t.count) continue;
-        const exp = exposedSet(grid);
-        for (const i of exp) {
-          const y = Math.floor(i / W), x = i % W;
-          if (grid[y][x] !== t.color) continue;
-          const bite = Math.min(t.count, hp[y][x]);
-          hp[y][x] -= bite; t.count -= bite; left -= bite; moved = true;
-          if (!hp[y][x]) grid[y][x] = -1;
-          break;
-        }
-      }
-      for (let i = active.length - 1; i >= 0; i--) if (!active[i].count) active.splice(i, 1);
-    }
+    left -= mangia(grid, hp, active, W);
     if (!left) return true;
     const exp = exposedSet(grid);
     const expColors = new Set([...exp].map((i) => grid[Math.floor(i / W)][i % W]));
@@ -295,13 +302,13 @@ let worker = null;
 function preparaDopo(lv) {
   if (livelloSalvato(lv)) return;
   try {
-    worker ??= new Worker(new URL('./topolini-worker.js?v=133', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./topolini-worker.js?v=134', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
     worker.postMessage(lv);
   } catch {}
 }
 function prendiLivello(lv) { const c = livelloSalvato(lv); if (c) return c; const L = buildLevel(lv); salvaLivello(lv, L); return L; }
-export { buildLevel };
+export { buildLevel, exposedSet, solvable, mangia };
 
 /* ---------------- PARTITA ---------------- */
 export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
@@ -327,6 +334,9 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
 
   let NS = SLOTS;
   let G, HP, W, H, colors, lanes, slots, mice, particles, eating, exposed, totalBlocks, leftBlocks, cell, ox, oy, layout, running, over, stuckTimer, raf, last;
+  // la «mente» della partita: stessa regola del controllo dei livelli (mangia). I topolini poi eseguono il piano.
+  let GL, HPL, attivi;
+  function pianifica() { mangia(GL, HPL, attivi, W, (lt, i, bite) => { const sl = slots.find((x) => x && x.lt === lt); if (sl) for (let k = 0; k < bite; k++) sl.coda.push(i); }); }
 
   function load(lv) {
     level = lv; modal.hidden = true; over = false; stuckTimer = 0;
@@ -335,6 +345,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     G = L.grid.map((r) => r.slice()); HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
     lanes = L.lanes.map((l) => l.map((t) => ({ ...t, left: t.count })));
     slots = Array(NS).fill(null); mice = []; particles = []; eating = new Map();
+    GL = G.map((r) => r.slice()); HPL = HP.map((r) => r.slice()); attivi = [];
     exposed = exposedSet(G);
     totalBlocks = leftBlocks = HP.flat().reduce((a, b) => a + b, 0);
     root.querySelector('.topo-lvl').textContent = `Livello ${lv}`;
@@ -383,8 +394,9 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
         if (lane[0].link != null && pj < 0) { buzz(); hint = { text: '🔗 La tana legata non è ancora in cima', t: performance.now() }; return; }
         const need = pj >= 0 ? 2 : 1;
         if (free.length < need) { buzz(); if (need === 2) hint = { text: '🔗 Servono 2 posti liberi', t: performance.now() }; return; }
-        const go = (li, slot) => { const t = lanes[li].shift(); slots[slot] = { ...t, from: { x: laneX(li), y: laneY(0) }, born: performance.now(), cool: 0, inFlight: 0 }; };
+        const go = (li, slot) => { const t = lanes[li].shift(), lt = { color: t.color, count: t.count }; attivi.push(lt); slots[slot] = { ...t, lt, coda: [], from: { x: laneX(li), y: laneY(0) }, born: performance.now(), cool: 0, inFlight: 0 }; };
         go(i, free[0]); if (pj >= 0) go(pj, free[1]);
+        pianifica();
         navigator.vibrate?.(8);
       }
     });
@@ -394,7 +406,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
   canvas.addEventListener('pointerdown', tap);
   window.addEventListener('resize', resize);
   const ro = new ResizeObserver(() => G && resize()); ro.observe(canvas.parentNode);
-  window.__topo = { laneX: (i) => laneX(i), laneY: (k) => laneY(k), rect: () => canvas.getBoundingClientRect() };
+  window.__topo = { laneX: (i) => laneX(i), laneY: (k) => laneY(k), rect: () => canvas.getBoundingClientRect(), stato: () => ({ lanes: lanes.map((l) => l.length), liberi: slots.filter((x) => !x).length, attivi: attivi.length, mice: mice.length, coda: slots.reduce((n, x) => n + (x ? x.coda.length : 0), 0), left: leftBlocks, over, modale: !modal.hidden && modal.textContent.slice(0, 40) }) };
 
   function pickTarget(color, sx) {
     let best = -1, bestScore = -1e9;
@@ -481,8 +493,9 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
       s.cool -= dt;
       if (s.left > 0 && s.cool <= 0 && now - s.born > 300 && now - (s.lastOut || 0) > GAP) {
         const sx = slotX(si), sy = layout.slotY - layout.slotW * 0.3;
-        const target = pickTarget(s.color, sx);
+        const target = s.coda.length && exposed.has(s.coda[0]) ? s.coda[0] : -1; // aspetta che il blocco sia davvero scoperto
         if (target >= 0) {
+          s.coda.shift();
           eating.set(target, (eating.get(target) || 0) + 1);
           const route = walkPath(sx, sy, target);
           mice.push({ slot: si, color: s.color, target, route, path: route.go, lens: pathLens(route.go), d: 0, phase: 'go', wait: 0 });
@@ -523,9 +536,11 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
 
     if (!leftBlocks && !mice.length) return win();
     // bloccato? 5 posti pieni e nessuno può mangiare
-    const full = slots.every(Boolean);
-    const anyMove = mice.length || slots.some((s) => s && s.left > 0 && pickTarget(s.color, 0) >= 0);
-    if (full && !anyMove) { stuckTimer += dt; if (stuckTimer > 0.8) lose(); } else stuckTimer = 0;
+    const full = slots.every(Boolean), liberi = slots.filter((s) => !s).length;
+    const anyMove = mice.length || slots.some((s) => s && s.coda.length);
+    // si può ancora mettere una tana? (se no, e nessuno mangia, è finita anche con posti liberi)
+    const tocco = lanes.some((l, li) => l.length && (l[0].link == null ? liberi >= 1 : partnerLane(lanes, li) >= 0 && liberi >= 2));
+    if (!anyMove && (full || !tocco)) { stuckTimer += dt; if (stuckTimer > 0.8) lose(); } else stuckTimer = 0;
   }
 
   function draw(now) {

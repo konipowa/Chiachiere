@@ -223,6 +223,6 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
     }, 900);
   }
   function close() { PC?.chiudi(); clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=133').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
+  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=134').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
   window.__mj = { get tiles() { return tiles; }, freePairs, tap: (t) => tap(t) }; // per i test automatici
 }
