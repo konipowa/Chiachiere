@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=142';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=142';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=142';
+import { CHI } from './muro-dati.js?v=143';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=143';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=143';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -88,15 +88,18 @@ export async function openMuro(root) {
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
   const mixed = []; while ([...byType.values()].some((l) => l.length)) for (const l of byType.values()) if (l.length) mixed.push(l.shift());
   // 📰 le notizie di oggi: subito dopo le novità, finché non hai visto questa edizione
+  // 📸 il Momento del giorno: in cima se devi ancora rispondere (o scegliere il tema), più giù se l'hai già fatto
+  const moSt = await D.momento?.().catch(() => null);
+  if (moSt) { const c = { w: 0, k: 'momento:' + moSt.tipo, make: () => D.cardMomento(shell) }; if (moSt.prima) novita.unshift(c); else mixed.splice(Math.min(3, mixed.length), 0, c); }
   // una notizia per pagina, con la foto come sfondo
-  const nzCards = NZ.map((n) => ({ w: 0, k: `nz:${n.edizione}:${n.pos}`, make: () => cardNotizia(n, NZ.length) }));
+  const nzTop = NZ.filter((n) => (n.sezione || 'top') === 'top').length; const nzCards = NZ.map((n) => ({ w: 0, k: `nz:${n.edizione}:${n.sezione || 'top'}${n.pos}`, make: () => cardNotizia(n, nzTop) }));
   // sparse a caso nel muro (prima quelle non ancora viste); tutte insieme stanno nel Notiziario, in Extra → Utilità
   [...nzCards].sort((a, b) => visti.has(a.k) - visti.has(b.k)).forEach((c, i) => mixed.splice(Math.min(2 + i * 5 + Math.floor(Math.random() * 4), mixed.length), 0, c));
   // 💬 «Di' la tua»: tre notizie da commentare, sparse nel muro (prima quelle già commentate dalla cerchia)
   if (NZ.length && D.threadNotizia) {
     await D.caricaCommenti?.();
     const com = (n) => (D.S.nzCom?.get(n.url) || []).length;
-    [...NZ].sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 2).forEach((n, i) => mixed.splice(Math.min(9 + i * 10, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
+    NZ.filter((n) => (n.sezione || 'top') === 'top').sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 2).forEach((n, i) => mixed.splice(Math.min(9 + i * 10, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
   }
   real.splice(0, real.length, ...novita, ...mixed);
 
@@ -264,8 +267,8 @@ export async function openMuro(root) {
   function cardNotizia(n, tot) {
     const giorno = new Date(n.edizione).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
     const ncom = (D.S.nzCom?.get(n.url) || []).length;
-    const el = shell('foto', `nz:${n.edizione}:${n.pos}`,
-      h('div', { class: 'mc-nzf-top' }, h('span', { class: 'mc-nzf-badge' }, `📰 Notizia ${n.pos} di ${tot}`), h('small', {}, giorno)),
+    const el = shell('foto', `nz:${n.edizione}:${n.sezione || 'top'}${n.pos}`,
+      h('div', { class: 'mc-nzf-top' }, h('span', { class: 'mc-nzf-badge' }, n.sezione === 'tech' ? '🔬 Tecnologia' : n.sezione === 'cultura' ? '🎭 Cultura e scienza' : `📰 Notizia ${n.pos} di ${tot}`), h('small', {}, giorno)),
       h('div', { class: 'mc-nzf-giu' },
         h('span', { class: 'mc-nzf-e' }, n.emoji || '📰'),
         h('h2', { class: 'mc-nzf-t' }, n.titolo),
@@ -273,7 +276,7 @@ export async function openMuro(root) {
         h('div', { class: 'mc-nzf-fonti' }, (n.fonti?.length ? n.fonti : [n.fonte]).slice(0, 4).map((f) => h('span', {}, f))),
         h('div', { class: 'mc-nzf-btn' },
           h('a', { class: 'btn mc-btn', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, `Leggi di più ↗`),
-          h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNotizie(n.pos) }, `💬 Di' la tua${ncom ? ' · ' + ncom : ''}`)),
+          h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNotizie(n.sezione && n.sezione !== 'top' ? n.sezione + n.pos : n.pos) }, `💬 Di' la tua${ncom ? ' · ' + ncom : ''}`)),
         h('button', { class: 'mc-nzf-cred', onclick: () => D.openNotizie() }, '📰 Tutte le notizie nel Notiziario Chiacchiere ›')));
     el.classList.add('sc-nzf'); el.querySelector('.mc-parts')?.remove();
     el.style.background = { '🌍': '#3b2a2a', '🏛️': '#2a3346', '💶': '#23402f', '🚨': '#3d1f24', '⚽': '#1f4a2c', '🌦️': '#25415a', '⛪': '#3d3320', '🩺': '#1f4045', '🔬': '#2c2450' }[n.emoji] || '#2b2418';
