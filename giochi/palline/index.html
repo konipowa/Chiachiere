@@ -1119,9 +1119,13 @@ function makeBall(x, y, tier, special, lv){
   return b;
 }
 
+let ultimoAvviso = 0;
 function addScore(n){
   score += n;
   document.getElementById('score').textContent = score;
+  // a Chiacchiere mando anche il punteggio della partita in corso (al massimo ogni 3 secondi):
+  // così il "gioco del giorno" conta anche se chiudi prima del game over
+  if(IN_CHIACCHIERE && Date.now() - ultimoAvviso > 3000){ ultimoAvviso = Date.now(); tellChiacchiere({ type:'parziale', score }); }
   while(score >= shakeNext){
     shakeCharges++;
     shakeNext *= 10;
