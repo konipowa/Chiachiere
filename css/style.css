@@ -2665,3 +2665,11 @@ button.mc-nzf-cred { border: 0; background: none; color: #fff; font: inherit; fo
 .g-cerca:focus { outline: none; border-color: #7c5cff; box-shadow: 0 0 0 3px rgba(124,92,255,.15); }
 .g-ris > div { display: flex; flex-direction: column; gap: 10px; } .g-corpo { display: flex; flex-direction: column; gap: 12px; } .g-corpo[hidden], .g-ris:empty { display: none; }
 .g-nuovo small { display: block; margin: 0 6px 4px; font-weight: 800; color: #7c5cff; }
+/* 🖼️ sfondo della chat della cerchia: sopra la skin, con un velo per leggere bene i messaggi */
+#chat-sfondo { position: fixed; inset: 0; z-index: -1; pointer-events: none; background: center / cover no-repeat; }
+#chat-sfondo::after { content: ''; position: absolute; inset: 0; background: linear-gradient(180deg, rgba(0,0,0,.25), rgba(0,0,0,.12) 40%, rgba(0,0,0,.35)); }
+body.con-sfondo-chat #tema-bg { display: none; }
+body.con-sfondo-chat .chat .day-sep, body.con-sfondo-chat .chat > .muted { background: rgba(255,255,255,.85); border-radius: 99px; padding: 2px 10px; align-self: center; }
+body.con-sfondo-chat { background: transparent; } body.con-sfondo-chat .topfix { background: rgba(255,255,255,.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
+#chat-sfondo { background-position: center 22%; }
+body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.85); opacity: 1; }
