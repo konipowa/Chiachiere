@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=140';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=140';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=140';
+import { CHI } from './muro-dati.js?v=141';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=141';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=141';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -88,13 +88,15 @@ export async function openMuro(root) {
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
   const mixed = []; while ([...byType.values()].some((l) => l.length)) for (const l of byType.values()) if (l.length) mixed.push(l.shift());
   // 📰 le notizie di oggi: subito dopo le novità, finché non hai visto questa edizione
-  const nzCard = NZ.length ? { w: 0, k: `notizie:${NZ[0].edizione}`, make: () => cardNotizie(NZ) } : null;
-  if (nzCard && !visti.has(nzCard.k)) novita.splice(Math.min(1, novita.length), 0, nzCard); else if (nzCard) mixed.splice(Math.min(6, mixed.length), 0, nzCard);
+  // una notizia per pagina, con la foto come sfondo
+  const nzCards = NZ.map((n) => ({ w: 0, k: `nz:${n.edizione}:${n.pos}`, make: () => cardNotizia(n, NZ.length) }));
+  // sparse a caso nel muro (prima quelle non ancora viste); tutte insieme stanno nel Notiziario, in Extra → Utilità
+  [...nzCards].sort((a, b) => visti.has(a.k) - visti.has(b.k)).forEach((c, i) => mixed.splice(Math.min(2 + i * 5 + Math.floor(Math.random() * 4), mixed.length), 0, c));
   // 💬 «Di' la tua»: tre notizie da commentare, sparse nel muro (prima quelle già commentate dalla cerchia)
   if (NZ.length && D.threadNotizia) {
     await D.caricaCommenti?.();
     const com = (n) => (D.S.nzCom?.get(n.url) || []).length;
-    [...NZ].sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 3).forEach((n, i) => mixed.splice(Math.min(3 + i * 6, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
+    [...NZ].sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 2).forEach((n, i) => mixed.splice(Math.min(9 + i * 10, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
   }
   real.splice(0, real.length, ...novita, ...mixed);
 
@@ -162,11 +164,13 @@ export async function openMuro(root) {
   // doppio tocco = ❤️
   let lastTap = 0;
 
+  // decorazioni solo ai bordi della card: niente emoji sopra a testi e bottoni
+  const bordo = (sp) => { const r = Math.random(); if (r < 0.35) { sp.style.left = 2 + Math.random() * 12 + '%'; sp.style.top = 14 + Math.random() * 70 + '%'; } else if (r < 0.55) { sp.style.left = 84 + Math.random() * 10 + '%'; sp.style.top = 12 + Math.random() * 30 + '%'; } else if (r < 0.8) { sp.style.left = 8 + Math.random() * 80 + '%'; sp.style.top = 9 + Math.random() * 7 + '%'; } else { sp.style.left = 8 + Math.random() * 62 + '%'; sp.style.top = 80 + Math.random() * 6 + '%'; } return sp; };
   // ───── guscio della card
   function shell(scene, k, ...content) {
     const [bg, parts, mode] = SCENE[scene] || SCENE.quiz;
     const pbox = h('div', { class: 'mc-parts m-' + mode });
-    for (let i = 0; i < Math.min(14, parts.length * 3); i++) { const s = h('span', {}, parts[i % parts.length]); s.style.left = 10 + Math.random() * 72 + '%'; s.style.top = 16 + Math.random() * 62 + '%'; s.style.fontSize = 16 + Math.random() * 26 + 'px'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; s.style.opacity = 0.35 + Math.random() * 0.5; pbox.append(s); }
+    for (let i = 0; i < Math.min(14, parts.length * 3); i++) { const s = h('span', {}, parts[i % parts.length]); bordo(s); s.style.fontSize = 14 + Math.random() * 18 + 'px'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; s.style.opacity = 0.22 + Math.random() * 0.3; pbox.append(s); }
     const el = h('section', { class: 'mc sc-' + scene, 'data-k': k, style: `background:${bg}` }, pbox, h('div', { class: 'mc-in' }, ...content), h('div', { class: 'mc-side' }));
     el.addEventListener('pointerup', (ev) => { if (ev.target.closest('button,input,a,.mc-side')) return; const t = Date.now(); if (t - lastTap < 320) { const rs = react.get(k) || []; if (rs.find((r) => r.user_id === me)?.emoji !== '❤️') toggleReact(k, '❤️', el.querySelector('.mc-r')); heart(ev.clientX, ev.clientY); } lastTap = t; });
     return el;
@@ -231,7 +235,7 @@ export async function openMuro(root) {
       g.author ? h('small', { class: 'mc-dim' }, `Gioco di ${g.author}`) : null,
       h('button', { class: 'btn mc-btn', onclick: () => D.playGame(g) }, mai ? '▶ Provalo ora' : '▶ Gioca'));
     el.style.background = g.bg; el.classList.add('sc-gioco');
-    const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-drift'; pb.replaceChildren(...Array.from({ length: 12 }, (_, i) => { const s2 = h('span', {}, i % 3 ? g.ico : '✨'); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 18 + Math.random() * 30 + 'px'; s2.style.animationDuration = 4 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 6 + 's'; s2.style.opacity = 0.25 + Math.random() * 0.35; return s2; }));
+    const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-drift'; pb.replaceChildren(...Array.from({ length: 12 }, (_, i) => { const s2 = h('span', {}, i % 3 ? g.ico : '✨'); bordo(s2); s2.style.fontSize = 16 + Math.random() * 20 + 'px'; s2.style.animationDuration = 4 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 6 + 's'; s2.style.opacity = 0.25 + Math.random() * 0.35; return s2; }));
     return el;
   }
   function cardSkin(sk) {
@@ -245,7 +249,7 @@ export async function openMuro(root) {
       mia ? null : h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNegozio('skin') }, '🛍️ Vedi nel negozio'));
     el.classList.add('sc-gioco', 'sc-skin'); el.style.background = { parola: 'linear-gradient(160deg,#3a3f46,#1c1f24)', borgo: 'linear-gradient(160deg,#7d4a22,#3e2410)', riflessi: 'linear-gradient(160deg,#e0603a,#3b1d4a)', ponti: 'linear-gradient(160deg,#3a2d78,#0d0b26)', bus: 'linear-gradient(160deg,#1f5fa8,#0c2340)', mahjong: 'linear-gradient(160deg,#c06c84,#3d2a3a)' }[sk.gioco] || 'linear-gradient(160deg,#5a3dff,#1d1440)';
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
-    pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
+    pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); bordo(s2); s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
     el.prepend(h('div', { class: 'mc-rays' }));
     return el;
   }
@@ -255,6 +259,26 @@ export async function openMuro(root) {
       D.threadNotizia(n, { compatto: true }));
     el.classList.add('sc-dici'); el.style.background = 'linear-gradient(170deg,#2b2418 0%,#4a3b26 55%,#6b5636 100%)';
     el.querySelector('.mc-parts')?.remove();
+    return el;
+  }
+  function cardNotizia(n, tot) {
+    const giorno = new Date(n.edizione).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+    const ncom = (D.S.nzCom?.get(n.url) || []).length;
+    const el = shell('foto', `nz:${n.edizione}:${n.pos}`,
+      h('div', { class: 'mc-nzf-top' }, h('span', { class: 'mc-nzf-badge' }, `📰 Notizia ${n.pos} di ${tot}`), h('small', {}, giorno)),
+      h('div', { class: 'mc-nzf-giu' },
+        h('span', { class: 'mc-nzf-e' }, n.emoji || '📰'),
+        h('h2', { class: 'mc-nzf-t' }, n.titolo),
+        n.sommario ? h('p', { class: 'mc-nzf-s' }, n.sommario) : null,
+        h('div', { class: 'mc-nzf-fonti' }, (n.fonti?.length ? n.fonti : [n.fonte]).slice(0, 4).map((f) => h('span', {}, f))),
+        h('div', { class: 'mc-nzf-btn' },
+          h('a', { class: 'btn mc-btn', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, `Leggi di più ↗`),
+          h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNotizie(n.pos) }, `💬 Di' la tua${ncom ? ' · ' + ncom : ''}`)),
+        h('button', { class: 'mc-nzf-cred', onclick: () => D.openNotizie() }, '📰 Tutte le notizie nel Notiziario Chiacchiere ›')));
+    el.classList.add('sc-nzf'); el.querySelector('.mc-parts')?.remove();
+    el.style.background = { '🌍': '#3b2a2a', '🏛️': '#2a3346', '💶': '#23402f', '🚨': '#3d1f24', '⚽': '#1f4a2c', '🌦️': '#25415a', '⛪': '#3d3320', '🩺': '#1f4045', '🔬': '#2c2450' }[n.emoji] || '#2b2418';
+    if (n.immagine) { const im = h('img', { class: 'mc-nzf-img', src: n.immagine, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', decoding: 'async' }); im.onerror = () => { im.remove(); el.classList.add('senza-foto'); }; el.prepend(im, h('div', { class: 'mc-nzf-velo' })); }
+    else el.classList.add('senza-foto');
     return el;
   }
   function cardNotizie(N) {
@@ -272,7 +296,7 @@ export async function openMuro(root) {
       h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.playGame(g) }, '▶ Provalo subito'));
     el.style.background = `radial-gradient(circle at 50% 35%, rgba(255,255,255,.25), transparent 55%), ${g.bg}`; el.classList.add('sc-gioco', 'sc-novita');
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
-    pb.replaceChildren(...Array.from({ length: 18 }, (_, i) => { const s2 = h('span', {}, ['✨', '🎉', '⭐', g.ico, '🎊'][i % 5]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 16 + Math.random() * 26 + 'px'; s2.style.animationDuration = 5 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 8 + 's'; s2.style.opacity = 0.5 + Math.random() * 0.4; return s2; }));
+    pb.replaceChildren(...Array.from({ length: 18 }, (_, i) => { const s2 = h('span', {}, ['✨', '🎉', '⭐', g.ico, '🎊'][i % 5]); bordo(s2); s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDuration = 5 + Math.random() * 5 + 's'; s2.style.animationDelay = -Math.random() * 8 + 's'; s2.style.opacity = 0.3 + Math.random() * 0.35; return s2; }));
     el.prepend(h('div', { class: 'mc-rays mc-rays-big' }));
     return el;
   }
@@ -302,6 +326,8 @@ export async function openMuro(root) {
       else { slots.classList.add('shake'); setTimeout(() => { slots.classList.remove('shake'); pick.length = 0; draw(); }, 450); navigator.vibrate?.([30, 40, 30]); }
     };
     draw();
+    const sz = Math.max(24, Math.min(52, Math.floor((Math.min(innerWidth - 96, 380) - (w.length - 1) * 6) / w.length)));
+    slots.style.setProperty('--sz', sz + 'px'); tiles.style.setProperty('--sz', sz + 'px');
     return shell('ana', `ana:${w}`, tag('🔠 Anagramma'), h('h2', { class: 'mc-q' }, 'Riordina la parola'), slots, tiles, note,
       h('div', { class: 'row', style: 'gap:8px;justify-content:center' }, h('button', { class: 'btn small white', onclick: () => { if (slots.dataset.done) return; pick.length = 0; draw(); } }, '↺ Ricomincia'),
         h('button', { class: 'btn small white', onclick: () => { if (slots.dataset.done) return; slots.dataset.done = 1; streak(0); pick.length = 0; [...w].forEach((c) => { const i = letters.findIndex((x, j) => x === c && !pick.includes(j)); pick.push(i); }); draw(); fill(note, `Era ${w.toUpperCase()} 🙃`); } }, '🏳️ Arrenditi')));

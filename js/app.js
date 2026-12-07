@@ -1,22 +1,22 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=140';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=140';
-import { initMuro, openMuro } from './muro.js?v=140';
-import { ICONE } from './icone-temi.js?v=140';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=140';
-import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=140';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=140';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=140';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=140';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=140';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=140';
-import { initSpese, openSpese } from './spese.js?v=140';
-import { initListe, openListe } from './liste.js?v=140';
-import { initRuota, openRuota } from './ruota.js?v=140';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=140';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=141';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=141';
+import { initMuro, openMuro } from './muro.js?v=141';
+import { ICONE } from './icone-temi.js?v=141';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=141';
+import { initTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=141';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=141';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=141';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=141';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=141';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=141';
+import { initSpese, openSpese } from './spese.js?v=141';
+import { initListe, openListe } from './liste.js?v=141';
+import { initRuota, openRuota } from './ruota.js?v=141';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=141';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '140';
+const VERSIONE = '141';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -198,25 +198,52 @@ function threadNotizia(n, { compatto = false } = {}) {
   };
   box.dataset.nzc = n.url; box.__ridisegna = disegna; disegna(); return box;
 }
-function openNotizie(da = 0) {
-  const N = S.notizie || []; if (!N.length) return toast('Le notizie arrivano tra poco 📰');
-  if (S.nzComCerchia !== S.circleId) return caricaCommenti().then(() => openNotizie(da));
-  try { localStorage.setItem('notizie-viste', N[0].edizione); } catch {} document.getElementById('tf-news')?.replaceWith(newsBtn());
-  const voce = (n) => h('article', { class: 'nz-voce', style: `--i:${n.pos}` },
-    h('div', { class: 'nz-num' }, n.pos), h('div', { class: 'nz-corpo' },
-      h('div', { class: 'nz-cat' }, n.emoji || '📰'), h('h3', {}, n.titolo), n.sommario ? h('p', {}, n.sommario) : null,
-      h('div', { class: 'nz-fonti' }, (n.fonti || [n.fonte]).map((f) => h('span', {}, f))),
-      h('a', { class: 'nz-leggi', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, `Leggi su ${n.fonte} ↗`),
-      h('details', { class: 'nz-dici', open: (S.nzCom?.get(n.url) || []).length > 0 || da === n.pos }, h('summary', {}, `💬 Di' la tua${(S.nzCom?.get(n.url) || []).length ? ` · ${S.nzCom.get(n.url).length}` : ''}`), threadNotizia(n))));
-  const oggi = new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
-  openSheet(h('div', { class: 'nz' },
-    h('div', { class: 'nz-testata' }, h('small', {}, oggi), h('h2', {}, 'Le 5 notizie del giorno'), h('div', { class: 'nz-riga' }), h('small', {}, `Aggiornate ${quando(N[0].edizione)} · le storie riprese da più giornali`)),
-    N.map(voce),
-    h('p', { class: 'nz-piede' }, '💡 Un\'idea di Andrea · titoli e link dalle testate originali (ANSA, Rai News, Corriere, Repubblica, Sky TG24, Il Sole 24 Ore). Si aggiornano la mattina, a pranzo e alle 18.'),
-    h('button', { class: 'btn block plain', onclick: closeSheet }, 'Chiudi')));
-  if (da) setTimeout(() => document.querySelector(`.nz-voce[style*="--i:${da}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+// 📰 Notiziario Chiacchiere: le notizie di oggi e, scorrendo, quelle dei giorni prima (fino a un mese), con i commenti della cerchia
+const giornoRoma = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
+async function commentiPer(urls) {
+  if (!S.circleId || !urls.length) return; if (S.nzComCerchia !== S.circleId) { S.nzCom = new Map(); S.nzComCerchia = S.circleId; }
+  const nuovi = urls.filter((u) => !S.nzCom.has(u)); if (!nuovi.length) return;
+  const pezzi = []; for (let i = 0; i < nuovi.length; i += 30) pezzi.push(nuovi.slice(i, i + 30));
+  const res = await Promise.all(pezzi.map((p) => sb.from('notizie_commenti').select('id,url,user_id,testo,created_at').eq('circle_id', S.circleId).in('url', p).order('created_at')));
+  nuovi.forEach((u) => S.nzCom.set(u, [])); res.forEach(({ data }) => (data || []).forEach((c) => S.nzCom.get(c.url)?.push(c)));
 }
-const vicino = () => import('./vicino.js?v=140').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
+async function openNotizie(da = 0) {
+  if (!notizieOn()) return toast('Le notizie arrivano tra poco 📰');
+  const box = h('div', { class: 'nz ntz' }, h('p', { class: 'muted center' }, 'Sfoglio il giornale…'));
+  openSheet(box);
+  const { data, error } = await sb.from('notizie').select('*').gte('edizione', new Date(Date.now() - 31 * 864e5).toISOString()).order('edizione', { ascending: false }).order('pos').limit(600);
+  if (error) return fill(box, h('p', { class: 'muted center' }, errMsg(error)));
+  // per ogni giorno tengo l'ultima edizione (le notizie si aggiornano 3 volte al giorno)
+  const giorni = []; for (const n of data || []) { const g = giornoRoma(n.edizione); let d = giorni.find((x) => x.g === g); if (!d) giorni.push((d = { g, ed: n.edizione, N: [] })); if (n.edizione === d.ed) d.N.push(n); }
+  if (!giorni.length) return fill(box, h('p', { class: 'muted center' }, 'Le notizie arrivano tra poco 📰'));
+  if (S.notizie?.length) try { localStorage.setItem('notizie-viste', S.notizie[0].edizione); } catch {} document.getElementById('tf-news')?.replaceWith(newsBtn());
+  await commentiPer(giorni.slice(0, 3).flatMap((d) => d.N.map((n) => n.url)));
+  const oggiG = giornoRoma(new Date().toISOString()), ieriG = giornoRoma(new Date(Date.now() - 864e5).toISOString());
+  const nomeG = (d) => d.g === oggiG ? 'Oggi' : d.g === ieriG ? 'Ieri' : new Date(d.ed).toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' });
+  const voce = (n) => {
+    const ncom = () => (S.nzCom?.get(n.url) || []).length;
+    const det = h('details', { class: 'nz-dici', open: ncom() > 0 || da === n.pos }, h('summary', {}, `💬 Di' la tua${ncom() ? ` · ${ncom()}` : ''}`));
+    det.addEventListener('toggle', async () => { if (!det.open || det.querySelector('.nzc')) return; await commentiPer([n.url]); det.append(threadNotizia(n)); });
+    if (det.open) det.append(threadNotizia(n));
+    const foto = n.immagine ? h('div', { class: 'ntz-foto' }, h('img', { src: n.immagine, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer', onerror: (e) => e.target.parentNode.remove() }), h('span', {}, n.emoji || '📰')) : null;
+    return h('article', { class: 'nz-voce ntz-voce' + (foto ? ' con-foto' : ''), 'data-pos': n.pos }, foto,
+      h('div', { class: 'ntz-corpo' }, h('div', { class: 'ntz-riga1' }, h('b', { class: 'nz-num' }, n.pos), foto ? null : h('span', { class: 'nz-cat' }, n.emoji || '📰')),
+        h('h3', {}, n.titolo), n.sommario ? h('p', {}, n.sommario) : null,
+        h('div', { class: 'nz-fonti' }, (n.fonti || [n.fonte]).map((f) => h('span', {}, f))),
+        h('a', { class: 'nz-leggi', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, `Leggi di più su ${n.fonte} ↗`), det));
+  };
+  const sezioni = giorni.map((d, i) => h('section', { class: 'ntz-giorno', id: 'ntz-' + d.g }, h('div', { class: 'ntz-data' }, h('b', {}, nomeG(d)), h('small', {}, i === 0 ? `aggiornate ${quando(d.ed)}` : new Date(d.ed).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))), d.N.map(voce)));
+  const chips = h('div', { class: 'ntz-chips' }, giorni.map((d, i) => h('button', { class: 'ntz-chip' + (i ? '' : ' on'), onclick: (e) => { box.querySelectorAll('.ntz-chip').forEach((c) => c.classList.toggle('on', c === e.currentTarget)); document.getElementById('ntz-' + d.g)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); } }, i < 2 ? nomeG(d) : new Date(d.ed).toLocaleDateString('it-IT', { weekday: 'short', day: 'numeric' }))));
+  fill(box, h('div', { class: 'nz-testata' }, h('small', {}, new Date().toLocaleDateString('it-IT', { weekday: 'long', day: 'numeric', month: 'long' })), h('h2', {}, 'Notiziario Chiacchiere'), h('div', { class: 'nz-riga' }), h('small', {}, 'Le 5 storie riprese da più giornali, ogni giorno · scorri per i giorni prima')),
+    chips, sezioni,
+    h('p', { class: 'nz-piede' }, '💡 Un\'idea di Andrea · titoli, foto e link dalle testate originali (ANSA, Rai News, Corriere, Repubblica, Sky TG24, Il Post, Il Sole 24 Ore). Si aggiornano la mattina, a pranzo e alle 18; restano qui per un mese.'),
+    h('button', { class: 'btn block plain', onclick: closeSheet }, 'Chiudi'));
+  // i commenti dei giorni più vecchi li carico quando ci arrivi
+  const io = new IntersectionObserver((en) => en.forEach((x) => { if (!x.isIntersecting) return; io.unobserve(x.target); const d = giorni.find((g) => 'ntz-' + g.g === x.target.id); if (d) commentiPer(d.N.map((n) => n.url)).then(() => x.target.querySelectorAll('.nzc').forEach((c) => c.__ridisegna?.())); }));
+  box.querySelectorAll('.ntz-giorno').forEach((sx, i) => i > 2 && io.observe(sx));
+  if (da) setTimeout(() => box.querySelector(`.ntz-giorno .ntz-voce[data-pos="${da}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250);
+}
+const vicino = () => import('./vicino.js?v=141').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
 const offMiei = () => GIOCHI_OFF.filter(([k]) => S.negozio ? ownedUntil('offline:' + k) !== undefined : (JSON.parse(localStorage.getItem('offline-giochi') || '[]')).includes(k));
 // mi tengo sul telefono chi sono e cosa ho comprato, per quando non c'è internet
 function salvaOffline() {
@@ -254,17 +281,17 @@ function renderOffline(motivo) {
 }
 // appena c'è internet scarico in silenzio i giochi da tavolo, così poi vanno anche offline (anche per chi si unisce)
 function prefetchOffline() {
-  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=140').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
+  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=141').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 5000 }) : go()), 15000);
 }
 initMuro({ threadNotizia: (n, o) => threadNotizia(n, o), caricaCommenti: () => caricaCommenti(), notizie: async () => { if (!notizieOn()) return []; if (!S.notizie) { S.nzP = S.nzP || caricaNotizie(); await S.nzP; } return S.notizie || []; }, openNotizie: (i) => openNotizie(i), SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g), loadGemme: () => loadGemme() });
-const openBorgo = lazy('./borgo.js?v=140', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=140', 'initPoker', 'openPoker');
-const openTombola = lazy('./tombola.js?v=140', 'initTombola', 'openTombola');
-const openParolaInfinita = lazy('./parola-infinita.js?v=140', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=141', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=141', 'initPoker', 'openPoker');
+const openTombola = lazy('./tombola.js?v=141', 'initTombola', 'openTombola');
+const openParolaInfinita = lazy('./parola-infinita.js?v=141', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -1436,7 +1463,12 @@ function tabUtilita(root) {
   const spInfo = h('div', { class: 'muted small' }, 'Chi ha pagato cosa e chi deve quanto a chi. Conti separati per le gite.');
   sb.from('spese').select('payer,amount_cents,split').eq('circle_id', S.circleId).limit(1000).then(({ data }) => { if (!data?.length) return; let m = 0; for (const x of data) { if (x.payer === S.me.id) m += x.amount_cents; m -= x.split[S.me.id] || 0; }
     fill(spInfo, m > 0 ? h('b', { style: 'color:#1f9d55' }, `Ti devono ${(m / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })}`) : m < 0 ? h('b', { style: 'color:#d9534f' }, `Devi ${(-m / 100).toLocaleString('it-IT', { style: 'currency', currency: 'EUR' })}`) : '👌 Sei in pari'); });
-  root.append(calCard,
+  const ntzInfo = h('div', { class: 'muted small' }, 'Le notizie di oggi e quelle dei giorni prima, con i commenti della cerchia.');
+  if (S.notizie?.[0]) fill(ntzInfo, h('b', {}, (S.notizie[0].emoji || '📰') + ' ' + S.notizie[0].titolo));
+  const ntzCard = !notizieOn() ? '' : h('div', { class: 'card game-card util-new', onclick: () => openNotizie() }, h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#f7f1e3,#c9b48a)' }, '📰'),
+    h('div', { style: 'flex:1;min-width:0' }, h('h3', { style: 'margin:0' }, 'Notiziario Chiacchiere'), ntzInfo, h('div', { class: 'credit by' }, '💡 idea di Andrea')),
+    h('span', { class: 'btn small' }, 'Leggi'));
+  root.append(ntzCard, calCard,
     !uscita('spese') ? '' : h('div', { class: 'card game-card util-new', onclick: openSpese }, h('div', { class: 'gico', style: 'background:linear-gradient(135deg,#d7f7e3,#4cc77f)' }, '💸'),
       h('div', { style: 'flex:1;min-width:0' }, h('h3', { style: 'margin:0' }, 'Spese di gruppo'), spInfo, credit()),
       h('span', { class: 'btn small' }, 'Apri')),
@@ -1849,7 +1881,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=140');
+  const { startTessere } = await import('./tessere.js?v=141');
   startTessere({
     level,
     onWin: async (next) => {
@@ -2006,7 +2038,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=140');
+  const { startGrotta } = await import('./grotta.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -2023,7 +2055,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=140');
+  const { startAstro } = await import('./astro.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -2039,7 +2071,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=140');
+  const { startMahjong } = await import('./mahjong.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -2055,7 +2087,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=140');
+  const { startTravasi } = await import('./travasi.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -2070,7 +2102,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=140');
+  const { startViti } = await import('./viti.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -2085,7 +2117,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=140');
+  const { startFounder } = await import('./founder.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -2102,7 +2134,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=140');
+  const { startBlocchi } = await import('./blocchi.js?v=141');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -2119,7 +2151,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=140');
+  const { startRetro } = await import('./retro/hub.js?v=141');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -2127,7 +2159,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=140');
+  const { startBus } = await import('./bus.js?v=141');
   startBus({
     level, skin: skinAttiva('bus'),
     onWin: async (next) => {
@@ -2144,7 +2176,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=140');
+  const { startTopolini } = await import('./topolini.js?v=141');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2286,11 +2318,15 @@ const olvSuono = (() => { let ac = null;
   }; })();
 const skinAttiva = (g) => { if (S.prova?.g === g && Date.now() < S.prova.until) return S.prova.id; const id = S.me?.look?.['skin_' + g]; return id && ownedUntil(`skin:${g}-${id}`) !== undefined ? id : null; };
 // 🎁 prova gratis: ogni skin si può usare gratis per 20 minuti, una volta sola
-const provaUsata = (sk) => { try { return !!localStorage.getItem(`prova-${sk.gioco}-${sk.id}`); } catch { return false; } };
-function provaSkin(sk) {
+// la prova è segnata sul server (tabella skin_prove, una riga per skin): cambiare telefono o svuotare i dati non la ridà
+const provaUsata = (sk) => { const k = `${sk.gioco}-${sk.id}`; if (S.prove?.has(k)) return true; try { return !!localStorage.getItem('prova-' + k); } catch { return false; } };
+async function provaSkin(sk) {
   if (ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined) { const g = gameCatalog().find((x) => x.id === sk.gioco); if (g) playGame(g); return; }
-  if (provaUsata(sk)) { toast('Hai già usato la prova gratis di questa skin: la trovi nel negozio 🛍️', 3500); openNegozio('skin'); return; }
-  try { localStorage.setItem(`prova-${sk.gioco}-${sk.id}`, String(Date.now())); } catch {}
+  const giaUsata = () => { toast('Hai già usato la prova gratis di questa skin: la trovi nel negozio 🛍️', 3500); openNegozio('skin'); };
+  if (provaUsata(sk)) return giaUsata();
+  const k = `${sk.gioco}-${sk.id}`, { error } = await sb.from('skin_prove').insert({ skin: k });
+  if (error) { if (error.code === '23505') { (S.prove ||= new Set()).add(k); return giaUsata(); } return toast(errMsg(error)); }
+  (S.prove ||= new Set()).add(k); try { localStorage.setItem('prova-' + k, String(Date.now())); } catch {}
   S.prova = { g: sk.gioco, id: sk.id, until: Date.now() + 20 * 60e3 };
   clearTimeout(S.provaT); S.provaT = setTimeout(() => { S.prova = null; toast(`🎁 La prova di «${sk.nome}» è finita: ti è piaciuta? La trovi nel negozio`, 6000); }, 20 * 60e3);
   toast(`🎁 «${sk.nome}» gratis per 20 minuti: buon divertimento!`, 4000);
@@ -2361,7 +2397,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=140');
+    const { riflessiWest } = await import('./farwest.js?v=141');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });
@@ -2748,8 +2784,10 @@ function maybeAskPush() {
 
 /* ============ 💎 GEMMINE E NEGOZIO ============ */
 async function loadGemme() {
-  const [{ data: g }, { data: n }] = await Promise.all([sb.from('gemme').select('saldo,notifiche').eq('user_id', S.me.id).maybeSingle(), sb.from('negozio').select('item,scade').eq('user_id', S.me.id)]);
+  const [{ data: g }, { data: n }, { data: pv }] = await Promise.all([sb.from('gemme').select('saldo,notifiche').eq('user_id', S.me.id).maybeSingle(), sb.from('negozio').select('item,scade').eq('user_id', S.me.id), sb.from('skin_prove').select('skin').eq('user_id', S.me.id)]);
   S.gemme = g || { saldo: 0, notifiche: false }; S.negozio = new Map((n || []).map((x) => [x.item, x.scade]));
+  if (pv) { S.prove = new Set(pv.map((x) => x.skin)); // le prove fatte prima (segnate solo sul telefono) vanno anche sul server
+    SKINS.forEach((sk) => { const k = `${sk.gioco}-${sk.id}`; try { if (!S.prove.has(k) && localStorage.getItem('prova-' + k)) { S.prove.add(k); sb.from('skin_prove').insert({ skin: k }).then(() => {}); } } catch {} }); }
   paintGem(); applyTema();
   if (!S.gemSub) S.gemSub = sb.channel('gemme-' + S.me.id).on('postgres_changes', { event: '*', schema: 'public', table: 'gemme', filter: `user_id=eq.${S.me.id}` }, (p) => {
     const prima = S.gemme?.saldo ?? 0; S.gemme = { ...S.gemme, ...p.new }; paintGem();
