@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=139';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=139';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=139';
+import { CHI } from './muro-dati.js?v=140';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=140';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=140';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -111,7 +111,7 @@ export async function openMuro(root) {
   const gOrder = [...shuffle(cat.filter((g) => !played.has(g.id))), ...shuffle(cat.filter((g) => played.has(g.id)))]; let gq = 0;
   let gi = 0;
   // ✨ pubblicità delle skin: una ogni tanto, a rotazione
-  const skinOrd = shuffle((D.SKINS?.() || []).map((_, i) => i)); let sq = 0;
+  const skinOrd = shuffle((D.SKINS?.() || []).map((sk, i) => (sk.nascosta ? -1 : i)).filter((i) => i >= 0)); let sq = 0;
   const gen = () => {
     if (gi > 0 && gi % 7 === 3 && skinOrd.length) { gi++; const sk = D.SKINS()[skinOrd[sq++ % skinOrd.length]]; return { k: `skin:${sk.gioco}-${sk.id}`, make: () => cardSkin(sk) }; }
     const kind = ['quiz', 'gioco', 'ana', 'quiz', others.length && gi < chiToday.length * 5 ? 'chi' : 'gioco'][gi++ % 5];
@@ -243,7 +243,7 @@ export async function openMuro(root) {
       h('div', { class: 'mc-skin-prezzo' }, `${sk.prezzo} 💎 a settimana · ${sk.sempre?.toLocaleString('it-IT')} 💎 per sempre`),
       mia ? h('button', { class: 'btn mc-btn', onclick: () => D.provaSkin(sk) }, '▶ Ce l\'hai: gioca') : !usata ? h('button', { class: 'btn mc-btn mc-pulse mc-prova', onclick: () => D.provaSkin(sk) }, '🎁 Provala gratis 20 minuti') : null,
       mia ? null : h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNegozio('skin') }, '🛍️ Vedi nel negozio'));
-    el.classList.add('sc-gioco', 'sc-skin'); el.style.background = { parola: 'linear-gradient(160deg,#3a3f46,#1c1f24)', borgo: 'linear-gradient(160deg,#7d4a22,#3e2410)', riflessi: 'linear-gradient(160deg,#e0603a,#3b1d4a)', ponti: 'linear-gradient(160deg,#3a2d78,#0d0b26)' }[sk.gioco] || 'linear-gradient(160deg,#5a3dff,#1d1440)';
+    el.classList.add('sc-gioco', 'sc-skin'); el.style.background = { parola: 'linear-gradient(160deg,#3a3f46,#1c1f24)', borgo: 'linear-gradient(160deg,#7d4a22,#3e2410)', riflessi: 'linear-gradient(160deg,#e0603a,#3b1d4a)', ponti: 'linear-gradient(160deg,#3a2d78,#0d0b26)', bus: 'linear-gradient(160deg,#1f5fa8,#0c2340)', mahjong: 'linear-gradient(160deg,#c06c84,#3d2a3a)' }[sk.gioco] || 'linear-gradient(160deg,#5a3dff,#1d1440)';
     const pb = el.querySelector('.mc-parts'); pb.className = 'mc-parts m-up';
     pb.replaceChildren(...Array.from({ length: 14 }, (_, i) => { const s2 = h('span', {}, ['✨', sk.ico, '⭐', '💎'][i % 4]); s2.style.left = Math.random() * 100 + '%'; s2.style.top = Math.random() * 100 + '%'; s2.style.fontSize = 14 + Math.random() * 18 + 'px'; s2.style.animationDelay = -Math.random() * 8 + 's'; return s2; }));
     el.prepend(h('div', { class: 'mc-rays' }));
