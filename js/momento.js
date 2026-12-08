@@ -162,7 +162,8 @@ export async function openMomento() {
       invia.disabled = true; invia.textContent = 'Invio…';
       let foto_path = null;
       if (foto) { foto_path = `${mo.id}/${S.me.id}.jpg`; const up = await sb.storage.from('momenti').upload(foto_path, foto, { contentType: 'image/jpeg', upsert: true }); if (up.error) { invia.disabled = false; invia.textContent = '📤 Invia'; return D.toast(D.errMsg(up.error)); } }
-      const { error } = await sb.from('momento_risposte').insert({ momento_id: mo.id, circle_id: mo.circle_id, foto_path, testo: testo || null });
+      const anteprima = foto ? await miniatura(foto).catch(() => null) : null; // 16 px: la vede sfocata chi non ha risposto
+      const { error } = await sb.from('momento_risposte').insert({ momento_id: mo.id, circle_id: mo.circle_id, foto_path, testo: testo || null, anteprima });
       if (error) { invia.disabled = false; invia.textContent = '📤 Invia'; return D.toast(D.errMsg(error)); }
       navigator.vibrate?.([10, 30, 10]); await caricaMomento(); D.aggiornaMuro?.(); mostra(true);
     } }, '📤 Invia');
@@ -205,3 +206,40 @@ export async function openMomento() {
 }
 export function closeMomento() { close(); }
 function close() { clearInterval(timer); if (!view) return; view.stop(); view.root.remove(); view = null; document.body.style.overflow = ''; }
+
+// miniatura minuscola (16 px) della foto: ingrandita e sfocata fa vedere "che c'è qualcosa" senza svelare niente
+async function miniatura(blob) {
+  const img = await createImageBitmap(blob), c = document.createElement('canvas'), k = 16 / Math.max(img.width, img.height);
+  c.width = Math.max(1, Math.round(img.width * k)); c.height = Math.max(1, Math.round(img.height * k));
+  c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', 0.6);
+}
+// 💬 la scheda del Momento in chat. Chi ha risposto vede tutto; chi no vede foto sfocate e commenti a metà, con un invito
+const INVITI = ['Le foto le vede solo chi partecipa 👀', 'Chi risponde sblocca tutto, chi no resta col naso appiccicato al vetro 🙈', 'Un\'ora, una foto: la prossima volta non fartelo scappare 📸', 'Anche una foto storta vale: l\'importante è esserci 😄'];
+export function momentoChatCard(msg) {
+  const { h, sb, S } = D;
+  const el = h('div', { class: 'bubble mo-chat' }, h('div', { class: 'mo-chat-top' }, h('span', { class: 'mo-chat-e' }, '🎬'), h('div', {}, h('small', {}, 'MOMENTO DEL GIORNO'), h('b', {}, msg.body?.replace(/^\S+ Momento: /, '') || '…'))));
+  (async () => {
+    const { data: x } = await sb.rpc('momento_chat', { m: msg.momento_id }); if (!x || !Array.isArray(x.chi)) return;
+    const oggiQui = x.giorno === oggi(), finito = !x.scade_alle || Date.parse(x.scade_alle) < Date.now();
+    el.querySelector('.mo-chat-e').textContent = x.emoji || '📸';
+    const urls = new Map();
+    if (x.io) { const paths = x.chi.map((r) => r.foto).filter(Boolean); if (paths.length) { const { data } = await sb.storage.from('momenti').createSignedUrls(paths, 3600); (data || []).forEach((u) => u.signedUrl && urls.set(u.path, u.signedUrl)); } }
+    const tess = x.chi.slice(0, 6).map((r) => {
+      const chi = D.person(r.u), av = D.avatarEl(chi), nome = h('small', { class: 'mo-chat-n' }, chi?.username || '…');
+      let fondo;
+      if (r.foto && x.io && urls.get(r.foto)) fondo = h('img', { src: urls.get(r.foto), alt: '', loading: 'lazy' });
+      else if (r.foto) fondo = h('div', { class: 'mo-chat-sfoc', style: r.anteprima ? `background-image:url(${r.anteprima})` : '' });
+      else fondo = h('div', { class: 'mo-chat-solotesto' }, '💬');
+      const testo = r.testo ? h('div', { class: 'mo-chat-t' }, r.testo, r.tagliato ? h('span', { class: 'mo-chat-coperto' }, ' ░░░░░ ░░░ ░░░░') : '') : null;
+      return h('div', { class: 'mo-chat-tile' + (x.io ? '' : ' chiuso') }, fondo, av, nome, testo);
+    });
+    const n = x.chi.length;
+    el.append(n ? h('div', { class: 'mo-chat-grid' }, ...tess) : h('p', { class: 'mo-chat-vuoto' }, 'Ancora nessuna risposta: sii il primo! 🏁'),
+      n > 6 ? h('small', { class: 'mo-chat-altri' }, `+ altri ${n - 6}`) : '');
+    const apri = () => { if (oggiQui && msg.circle_id === S.circleId) openMomento(); };
+    if (x.io) { if (oggiQui) el.append(h('button', { class: 'mo-chat-btn', onclick: apri }, '👀 Guarda tutto il Momento')); }
+    else if (oggiQui) el.append(h('div', { class: 'mo-chat-invito' }, h('b', {}, finito ? '⏰ Il tempo è scaduto, ma puoi ancora rispondere (in ritardo)' : '🙈 Rispondi per sbloccare le foto di tutti!'), h('button', { class: 'mo-chat-btn', onclick: apri }, '📸 Rispondi ora')));
+    else el.append(h('div', { class: 'mo-chat-invito' }, h('b', {}, `🙈 Te lo sei perso! ${INVITI[(msg.id || '').charCodeAt(0) % INVITI.length]}`), h('small', {}, 'La prossima volta rispondi entro un\'ora quando arriva la notifica.')));
+  })();
+  return el;
+}
