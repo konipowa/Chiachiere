@@ -76,7 +76,9 @@ export async function openMomento() {
     h('p', {}, mo.regista === S.me.id ? `Parte alle ${hhmm(mo.lancia_alle)}: gli altri lo scoprono solo allora 🤫` : 'Il tema è una sorpresa: lo scopri quando arriva la notifica.')));
   return st.mia ? mostra() : rispondi();
 
-  function scegli() {
+  // 🎰 da domani (9/12) la scelta del tema è una giostra da far girare col dito (idea di Kamy); oggi resta la vecchia per non fare confusione
+  function scegli() { return mo.giorno >= '2026-12-09' || localStorage.getItem('mo-giostra') ? scegliGiostra() : scegliVecchio(); }
+  function scegliVecchio() {
     let emoji = '📸';
     const tema = h('input', { type: 'text', maxlength: '80', placeholder: 'Scrivi tu il tema… (es. la tua tazza preferita)' });
     tema.oninput = () => { emoji = '📸'; };
@@ -97,6 +99,54 @@ export async function openMomento() {
         if (error) { b.disabled = false; return D.toast(D.errMsg(error)); }
         D.toast(tra ? '🎬 Fatto! Parte all\'ora scelta: è una sorpresa per tutti 🤫' : '🚀 Lanciato! Tra poco arriva la notifica a tutti'); openMomento();
       } }, '🎬 Lancia il Momento')));
+  }
+
+  function scegliGiostra() {
+    const N = SUGGERITI.length, passo = 360 / N, LARGO = 132, R = Math.round(LARGO / 2 / Math.tan(Math.PI / N)) + 8;
+    let ang = 0, vel = 0, giu = false, ultX = 0, ultT = 0, anim = null, idx = 0;
+    const carte = SUGGERITI.map(([e, t], i) => h('div', { class: 'mo-gc', style: `transform: rotateY(${i * passo}deg) translateZ(${R}px)` }, h('span', {}, e), h('b', {}, t)));
+    const cil = h('div', { class: 'mo-cil' }, ...carte), giostra = h('div', { class: 'mo-giostra' }, cil, h('i', { class: 'mo-gfreccia' }));
+    const tema = h('input', { type: 'text', maxlength: '80', placeholder: 'Scrivi qui il tuo tema…' });
+    // suono: un "tic" a ogni scatto, come i rulli delle slot
+    let AC = null; const tic = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); const o = AC.createOscillator(), g = AC.createGain(), t0 = AC.currentTime; o.type = 'square'; o.frequency.value = 1800; g.gain.setValueAtTime(0.04, t0); g.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.03); o.connect(g).connect(AC.destination); o.start(t0); o.stop(t0 + 0.04); } catch {} navigator.vibrate?.(4); };
+    const disegna = () => {
+      cil.style.transform = `translateZ(${-R}px) rotateY(${-ang}deg)`;
+      const n = ((Math.round(ang / passo) % N) + N) % N;
+      if (n !== idx) { idx = n; tic(); }
+      carte.forEach((c, i) => { let d = Math.abs(((i * passo - ang) % 360 + 540) % 360 - 180); c.style.opacity = String(Math.max(0.12, 1 - d / 110)); c.classList.toggle('on', i === idx); });
+    };
+    const ferma = () => { cancelAnimationFrame(anim); anim = null; };
+    const gira = () => { ferma(); const passa = () => {
+      if (Math.abs(vel) > 0.35) { ang += vel; vel *= 0.955; disegna(); anim = requestAnimationFrame(passa); return; }
+      const meta = Math.round(ang / passo) * passo; ang += (meta - ang) * 0.22; disegna();
+      if (Math.abs(meta - ang) > 0.05) anim = requestAnimationFrame(passa); else { ang = meta; disegna(); anim = null; }
+    }; anim = requestAnimationFrame(passa); };
+    giostra.addEventListener('pointerdown', (e) => { giu = true; ferma(); vel = 0; ultX = e.clientX; ultT = performance.now(); giostra.setPointerCapture(e.pointerId); });
+    giostra.addEventListener('pointermove', (e) => { if (!giu) return; const dx = e.clientX - ultX, now = performance.now(); ang -= dx * 0.32; vel = (-dx * 0.32) / Math.max(1, now - ultT) * 16; ultX = e.clientX; ultT = now; disegna(); });
+    const su = () => { if (!giu) return; giu = false; gira(); };
+    giostra.addEventListener('pointerup', su); giostra.addEventListener('pointercancel', su);
+    const ora = new Date(), min = ora.getHours() * 60 + ora.getMinutes();
+    const ore = [['🚀 Adesso', 0], ['⏱️ Tra un\'ora', 60], ...[[13, 0], [18, 0], [20, 0], [21, 0]].map(([hh, mm]) => [`🕐 Alle ${hh}:00`, hh * 60 + mm - min]).filter(([, d]) => d > 15)];
+    let tra = ore[0][1];
+    const scelte = h('div', { class: 'mo-ore' });
+    const ridOre = () => scelte.replaceChildren(...ore.map(([l, d]) => h('button', { type: 'button', class: 'mo-ora' + (d === tra ? ' on' : ''), onclick: () => { tra = d; ridOre(); } }, l)));
+    ridOre();
+    main.replaceChildren(h('div', { class: 'mo-card' }, h('h2', {}, '🎬 Oggi il regista sei tu'),
+      h('p', { class: 'muted' }, 'Fai girare la giostra col dito e fermati sul tema che vuoi.'),
+      giostra,
+      h('button', { type: 'button', class: 'mo-chip mo-spin', onclick: () => { vel = (Math.random() < 0.5 ? -1 : 1) * (18 + Math.random() * 16); gira(); } }, '🎰 Gira a caso'),
+      h('label', { class: 'mo-perso' }, '✏️ Vuoi personalizzare?'), tema,
+      h('label', {}, 'Quando parte?'), scelte,
+      h('button', { class: 'btn block mo-go', onclick: async (ev) => {
+        const mio = tema.value.trim(), [e0, t0] = SUGGERITI[idx], t = mio || t0, emoji = mio ? '📸' : e0, b = ev.currentTarget;
+        if (mio && mio.length < 2) return tema.focus();
+        b.disabled = true;
+        const { error } = await sb.rpc('momento_scegli', { m: mo.id, p_tema: t, p_emoji: emoji, p_tra_minuti: tra });
+        if (error) { b.disabled = false; return D.toast(D.errMsg(error)); }
+        D.toast(tra ? `🎬 Fatto! «${t}» parte all'ora scelta: è una sorpresa per tutti 🤫` : '🚀 Lanciato! Tra poco arriva la notifica a tutti', 4000);
+        await caricaMomento(); close(); D.aggiorna?.(); // si chiude da sola
+      } }, '🎬 Lancia il Momento')));
+    disegna();
   }
 
   function rispondi() {

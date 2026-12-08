@@ -1,24 +1,24 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=159';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=159';
-import { initMuro, openMuro } from './muro.js?v=159';
-import { ICONE } from './icone-temi.js?v=159';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=159';
-import { initTavolo, refreshTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=159';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=159';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=159';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=159';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=159';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=159';
-import { initSpese, openSpese } from './spese.js?v=159';
-import { initListe, openListe } from './liste.js?v=159';
-import { initTurni, openTurni } from './turni.js?v=159';
-import { initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=159';
-import { initRuota, openRuota } from './ruota.js?v=159';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=159';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=160';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=160';
+import { initMuro, openMuro } from './muro.js?v=160';
+import { ICONE } from './icone-temi.js?v=160';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=160';
+import { initTavolo, refreshTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=160';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=160';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=160';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=160';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=160';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=160';
+import { initSpese, openSpese } from './spese.js?v=160';
+import { initListe, openListe } from './liste.js?v=160';
+import { initTurni, openTurni } from './turni.js?v=160';
+import { initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=160';
+import { initRuota, openRuota } from './ruota.js?v=160';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=160';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '159';
+const VERSIONE = '160';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -222,12 +222,22 @@ function threadNotizia(n, { compatto = false } = {}) {
       document.querySelectorAll(`[data-nzc="${CSS.escape(n.url)}"]`).forEach((x) => x !== box && x.__ridisegna?.());
     };
     box.replaceChildren(...[
-      compatto && tutti.length > 3 ? h('button', { class: 'nzc-tutti', onclick: () => openNotizie(n.pos) }, `💬 Vedi tutti i ${tutti.length} commenti`) : null,
+      compatto && tutti.length > 3 ? h('button', { class: 'nzc-tutti', onclick: () => diciNotizia(n) }, `💬 Vedi tutti i ${tutti.length} commenti`) : null,
       ...lista.map((c) => { const p = person(c.user_id); return h('div', { class: 'nzc-c' + (c.user_id === S.me.id ? ' mio' : '') }, avatarEl(p, 'sm'), h('div', { class: 'nzc-b' }, h('b', {}, p.username, h('small', {}, ' · ' + fa(c.created_at))), h('span', {}, c.testo))); }),
       !tutti.length && !compatto ? h('p', { class: 'nzc-vuoto' }, 'Ancora nessun commento nella cerchia.') : null,
       h('div', { class: 'nzc-scrivi' }, inp, h('button', { class: 'nzc-invia', onclick: manda, 'aria-label': 'Invia' }, '➤'))].filter(Boolean));
   };
   box.dataset.nzc = n.url; box.__ridisegna = disegna; disegna(); return box;
+}
+// 💬 «Di' la tua» dal Muro: si apre subito il pannello con i commenti di QUELLA notizia, pronti per scrivere
+async function diciNotizia(n) {
+  await commentiPer([n.url]);
+  const t = threadNotizia(n);
+  openSheet(h('div', { class: 'nz-dici-sheet' }, h('div', { class: 'row', style: 'align-items:flex-start;gap:10px' }, h('span', { style: 'font-size:1.8rem' }, n.emoji || '📰'),
+      h('div', { style: 'flex:1' }, h('b', {}, n.titolo), h('div', { class: 'muted small' }, n.fonte || ''))),
+    h('h3', { style: 'margin:14px 0 6px' }, '💬 Di\' la tua'), t,
+    h('button', { class: 'btn block plain', style: 'margin-top:8px', onclick: () => { closeSheet(); openNotizie(n.sezione && n.sezione !== 'top' ? n.sezione + n.pos : n.pos); } }, '📰 Apri nel Notiziario')));
+  setTimeout(() => t.querySelector('.nzc-in')?.focus(), 250);
 }
 // 📰 Notiziario Chiacchiere: le notizie di oggi e, scorrendo, quelle dei giorni prima (fino a un mese), con i commenti della cerchia
 const giornoRoma = (iso) => new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' });
@@ -286,7 +296,7 @@ async function openNotizie(da = 0) {
   if (da) setTimeout(() => { const cat = /^[a-z]+/.exec(String(da))?.[0] || 'top', i = CAT.findIndex(([k]) => k === cat); if (i > 0) pager.scrollLeft = i * pager.clientWidth;
     pager.querySelector(`.ntz-pan[data-cat="${cat}"] .ntz-giorno .ntz-voce[data-pos="${da}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
 }
-const vicino = () => import('./vicino.js?v=159').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
+const vicino = () => import('./vicino.js?v=160').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
 const offMiei = () => GIOCHI_OFF.filter(([k]) => S.negozio ? ownedUntil('offline:' + k) !== undefined : (JSON.parse(localStorage.getItem('offline-giochi') || '[]')).includes(k));
 // mi tengo sul telefono chi sono e cosa ho comprato, per quando non c'è internet
 function salvaOffline() {
@@ -324,25 +334,25 @@ function renderOffline(motivo) {
 }
 // appena c'è internet scarico in silenzio i giochi da tavolo, così poi vanno anche offline (anche per chi si unisce)
 function prefetchOffline() {
-  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=159').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
+  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=160').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 5000 }) : go()), 15000);
 }
-initMuro({ momento: async () => { if (!S.momento || S.momento.cerchia !== S.circleId) await caricaMomento(); return statoMuro(); }, cardMomento: (shell) => cardMomento(shell), threadNotizia: (n, o) => threadNotizia(n, o), caricaCommenti: () => caricaCommenti(), notizie: async () => { if (!notizieOn()) return []; if (!S.notizie) { S.nzP = S.nzP || caricaNotizie(); await S.nzP; } return [...(S.notizie || []), ...(S.notizieExtra || []).filter((n, i, a) => a.findIndex((x) => x.sezione === n.sezione) === i)]; }, openNotizie: (i) => openNotizie(i), SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
+initMuro({ diciNotizia: (n) => diciNotizia(n), momento: async () => { if (!S.momento || S.momento.cerchia !== S.circleId) await caricaMomento(); return statoMuro(); }, cardMomento: (shell) => cardMomento(shell), threadNotizia: (n, o) => threadNotizia(n, o), caricaCommenti: () => caricaCommenti(), notizie: async () => { if (!notizieOn()) return []; if (!S.notizie) { S.nzP = S.nzP || caricaNotizie(); await S.nzP; } return [...(S.notizie || []), ...(S.notizieExtra || []).filter((n, i, a) => a.findIndex((x) => x.sezione === n.sezione) === i)]; }, openNotizie: (i) => openNotizie(i), SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g), loadGemme: () => loadGemme() });
-const openBorgo = lazy('./borgo.js?v=159', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=159', 'initPoker', 'openPoker');
-const openTombola = lazy('./tombola.js?v=159', 'initTombola', 'openTombola');
-const openGratta = lazy('./gratta.js?v=159', 'initGratta', 'openGratta');
-const openParolaInfinita = lazy('./parola-infinita.js?v=159', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=160', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=160', 'initPoker', 'openPoker');
+const openTombola = lazy('./tombola.js?v=160', 'initTombola', 'openTombola');
+const openGratta = lazy('./gratta.js?v=160', 'initGratta', 'openGratta');
+const openParolaInfinita = lazy('./parola-infinita.js?v=160', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
 initSpese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initListe({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initTurni({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
-initMomento({ sb, S, h, person, avatarEl, toast, errMsg, compressImage: (f) => compressImage(f) });
+initMomento({ sb, S, h, person, avatarEl, toast, errMsg, compressImage: (f) => compressImage(f), aggiorna: () => { if (S.tab === 'muro') render(); } });
 initRuota({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initPonti({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore, skinAttiva: (g) => skinAttiva(g) });
 initSudoku({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore });
@@ -2069,7 +2079,7 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=159');
+  const { startTessere } = await import('./tessere.js?v=160');
   startTessere({
     level,
     onWin: async (next) => {
@@ -2229,7 +2239,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=159');
+  const { startGrotta } = await import('./grotta.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -2246,7 +2256,7 @@ async function openGrotta() {
 }
 
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=159');
+  const { startAstro } = await import('./astro.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   startAstro({
@@ -2262,7 +2272,7 @@ async function openAstro() {
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=159');
+  const { startMahjong } = await import('./mahjong.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -2278,7 +2288,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=159');
+  const { startTravasi } = await import('./travasi.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -2293,7 +2303,7 @@ async function openTravasi() {
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=159');
+  const { startViti } = await import('./viti.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -2308,7 +2318,7 @@ async function openViti() {
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=159');
+  const { startFounder } = await import('./founder.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -2325,7 +2335,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=159');
+  const { startBlocchi } = await import('./blocchi.js?v=160');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -2342,7 +2352,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=159');
+  const { startRetro } = await import('./retro/hub.js?v=160');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -2350,7 +2360,7 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=159');
+  const { startBus } = await import('./bus.js?v=160');
   startBus({
     level, skin: skinAttiva('bus'),
     onWin: async (next) => {
@@ -2367,7 +2377,7 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=159');
+  const { startTopolini } = await import('./topolini.js?v=160');
   startTopolini({
     level,
     onWin: async (next) => {
@@ -2593,7 +2603,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=159');
+    const { riflessiWest } = await import('./farwest.js?v=160');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });
@@ -3520,6 +3530,28 @@ function openSheet(content, onClose) {
   closeSheet();
   const ov = h('div', { class: 'overlay', id: 'overlay', onclick: (e) => { if (e.target === ov) closeSheet(); } }, h('div', { class: 'sheet' }, content));
   document.body.append(ov); document.body.style.overflow = 'hidden'; sheetClose = onClose;
+  trascinaPerChiudere(ov.firstChild);
+}
+// 👇 tutti i pannelli si chiudono anche tirandoli giù dalla cima (la maniglia), come un menu a tendina
+function trascinaPerChiudere(sh) {
+  let y0 = 0, x0 = 0, dy = 0, attivo = false, deciso = false;
+  const inCima = (t) => { for (let el = t; el && el !== sh.parentNode; el = el.parentElement) if (el.scrollTop > 0) return false; return true; };
+  sh.addEventListener('touchstart', (e) => {
+    const t = e.target; attivo = false; deciso = false; dy = 0;
+    if (e.touches.length !== 1 || t.closest('input,textarea,select,canvas,[data-nodrag]') || !inCima(t)) return;
+    if (e.touches[0].clientY - sh.getBoundingClientRect().top > 72) return; // si prende dalla cima del pannello (la maniglia), non dal contenuto
+    y0 = e.touches[0].clientY; x0 = e.touches[0].clientX; attivo = true;
+  }, { passive: true });
+  sh.addEventListener('touchmove', (e) => {
+    if (!attivo) return; const ddy = e.touches[0].clientY - y0, ddx = e.touches[0].clientX - x0;
+    if (!deciso) { if (Math.abs(ddy) < 8 && Math.abs(ddx) < 8) return; deciso = true; if (ddy <= 0 || Math.abs(ddx) > Math.abs(ddy)) { attivo = false; return; } }
+    dy = Math.max(0, ddy); e.preventDefault(); sh.style.transition = 'none'; sh.style.transform = `translateY(${dy}px)`;
+  }, { passive: false });
+  const fine = () => {
+    if (!attivo || !deciso) return; attivo = false; sh.style.transition = 'transform .22s ease-out';
+    if (dy > 110) { sh.style.transform = 'translateY(100%)'; setTimeout(() => { if (sh.isConnected) closeSheet(); }, 200); } else sh.style.transform = '';
+  };
+  sh.addEventListener('touchend', fine); sh.addEventListener('touchcancel', fine);
 }
 function closeSheet() {
   const ov = document.getElementById('overlay'); if (!ov) return;

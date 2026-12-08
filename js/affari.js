@@ -1,6 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
-import { pawnSVG, dieEl } from './pezzi.js?v=159';
+import { pawnSVG, dieEl } from './pezzi.js?v=160';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },

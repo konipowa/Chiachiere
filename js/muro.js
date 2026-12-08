@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=159';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=159';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=159';
+import { CHI } from './muro-dati.js?v=160';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=160';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=160';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -276,7 +276,7 @@ export async function openMuro(root) {
         h('div', { class: 'mc-nzf-fonti' }, (n.fonti?.length ? n.fonti : [n.fonte]).slice(0, 4).map((f) => h('span', {}, f))),
         h('div', { class: 'mc-nzf-btn' },
           h('a', { class: 'btn mc-btn', href: n.url, target: '_blank', rel: 'noopener noreferrer' }, `Leggi di più ↗`),
-          h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.openNotizie(n.sezione && n.sezione !== 'top' ? n.sezione + n.pos : n.pos) }, `💬 Di' la tua${ncom ? ' · ' + ncom : ''}`)),
+          h('button', { class: 'btn mc-btn mc-ghost', onclick: () => D.diciNotizia(n) }, `💬 Di' la tua${ncom ? ' · ' + ncom : ''}`)),
         h('button', { class: 'mc-nzf-cred', onclick: () => D.openNotizie() }, '📰 Tutte le notizie nel Notiziario Chiacchiere ›')));
     el.classList.add('sc-nzf'); el.querySelector('.mc-parts')?.remove();
     el.style.background = { '🌍': '#3b2a2a', '🏛️': '#2a3346', '💶': '#23402f', '🚨': '#3d1f24', '⚽': '#1f4a2c', '🌦️': '#25415a', '⛪': '#3d3320', '🩺': '#1f4045', '🔬': '#2c2450' }[n.emoji] || '#2b2418';
