@@ -2793,3 +2793,26 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .gv-piede { display: flex; align-items: center; justify-content: space-between; margin-top: 10px; }
 .gv-barre { display: inline-flex; gap: 1px; height: 22px; background: #fff; padding: 3px 6px; border-radius: 4px; } .gv-barre i { display: block; background: #111; height: 100%; }
 .gv-piede small { font-family: 'Courier New', monospace; font-weight: 900; letter-spacing: 1px; opacity: .9; }
+/* 🎟️ Gratta e Vinci: caselle singole, ognuna con la sua patina */
+.gv-campo { padding: 10px; display: flex; flex-direction: column; gap: 8px; background: repeating-linear-gradient(45deg, #fffaf0 0 10px, #fff5e2 10px 20px); }
+.gv-g3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; } .gv-g2 { display: grid; grid-template-columns: repeat(2, 1fr); gap: 10px; padding: 0 14%; }
+.gv-et { text-align: center; font: 900 .68rem/1 system-ui, sans-serif; letter-spacing: 1.4px; color: #6b5532; margin-top: 2px; }
+.gv-c { position: relative; overflow: hidden; aspect-ratio: 1.1; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #eadfc8, 0 2px 0 rgba(0,0,0,.12); display: flex; flex-direction: column; align-items: center; justify-content: center; color: #3b2a00; transition: transform .2s; }
+.gv-c b { font: 900 1.35rem/1.1 Georgia, serif; } .gv-c small { font-size: .74rem; font-weight: 800; opacity: .85; }
+.gv-sim { font-size: 2rem; line-height: 1.1; }
+.gv-pat { position: absolute; inset: 0; width: 100%; height: 100%; transition: opacity .35s; pointer-events: none; }
+.gv-c.aperta .gv-pat { opacity: 0; }
+.gv-c.aperta { animation: gv-apri .3s ease-out; } @keyframes gv-apri { 50% { transform: scale(1.08); } }
+.gv-c.coppia { background: #fff3c4; box-shadow: inset 0 0 0 3px #f0b429; }
+.gv-c.vince { background: #ffe066; box-shadow: inset 0 0 0 3px #e2a400, 0 0 18px rgba(255,200,0,.85); animation: gv-pulsa .7s ease-in-out infinite alternate; }
+.gv-caffe .gv-c.tazza { border-radius: 50%; aspect-ratio: 1; box-shadow: inset 0 0 0 3px #c9a27e, 0 3px 0 #b58a62; }
+.gv-bora .gv-c.vinc { border-radius: 50%; aspect-ratio: 1; background: #e6f2ff; box-shadow: inset 0 0 0 3px #3a8dde, 0 3px 0 #1d5fa8; color: #0e3768; } .gv-bora .gv-c.vinc b { font-size: 1.8rem; }
+.gv-bora .gv-c.tuo { border-radius: 40% 40% 14px 14px; box-shadow: inset 0 0 0 3px #8cc1ee, 0 3px 0 #5f9fd6; color: #0e3768; }
+.gv-bora .gv-et { color: #1d5fa8; }
+.gv-tesoro .gv-c.scrigno { border-radius: 14px 14px 10px 10px; background: radial-gradient(circle at 35% 30%, #fff8d9, #f5d77a 60%, #d9a62e); box-shadow: inset 0 0 0 3px #b88412, 0 3px 0 #8a5f08; }
+.gv-rione .gv-c.casa { aspect-ratio: 1; border-radius: 10px; background: #f3f8f1; box-shadow: inset 0 0 0 2px #a3b99b; }
+.gv-rione .gv-c.premio { aspect-ratio: auto; height: 62px; flex-direction: row; gap: 10px; background: #fff; box-shadow: inset 0 0 0 3px #2a7a43; }
+.gv-rione .gv-c.premio small { letter-spacing: 1.5px; }
+.gv-zona { touch-action: none; user-select: none; -webkit-user-select: none; }
+.gv-biglietto .gv-c.coppia { background: #fff3c4; box-shadow: inset 0 0 0 3px #f0b429; }
+.gv-biglietto .gv-c.vince { background: #ffe066; box-shadow: inset 0 0 0 3px #e2a400, 0 0 18px rgba(255,200,0,.85); }

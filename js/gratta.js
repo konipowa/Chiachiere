@@ -1,7 +1,7 @@
 // 🎟️ Gratta e Vinci — idea di Kamy. Biglietti a gemme e quello del Rione (con le monete del Borgo).
 // Il premio lo decide il server quando compri (gratta_compra), con le stesse proporzioni dei biglietti veri:
 // si vince spesso poco, il premio grosso quasi mai, e in media torna indietro il 65-70%. Massimo 10 biglietti al giorno.
-// Qui si gratta col dito (la monetina): sotto ci sono 9 importi, se ne trovi 3 uguali vinci quell'importo.
+// Ogni biglietto ha il suo giochino (lo schema lo prepara il server attorno al premio) e ogni casella ha la sua patina.
 let D;
 export function initGratta(deps) { D = deps; }
 
@@ -31,6 +31,10 @@ function graffio() {
   const s = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); s.buffer = rumore; f.type = 'bandpass'; f.frequency.value = 2500 + Math.random() * 1500; f.Q.value = 0.8; g.gain.value = 0.12;
   s.connect(f).connect(g).connect(a.destination); s.start();
 }
+function nota(fr, quando, dur = 0.25, vol = 0.12, tipo = 'triangle') { const a = ac(); if (!a) return; const t = a.currentTime + quando, o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.015); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
+const tic = () => nota(1400 + Math.random() * 300, 0, 0.06, 0.05, 'sine'); // casella scoperta
+const ding = (forte) => { nota(988, 0, 0.3, forte ? 0.14 : 0.1); nota(1319, 0.09, 0.45, forte ? 0.14 : 0.1); }; // coppia / numero uguale
+const tris = () => [784, 988, 1175, 1568].forEach((f, k) => nota(f, k * 0.08, 0.35, 0.12)); // tris!
 function fanfara(grande) { const a = ac(); if (!a) return; const t = a.currentTime; (grande ? [523, 659, 784, 1047, 784, 1047, 1319] : [659, 784, 988]).forEach((fr, k) => { const o = a.createOscillator(), g = a.createGain(), tt = t + k * 0.11; o.type = 'triangle'; o.frequency.value = fr; g.gain.setValueAtTime(0.0001, tt); g.gain.exponentialRampToValueAtTime(0.12, tt + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, tt + 0.3); o.connect(g).connect(a.destination); o.start(tt); o.stop(tt + 0.32); }); }
 
 export async function openGratta() {
@@ -64,55 +68,117 @@ export async function openGratta() {
     let t = esistente;
     if (!t) { const { data, error } = await sb.rpc('gratta_compra', { p_tipo: tipo }); if (error) return toast(errMsg(error)); t = { ...data, tipo }; D.loadGemme?.();
       oggi = 10 - (data.rimasti ?? 10 - oggi - 1); try { localStorage.setItem('gv-oggi', JSON.stringify({ d: new Date().toLocaleDateString('sv-SE', { timeZone: 'Europe/Rome' }), n: oggi })); } catch {} }
-    let scoperto = false;
-    const griglia = h('div', { class: 'gv-griglia' }, t.celle.map((v) => h('div', { class: 'gv-cella' }, h('b', {}, v.toLocaleString('it-IT')), h('small', {}, b.valuta === 'gemme' ? '💎' : '🪙'))));
-    const tela = h('canvas', { class: 'gv-tela' }), luce = h('div', { class: 'gv-luce' });
-    const zona = h('div', { class: 'gv-zona' }, griglia, tela, luce);
+    const sc = t.schema || { gioco: 'tris', celle: t.celle || [] }; // i biglietti vecchi erano tutti "3 uguali"
+    const u = b.valuta === 'gemme' ? '💎' : '🪙', num = (n) => Number(n).toLocaleString('it-IT');
+    let finito = false;
+    const celle = []; // { el, tela, info }
+    const cella = (cls, info, ...dentro) => { const tela = h('canvas', { class: 'gv-pat' }); const el = h('div', { class: 'gv-c ' + cls }, ...dentro, tela); celle.push({ el, tela, info, fatto: false }); return el; };
+    let regola, corpo;
+    if (sc.gioco === 'numeri') {
+      regola = 'Se un TUO NUMERO è uguale a un NUMERO VINCENTE, vinci il premio sotto!';
+      corpo = h('div', { class: 'gv-campo' },
+        h('div', { class: 'gv-et' }, 'NUMERI VINCENTI'),
+        h('div', { class: 'gv-g2' }, sc.vincenti.map((n) => cella('vinc', { k: 'v', n }, h('b', {}, n)))),
+        h('div', { class: 'gv-et' }, 'I TUOI NUMERI'),
+        h('div', { class: 'gv-g3' }, sc.tuoi.map((x) => cella('tuo', { k: 't', n: x.n }, h('b', {}, x.n), h('small', {}, `${num(x.p)} ${u}`)))));
+    } else if (sc.gioco === 'simbolo') {
+      regola = 'Trova il 💎 in uno scrigno e vinci il premio scritto sotto!';
+      corpo = h('div', { class: 'gv-campo' }, h('div', { class: 'gv-g3' }, sc.scrigni.map((x) => cella('scrigno', { s: x.s }, h('span', { class: 'gv-sim' }, x.s), h('small', {}, `${num(x.p)} ${u}`)))));
+    } else if (sc.gioco === 'piazza') {
+      regola = '3 casette uguali in fila (anche in diagonale) e vinci il PREMIO!';
+      corpo = h('div', { class: 'gv-campo' }, h('div', { class: 'gv-g3' }, sc.case.map((c, i) => cella('casa', { i, c }, h('span', { class: 'gv-sim' }, c)))),
+        cella('premio', { k: 'p' }, h('small', {}, 'PREMIO'), h('b', {}, `${num(sc.premio)} ${u}`)));
+    } else {
+      regola = 'Trova 3 importi uguali e vinci quell\'importo!';
+      corpo = h('div', { class: 'gv-campo' }, h('div', { class: 'gv-g3' }, sc.celle.map((v) => cella('tazza', { v }, h('b', {}, num(v)), h('small', {}, u)))));
+    }
+    const zona = h('div', { class: 'gv-zona' }, corpo);
     const esito = h('div', { class: 'gv-esito' }), azioni = h('div', { class: 'gv-azioni' });
-    const tutto = h('button', { class: 'gv-btn', onclick: () => scopri() }, '✨ Gratta tutto');
+    const tutto = h('button', { class: 'gv-btn', onclick: () => grattaTutto() }, '✨ Gratta tutto');
     azioni.append(tutto);
     root.replaceChildren(
-      h('div', { class: 'gv-top' }, h('button', { class: 'gv-x', onclick: () => (scoperto ? vetrina() : toast('Prima gratta il biglietto (o "Gratta tutto") 🙂')) }, '‹'), h('div', {}, h('b', {}, `${b.ico} ${b.nome}`), h('small', {}, 'Trova 3 importi uguali'))),
+      h('div', { class: 'gv-top' }, h('button', { class: 'gv-x', onclick: () => (finito ? vetrina() : toast('Prima gratta il biglietto (o "Gratta tutto") 🙂')) }, '‹'), h('div', {}, h('b', {}, `${b.ico} ${b.nome}`), h('small', {}, `${celle.length} caselle da grattare`))),
       h('div', { class: 'gv-main' }, h('div', { class: `gv-biglietto gv-${b.tema}`, 'data-seme': TEMI[tipo].seme },
         h('div', { class: 'gv-testa' }, h('span', { class: 'gv-logo' }, b.ico), h('div', {}, h('small', { class: 'gv-sopra' }, TEMI[tipo].sotto), h('b', {}, b.nome), h('span', { class: 'gv-max' }, `FINO A ${val(b, b.max)}`)),
           h('span', { class: 'gv-prezzo' }, val(b, b.costo))),
-        h('div', { class: 'gv-regola' }, '★ Trova 3 importi uguali e vinci quell\'importo ★'),
+        h('div', { class: 'gv-regola' }, `★ ${regola} ★`),
         zona,
         h('div', { class: 'gv-piede' }, (() => { const e = h('span', { class: 'gv-barre' }); e.innerHTML = barre(t.id); return e; })(), h('small', {}, codice(t.id, tipo)))), esito, azioni));
-    // ─── la patina argentata da grattare
+
+    // ─── ogni casella ha la sua patina
+    const P = TEMI[tipo].patina;
     requestAnimationFrame(() => {
-      const r = zona.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1);
-      tela.width = r.width * dpr; tela.height = r.height * dpr; const c = tela.getContext('2d', { willReadFrequently: true }); c.scale(dpr, dpr);
-      const P = TEMI[tipo].patina, gr = c.createLinearGradient(0, 0, r.width, r.height);
-      gr.addColorStop(0, P[0]); gr.addColorStop(0.35, P[1]); gr.addColorStop(0.5, P[2]); gr.addColorStop(0.7, P[1]); gr.addColorStop(1, P[3]);
-      c.fillStyle = gr; c.fillRect(0, 0, r.width, r.height);
-      for (let i = 0; i < 1400; i++) { c.fillStyle = `rgba(255,255,255,${Math.random() * 0.35})`; c.fillRect(Math.random() * r.width, Math.random() * r.height, 1.2, 1.2); }
-      for (let i = 0; i < 500; i++) { c.fillStyle = `rgba(0,0,0,${Math.random() * 0.08})`; c.fillRect(Math.random() * r.width, Math.random() * r.height, 1.2, 1.2); }
-      c.globalAlpha = 0.18; c.font = '22px system-ui, sans-serif'; c.textAlign = 'center'; c.textBaseline = 'middle';
-      for (let y = 22, rr = 0; y < r.height + 20; y += 38, rr++) for (let x = rr % 2 ? 38 : 12; x < r.width + 30; x += 52) c.fillText(TEMI[tipo].seme, x, y);
-      c.globalAlpha = 1; c.fillStyle = 'rgba(60,50,40,.45)'; c.font = '900 13px system-ui, sans-serif'; c.fillText('✦ GRATTA QUI ✦', r.width / 2, r.height / 2);
-      c.globalCompositeOperation = 'destination-out';
-      let giu = false, ultimo = null, controllo = 0;
-      const punto = (e) => { const rr = tela.getBoundingClientRect(); return [e.clientX - rr.left, e.clientY - rr.top]; };
-      const gratta = (e) => {
-        const [x, y] = punto(e);
-        if (!giu || scoperto) return;
-        c.lineWidth = 30; c.lineCap = 'round'; c.beginPath(); c.moveTo(...(ultimo || [x, y])); c.lineTo(x, y); c.stroke(); ultimo = [x, y]; graffio();
-        if (Date.now() - controllo > 350) { controllo = Date.now(); if (percentuale() > 0.6) scopri(); }
-      };
-      const percentuale = () => { const d = c.getImageData(0, 0, tela.width, tela.height).data; let vuoti = 0, tot = 0; for (let i = 3; i < d.length; i += 64) { tot++; if (d[i] === 0) vuoti++; } return vuoti / tot; };
-      tela.addEventListener('pointerdown', (e) => { giu = true; ultimo = null; tela.setPointerCapture(e.pointerId); gratta(e); });
-      tela.addEventListener('pointermove', gratta);
-      const su = () => { giu = false; ultimo = null; };
-      tela.addEventListener('pointerup', su); tela.addEventListener('pointercancel', su);
+      const dpr = Math.min(2, devicePixelRatio || 1);
+      for (const c of celle) {
+        const r = c.el.getBoundingClientRect(); c.w = r.width; c.h = r.height;
+        c.tela.width = r.width * dpr; c.tela.height = r.height * dpr; const x = c.ctx = c.tela.getContext('2d', { willReadFrequently: true }); x.scale(dpr, dpr);
+        const gr = x.createLinearGradient(0, 0, r.width, r.height); gr.addColorStop(0, P[0]); gr.addColorStop(0.4, P[1]); gr.addColorStop(0.55, P[2]); gr.addColorStop(1, P[3]);
+        x.fillStyle = gr; x.fillRect(0, 0, r.width, r.height);
+        const n = (r.width * r.height) / 12;
+        for (let i = 0; i < n; i++) { x.fillStyle = Math.random() < 0.7 ? `rgba(255,255,255,${Math.random() * 0.4})` : `rgba(0,0,0,${Math.random() * 0.1})`; x.fillRect(Math.random() * r.width, Math.random() * r.height, 1.3, 1.3); }
+        x.globalAlpha = 0.42; x.textAlign = 'center'; x.textBaseline = 'middle'; x.font = `${Math.min(r.width, r.height) * 0.42}px system-ui, sans-serif`; x.fillText(TEMI[tipo].seme, r.width / 2, r.height / 2);
+        x.globalAlpha = 1; x.globalCompositeOperation = 'destination-out'; x.lineCap = 'round'; x.lineJoin = 'round';
+      }
     });
-    async function scopri() {
-      if (scoperto) return; scoperto = true; tutto.remove();
-      tela.classList.add('via'); luce.classList.add('va');
+    // ─── si gratta su tutto il biglietto: il dito passa da una casella all'altra
+    let giu = false, ultimo = null, rects = [], controllo = 0;
+    const misura = () => { rects = celle.map((c) => c.tela.getBoundingClientRect()); };
+    const segno = (e) => {
+      if (!giu || finito) return;
+      const p = [e.clientX, e.clientY], a = ultimo || p; ultimo = p; let tocca = false;
+      celle.forEach((c, i) => {
+        if (c.fatto || !c.ctx) return; const r = rects[i], R = 16;
+        if (Math.max(a[0], p[0]) < r.left - R || Math.min(a[0], p[0]) > r.right + R || Math.max(a[1], p[1]) < r.top - R || Math.min(a[1], p[1]) > r.bottom + R) return;
+        c.ctx.lineWidth = 26; c.ctx.beginPath(); c.ctx.moveTo(a[0] - r.left, a[1] - r.top); c.ctx.lineTo(p[0] - r.left, p[1] - r.top); c.ctx.stroke(); c.toccata = true; tocca = true;
+      });
+      if (tocca) graffio();
+      if (Date.now() - controllo > 180) { controllo = Date.now(); celle.forEach((c) => { if (c.toccata && !c.fatto) { c.toccata = false; if (quanto(c) > 0.45) rivela(c); } }); }
+    };
+    const quanto = (c) => { const d = c.ctx.getImageData(0, 0, c.tela.width, c.tela.height).data; let v = 0, tot = 0; for (let i = 3; i < d.length; i += 32) { tot++; if (d[i] === 0) v++; } return v / tot; };
+    zona.addEventListener('pointerdown', (e) => { giu = true; ultimo = null; misura(); zona.setPointerCapture(e.pointerId); segno(e); });
+    zona.addEventListener('pointermove', segno);
+    const su = () => { giu = false; ultimo = null; celle.forEach((c) => { if (c.toccata && !c.fatto) { c.toccata = false; if (quanto(c) > 0.45) rivela(c); } }); };
+    zona.addEventListener('pointerup', su); zona.addEventListener('pointercancel', su);
+
+    // ─── casella scoperta: tic, e se fa coppia/tris suona
+    const visti = celle.filter.bind(celle);
+    function rivela(c) {
+      if (c.fatto) return; c.fatto = true; c.el.classList.add('aperta'); tic();
+      controlla(c);
+      if (celle.every((x) => x.fatto)) fine();
+    }
+    const segna = (lista, cls) => lista.forEach((x) => { x.el.classList.remove('coppia'); x.el.classList.add(cls); });
+    function controlla(c) {
+      const i = c.info;
+      if (sc.gioco === 'tris') {
+        const uguali = visti((x) => x.fatto && x.info.v === i.v);
+        if (uguali.length === 3) { segna(uguali, 'vince'); tris(); } else if (uguali.length === 2) { segna(uguali, 'coppia'); ding(); }
+      } else if (sc.gioco === 'numeri') {
+        const altri = visti((x) => x.fatto && x !== c && x.info.k !== i.k && x.info.n === i.n);
+        if (altri.length) { segna([c, ...altri], 'vince'); ding(true); }
+      } else if (sc.gioco === 'simbolo') {
+        if (i.s === '💎') { segna([c], 'vince'); ding(true); }
+      } else if (sc.gioco === 'piazza' && i.k !== 'p') {
+        const L = [[0, 1, 2], [3, 4, 5], [6, 7, 8], [0, 3, 6], [1, 4, 7], [2, 5, 8], [0, 4, 8], [2, 4, 6]], casa = (k) => celle[k];
+        let suono = 0;
+        for (const l of L.filter((l) => l.includes(i.i))) {
+          const cs = l.map(casa), aperte = cs.filter((x) => x.fatto), stesse = aperte.filter((x) => x.info.c === i.c);
+          if (aperte.length === 3 && stesse.length === 3) { segna(cs, 'vince'); suono = 2; }
+          else if (stesse.length === 2 && aperte.length === 2) { cs.filter((x) => x.fatto).forEach((x) => x.el.classList.contains('vince') || x.el.classList.add('coppia')); suono = Math.max(suono, 1); }
+        }
+        if (suono === 2) { tris(); const pr = celle.find((x) => x.info.k === 'p'); pr && pr.fatto && pr.el.classList.add('vince'); } else if (suono === 1) ding();
+      } else if (sc.gioco === 'piazza') {
+        if (celle.some((x) => x.el.classList.contains('vince'))) c.el.classList.add('vince');
+      }
+    }
+    async function grattaTutto() {
+      tutto.disabled = true; tutto.textContent = '✨ …';
+      for (const c of celle) { if (finito) break; if (c.fatto) continue; rivela(c); await new Promise((r) => setTimeout(r, 230)); }
+    }
+    async function fine() {
+      if (finito) return; finito = true; tutto.remove();
       const { data, error } = await sb.rpc('gratta_scopri', { p_id: t.id }); if (error) return toast(errMsg(error));
       const p = data?.premio || 0;
-      // evidenzio i 3 importi vincenti
-      if (p > 0) { let n = 0; griglia.querySelectorAll('.gv-cella').forEach((cl, i) => { if (t.celle[i] === p && n < 3) { cl.classList.add('vince'); n++; } }); }
       setTimeout(() => {
         esito.replaceChildren(p > 0 ? h('div', { class: 'gv-vinto' + (p >= b.costo * 10 ? ' grande' : '') }, h('small', {}, p === b.costo ? 'Biglietto rimborsato' : 'HAI VINTO'), h('b', {}, val(b, p)))
           : h('div', { class: 'gv-perso' }, h('b', {}, 'Non hai vinto…'), h('small', {}, 'Sarà per la prossima! 🍀')));
@@ -120,7 +186,8 @@ export async function openGratta() {
         D.loadGemme?.();
         azioni.replaceChildren(oggi < 10 ? h('button', { class: 'gv-btn oro', onclick: () => biglietto(tipo) }, `🎟️ Un altro · ${val(b, b.costo)}`) : h('p', { class: 'gv-nota' }, 'Per oggi hai grattato 10 biglietti: ci vediamo domani 🙂'),
           h('button', { class: 'gv-btn', onclick: vetrina }, 'Torna ai biglietti'));
-      }, 450);
+        esito.scrollIntoView?.({ behavior: 'smooth', block: 'center' });
+      }, 650);
     }
   }
   function coriandoli(n) { for (let k = 0; k < n; k++) { const s = h('span', { class: 'bo-fly' }, ['🎉', '✨', '💎', '🍀', '⭐'][k % 5]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.45 + 'px'; s.style.zIndex = 200; s.style.setProperty('--dx', (Math.random() - 0.5) * 380 + 'px'); s.style.setProperty('--dy', -80 - Math.random() * 300 + 'px'); document.body.append(s); setTimeout(() => s.remove(), 1300); } }
