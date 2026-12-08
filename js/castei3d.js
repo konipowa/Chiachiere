@@ -3,7 +3,7 @@
 // col vento; i mattoni sono corpi fisici veri (cannon-es) e crollano. Grafica gommosa: toon, colori pieni.
 import * as THREE from '../lib/three.module.min.js';
 import * as CANNON from '../lib/cannon-es.min.js';
-import { EROI, PRESET, eroe, ROWS, COLS, suono } from './castei.js?v=170';
+import { EROI, PRESET, eroe, ROWS, COLS, suono } from './castei.js?v=171';
 
 const DIST = 17, DEPTH = 3, TURNO = 23, G = 18;
 const ARMI = { // ogni eroe porta la sua arma; il cannone c'è sempre

@@ -1,6 +1,6 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=170';
+import { beep, noise, audio } from './retro/core.js?v=171';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -87,7 +87,7 @@ const snd = {
   warn: () => [0, 0.3, 0.6].forEach((d) => beep(440, 0.2, 'square', 0.03, -200, d)),
 };
 
-export function startAstro({ best = 0, onEnd, onClose, author }) {
+export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null }) {
   buildSprites();
   const root = document.createElement('div');
   root.className = 'as-root';
@@ -113,18 +113,24 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   /* ---------- stato ---------- */
   let st, raf = 0, last = performance.now(), alive = true, paused = false;
   const stars = [0, 1, 2].map((l) => Array.from({ length: 50 + l * 30 }, () => ({ x: Math.random() * 2000, y: Math.random() * 420, s: Math.random() })));
-  function newGame() {
+  function newGame(rip = null) {
     st = { t: 0, score: 0, mult: 1, multT: 0, lives: 3, bombs: 2, wave: 0, waveT: 0, spawnQ: [], ship: { x: 50, y: H / 2, vx: 0, vy: 0, inv: 120, shield: 0, lvl: 1, fire: 0, missile: 0 },
       shots: [], ebul: [], foes: [], parts: [], rings: [], pows: [], texts: [], shake: 0, boss: null, over: false, flash: 0, banner: null, bgX: 0, kills: 0, killsWave: 0, dead: 0 };
+    if (rip) { // ↩️ partita ripresa: stessi punti e stessa difficoltà dell'ondata, si parte in pausa
+      st.score = rip.score || 0; st.wave = Math.max(0, (rip.wave || 1) - 1); st.lives = rip.lives || 3; st.bombs = rip.bombs ?? 2; st.ship.lvl = rip.lvl || 3;
+    }
     nextWave();
     root.querySelector('.as-over').classList.remove('on');
     updHud();
+    if (rip) { root.querySelector('.as-paused .as-big').textContent = `↩️ RIPRESA · ONDATA ${st.wave}`; setPause(true); }
   }
+  // salvataggio automatico a ogni ondata: se esci per sbaglio (tasto indietro, chiamata…) la riprendi da qui
+  function salva() { try { if (st && !st.over && st.wave > 1) localStorage.setItem('astro-salvata', JSON.stringify({ score: st.score, wave: st.wave, lives: st.lives, bombs: st.bombs, lvl: st.ship.lvl, t: Date.now() })); } catch {} }
   const banner = (t, sub = '', dur = 140) => (st.banner = { t, sub, life: dur, dur });
 
   /* ---------- ondate ---------- */
   function nextWave() {
-    st.wave++; st.waveT = 0; st.killsWave = 0;
+    st.wave++; st.waveT = 0; st.killsWave = 0; salva();
     const n = st.wave;
     if (n % 5 === 0) { banner(`BOSS · ONDATA ${n}`, 'la Nave Madre!', 160); snd.warn(); st.spawnQ.push({ at: 150, kind: 'boss' }); return; }
     banner(`ONDATA ${n}`, n === 1 ? 'trascina il dito per muoverti' : '');
@@ -393,6 +399,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
       ${author ? `<div class="as-credit">✨ creato da ${author}</div>` : ''}</div>`;
     el.classList.add('on');
     el.querySelector('.as-again').onclick = () => newGame();
+    try { localStorage.removeItem('astro-salvata'); } catch {}
     el.querySelector('.as-quit').onclick = close;
   }
 
@@ -408,7 +415,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
   addEventListener('keydown', kd); addEventListener('keyup', ku);
   root.querySelector('.as-bomb').addEventListener('pointerdown', (e) => { e.stopPropagation(); useBomb(); });
   const pauseEl = root.querySelector('.as-paused');
-  const setPause = (v) => { paused = v; pauseEl.classList.toggle('on', v); if (!v) last = performance.now(); };
+  const setPause = (v) => { paused = v; pauseEl.classList.toggle('on', v); if (!v) { last = performance.now(); pauseEl.querySelector('.as-big').textContent = '⏸ PAUSA'; } else salva(); };
   root.querySelector('.as-pause').addEventListener('click', () => { if (st && !st.over) setPause(!paused); });
   root.querySelector('.as-resume').addEventListener('click', () => setPause(false));
   root.querySelector('.as-x').onclick = () => close();
@@ -428,7 +435,7 @@ export function startAstro({ best = 0, onEnd, onClose, author }) {
     draw();
     raf = requestAnimationFrame(loop);
   }
-  newGame();
+  newGame(ripresa);
   root.__dbg = () => st;
   raf = requestAnimationFrame(loop);
 }
