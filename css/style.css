@@ -2724,3 +2724,6 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .mis-sub { color: #8a7a5a; font-weight: 700; font-size: .78rem; }
 .cc-membri { max-height: 32px; overflow: hidden; } .cc-cerchia.aperto .cc-membri { max-height: none; }
 .cc-tutti { display: block; margin: 6px auto 0; border: 0; background: none; color: #8a83a3; font: inherit; font-size: .76rem; font-weight: 800; padding: 2px 8px; }
+.tb-conto { margin: 10px 0; text-align: center; background: linear-gradient(135deg, #2e7d4f, #1b5e3a); color: #fff; border-radius: 16px; padding: 12px; font-weight: 800; }
+.tb-conto b { font-size: 1.6rem; display: inline-block; min-width: 64px; } .tb-conto small { display: block; opacity: .85; font-weight: 700; margin-top: 2px; }
+.tb-info { margin: 10px 4px; text-align: center; font-size: .86rem; opacity: .85; font-weight: 700; }

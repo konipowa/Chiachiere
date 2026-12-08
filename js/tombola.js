@@ -54,6 +54,8 @@ export async function openTombola() {
     aggiornaGioco();
   }
   const mie = () => cartelle.filter((c) => c.user_id === S.me.id);
+  const mmss = (iso) => { const t = Math.max(0, Math.round((new Date(iso) - Date.now()) / 1000)); return `${Math.floor(t / 60)}:${String(t % 60).padStart(2, '0')}`; };
+  const conto = setInterval(() => { if (!alive) return clearInterval(conto); const el = root.querySelector('.tb-conto-n'); if (el && stato.parte_alle) { el.textContent = mmss(stato.parte_alle); if (new Date(stato.parte_alle) <= Date.now() && partita?.stato === 'attesa') carica(); } }, 1000);
   const giocatori = () => { const m = new Map(); cartelle.forEach((c) => m.set(c.user_id, (m.get(c.user_id) || 0) + 1)); return m; };
 
   function testata() {
@@ -84,9 +86,12 @@ export async function openTombola() {
       g.size ? h('div', { class: 'tb-giocatori' }, [...g].map(([u, n]) => { const p = D.person(u) || { username: '…' }; return h('div', { class: 'tb-gioc' }, D.avatarEl({ ...p, id: u }, 'sm'), h('b', {}, p.username), h('small', {}, '🎫'.repeat(n))); }))
         : h('p', { class: 'tb-vuoto' }, 'Ancora nessuno al tavolo: prendi una cartella e chiama gli amici!'),
       io ? h('div', { class: 'tb-mie' }, h('h3', { class: 'tb-h' }, `🎫 Le tue cartelle (${io}/3)`), mie().map((c) => cartellaEl(c))) : '',
+      // ⏱️ conto alla rovescia: parte da solo 3 minuti dopo che arriva il secondo giocatore
+      stato.parte_alle ? h('div', { class: 'tb-conto' }, '⏱️ Si parte tra ', h('b', { class: 'tb-conto-n' }, mmss(stato.parte_alle)), h('small', {}, 'Prendi le cartelle adesso: dopo non si può più!'))
+        : h('p', { class: 'tb-info' }, g.size >= 2 ? '' : io ? '⏳ Appena entra un altro giocatore parte il conto alla rovescia di 3 minuti. Se in 24 ore non arriva nessuno, ti restituisco le gemme.' : '🎫 Prendi una cartella: quando al tavolo siete in 2, dopo 3 minuti il bot comincia a estrarre.'),
       h('div', { class: 'tb-azioni' },
         io < 3 ? h('button', { class: 'tb-btn oro', onclick: compra, disabled: saldo < (partita?.prezzo || 5) }, io ? `🎫 Un'altra cartella · ${partita?.prezzo || 5} 💎` : `🎫 Prendi una cartella · ${partita?.prezzo || 5} 💎`) : '',
-        h('button', { class: 'tb-btn verde', onclick: inizia, disabled: g.size < 2 || !io }, g.size < 2 ? '⏳ Serve almeno un altro giocatore' : '▶ Inizia l\'estrazione'),
+        g.size >= 2 && io ? h('button', { class: 'tb-btn verde', onclick: inizia }, '▶ Parti subito, senza aspettare') : '',
         h('button', { class: 'tb-btn', onclick: chiama }, '📣 Chiama la cerchia in chat'),
         h('label', { class: 'tb-manuale' }, h('input', { type: 'checkbox', checked: manuale, onchange: (e) => { manuale = e.target.checked; try { localStorage.setItem('tb-manuale', manuale ? '1' : '0'); } catch {} disegna(); } }), ' Segno i numeri a mano, come una volta')),
       saldo < (partita?.prezzo || 5) && io < 3 ? h('p', { class: 'tb-vuoto' }, `Ti servono ${partita?.prezzo || 5} 💎 per una cartella: le guadagni giocando agli altri giochi.`) : '');
@@ -144,7 +149,10 @@ export async function openTombola() {
       h('button', { class: 'tb-btn', onclick: chiudi }, 'Esci')));
     root.append(p); if (tot) coriandoli(30);
   }
-  function disegna() { testata(); if (!partita) return; if (partita.stato === 'attesa') { lobby(); tabEl = null; } else { if (!tabEl) gioco(); else aggiornaGioco(); if (!poll && partita.stato === 'gioco') poll = setInterval(aggiorna, 1200); } }
+  function disegna() { testata(); if (!partita) return;
+    if (partita.stato === 'annullata') { corpo.replaceChildren(h('div', { class: 'tb-banco' }, h('div', { class: 'tb-tabellone-mini' }, '🎱'), h('div', {}, h('b', {}, 'Tavolo chiuso'), h('small', {}, 'Nessuno è arrivato: le gemme delle cartelle sono state restituite.'))),
+      h('button', { class: 'tb-btn oro', onclick: async () => { chiudiCanali(); alive = false; root.remove(); document.body.style.overflow = ''; openTombola(); } }, '🎱 Apri un tavolo nuovo')); return; }
+    if (partita.stato === 'attesa') { lobby(); tabEl = null; } else { if (!tabEl) gioco(); else aggiornaGioco(); if (!poll && partita.stato === 'gioco') poll = setInterval(aggiorna, 1200); } }
   // ───── realtime
   const ch = sb.channel('tombola-' + pid + Math.random())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'tombola_partite', filter: `id=eq.${pid}` }, () => carica())
