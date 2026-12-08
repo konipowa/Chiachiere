@@ -1,24 +1,24 @@
 import { PAROLE } from './parole.js';
-import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=171';
-import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=171';
-import { initMuro, openMuro } from './muro.js?v=171';
-import { ICONE } from './icone-temi.js?v=171';
-import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=171';
-import { initTavolo, refreshTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=171';
-import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=171';
-import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=171';
-import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=171';
-import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=171';
-import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=171';
-import { initSpese, openSpese } from './spese.js?v=171';
-import { initListe, openListe } from './liste.js?v=171';
-import { initTurni, openTurni } from './turni.js?v=171';
-import { momentoChatCard, initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=171';
-import { initRuota, openRuota } from './ruota.js?v=171';
-import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=171';
+import { initScacchi, chessChatCard, refreshChess, openChessGame, openChessLobby, myTurns } from './scacchi.js?v=172';
+import { initBalilla, openTornei, openTorneo, torneoChatCard, refreshTorneo } from './balilla.js?v=172';
+import { initMuro, openMuro } from './muro.js?v=172';
+import { ICONE } from './icone-temi.js?v=172';
+import { FX, FRAMES, TROFEI, TROFEO_FX, CAMPIONI, CAMPIONE_FX, TIER, fxSvg, TEMI, EMOJI, emojiEl, temaLayer } from './look.js?v=172';
+import { initTavolo, refreshTavolo, openLobby, openBoard, boardChatCard, myBoardTurns, botSetup, passaSetup, GIOCHI_TAVOLO } from './tavolo.js?v=172';
+import { initBiliardo, openPoolLobby, openPoolGame, poolChatCard, refreshPool, poolTurns } from './biliardo.js?v=172';
+import { initPuzzle, openPuzzleMenu, openPuzzleDaily, puzzleChatCard, refreshPuzzle } from './puzzle.js?v=172';
+import { initSudoku, openSudokuMenu, openSudokuDaily, sudokuChatCard, refreshSudoku } from './sudoku.js?v=172';
+import { initPonti, openPontiMenu, openPontiDaily, pontiChatCard, refreshPonti, costellazioneSvg } from './ponti.js?v=172';
+import { initPaese, openPaeseLobby, openPaese, paeseChatCard, refreshPaese } from './paese.js?v=172';
+import { initSpese, openSpese } from './spese.js?v=172';
+import { initListe, openListe } from './liste.js?v=172';
+import { initTurni, openTurni } from './turni.js?v=172';
+import { momentoChatCard, initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=172';
+import { initRuota, openRuota } from './ruota.js?v=172';
+import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=172';
 
 /* ============ CONFIG ============ */
-const VERSIONE = '171';
+const VERSIONE = '172';
 const SUPABASE_URL = 'https://nznwxjxeralilqzohazd.supabase.co';
 const SUPABASE_KEY = 'sb_publishable_daqp16bCptd0phA4K3guiQ_iuq2AzuV';
 const EMAIL_DOMAIN = 'utenti.chiacchiere.app'; // indirizzi interni: nessuna email viene mai inviata
@@ -307,7 +307,7 @@ async function openNotizie(da = 0) {
   if (da) setTimeout(() => { const cat = /^[a-z]+/.exec(String(da))?.[0] || 'top', i = CAT.findIndex(([k]) => k === cat); if (i > 0) pager.scrollLeft = i * pager.clientWidth;
     pager.querySelector(`.ntz-pan[data-cat="${cat}"] .ntz-giorno .ntz-voce[data-pos="${da}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' }); }, 250);
 }
-const vicino = () => import('./vicino.js?v=171').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
+const vicino = () => import('./vicino.js?v=172').then((m) => { m.initVicino({ S, h, toast, avatarEl, openSheet, closeSheet }); return m; });
 const offMiei = () => GIOCHI_OFF.filter(([k]) => S.negozio ? ownedUntil('offline:' + k) !== undefined : (JSON.parse(localStorage.getItem('offline-giochi') || '[]')).includes(k));
 // mi tengo sul telefono chi sono e cosa ho comprato, per quando non c'è internet
 function salvaOffline() {
@@ -345,19 +345,19 @@ function renderOffline(motivo) {
 }
 // appena c'è internet scarico in silenzio i giochi da tavolo, così poi vanno anche offline (anche per chi si unisce)
 function prefetchOffline() {
-  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=171').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
+  const go = () => { GIOCHI_TAVOLO.forEach((k, i) => setTimeout(() => import('./tavolo.js?v=172').then((t) => t.mod(k)).catch(() => {}), i * 400)); setTimeout(() => { vicino().catch(() => {}); import('./vendor/qrcode.mjs').catch(() => {}); fetch('js/vendor/jsqr.js').catch(() => {}); }, 4000); };
   setTimeout(() => (window.requestIdleCallback ? requestIdleCallback(go, { timeout: 5000 }) : go()), 15000);
 }
 initMuro({ diciNotizia: (n) => diciNotizia(n), momento: async () => { if (!S.momento || S.momento.cerchia !== S.circleId) await caricaMomento(); return statoMuro(); }, cardMomento: (shell) => cardMomento(shell), threadNotizia: (n, o) => threadNotizia(n, o), caricaCommenti: () => caricaCommenti(), notizie: async () => { if (!notizieOn()) return []; if (!S.notizie) { S.nzP = S.nzP || caricaNotizie(); await S.nzP; } return [...(S.notizie || []), ...(S.notizieExtra || []).filter((n, i, a) => a.findIndex((x) => x.sezione === n.sezione) === i)]; }, openNotizie: (i) => openNotizie(i), SKINS: () => SKINS, provaSkin: (sk) => provaSkin(sk), provaUsata: (sk) => provaUsata(sk), haSkin: (sk) => ownedUntil(`skin:${sk.gioco}-${sk.id}`) !== undefined, openNegozio: (t) => openNegozio(t), sb, S, h, person, avatarEl, toast, errMsg, todayRome: () => todayRome(), PAROLE, fill: (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false)), gameCatalog: () => gameCatalog(), playGame: (g) => playGame(g), dayLabel: (d) => dayLabel(d), render: () => render() });
 // ⚡ giochi pesanti caricati solo quando li apri (l'avvio dell'app resta leggero)
 const lazy = (path, init, open) => { let m = null; return async (...a) => { if (!m) { m = await import(path); m[init](LAZY_DEPS()); } return m[open](...a); }; };
 const LAZY_DEPS = () => ({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, skinAttiva: (g) => skinAttiva(g), loadGemme: () => loadGemme() });
-const openBorgo = lazy('./borgo.js?v=171', 'initBorgo', 'openBorgo');
-const openPoker = lazy('./poker.js?v=171', 'initPoker', 'openPoker');
-const openTombola = lazy('./tombola.js?v=171', 'initTombola', 'openTombola');
-const openCastei = lazy('./castei.js?v=171', 'initCastei', 'openCastei');
-const openGratta = lazy('./gratta.js?v=171', 'initGratta', 'openGratta');
-const openParolaInfinita = lazy('./parola-infinita.js?v=171', 'initParolaInfinita', 'openParolaInfinita');
+const openBorgo = lazy('./borgo.js?v=172', 'initBorgo', 'openBorgo');
+const openPoker = lazy('./poker.js?v=172', 'initPoker', 'openPoker');
+const openTombola = lazy('./tombola.js?v=172', 'initTombola', 'openTombola');
+const openCastei = lazy('./castei.js?v=172', 'initCastei', 'openCastei');
+const openGratta = lazy('./gratta.js?v=172', 'initGratta', 'openGratta');
+const openParolaInfinita = lazy('./parola-infinita.js?v=172', 'initParolaInfinita', 'openParolaInfinita');
 initPuzzle({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, todayRome, saveScore, skinAttiva: (g) => skinAttiva(g) });
 initPaese({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm });
 initCalendario({ sb, S, h, person, avatarEl, toast, errMsg, openSheet, closeSheet, askConfirm, compleanni: () => uscita('compleanni') });
@@ -1381,6 +1381,13 @@ function olvChatCard(m, w) {
       h('div', { class: 'olv-timbro small' }, `INDOVINATA ${n}/6`)),
     h('div', { class: 'olv-chat-f' }, `🖋️ battuta a macchina da ${w.username}`, h('span', {}, 'Vuoi anche tu la skin? 🛍️')));
 }
+// anche i vecchi messaggi "Chi mi batte?" (senza link) portano al gioco che nominano
+function apriSfida(m) {
+  if (m.apri) return m.apri;
+  if (!/Chi mi batte|Chi la prova/.test(m.body || '')) return null;
+  const g = gameCatalog().find((x) => x.prog && (m.body.includes(x.name) || (x.id === 'tessere' && m.body.includes('Parole a Tessere'))));
+  return g ? 'gioco:' + g.id : null;
+}
 function appendMsg(m, scroll) {
   const list = document.getElementById('chat'); if (!list) return;
   if (list.querySelector(`[data-id="${m.id}"]`)) return;
@@ -1394,6 +1401,7 @@ function appendMsg(m, scroll) {
     : /^✨ Costellazione «/.test(m.body || '') ? stelleChatCard(m, w)
     : /^🤠 WANTED · Riflessi/.test(m.body || '') ? westChatCard(m, w)
     : /^🔤 Parola del giorno [1-6]\/6/.test(m.body || '') && m.body.includes('🖋️ battuta a macchina') ? olvChatCard(m, w)
+    : apriSfida(m) ? h('div', { class: 'bubble sfida-rec', onclick: () => runAction({ apri: apriSfida(m) }) }, m.body, h('button', { class: 'sfida-rec-btn', onclick: (e) => { e.stopPropagation(); runAction({ apri: apriSfida(m) }); } }, me ? '🎮 Gioca ancora' : '🎮 Raccogli la sfida'))
     : h('div', { class: 'bubble' }, m.body);
   const row = h('div', { class: 'msg' + (me ? ' me' : ''), 'data-id': m.id },
     me ? null : avatarEl(w, 'sm'),
@@ -2143,14 +2151,13 @@ async function openTessere() {
   const key = `parole-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'parole').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTessere } = await import('./tessere.js?v=171');
+  const { startTessere } = await import('./tessere.js?v=172');
   startTessere({
     level,
     onWin: async (next) => {
       ggSegna('parole');
       localStorage.setItem(key, next);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'parole', level: next, updated_at: new Date().toISOString() });
-      if ((next - 1) % 10 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔤 Ho finito il livello ${next - 1} di Parole a Tessere! Chi mi batte?` }).then(() => {});
+      await salvaRecord('parole', next);
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
@@ -2304,7 +2311,7 @@ function showGift(g) {
 }
 
 async function openGrotta() {
-  const { startGrotta } = await import('./grotta.js?v=171');
+  const { startGrotta } = await import('./grotta.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'grotta').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('grotta-best') || 0);
   startGrotta({
@@ -2313,15 +2320,32 @@ async function openGrotta() {
       ggSegna('grotta', score);
       if (!rec) return;
       best = score; localStorage.setItem('grotta-best', score);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'grotta', level: score, updated_at: new Date().toISOString() });
-      if (floor >= 3) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🔫 Nuovo record nella Grotta dei Proiettili: ${score.toLocaleString('it-IT')} punti, arrivato al piano ${floor}! Chi scende più giù?` }).then(() => {});
+      await salvaRecord('grotta', score);
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
 }
 
+// 🏆 "Chi mi batte?" (idea di Edima): salvo il record e, se hai superato tutti nella cerchia, lo scrivo in chat
+// con un bottone che porta dritto al gioco. Vale per tutti i giochi con la classifica.
+const A_PUNTI = new Set(['astro', 'grotta', 'blocchi', 'palline']);
+async function salvaRecord(prog, v) {
+  const { data: mio } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', prog).maybeSingle();
+  const prima = mio?.level || 0; if (v <= prima) return;
+  await sb.from('game_progress').upsert({ user_id: S.me.id, game: prog, level: v, updated_at: new Date().toISOString() });
+  const g = gameCatalog().find((x) => x.prog === prog); if (!g || !S.circleId || !S.members) return;
+  const altri = [...S.members.keys()].filter((id) => id !== S.me.id); if (!altri.length) return;
+  const { data: top } = await sb.from('game_progress').select('level').eq('game', prog).in('user_id', altri).order('level', { ascending: false }).limit(1);
+  const M = top?.[0]?.level || 0, punti = A_PUNTI.has(prog);
+  if (v <= M) return;
+  const sorpasso = prima <= M, salto = punti ? v >= prima * 1.2 : v % 10 === 0;
+  if (!sorpasso && !salto) return;
+  const quanto = punti ? `${v.toLocaleString('it-IT')} punti` : `livello ${v}`;
+  sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, apri: 'gioco:' + g.id,
+    body: `${g.ico} Nuovo record della cerchia a ${g.name}: ${quanto}! Chi mi batte? 🏆` }).then(() => {});
+}
 async function openAstro() {
-  const { startAstro } = await import('./astro.js?v=171');
+  const { startAstro } = await import('./astro.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'astro').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('astro-best') || 0);
   // ↩️ c'è una partita interrotta? (salvata sul telefono, o rimessa da Kamy sul server)
@@ -2345,14 +2369,14 @@ async function openAstro() {
       ggSegna('astro', score);
       if (!rec) return;
       best = score; localStorage.setItem('astro-best', score);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'astro', level: score, updated_at: new Date().toISOString() });
+      await salvaRecord('astro', score);
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
 }
 
 async function openMahjong() {
-  const { startMahjong } = await import('./mahjong.js?v=171');
+  const { startMahjong } = await import('./mahjong.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'mahjong').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('mahjong-fatti') || 0);
   startMahjong({
@@ -2360,7 +2384,7 @@ async function openMahjong() {
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('mahjong-fatti', lvl);
       ggSegna('mahjong');
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'mahjong', level: lvl, updated_at: new Date().toISOString() });
+      await salvaRecord('mahjong', lvl);
       checkTrofei();
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
@@ -2368,7 +2392,7 @@ async function openMahjong() {
 }
 
 async function openTravasi() {
-  const { startTravasi } = await import('./travasi.js?v=171');
+  const { startTravasi } = await import('./travasi.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'travasi').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('travasi-fatti') || 0); let best = done;
   startTravasi({
@@ -2376,14 +2400,14 @@ async function openTravasi() {
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('travasi-fatti', lvl);
       ggSegna('travasi');
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'travasi', level: lvl, updated_at: new Date().toISOString() });
+      await salvaRecord('travasi', lvl);
       checkTrofei();
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
 }
 async function openViti() {
-  const { startViti } = await import('./viti.js?v=171');
+  const { startViti } = await import('./viti.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'viti').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('viti-fatti') || 0); let best = done;
   startViti({
@@ -2391,14 +2415,14 @@ async function openViti() {
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('viti-fatti', lvl);
       ggSegna('viti');
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'viti', level: lvl, updated_at: new Date().toISOString() });
+      await salvaRecord('viti', lvl);
       checkTrofei();
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
 }
 async function openFounder() {
-  const { startFounder } = await import('./founder.js?v=171');
+  const { startFounder } = await import('./founder.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'founder').maybeSingle();
   const done = Math.max(data?.level || 0, +localStorage.getItem('founder-fatti') || 0);
   const people = [...S.members.values()].filter((p) => p.id !== S.me.id); let best = done;
@@ -2407,7 +2431,7 @@ async function openFounder() {
     onWin: async (lvl) => {
       if (lvl <= best) return; best = lvl; localStorage.setItem('founder-fatti', lvl);
       ggSegna('founder');
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'founder', level: lvl, updated_at: new Date().toISOString() });
+      await salvaRecord('founder', lvl);
       checkTrofei();
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
@@ -2415,7 +2439,7 @@ async function openFounder() {
 }
 
 async function openBlocchi() {
-  const { startBlocchi } = await import('./blocchi.js?v=171');
+  const { startBlocchi } = await import('./blocchi.js?v=172');
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'blocchi').maybeSingle();
   let best = Math.max(data?.level || 0, +localStorage.getItem('blocchi-best') || 0);
   startBlocchi({
@@ -2424,7 +2448,7 @@ async function openBlocchi() {
       ggSegna('blocchi', score);
       if (!rec) return;
       best = score; localStorage.setItem('blocchi-best', score);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'blocchi', level: score, updated_at: new Date().toISOString() });
+      await salvaRecord('blocchi', score);
       checkTrofei();
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
@@ -2432,7 +2456,7 @@ async function openBlocchi() {
 }
 
 async function openRetro(gioco) {
-  const { startRetro } = await import('./retro/hub.js?v=171');
+  const { startRetro } = await import('./retro/hub.js?v=172');
   startRetro({ sb, S, toast, errMsg, onClose: () => { if (S.tab === 'giochi') render(); } }, { gioco });
 }
 
@@ -2440,14 +2464,13 @@ async function openBus() {
   const key = `bus-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'bus').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startBus } = await import('./bus.js?v=171');
+  const { startBus } = await import('./bus.js?v=172');
   startBus({
     level, skin: skinAttiva('bus'),
     onWin: async (next) => {
       ggSegna('bus');
       localStorage.setItem(key, next);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'bus', level: next, updated_at: new Date().toISOString() });
-      if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: skinAttiva('bus') === 'trieste' ? `🚋 Go portà tuti a casa: livello ${next - 1} di Ingorgo di Bus, a Trieste! Chi me bati?` : `🚌 Ho finito il livello ${next - 1} di Ingorgo di Bus! Chi mi batte?` }).then(() => {});
+      await salvaRecord('bus', next);
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
@@ -2457,14 +2480,13 @@ async function openTopolini() {
   const key = `topolini-${S.me.id}`;
   const { data } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'topolini').maybeSingle();
   const level = Math.max(+localStorage.getItem(key) || 1, data?.level || 1);
-  const { startTopolini } = await import('./topolini.js?v=171');
+  const { startTopolini } = await import('./topolini.js?v=172');
   startTopolini({
     level,
     onWin: async (next) => {
       ggSegna('topolini');
       localStorage.setItem(key, next);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'topolini', level: next, updated_at: new Date().toISOString() });
-      if ((next - 1) % 5 === 0) sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🐭 Ho finito il livello ${next - 1} di Topolini Golosi! Chi mi batte? 🧀` }).then(() => {});
+      await salvaRecord('topolini', next);
     },
     onClose: () => { if (S.tab === 'giochi') render(); },
   });
@@ -2505,14 +2527,7 @@ function openPalline() {
       const sc = Math.floor(+d.score || 0); parziale = 0;
       if (sc <= 0) return;
       ggSegna('palline', sc);
-      const { data: mine } = await sb.from('game_progress').select('level').eq('user_id', S.me.id).eq('game', 'palline').maybeSingle();
-      if (mine && mine.level >= sc) return;
-      const ids = [...S.members.keys()].filter((id) => id !== S.me.id);
-      const { data: top } = await sb.from('game_progress').select('level').eq('game', 'palline').in('user_id', ids).order('level', { ascending: false }).limit(1);
-      await sb.from('game_progress').upsert({ user_id: S.me.id, game: 'palline', level: sc, updated_at: new Date().toISOString() });
-      if (!top?.length || sc > top[0].level) {
-        sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🐠 Nuovo record della cerchia a Palline d'Acquario: ${sc.toLocaleString('it-IT')} punti! Chi mi batte?` }).then(() => {});
-      }
+      await salvaRecord('palline', sc);
     },
   });
 }
@@ -2683,7 +2698,7 @@ function gameParola() {
 async function gameRiflessi() {
   const { data: done } = await sb.from('game_scores').select('score').eq('user_id', S.me.id).eq('game', 'riflessi').eq('day', todayRome()).maybeSingle();
   if (skinAttiva('riflessi') === 'west') {
-    const { riflessiWest } = await import('./farwest.js?v=171');
+    const { riflessiWest } = await import('./farwest.js?v=172');
     riflessiWest({ done, me: S.me, salva: (avg, det) => saveScore('riflessi', avg, det),
       chat: async (body) => { const { error } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body }); if (error) toast(errMsg(error)); return !error; },
       onClose: () => { if (S.tab === 'giochi') render(); } });

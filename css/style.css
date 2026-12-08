@@ -2932,3 +2932,6 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .c3-fuoco:active { transform: translateX(-50%) translateY(4px); box-shadow: 0 1px 0 #2a1a3a; }
 .c3-avviso { position: absolute; left: 50%; top: 30%; transform: translate(-50%, 0) scale(.6); opacity: 0; z-index: 3; pointer-events: none; color: #fff; font-weight: 900; font-size: 1.35rem; -webkit-text-stroke: 1.2px #2a1a3a; text-shadow: 0 3px 0 #2a1a3a; white-space: nowrap; transition: transform .25s cubic-bezier(.3,1.6,.5,1), opacity .2s; }
 .c3-avviso.su { transform: translate(-50%, 0) scale(1); opacity: 1; } .c3-avviso.via { opacity: 0; }
+/* 🏆 "Chi mi batte?" in chat: si tocca e si gioca */
+.bubble.sfida-rec { background: linear-gradient(160deg, #fff3c4, #ffe08a); color: #3b2a00; cursor: pointer; border: 2px solid #f0b429; }
+.sfida-rec-btn { display: block; width: 100%; margin-top: 8px; border: 0; border-radius: 12px; padding: 8px; font-weight: 800; background: #2a1a3a; color: #fff; }
