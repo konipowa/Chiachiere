@@ -262,12 +262,12 @@ export function startTravasi({ level, onWin, onClose }) {
   // 🤔 vicolo cieco "silenzioso": se da qui non si vince più, il bottone giusto pulsa piano;
   // se poi resti fermo 15 secondi senza muovere (come Andrea, che non vedeva mosse utili) arriva l'avviso.
   function guardaVicolo() {
-    clearTimeout(attesa); if (consiglio) { consiglio = null; draw(); }
+    clearTimeout(attesa);
     const m0 = moves; setTimeout(() => {
       if (!alive || won || moves !== m0) return;
       const LIM = 40000, r = risolvi(T, LIM); if (r.ok || r.nodi > LIM) return;
       const conExtra = !extra && risolvi([...T, []], LIM).ok;
-      consiglio = conExtra ? 'extra' : undos && hist.length ? 'annulla' : 'ricomincia'; draw();
+      // (niente bottone che pulsa: Kamy preferisce solo l'avviso dopo 15 secondi fermo)
       attesa = setTimeout(() => {
         if (!alive || won || moves !== m0 || document.querySelector('.tv-over')) return;
         if (conExtra) avviso('🤔 Sembra che non ci siano mosse utili', 'Le mosse che restano girano solo in tondo: forse è il caso di usare la provetta extra.', [['🧪 Usa la provetta extra', addTube]]);
