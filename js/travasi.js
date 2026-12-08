@@ -95,7 +95,7 @@ function livello(P, d, A, lo, hi) { // profondità h tale che l'area con p·d >=
 }
 
 export function startTravasi({ level, onWin, onClose }) {
-  let L = level, T, Hd, sel = -1, hist, moves, undos, extra, won, busy = false;
+  let L = level, T, Hd, sel = -1, hist, moves, undos, extra, won, busy = false, visite = new Map();
   const root = document.createElement('div'); root.className = 'tv-root';
   document.body.append(root); document.body.style.overflow = 'hidden';
   const SAVE = 'travasi-partita';
@@ -109,7 +109,7 @@ export function startTravasi({ level, onWin, onClose }) {
     L = lv; const g = genera(L);
     let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {}
     if (!fresh && sv && sv.L === L) ({ T, Hd, moves, undos, extra } = sv); else { T = g.tubes.map((t) => t.slice()); Hd = g.hidden.map((h) => h.slice()); moves = 0; undos = 5; extra = false; }
-    hist = []; sel = -1; won = false; festa = 0; rifaiV(); layout(); draw();
+    hist = []; sel = -1; won = false; festa = 0; visite = new Map(); rifaiV(); layout(); draw();
     if (L === 1 && !localStorage.getItem('travasi-regole')) { localStorage.setItem('travasi-regole', '1'); regole(); }
     if (L === 12 && !localStorage.getItem('travasi-nascosti')) { localStorage.setItem('travasi-nascosti', '1'); avviso('❓ Strati nascosti', 'Da qui alcuni strati sono coperti: scopri il colore quando arriva in cima alla provetta.'); }
   }
@@ -255,16 +255,21 @@ export function startTravasi({ level, onWin, onClose }) {
   }
   function mosseDisponibili() { for (let i = 0; i < T.length; i++) for (let j = 0; j < T.length; j++) if (i !== j && canPour(T[i], T[j]) && !(done(T[i]))) return true; return false; }
   function undo() { if (!hist.length || !undos || busy || won) return; const h = hist.pop(); T = h.T; Hd = h.Hd; undos--; moves++; sel = -1; rifaiV(); draw(); save(); tin(0.9); }
-  function addTube() { if (extra || won) return; extra = true; T.push([]); Hd.push([]); V.push({ lift: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: [], bolle: [], chiusa: 0, glow: 0, salto: 1 }); layout(); draw(); save(); tin(1.2); navigator.vibrate?.(10); }
-  // ci sono mosse, ma nessuna porta alla vittoria: lo diciamo subito invece di lasciar girare in tondo
-  let vicoloVisto = -1;
+  function addTube() { if (extra || won) return; extra = true; visite = new Map(); T.push([]); Hd.push([]); V.push({ lift: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: [], bolle: [], chiusa: 0, glow: 0, salto: 1 }); layout(); draw(); save(); tin(1.2); navigator.vibrate?.(10); }
+  // 🌀 girare in tondo: non avviso più appena la partita è persa (era invadente, idea di Kamy).
+  // Lascio giocare; se torni nella STESSA situazione per la 3ª volta (cioè hai rifatto il giro 2 volte) te lo faccio notare.
+  const chiave = (ts) => ts.map((t) => t.join(',')).sort().join('|');
   function controllaVicolo() {
+    const k = chiave(T), c = (visite.get(k) || 0) + 1; visite.set(k, c);
+    if (c < 3) return;
     const m0 = moves; setTimeout(() => {
-      if (!alive || won || moves !== m0 || vicoloVisto === moves) return;
-      const LIM = 40000, r = risolvi(T, LIM); if (r.ok || r.nodi > LIM) return; // risolvibile, o troppo difficile da dire: zitti
-      if (!extra) { const r2 = risolvi([...T, []], LIM); if (r2.ok) { vicoloVisto = moves; return avviso('🧪 Serve una provetta in più', 'Da qui non ne esci con le provette che hai. Usa la provetta extra, oppure "Annulla" per tornare indietro.'); } if (r2.nodi > LIM) return; }
-      vicoloVisto = moves;
-      avviso('🌀 Vicolo cieco', 'Da qui non si può più vincere: le mosse che restano girano solo in tondo. Torna indietro con "Annulla"' + (undos && hist.length ? '' : ' (li hai finiti)') + ' oppure ricomincia il livello.', [['🔄 Ricomincia', () => { setup(L, true); save(); }]]);
+      if (!alive || won || moves !== m0) return;
+      visite = new Map(); // dopo l'avviso si riparte da zero: niente avvisi a raffica
+      const LIM = 40000, r = risolvi(T, LIM), perso = !r.ok && r.nodi <= LIM;
+      const conExtra = !extra && perso && risolvi([...T, []], LIM).ok;
+      if (conExtra) return avviso('🌀 Stai rifacendo sempre le stesse mosse?', 'Forse è il caso di usare la provetta extra: da qui con quelle che hai non se ne esce.', [['🧪 Usa la provetta extra', addTube]]);
+      if (perso) return avviso('🌀 Stai rifacendo sempre le stesse mosse?', undos && hist.length ? 'Da qui non si può più vincere: torna indietro con "Annulla" oppure ricomincia il livello.' : 'Da qui non si può più vincere: ricomincia il livello.', [['🔄 Ricomincia', () => { setup(L, true); save(); }]]);
+      avviso('🌀 Stai girando in tondo?', 'Stai rifacendo sempre le stesse mosse. Prova un\'altra strada' + (extra ? '' : ', oppure aiutati con la provetta extra') + '.');
     }, 350);
   }
   function bloccato() {
