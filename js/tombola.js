@@ -80,7 +80,7 @@ export async function openTombola() {
   function lobby() {
     const g = giocatori(), io = mie().length, saldo = S.gemme?.saldo ?? 0;
     corpo.replaceChildren(
-      h('div', { class: 'tb-banco' }, h('div', { class: 'tb-tabellone-mini' }, '🎱'), h('div', {}, h('small', {}, 'MONTEPREMI'), h('b', {}, `${stato.montepremi || 0} 💎`), h('small', {}, `Ogni cartella ${partita?.prezzo || 5} 💎 · si vince quello che mettono i giocatori`))),
+      h('div', { class: 'tb-banco' }, h('div', { class: 'tb-tabellone-mini' }, '🎱'), h('div', {}, h('small', {}, 'MONTEPREMI'), h('b', {}, `${stato.montepremi ?? 0} 💎`), h('small', {}, `Ogni cartella ${partita?.prezzo || 5} 💎 · si vince quello che mettono i giocatori`))),
       h('div', { class: 'tb-premi-lista' }, PREMI.map(([, nome], i) => h('span', {}, `${nome.replace('!', '')} ${[10, 15, 15, 20, 40][i]}%`))),
       h('h3', { class: 'tb-h' }, `👥 Al tavolo (${g.size})`),
       g.size ? h('div', { class: 'tb-giocatori' }, [...g].map(([u, n]) => { const p = D.person(u) || { username: '…' }; return h('div', { class: 'tb-gioc' }, D.avatarEl({ ...p, id: u }, 'sm'), h('b', {}, p.username), h('small', {}, '🎫'.repeat(n))); }))
@@ -98,7 +98,7 @@ export async function openTombola() {
   }
   async function compra(e) { e.currentTarget.disabled = true; ac(); const { error: er } = await sb.rpc('tombola_compra', { p_partita: pid, p_quante: 1 }); if (er) { toast(errMsg(er)); e.currentTarget.disabled = false; return; } sSegna(); D.loadGemme?.(); await carica(); }
   async function inizia(e) { e.currentTarget.disabled = true; ac(); const { error: er } = await sb.rpc('tombola_inizia', { p_partita: pid }); if (er) { toast(errMsg(er)); e.currentTarget.disabled = false; return; } await carica(); }
-  async function chiama(e) { e.currentTarget.disabled = true; const { error: er } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🎱 TOMBOLA · si gioca!\nMontepremi ${stato.montepremi || 0} 💎 · cartella ${partita?.prezzo || 5} 💎\nPrendi la tua cartella prima che inizi l'estrazione` }); toast(er ? errMsg(er) : 'Ho chiamato la cerchia! 📣'); }
+  async function chiama(e) { e.currentTarget.disabled = true; const { error: er } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🎱 TOMBOLA · si gioca!\nMontepremi ${stato.montepremi ?? 0} 💎 · cartella ${partita?.prezzo || 5} 💎\nPrendi la tua cartella prima che inizi l'estrazione` }); toast(er ? errMsg(er) : 'Ho chiamato la cerchia! 📣'); }
 
   // ───── estrazione
   let ballEl, smorfiaEl, contaEl, tabEl, premiEl, cartBox, anelloEl;
@@ -115,7 +115,7 @@ export async function openTombola() {
     if (!tabEl) return; const estr = stato.estratti || [], ultimo = estr[estr.length - 1];
     const set = new Set(estr); tabEl.querySelectorAll('span').forEach((s) => s.classList.toggle('on', set.has(+s.dataset.n)));
     if (ultimo) { tabEl.querySelector(`[data-n="${ultimo}"]`)?.classList.add('ultimo'); }
-    contaEl.textContent = `${estr.length} di 90 estratti · montepremi ${stato.montepremi} 💎`;
+    contaEl.textContent = `${estr.length} di 90 estratti · montepremi ${stato.montepremi ?? 0} 💎`;
     corpo.querySelector('.tb-ultimi')?.replaceChildren(...estr.slice(-6, -1).reverse().map((n) => h('i', {}, n)));
     if (tutto && ultimo) { ballEl.firstChild.textContent = ultimo; smorfiaEl.textContent = SMORFIA[ultimo] || ''; }
     premiEl.replaceChildren(...PREMI.map(([k, nome]) => { const pr = (stato.premi || []).find((x) => x.tipo === k), mio = pr?.vincitori?.some((v) => v.user_id === S.me.id);

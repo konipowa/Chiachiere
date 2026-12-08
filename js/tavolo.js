@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=156'), affari: () => import('./affari.js?v=156'), delitto: () => import('./delitto.js?v=156'), forza: () => import('./forza.js?v=156'), dama: () => import('./dama.js?v=156'), navale: () => import('./navale.js?v=156'), ludo: () => import('./ludo.js?v=156'), carcarso: () => import('./carcarso.js?v=156') };
+const MODS = { conquista: () => import('./conquista.js?v=157'), affari: () => import('./affari.js?v=157'), delitto: () => import('./delitto.js?v=157'), forza: () => import('./forza.js?v=157'), dama: () => import('./dama.js?v=157'), navale: () => import('./navale.js?v=157'), ludo: () => import('./ludo.js?v=157'), carcarso: () => import('./carcarso.js?v=157') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -328,7 +328,7 @@ export function boardChatCard(id) {
       D.h('div', { class: 'bg-card-avs' }, g.players.map((pid) => D.avatarEl(D.person(pid), 'sm'))),
       D.h('div', { class: 'cc-status' + ((g.status === 'in_corso' && g.turn === me) || must ? ' me' : '') }, stato),
       D.h('div', { class: 'row wrap', style: 'margin-top:8px;gap:6px' },
-        must ? D.h('button', { class: 'btn small', onclick: async () => { const { error } = await D.sb.rpc('bg_respond', { p_game: id, p_accept: true }); if (error) return D.toast(D.errMsg(error)); openBoard(id); } }, '✅ Gioco!') : null,
+        must ? D.h('button', { class: 'btn small', onclick: async () => { const { error } = await D.sb.rpc('bg_respond', { p_game: id, p_accept: true }); if (error) D.toast(D.errMsg(error)); openBoard(id); } }, '✅ Gioco!') : null,
         D.h('button', { class: 'btn small ghost', onclick: () => openBoard(id) }, g.status === 'in_corso' ? 'Apri la partita' : 'Guarda')));
   })();
   return box;
