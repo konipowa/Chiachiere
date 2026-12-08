@@ -2713,3 +2713,14 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .cc-membri { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 8px; }
 .cc-m { display: inline-flex; align-items: center; gap: 5px; background: #f4f1fb; border-radius: 99px; padding: 2px 10px 2px 2px; font-size: .8rem; font-weight: 700; }
 .cc-m .avatar.sm { width: 26px !important; height: 26px !important; font-size: .95rem; }
+/* 🎯 missioni del giorno */
+.mis { background: linear-gradient(160deg, #fff, #fff6ea); } .mis.fatto { background: linear-gradient(160deg, #f1fff5, #e3f9ea); }
+.mis-top { display: flex; align-items: center; justify-content: space-between; } .mis-top h2 { margin: 0; }
+.mis-n { font-weight: 900; background: #ff7a59; color: #fff; border-radius: 99px; padding: 3px 10px; font-size: .85rem; } .mis.fatto .mis-n { background: #1f9d55; }
+.mis-r { display: flex; align-items: center; gap: 10px; width: 100%; border: 0; background: #fff; border-radius: 14px; padding: 10px 12px; margin-top: 8px; font: inherit; text-align: left; box-shadow: 0 2px 8px rgba(120,80,20,.07); color: inherit; }
+.mis-r.ok { opacity: .7; } .mis-r.ok .mis-t { text-decoration: line-through; }
+.mis-e { font-size: 1.4rem; width: 30px; text-align: center; } .mis-t { flex: 1; font-weight: 700; font-size: .92rem; } .mis-g { font-weight: 900; font-size: .8rem; color: #7c5cff; white-space: nowrap; } .mis-r.ok .mis-g { color: #1f9d55; }
+.mis-bar { height: 8px; border-radius: 99px; background: #f0e6d6; margin: 12px 0 6px; overflow: hidden; } .mis-bar i { display: block; height: 100%; background: linear-gradient(90deg, #ffb627, #ff7a59); border-radius: 99px; transition: width .4s; }
+.mis-sub { color: #8a7a5a; font-weight: 700; font-size: .78rem; }
+.cc-membri { max-height: 32px; overflow: hidden; } .cc-cerchia.aperto .cc-membri { max-height: none; }
+.cc-tutti { display: block; margin: 6px auto 0; border: 0; background: none; color: #8a83a3; font: inherit; font-size: .76rem; font-weight: 800; padding: 2px 8px; }

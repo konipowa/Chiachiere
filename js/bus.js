@@ -45,7 +45,7 @@ export function makeLevel(level) {
 
 /* ---------------- gioco ---------------- */
 export function startBus({ level: startLevel = 1, onWin, onClose, skin = null }) {
-  const TSP = skin === 'trieste' ? import('./bus-trieste.js?v=150') : null; let TS = null;
+  const TSP = skin === 'trieste' ? import('./bus-trieste.js?v=151') : null; let TS = null;
   const root = document.createElement('div');
   root.className = 'bus-root';
   root.innerHTML = `<div class="bus-top"><button class="topo-x" aria-label="Chiudi">✕</button><div class="bus-title"><b>🚌 Ingorgo di Bus</b><span></span></div>

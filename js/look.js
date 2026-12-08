@@ -93,6 +93,7 @@ export const TROFEI = [
   ['giocatore', '🎮', 'Giocatore', 'partite giocate', [10, 50, 200]],
   ['esploratore', '🧭', 'Esploratore', 'giochi diversi provati', [5, 10, 20]],
   ['costante', '🔥', 'Costante', 'giorni di fila a giocare', [3, 7, 30]],
+  ['missioni', '🎯', 'Missioni', 'giorni con le missioni completate', [7, 14, 30]],
   ['chiacchierone', '💬', 'Chiacchierone', 'messaggi in chat', [100, 1000, 5000]],
   ['parola', '🔤', 'Parola del giorno', 'parole indovinate', [5, 20, 60]],
   ['sudoku', '🔢', 'Sudoku', 'sudoku del giorno risolti', [3, 15, 50]],
