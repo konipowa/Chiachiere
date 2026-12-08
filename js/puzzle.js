@@ -320,7 +320,8 @@ export function refreshPuzzle(msgId) {
 let view = null;
 async function play(spec) {
   closeView();
-  const root = D.h('div', { class: 'chess-root pz-root' });
+  const MOS = D.skinAttiva?.('puzzle') === 'mosaico'; // 🏛️ skin Mosaico di Aquileia
+  const root = D.h('div', { class: 'chess-root pz-root' + (MOS ? ' pz-mosaico' : '') });
   document.body.append(root); document.body.style.overflow = 'hidden';
   const [cols, rows] = GRID[spec.n] || GRID[24];
   const canvas = D.h('canvas', { class: 'pz-canvas' }), ctx = canvas.getContext('2d');
@@ -340,6 +341,25 @@ async function play(spec) {
   const r0 = rng(spec.seed || 12345), H = [], V = [];
   for (let r = 0; r < rows; r++) { H.push([]); V.push([]); for (let c = 0; c < cols; c++) { H[r].push(r0() < 0.5 ? 1 : -1); V[r].push(r0() < 0.5 ? 1 : -1); } }
   let CW = 0, CH = 0, bx = 0, by = 0, bw = 0, bh = 0, pw = 0, ph = 0, dpr = 1;
+  // 💎 skin Mosaico: i pezzi sono pietruzze irregolari che si incastrano (vertici spostati a caso, condivisi tra vicini)
+  const VX = [], MH = [], MV = [];
+  if (MOS) {
+    const rj = rng((spec.seed || 12345) * 3 + 7), J = 0.2;
+    for (let r = 0; r <= rows; r++) { VX.push([]); for (let c = 0; c <= cols; c++) {
+      const bordoX = c === 0 || c === cols, bordoY = r === 0 || r === rows;
+      VX[r].push([c + (bordoX ? 0 : (rj() - 0.5) * 2 * J), r + (bordoY ? 0 : (rj() - 0.5) * 2 * J)]); } }
+    // punto a metà di ogni lato, un po' spinto in fuori o in dentro: le pietre non sono quadrate
+    for (let r = 0; r <= rows; r++) { MH.push([]); for (let c = 0; c < cols; c++) { const a = VX[r][c], b = VX[r][c + 1], k = r === 0 || r === rows ? 0 : (rj() - 0.5) * 0.22; MH[r].push([(a[0] + b[0]) / 2, (a[1] + b[1]) / 2 + k]); } }
+    for (let r = 0; r < rows; r++) { MV.push([]); for (let c = 0; c <= cols; c++) { const a = VX[r][c], b = VX[r + 1][c], k = c === 0 || c === cols ? 0 : (rj() - 0.5) * 0.22; MV[r].push([(a[0] + b[0]) / 2 + k, (a[1] + b[1]) / 2]); } }
+  }
+  function pietra(p) { // contorno morbido che passa per i punti a metà dei lati, con gli angoli arrotondati
+    const P = [VX[p.r][p.c], MH[p.r][p.c], VX[p.r][p.c + 1], MV[p.r][p.c + 1], VX[p.r + 1][p.c + 1], MH[p.r + 1][p.c], VX[p.r + 1][p.c], MV[p.r][p.c]]
+      .map(([u, v]) => [(u - p.c) * pw, (v - p.r) * ph]);
+    const path = new Path2D(), mid = (a, b) => [(a[0] + b[0]) / 2, (a[1] + b[1]) / 2], n = P.length;
+    const m0 = mid(P[n - 1], P[0]); path.moveTo(m0[0], m0[1]);
+    for (let i = 0; i < n; i++) { const a = P[i], b = mid(P[i], P[(i + 1) % n]); path.quadraticCurveTo(a[0], a[1], b[0], b[1]); }
+    path.closePath(); return path;
+  }
   const pieces = [];
   for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) {
     pieces.push({ r, c, t: r === 0 ? 0 : -H[r - 1][c], b: r === rows - 1 ? 0 : H[r][c], l: c === 0 ? 0 : -V[r][c - 1], rr: c === cols - 1 ? 0 : V[r][c], x: 0, y: 0, placed: false, fx: 0, fy: 0 });
@@ -353,7 +373,7 @@ async function play(spec) {
     bw = Math.min(CW - 24, (CH * 0.56) / 0.75); bh = bw * 0.75; bx = (CW - bw) / 2; by = 8;
     pw = bw / cols; ph = bh / rows;
     for (const p of pieces) {
-      p.path = piecePath(pw, ph, p.t, p.rr, p.b, p.l);
+      p.path = MOS ? pietra(p) : piecePath(pw, ph, p.t, p.rr, p.b, p.l);
       p.img = renderPiece(p);
       if (p.placed) { p.x = bx + p.c * pw; p.y = by + p.r * ph; }
       else if (old.pw) { p.x = (p.x - old.bx) * (pw / old.pw) + bx; p.y = (p.y - old.by) * (ph / old.ph) + by; }
@@ -367,8 +387,18 @@ async function play(spec) {
     x.save(); x.clip(p.path);
     x.drawImage(img, -p.c * pw, -p.r * ph, bw, bh);
     x.restore();
+    if (MOS) { // pietruzza lucida: ombra dentro in basso, riflesso in alto a sinistra, bordo scuro sottile
+      const d = Math.min(pw, ph);
+      x.save(); x.clip(p.path);
+      const g = x.createRadialGradient(pw * 0.3, ph * 0.25, 0, pw * 0.3, ph * 0.25, d * 0.9); g.addColorStop(0, 'rgba(255,255,255,.38)'); g.addColorStop(0.35, 'rgba(255,255,255,.08)'); g.addColorStop(1, 'rgba(0,0,0,.22)');
+      x.fillStyle = g; x.fillRect(-d, -d, pw + 2 * d, ph + 2 * d);
+      x.translate(2, 2.5); x.lineWidth = d * 0.12; x.strokeStyle = 'rgba(30,20,10,.35)'; x.stroke(p.path); x.translate(-4, -5); x.strokeStyle = 'rgba(255,250,235,.35)'; x.lineWidth = d * 0.06; x.stroke(p.path);
+      x.restore();
+      x.lineWidth = 1.4; x.strokeStyle = 'rgba(40,28,16,.7)'; x.stroke(p.path);
+    } else {
     x.lineWidth = 1.2; x.strokeStyle = 'rgba(0,0,0,.35)'; x.stroke(p.path);
     x.save(); x.translate(-0.8, -0.8); x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 1; x.stroke(p.path); x.restore();
+    }
     c.m = m;
     return c;
   }
@@ -389,18 +419,38 @@ async function play(spec) {
     for (const p of edges) { pieces.splice(pieces.indexOf(p), 1); pieces.push(p); }
     D.toast(`🔲 ${edges.length} pezzi di bordo portati sopra`); dirty = true;
   }
+  // 🏛️ cornice del mosaico: fascia nera con le onde (motivo "a onde correnti") e bordino terracotta
+  function cornice() {
+    const f = Math.max(10, Math.min(18, bw * 0.03));
+    ctx.fillStyle = '#e9dcc3'; ctx.fillRect(bx - f - 4, by - f - 4, bw + 2 * f + 8, bh + 2 * f + 8);
+    ctx.fillStyle = '#2b2420'; ctx.fillRect(bx - f, by - f, bw + 2 * f, bh + 2 * f);
+    ctx.save(); ctx.strokeStyle = '#d9c39a'; ctx.lineWidth = f * 0.28; ctx.lineCap = 'round';
+    const onda = (x0, y0, len, vert) => { ctx.beginPath(); const n = Math.max(4, Math.round(len / (f * 2.2))), st = len / n;
+      for (let i = 0; i < n; i++) { const a = x0 + (vert ? 0 : i * st), b = y0 + (vert ? i * st : 0);
+        if (vert) { ctx.moveTo(a, b); ctx.bezierCurveTo(a + f * 0.35, b + st * 0.2, a + f * 0.35, b + st * 0.7, a, b + st); }
+        else { ctx.moveTo(a, b); ctx.bezierCurveTo(a + st * 0.2, b - f * 0.35, a + st * 0.7, b - f * 0.35, a + st, b); } } ctx.stroke(); };
+    onda(bx, by - f / 2 + f * 0.15, bw, false); onda(bx, by + bh + f / 2 + f * 0.15, bw, false);
+    onda(bx - f / 2 - f * 0.15, by, bh, true); onda(bx + bw + f / 2 - f * 0.15, by, bh, true);
+    ctx.restore();
+    ctx.strokeStyle = '#a4502d'; ctx.lineWidth = 2; ctx.strokeRect(bx - f - 2, by - f - 2, bw + 2 * f + 4, bh + 2 * f + 4);
+    ctx.fillStyle = '#cdbf9f'; ctx.fillRect(bx, by, bw, bh); // la calce tra le pietre
+  }
   // disegno
-  let dirty = true, raf = 0, drag = null;
+  let dirty = true, raf = 0, drag = null, luce = 0;
   function draw() {
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, CW, CH);
+    if (MOS) cornice(); else {
     ctx.fillStyle = 'rgba(80,50,20,.12)'; ctx.beginPath(); ctx.roundRect(bx - 6, by - 6, bw + 12, bh + 12, 10); ctx.fill();
-    ctx.fillStyle = '#f7efe3'; ctx.fillRect(bx, by, bw, bh);
+    ctx.fillStyle = '#f7efe3'; ctx.fillRect(bx, by, bw, bh); }
     if (ghost) { ctx.globalAlpha = 0.18; ctx.drawImage(img, bx, by, bw, bh); ctx.globalAlpha = 1; }
     ctx.strokeStyle = 'rgba(120,80,40,.15)'; ctx.lineWidth = 1;
+    if (MOS) { for (const p of pieces) if (!p.placed && p.path) { ctx.save(); ctx.translate(bx + p.c * pw, by + p.r * ph); ctx.stroke(p.path); ctx.restore(); } } else {
     for (let c = 1; c < cols; c++) { ctx.beginPath(); ctx.moveTo(bx + c * pw, by); ctx.lineTo(bx + c * pw, by + bh); ctx.stroke(); }
-    for (let r = 1; r < rows; r++) { ctx.beginPath(); ctx.moveTo(bx, by + r * ph); ctx.lineTo(bx + bw, by + r * ph); ctx.stroke(); }
+    for (let r = 1; r < rows; r++) { ctx.beginPath(); ctx.moveTo(bx, by + r * ph); ctx.lineTo(bx + bw, by + r * ph); ctx.stroke(); } }
     for (const p of pieces) if (p.placed) ctx.drawImage(p.img, p.x - p.img.m, p.y - p.img.m, p.img.width / dpr, p.img.height / dpr);
+    if (MOS) { const now = performance.now(); for (const p of pieces) if (p.brilla && now - p.brilla < 600) { const a = 1 - (now - p.brilla) / 600; ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.globalAlpha = a * 0.55; ctx.translate(p.x, p.y); ctx.fillStyle = '#ffe9a8'; ctx.fill(p.path); ctx.restore(); dirty = true; }
+      if (luce) { const t = (performance.now() - luce) / 2200; if (t < 0) dirty = true; else if (t < 1.2) { const lx = bx - bw * 0.4 + t * bw * 1.6, g = ctx.createLinearGradient(lx - 120, 0, lx + 120, 0); g.addColorStop(0, 'rgba(255,215,130,0)'); g.addColorStop(0.5, 'rgba(255,225,150,.55)'); g.addColorStop(1, 'rgba(255,215,130,0)'); ctx.save(); ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = g; ctx.fillRect(bx, by, bw, bh); ctx.restore(); dirty = true; } else luce = 0; } }
     for (const p of pieces) if (!p.placed) {
       if (drag && drag.p === p) { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.35)'; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6; }
       else { ctx.save(); ctx.shadowColor = 'rgba(0,0,0,.25)'; ctx.shadowBlur = 4; ctx.shadowOffsetY = 2; }
@@ -435,7 +485,7 @@ async function play(spec) {
     const p = drag.p; drag = null;
     const tx = bx + p.c * pw, ty = by + p.r * ph, tol = Math.min(pw, ph) * 0.3;
     if (Math.abs(p.x - tx) < tol && Math.abs(p.y - ty) < tol) {
-      p.x = tx; p.y = ty; p.placed = true; navigator.vibrate?.(8);
+      p.x = tx; p.y = ty; p.placed = true; navigator.vibrate?.(8); if (MOS) { p.brilla = performance.now(); tac(); }
       pieces.splice(pieces.indexOf(p), 1); pieces.unshift(p);
       updateCount();
       if (pieces.every((q) => q.placed)) finish();
@@ -451,7 +501,7 @@ async function play(spec) {
     done = true; clearInterval(tick);
     const secs = Math.max(1, Math.round((Date.now() - t0) / 1000));
     timerEl.textContent = fmt(secs);
-    confetti();
+    if (MOS) { luce = performance.now() + 250; dirty = true; campana(); } else confetti();
     let note = '';
     if (spec.daily) {
       if (spec.already == null) { await D.saveScore('puzzle', secs, { pezzi: spec.n }); note = 'Tempo salvato nelle Sfide di oggi! 🏆'; }
@@ -462,10 +512,10 @@ async function play(spec) {
         note = error ? D.errMsg(error) : 'Tempo salvato nella sfida in chat! 🏆';
       } else note = `In classifica resta il tuo primo tempo (${fmt(spec.already)})`;
     }
-    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, '🧩'), D.h('h2', { style: 'margin:4px 0' }, 'Completato!'),
+    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, MOS ? '🏛️' : '🧩'), D.h('h2', { style: 'margin:4px 0' }, MOS ? 'Il mosaico è completo! 🏛️' : 'Completato!'),
       D.h('p', {}, `${spec.n} pezzi in `, D.h('b', {}, fmt(secs))), note ? D.h('p', { class: 'muted small' }, note) : null,
       D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); } }, 'Guarda l\'immagine'),
-      D.h('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => { D.closeSheet(); closeView(); openPuzzleMenu(); } }, '🧩 Un altro puzzle'))), 900);
+      D.h('button', { class: 'btn ghost block', style: 'margin-top:8px', onclick: () => { D.closeSheet(); closeView(); openPuzzleMenu(); } }, '🧩 Un altro puzzle'))), MOS ? 2900 : 900);
   }
   function confetti() {
     const bits = Array.from({ length: 90 }, () => ({ x: bx + bw / 2, y: by + bh / 2, vx: (Math.random() - 0.5) * 9, vy: -Math.random() * 9 - 2, c: ['#ff6b6b', '#ffd93d', '#6bcb77', '#4d96ff', '#c77dff'][Math.floor(Math.random() * 5)] }));
@@ -487,4 +537,24 @@ async function play(spec) {
 function closeView() {
   if (!view) return;
   view.stop(); view.root.remove(); view = null; document.body.style.overflow = '';
+}
+
+let AC = null; const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } };
+// "tac" di pietra: colpetto secco + rumore filtrato
+function tac() {
+  const a = ac(); if (!a) return; const t = a.currentTime;
+  const len = Math.floor(a.sampleRate * 0.06), buf = a.createBuffer(1, len, a.sampleRate), d = buf.getChannelData(0);
+  for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, 4);
+  const n = a.createBufferSource(), f = a.createBiquadFilter(), g = a.createGain(); n.buffer = buf; f.type = 'bandpass'; f.frequency.value = 2200 + Math.random() * 600; f.Q.value = 3; g.gain.value = 0.5;
+  n.connect(f).connect(g).connect(a.destination); n.start(t);
+  const o = a.createOscillator(), g2 = a.createGain(); o.frequency.setValueAtTime(180, t); o.frequency.exponentialRampToValueAtTime(90, t + 0.08);
+  g2.gain.setValueAtTime(0.25, t); g2.gain.exponentialRampToValueAtTime(0.0001, t + 0.1); o.connect(g2).connect(a.destination); o.start(t); o.stop(t + 0.12);
+}
+// alla fine: rintocchi lunghi, come in basilica
+function campana() {
+  const a = ac(); if (!a) return; const t0 = a.currentTime;
+  [523.25, 659.25, 783.99, 1046.5].forEach((fr, k) => { const t = t0 + k * 0.28, o = a.createOscillator(), o2 = a.createOscillator(), g = a.createGain();
+    o.frequency.value = fr; o2.frequency.value = fr * 2.76; o.type = 'sine'; o2.type = 'sine';
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.12, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(g); o2.connect(g); g.connect(a.destination); o.start(t); o2.start(t); o.stop(t + 2.5); o2.stop(t + 2.5); });
 }
