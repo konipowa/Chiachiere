@@ -95,7 +95,7 @@ function livello(P, d, A, lo, hi) { // profondità h tale che l'area con p·d >=
 }
 
 export function startTravasi({ level, onWin, onClose }) {
-  let L = level, T, Hd, sel = -1, hist, moves, undos, extra, won, busy = false, visite = new Map();
+  let L = level, T, Hd, sel = -1, hist, moves, undos, extra, won, busy = false, visite = new Map(), consiglio = null, attesa = 0;
   const root = document.createElement('div'); root.className = 'tv-root';
   document.body.append(root); document.body.style.overflow = 'hidden';
   const SAVE = 'travasi-partita';
@@ -109,7 +109,7 @@ export function startTravasi({ level, onWin, onClose }) {
     L = lv; const g = genera(L);
     let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {}
     if (!fresh && sv && sv.L === L) ({ T, Hd, moves, undos, extra } = sv); else { T = g.tubes.map((t) => t.slice()); Hd = g.hidden.map((h) => h.slice()); moves = 0; undos = 5; extra = false; }
-    hist = []; sel = -1; won = false; festa = 0; visite = new Map(); rifaiV(); layout(); draw();
+    hist = []; sel = -1; won = false; festa = 0; visite = new Map(); consiglio = null; clearTimeout(attesa); rifaiV(); layout(); draw();
     if (L === 1 && !localStorage.getItem('travasi-regole')) { localStorage.setItem('travasi-regole', '1'); regole(); }
     if (L === 12 && !localStorage.getItem('travasi-nascosti')) { localStorage.setItem('travasi-nascosti', '1'); avviso('❓ Strati nascosti', 'Da qui alcuni strati sono coperti: scopri il colore quando arriva in cima alla provetta.'); }
   }
@@ -119,7 +119,7 @@ export function startTravasi({ level, onWin, onClose }) {
     const daFare = T.reduce((n, t) => n + t.length, 0) / CAP - T.filter((t) => t.length && done(t)).length;
     hud.replaceChildren(btn('tv-b', '✕', close), el('div', 'tv-title', [el('b', '', 'Travasi'), el('small', '', `Livello ${L} · ${daFare} ${daFare === 1 ? 'colore' : 'colori'} da sistemare`)]),
       btn('tv-b', suonoOn() ? '🔊' : '🔇', function () { try { localStorage.setItem('tv-suono', suonoOn() ? '0' : '1'); } catch {} this.textContent = suonoOn() ? '🔊' : '🔇'; if (suonoOn()) tin(); }), el('div', 'tv-mosse', `${moves} mosse`));
-    tools.replaceChildren(btn('tv-tool', `↩️ Annulla (${undos})`, undo, !hist.length || !undos), btn('tv-tool', extra ? '✅ Provetta extra' : '🧪 +1 provetta', addTube, extra), btn('tv-tool', '🔄 Ricomincia', () => { setup(L, true); save(); }), btn('tv-tool', '❔', regole));
+    tools.replaceChildren(btn('tv-tool' + (consiglio === 'annulla' ? ' pulsa' : ''), `↩️ Annulla (${undos})`, undo, !hist.length || !undos), btn('tv-tool' + (consiglio === 'extra' ? ' pulsa' : ''), extra ? '✅ Provetta extra' : '🧪 +1 provetta', addTube, extra), btn('tv-tool' + (consiglio === 'ricomincia' ? ' pulsa' : ''), '🔄 Ricomincia', () => { setup(L, true); save(); }), btn('tv-tool', '❔', regole));
   }
   // ── disposizione: una o due file di provette su mensole di legno ──
   let pos = [], righe = [], dpr = 1, CW = 0, CHh = 0;
@@ -254,12 +254,29 @@ export function startTravasi({ level, onWin, onClose }) {
     if (T.every(done)) vinto(); else if (!mosseDisponibili()) bloccato(); else controllaVicolo();
   }
   function mosseDisponibili() { for (let i = 0; i < T.length; i++) for (let j = 0; j < T.length; j++) if (i !== j && canPour(T[i], T[j]) && !(done(T[i]))) return true; return false; }
-  function undo() { if (!hist.length || !undos || busy || won) return; const h = hist.pop(); T = h.T; Hd = h.Hd; undos--; moves++; sel = -1; rifaiV(); draw(); save(); tin(0.9); }
-  function addTube() { if (extra || won) return; extra = true; visite = new Map(); T.push([]); Hd.push([]); V.push({ lift: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: [], bolle: [], chiusa: 0, glow: 0, salto: 1 }); layout(); draw(); save(); tin(1.2); navigator.vibrate?.(10); }
+  function undo() { if (!hist.length || !undos || busy || won) return; const h = hist.pop(); T = h.T; Hd = h.Hd; undos--; moves++; sel = -1; rifaiV(); draw(); save(); tin(0.9); guardaVicolo(); }
+  function addTube() { if (extra || won) return; extra = true; visite = new Map(); consiglio = null; clearTimeout(attesa); T.push([]); Hd.push([]); V.push({ lift: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: [], bolle: [], chiusa: 0, glow: 0, salto: 1 }); layout(); draw(); save(); tin(1.2); navigator.vibrate?.(10); }
   // 🌀 girare in tondo: non avviso più appena la partita è persa (era invadente, idea di Kamy).
   // Lascio giocare; se torni nella STESSA situazione per la 3ª volta (cioè hai rifatto il giro 2 volte) te lo faccio notare.
   const chiave = (ts) => ts.map((t) => t.join(',')).sort().join('|');
+  // 🤔 vicolo cieco "silenzioso": se da qui non si vince più, il bottone giusto pulsa piano;
+  // se poi resti fermo 15 secondi senza muovere (come Andrea, che non vedeva mosse utili) arriva l'avviso.
+  function guardaVicolo() {
+    clearTimeout(attesa); if (consiglio) { consiglio = null; draw(); }
+    const m0 = moves; setTimeout(() => {
+      if (!alive || won || moves !== m0) return;
+      const LIM = 40000, r = risolvi(T, LIM); if (r.ok || r.nodi > LIM) return;
+      const conExtra = !extra && risolvi([...T, []], LIM).ok;
+      consiglio = conExtra ? 'extra' : undos && hist.length ? 'annulla' : 'ricomincia'; draw();
+      attesa = setTimeout(() => {
+        if (!alive || won || moves !== m0 || document.querySelector('.tv-over')) return;
+        if (conExtra) avviso('🤔 Sembra che non ci siano mosse utili', 'Le mosse che restano girano solo in tondo: forse è il caso di usare la provetta extra.', [['🧪 Usa la provetta extra', addTube]]);
+        else avviso('🤔 Sembra che non ci siano mosse utili', 'Le mosse che restano girano solo in tondo: da qui non si vince più. ' + (undos && hist.length ? 'Torna indietro con "Annulla" oppure ricomincia.' : 'Ricomincia il livello.'), [['🔄 Ricomincia', () => { setup(L, true); save(); }]]);
+      }, 15000);
+    }, 400);
+  }
   function controllaVicolo() {
+    guardaVicolo();
     const k = chiave(T), c = (visite.get(k) || 0) + 1; visite.set(k, c);
     if (c < 3) return;
     const m0 = moves; setTimeout(() => {

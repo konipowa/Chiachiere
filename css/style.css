@@ -2854,3 +2854,6 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .pz-root.pz-mosaico .chip.on { background: #c9a14a; color: #2b1d10; }
 .pz-root.pz-mosaico .topo-x { background: rgba(243,230,204,.15); color: #f3e6cc; }
 .pz-root.pz-mosaico .small.muted { color: #d8c7a4; }
+/* Travasi: il bottone consigliato pulsa piano quando da qui non si vince più */
+.tv-tool.pulsa { animation: tv-pulsa 1.4s ease-in-out infinite; box-shadow: 0 0 0 2px #ffd166; }
+@keyframes tv-pulsa { 50% { transform: scale(1.06); box-shadow: 0 0 0 4px rgba(255,209,102,.5), 0 0 18px rgba(255,209,102,.6); } }
