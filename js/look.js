@@ -160,11 +160,13 @@ export const EMOJI = {
   corona: { name: 'Corona reale', e: '👑', sett: 400, sempre: 4000, anim: 'spin', fx: 'gold' },
   influencer: { name: 'Influencer', e: '🤳', esclusivo: 'Invita 10 amici', anim: 'tilt', fx: 'gold' },
   diamante: { name: 'Diamante', e: '💎', sett: 500, sempre: 5000, anim: 'spin', fx: 'shine' },
+  // 🦩 regali fatti a mano per un amico: non si comprano, nel negozio li vede solo chi li ha
+  fenicottero: { name: 'Fenicottero cool', e: '🦩', regalo: true, anim: 'tilt', svg: '<svg xmlns="http://www.w3.org/2000/svg" viewBox="8 5 76 80" width="1em" height="1em"> <defs> <linearGradient id="fen-p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ffb3cf"/><stop offset="1" stop-color="#ef5a93"/></linearGradient> <linearGradient id="fen-b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ff8db7"/><stop offset="1" stop-color="#e2437f"/></linearGradient> <linearGradient id="fen-l" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#40405a"/><stop offset="1" stop-color="#0b0b12"/></linearGradient> </defs> <path d="M14 100 C 12 84, 30 76, 46 80 C 60 83, 70 92, 72 100 Z" fill="url(#fen-b)"/> <path d="M30 90 C 38 82, 52 82, 60 90 C 50 88, 40 89, 30 94 Z" fill="#ffc2d8" opacity=".8"/> <path d="M42 84 C 36 72, 58 66, 54 54 C 51 45, 36 47, 36 38" fill="none" stroke="url(#fen-p)" stroke-width="12" stroke-linecap="round"/> <ellipse cx="40" cy="30" rx="16" ry="14.5" fill="url(#fen-p)"/> <path d="M31 17 q1 -9 9 -7 q-4 3 -3 7 z" fill="#ef5a93"/> <path d="M52 24 C 62 22, 72 24, 76 30 C 79 35, 78 42, 74 47 C 73 42, 70 38, 64 37 C 60 36.5, 55 37, 52 37 Z" fill="#fff1f5"/> <path d="M71 28.5 C 75 31, 78 35, 77.5 40 C 77 44, 75.5 46, 74 47.5 C 73 43, 71 39.5, 67 38 C 69 35, 70.5 32, 71 28.5 Z" fill="#17171f"/> <path d="M52 30.5 C 58 30, 64 31, 68 33" fill="none" stroke="#e8b9c9" stroke-width="1.2" stroke-linecap="round"/> <ellipse cx="38" cy="38" rx="4.2" ry="2.6" fill="#ff7aa8" opacity=".75"/> <path d="M23 23.5 L 57 21.5" stroke="#111" stroke-width="2.8" stroke-linecap="round"/> <path d="M25 22.8 h12.5 q1 9.5 -6.3 10.4 q-7.2 0 -6.2 -10.4 z" fill="url(#fen-l)" stroke="#111" stroke-width="1.5"/> <path d="M41.5 22 h13 q1 9.5 -6.5 10.4 q-7.4 0 -6.5 -10.4 z" fill="url(#fen-l)" stroke="#111" stroke-width="1.5"/> <path d="M28 25.6 l4.2 -1.1" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".9"/> <path d="M44.6 24.9 l4.2 -1.1" stroke="#fff" stroke-width="1.7" stroke-linecap="round" opacity=".9"/> </svg>' },
 };
 export function emojiEl(id) {
   const x = EMOJI[id]; if (!x) return null;
   const s = document.createElement('span'); s.className = `em em-${x.anim}${x.fx ? ' emfx-' + x.fx : ''}`;
-  s.innerHTML = `<i>${x.e}</i>`; return s;
+  s.innerHTML = `<i>${x.svg || x.e}</i>`; return s;
 }
 // lo sfondo animato dietro tutta l'app
 export function temaLayer(id) {

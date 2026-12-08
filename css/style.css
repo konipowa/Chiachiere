@@ -2682,3 +2682,15 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .mp-opz { border: 0; background: #f2effa; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; color: #5b4b8a; }
 .mp-c b { font-size: .9rem; line-height: 1.2; } .mp-con { color: #7a7393; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .mp-st { font-size: .78rem; font-weight: 800; color: #3b2f6b; margin-top: 2px; } .mp-c.mio .mp-st { color: #e2552e; } .mp-f { font-size: .7rem; color: #9a8f7a; font-weight: 700; }
+/* 🏅 regalo-medaglione */
+.em i svg { width: 1em; height: 1em; display: block; }
+.gf-med { width: 168px; height: 168px; margin: -96px auto 6px; border-radius: 50%; padding: 9px; background: conic-gradient(from 0deg, #fff4c2, #e7b23a, #fff2b0, #c98f1c, #fff4c2, #e7b23a, #fff2b0, #c98f1c, #fff4c2);
+  box-shadow: 0 0 0 4px #fff, 0 14px 40px rgba(231,178,58,.55), 0 0 60px rgba(255,216,110,.6); animation: gf-med-esce .9s cubic-bezier(.2,1.4,.4,1) both, gf-med-ruota 4.5s ease-in-out .9s infinite; perspective: 600px; }
+.gf-med-in { width: 100%; height: 100%; border-radius: 50%; overflow: hidden; display: grid; place-items: center; background: #ffe3ee; box-shadow: inset 0 0 0 3px rgba(150,100,10,.35); }
+.gf-med-in .avatar.big { width: 100% !important; height: 100% !important; font-size: 6.2rem !important; border-radius: 50%; }
+@keyframes gf-med-esce { from { transform: translateY(160px) scale(.2) rotate(-25deg); opacity: 0; } 70% { opacity: 1; } to { transform: none; opacity: 1; } }
+@keyframes gf-med-ruota { 0%, 100% { transform: rotateY(-16deg) rotate(-4deg); } 50% { transform: rotateY(16deg) rotate(4deg); } }
+.gf-card.con-med { padding-top: 0; overflow: visible; }
+.gf-med-in .avatar.big { background: radial-gradient(circle at 50% 35%, #fff, #ffd6e5) !important; } .gf-med-in .em i { font-size: 118px; line-height: 1; }
+.gf-ov:has(.gf-card.con-med) .gf-top { opacity: 0; transition: opacity .3s; }
+.gf-med-in .em i svg { width: 128px; height: 128px; }
