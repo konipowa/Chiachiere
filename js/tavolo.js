@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=157'), affari: () => import('./affari.js?v=157'), delitto: () => import('./delitto.js?v=157'), forza: () => import('./forza.js?v=157'), dama: () => import('./dama.js?v=157'), navale: () => import('./navale.js?v=157'), ludo: () => import('./ludo.js?v=157'), carcarso: () => import('./carcarso.js?v=157') };
+const MODS = { conquista: () => import('./conquista.js?v=158'), affari: () => import('./affari.js?v=158'), delitto: () => import('./delitto.js?v=158'), forza: () => import('./forza.js?v=158'), dama: () => import('./dama.js?v=158'), navale: () => import('./navale.js?v=158'), ludo: () => import('./ludo.js?v=158'), carcarso: () => import('./carcarso.js?v=158') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -112,6 +112,8 @@ export async function botSetup(kind) {
 
 /* ---------------- la partita ---------------- */
 let view = null;
+// 📱 il telefono si è riacceso: ricarico la partita aperta (gli aggiornamenti persi mentre dormiva non arrivano da soli)
+export function refreshTavolo() { view?.reload?.(); }
 export function closeBoard() { if (!view) return; view.stop(); view.root.remove(); document.body.style.overflow = ''; view = null; }
 export async function openBoard(id, local = null) {
   closeBoard();
@@ -128,8 +130,10 @@ export async function openBoard(id, local = null) {
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'board_games', filter: `id=eq.${id}` }, () => load())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'board_secrets', filter: `game_id=eq.${id}` }, () => load());
   ch?.subscribe();
+  // rete di sicurezza: se la connessione in tempo reale cade (iPhone, cambio wifi…) ogni 20 secondi ricontrollo chi tocca
+  const guardia = local ? null : setInterval(async () => { if (!alive || document.visibilityState !== 'visible' || g?.status !== 'in_corso' || g.turn === me) return; const { data: v } = await D.sb.from('board_games').select('version,status').eq('id', id).maybeSingle(); if (alive && v && (v.version !== g.version || v.status !== g.status)) load(); }, 20000);
   let botBusy = false;
-  view = { id, root, stop: () => { alive = false; clearInterval(ticker); if (ch) D.sb.removeChannel(ch); local?.rete?.chiusa?.(); }, reload: () => load(),
+  view = { id, root, stop: () => { alive = false; clearInterval(ticker); clearInterval(guardia); if (ch) D.sb.removeChannel(ch); local?.rete?.chiusa?.(); }, reload: () => load(),
     // «amici vicini»: chi ospita riceve mosse e richieste dagli altri telefoni e le esegue qui
     esterna: {
       mossa: async (actor, p) => { if (!g || p.version !== g.version || g.status !== 'in_corso') return false; return await move(p.state, p.nextTurn, p.extra || {}); },
