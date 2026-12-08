@@ -80,7 +80,7 @@ export async function openTombola() {
   function lobby() {
     const g = giocatori(), io = mie().length, saldo = S.gemme?.saldo ?? 0;
     corpo.replaceChildren(
-      h('div', { class: 'tb-banco' }, h('div', { class: 'tb-tabellone-mini' }, '🎱'), h('div', {}, h('small', {}, 'MONTEPREMI'), h('b', {}, `${stato.montepremi || 20} 💎`), h('small', {}, `Ogni cartella ${partita?.prezzo || 5} 💎 · il banco aggiunge 20 💎 + 5 a giocatore`))),
+      h('div', { class: 'tb-banco' }, h('div', { class: 'tb-tabellone-mini' }, '🎱'), h('div', {}, h('small', {}, 'MONTEPREMI'), h('b', {}, `${stato.montepremi || 0} 💎`), h('small', {}, `Ogni cartella ${partita?.prezzo || 5} 💎 · si vince quello che mettono i giocatori`))),
       h('div', { class: 'tb-premi-lista' }, PREMI.map(([, nome], i) => h('span', {}, `${nome.replace('!', '')} ${[10, 15, 15, 20, 40][i]}%`))),
       h('h3', { class: 'tb-h' }, `👥 Al tavolo (${g.size})`),
       g.size ? h('div', { class: 'tb-giocatori' }, [...g].map(([u, n]) => { const p = D.person(u) || { username: '…' }; return h('div', { class: 'tb-gioc' }, D.avatarEl({ ...p, id: u }, 'sm'), h('b', {}, p.username), h('small', {}, '🎫'.repeat(n))); }))
@@ -98,7 +98,7 @@ export async function openTombola() {
   }
   async function compra(e) { e.currentTarget.disabled = true; ac(); const { error: er } = await sb.rpc('tombola_compra', { p_partita: pid, p_quante: 1 }); if (er) { toast(errMsg(er)); e.currentTarget.disabled = false; return; } sSegna(); D.loadGemme?.(); await carica(); }
   async function inizia(e) { e.currentTarget.disabled = true; ac(); const { error: er } = await sb.rpc('tombola_inizia', { p_partita: pid }); if (er) { toast(errMsg(er)); e.currentTarget.disabled = false; return; } await carica(); }
-  async function chiama(e) { e.currentTarget.disabled = true; const { error: er } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🎱 TOMBOLA · si gioca!\nMontepremi ${stato.montepremi || 20} 💎 · cartella ${partita?.prezzo || 5} 💎\nPrendi la tua cartella prima che inizi l'estrazione` }); toast(er ? errMsg(er) : 'Ho chiamato la cerchia! 📣'); }
+  async function chiama(e) { e.currentTarget.disabled = true; const { error: er } = await sb.from('messages').insert({ circle_id: S.circleId, user_id: S.me.id, body: `🎱 TOMBOLA · si gioca!\nMontepremi ${stato.montepremi || 0} 💎 · cartella ${partita?.prezzo || 5} 💎\nPrendi la tua cartella prima che inizi l'estrazione` }); toast(er ? errMsg(er) : 'Ho chiamato la cerchia! 📣'); }
 
   // ───── estrazione
   let ballEl, smorfiaEl, contaEl, tabEl, premiEl, cartBox, anelloEl;
