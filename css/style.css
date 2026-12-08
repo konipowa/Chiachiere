@@ -2727,3 +2727,35 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .tb-conto { margin: 10px 0; text-align: center; background: linear-gradient(135deg, #2e7d4f, #1b5e3a); color: #fff; border-radius: 16px; padding: 12px; font-weight: 800; }
 .tb-conto b { font-size: 1.6rem; display: inline-block; min-width: 64px; } .tb-conto small { display: block; opacity: .85; font-weight: 700; margin-top: 2px; }
 .tb-info { margin: 10px 4px; text-align: center; font-size: .86rem; opacity: .85; font-weight: 700; }
+/* 🎟️ Gratta e Vinci */
+.gv-root { position: fixed; inset: 0; z-index: 60; background: radial-gradient(circle at 50% 0%, #3b2a5c, #160f26 70%); color: #fff; overflow-y: auto; }
+.gv-top { position: sticky; top: 0; z-index: 2; display: flex; align-items: center; gap: 12px; padding: calc(12px + var(--safe-t, 0px)) 14px 10px; background: rgba(22,15,38,.85); backdrop-filter: blur(8px); }
+.gv-top b { display: block; font-size: 1.1rem; } .gv-top small { opacity: .75; font-weight: 700; }
+.gv-x { border: 0; width: 40px; height: 40px; border-radius: 50%; background: rgba(255,255,255,.12); color: #fff; font-size: 1.2rem; }
+.gv-main { max-width: 480px; margin: 0 auto; padding: 8px 14px 40px; display: flex; flex-direction: column; gap: 12px; }
+.gv-card { display: flex; align-items: center; gap: 12px; border: 0; border-radius: 20px; padding: 14px; font: inherit; text-align: left; color: #fff; box-shadow: 0 8px 24px rgba(0,0,0,.35); position: relative; overflow: hidden; }
+.gv-card::after { content: ''; position: absolute; inset: 0; background: linear-gradient(115deg, transparent 35%, rgba(255,255,255,.25) 50%, transparent 65%); transform: translateX(-100%); animation: gv-luce 4s ease-in-out infinite; }
+@keyframes gv-luce { 60%, 100% { transform: translateX(100%); } }
+.gv-card.no { filter: grayscale(.6) brightness(.8); }
+.gv-card-ico { font-size: 2.4rem; } .gv-card-t { flex: 1; display: flex; flex-direction: column; gap: 2px; } .gv-card-t b { font-size: 1.1rem; } .gv-card-t small { opacity: .9; font-size: .78rem; } .gv-card-q { font-weight: 800; }
+.gv-card-p { background: rgba(0,0,0,.3); border-radius: 99px; padding: 6px 12px; font-weight: 900; white-space: nowrap; }
+.gv-caffe { background: linear-gradient(135deg, #8b5a3c, #4a2c1a); } .gv-bora { background: linear-gradient(135deg, #3a8dde, #12457a); } .gv-tesoro { background: linear-gradient(135deg, #e2b13c, #7a4f05); } .gv-rione { background: linear-gradient(135deg, #3f9b5a, #1d5a33); }
+.gv-nota { font-size: .78rem; opacity: .7; text-align: center; margin: 4px 0; }
+.gv-sospesi { background: rgba(255,255,255,.1); border-radius: 16px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 6px; align-items: center; } .gv-sospesi b { width: 100%; }
+.gv-chip { border: 0; border-radius: 99px; padding: 6px 12px; font: inherit; font-weight: 800; background: #ffd76a; color: #3b2a00; }
+.gv-biglietto { border-radius: 22px; padding: 14px; box-shadow: 0 14px 40px rgba(0,0,0,.45), inset 0 0 0 3px rgba(255,255,255,.25); }
+.gv-testa { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; } .gv-testa > span { font-size: 2.2rem; } .gv-testa b { display: block; letter-spacing: 1px; font-size: 1.05rem; } .gv-testa small { opacity: .9; font-weight: 700; }
+.gv-zona { position: relative; border-radius: 16px; overflow: hidden; touch-action: none; }
+.gv-griglia { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; padding: 10px; background: #fffaf0; }
+.gv-cella { aspect-ratio: 1.15; border-radius: 12px; background: #fff; box-shadow: inset 0 0 0 2px #eadfc8; display: flex; flex-direction: column; align-items: center; justify-content: center; color: #3b2a00; }
+.gv-cella b { font-size: 1.35rem; font-weight: 900; } .gv-cella small { font-size: .8rem; }
+.gv-cella.vince { background: #ffe066; box-shadow: inset 0 0 0 3px #e2a400, 0 0 18px rgba(255,200,0,.8); animation: gv-pulsa .8s ease-in-out infinite alternate; }
+@keyframes gv-pulsa { to { transform: scale(1.06); } }
+.gv-tela { position: absolute; inset: 0; width: 100%; height: 100%; cursor: none; transition: opacity .5s; } .gv-tela.via { opacity: 0; pointer-events: none; }
+.gv-moneta { position: absolute; left: 0; top: 0; font-size: 44px; pointer-events: none; opacity: 0; transition: opacity .15s; filter: drop-shadow(0 4px 6px rgba(0,0,0,.4)); }
+.gv-piede { font-size: .74rem; opacity: .85; text-align: center; margin-top: 8px; }
+.gv-esito:empty { display: none; } .gv-vinto, .gv-perso { text-align: center; border-radius: 18px; padding: 14px; }
+.gv-vinto { background: linear-gradient(135deg, #ffd76a, #f29f05); color: #3b2a00; animation: gv-entra .5s cubic-bezier(.2,1.5,.4,1); } .gv-vinto.grande { box-shadow: 0 0 40px rgba(255,200,0,.8); }
+.gv-vinto small, .gv-perso small { display: block; font-weight: 800; letter-spacing: 1px; } .gv-vinto b { font-size: 2.2rem; font-weight: 900; } .gv-perso { background: rgba(255,255,255,.1); } .gv-perso b { font-size: 1.3rem; }
+@keyframes gv-entra { from { transform: scale(.5); opacity: 0; } }
+.gv-azioni { display: flex; flex-direction: column; gap: 8px; } .gv-btn { border: 0; border-radius: 16px; padding: 14px; font: inherit; font-weight: 900; font-size: 1rem; background: rgba(255,255,255,.14); color: #fff; } .gv-btn.oro { background: linear-gradient(135deg, #ffd76a, #f29f05); color: #3b2a00; }
