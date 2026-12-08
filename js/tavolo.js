@@ -5,7 +5,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { conquista: () => import('./conquista.js?v=146'), affari: () => import('./affari.js?v=146'), delitto: () => import('./delitto.js?v=146'), forza: () => import('./forza.js?v=146'), dama: () => import('./dama.js?v=146'), navale: () => import('./navale.js?v=146'), ludo: () => import('./ludo.js?v=146'), carcarso: () => import('./carcarso.js?v=146') };
+const MODS = { conquista: () => import('./conquista.js?v=147'), affari: () => import('./affari.js?v=147'), delitto: () => import('./delitto.js?v=147'), forza: () => import('./forza.js?v=147'), dama: () => import('./dama.js?v=147'), navale: () => import('./navale.js?v=147'), ludo: () => import('./ludo.js?v=147'), carcarso: () => import('./carcarso.js?v=147') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -229,6 +229,26 @@ export async function openBoard(id, local = null) {
           D.h('button', { class: 'btn block' }, `Sono ${P.username}, vai!`))));
     }
   }
+  async function esci() {
+    let n = JSON.parse(JSON.stringify(g.state));
+    n.abbandoni = [...(n.abbandoni || []), me];
+    n.log = [...(n.log || []), `🚪 ${person(me).username} è uscito dalla partita.`];
+    let consigliato; // es. Affari: le sue vie tornano alla banca, e se c'era un'asta decide lei a chi tocca
+    if (M.abbandona) { const r = M.abbandona(n, me, g); if (r?.state) { n = r.state; consigliato = r.turn; } else if (r) n = r; }
+    const vivi = g.players.filter((p) => !n.abbandoni.includes(p) && !M.isOut?.(n, p));
+    let turn = g.turn, finita = vivi.length <= 1;
+    if (!finita && consigliato && !n.abbandoni.includes(consigliato)) turn = consigliato;
+    else if (!finita && g.turn === me) {
+      const fuori = g.players.filter((p) => M.isOut?.(n, p));
+      let res = null; try { res = M.skip ? M.skip(n, { ...ctx, get g() { return { ...g, state: n }; } }) : null; } catch { res = null; }
+      if (res?.state) n = res.state;
+      turn = res?.turn && !n.abbandoni.includes(res.turn) ? res.turn : ctx.nextAfter(me, fuori);
+    }
+    const { error } = await D.sb.rpc('bg_leave', { p_game: id, p_version: g.version, p_state: n, p_turn: finita ? null : turn, p_finita: finita, p_winner: finita ? vivi[0] || null : null });
+    if (error) { D.toast(D.errMsg(error)); return load(); }
+    D.sb.from('messages').insert({ circle_id: g.circle_id, user_id: me, body: `${M.emoji} ${M.name}: ${person(me).username} è uscito dalla partita${finita && vivi[0] ? `, vince ${person(vivi[0]).username}! 🏆` : '.'}`, board_id: id }).then(() => {});
+    D.toast('Sei uscito dalla partita 👋'); closeBoard();
+  }
   function menu() {
     const mine = g.created_by === me;
     D.openSheet(D.h('div', {}, D.h('h2', {}, `${M.emoji} ${M.name}`),
@@ -236,6 +256,17 @@ export async function openBoard(id, local = null) {
       g.state.log?.length ? D.h('details', { class: 'bg-log' }, D.h('summary', {}, `📜 Cronaca (${g.state.log.length})`), D.h('div', {}, g.state.log.slice().reverse().slice(0, 80).map((l) => D.h('p', {}, l)))) : null,
       local && !local.rete ? D.h('button', { class: 'btn block ghost', onclick: () => { D.closeSheet(); closeBoard(); try { localStorage.removeItem(LS(local.kind, local.modo)); } catch {} (local.modo === 'passa' ? passaSetup : botSetup)(local.kind); } }, local.modo === 'passa' ? '🆕 Nuova partita' : '🆕 Ricomincia col computer') : null,
       local?.rete?.host ? D.h('div', {}, (local.rete.persi?.() || []).map((pid) => D.h('button', { class: 'btn block ghost', onclick: () => { local.botAl = [...(local.botAl || []), pid]; D.closeSheet(); load(); } }, `🤖 Fai giocare il computer al posto di ${person(pid).username}`))) : null,
+      // 🚪 chiunque può uscire: la partita continua senza di lui (o finisce, se resta uno solo)
+      !local && g.status === 'in_corso' && g.players.includes(me) && !(g.state.abbandoni || []).includes(me) ? D.h('button', { class: 'btn block ghost', onclick: async () => {
+        const altri = g.players.filter((p) => p !== me && !(g.state.abbandoni || []).includes(p) && !M.isOut?.(g.state, p));
+        if (!(await D.askConfirm('🚪 Esci dalla partita?', altri.length >= 2 ? 'Gli altri continuano senza di te.' + (M.abbandonaTesto ? ' ' + M.abbandonaTesto : '') : `Restate in due: la partita finisce e vince ${person(altri[0]).username}.`, 'Sì, esco'))) return;
+        D.closeSheet(); await esci();
+      } }, '🚪 Esci dalla partita') : null,
+      // 🗑️ partita ferma da almeno 2 giorni: la può chiudere chiunque ci gioca
+      !local && ['invito', 'in_corso'].includes(g.status) && g.players.includes(me) && Date.now() - new Date(g.updated_at) > 48 * 3600e3 ? D.h('button', { class: 'btn block plain', style: 'color:#c0392b', onclick: async () => {
+        if (!(await D.askConfirm('Chiudere la partita ferma?', 'Nessuno muove da più di 2 giorni: si chiude per tutti, senza vincitore.', 'Chiudi partita'))) return;
+        const { error } = await D.sb.rpc('partita_chiudi_ferma', { p_tipo: 'tavolo', p_game: id }); if (error) D.toast(D.errMsg(error)); D.closeSheet(); load();
+      } }, '🗑️ Chiudi la partita ferma') : null,
       !local && mine && ['invito', 'in_corso'].includes(g.status) ? D.h('button', { class: 'btn block plain', style: 'color:#c0392b', onclick: async () => {
         if (!(await D.askConfirm('Annullare la partita?', 'Finisce per tutti.', 'Annulla partita'))) return;
         const { error } = await D.sb.rpc('bg_cancel', { p_game: id }); if (error) D.toast(D.errMsg(error)); D.closeSheet(); load();

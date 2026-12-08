@@ -2673,3 +2673,12 @@ body.con-sfondo-chat .chat .day-sep, body.con-sfondo-chat .chat > .muted { backg
 body.con-sfondo-chat { background: transparent; } body.con-sfondo-chat .topfix { background: rgba(255,255,255,.62); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); }
 #chat-sfondo { background-position: center 22%; }
 body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff !important; text-shadow: 0 1px 4px rgba(0,0,0,.85); opacity: 1; }
+/* 🎲 Le tue partite */
+.mp { margin-bottom: 4px; } .mp-tit { display: flex; align-items: baseline; justify-content: space-between; margin: 0 4px 6px; } .mp-tit b { font-size: 1.05rem; } .mp-tit small { font-weight: 800; color: #e2552e; }
+.mp-lista { display: flex; gap: 10px; overflow-x: auto; padding: 2px 2px 8px; scroll-snap-type: x proximity; scrollbar-width: none; } .mp-lista::-webkit-scrollbar { display: none; }
+.mp-c { flex: none; width: 150px; scroll-snap-align: start; background: #fff; border-radius: 18px; padding: 10px 12px; box-shadow: 0 3px 12px rgba(60,40,120,.1); display: flex; flex-direction: column; gap: 3px; cursor: pointer; position: relative; }
+.mp-c.mio { box-shadow: 0 0 0 2.5px #ff7a59, 0 6px 16px rgba(255,122,89,.25); } .mp-c.vecchia { opacity: .78; }
+.mp-top { display: flex; justify-content: space-between; align-items: center; } .mp-e { font-size: 1.7rem; }
+.mp-opz { border: 0; background: #f2effa; width: 30px; height: 30px; border-radius: 50%; font-weight: 900; color: #5b4b8a; }
+.mp-c b { font-size: .9rem; line-height: 1.2; } .mp-con { color: #7a7393; font-size: .74rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.mp-st { font-size: .78rem; font-weight: 800; color: #3b2f6b; margin-top: 2px; } .mp-c.mio .mp-st { color: #e2552e; } .mp-f { font-size: .7rem; color: #9a8f7a; font-weight: 700; }

@@ -1,6 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
-import { pawnSVG, dieEl } from './pezzi.js?v=146';
+import { pawnSVG, dieEl } from './pezzi.js?v=147';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },
@@ -132,6 +132,26 @@ const AFFARI = {
     'Se non compri una casella libera va all\'asta: tutti (anche tu) rilanciano a turno, vince l\'offerta più alta.', 'Nel tuo turno puoi proporre uno scambio a un altro giocatore: vie, stazioni e soldi. Lui accetta o rifiuta.', 'Se non hai soldi, vendi case e ipotechi in automatico; se non basta, sei in bancarotta.', 'Con la durata a giri, alla fine vince chi ha il patrimonio più alto.'],
   color: (s, pid, i) => COLORS[i],
   isOut: (s, pid) => (s.out || []).includes(pid),
+  // chi esce: le sue vie (e le case) tornano alla banca, i soldi spariscono
+  abbandonaTesto: 'Le tue vie tornano alla banca.',
+  // restituisce { state, turn } quando serve decidere a chi passa (aste e scambi in corso)
+  abbandona: (s, pid, g) => {
+    for (const k of Object.keys(s.own || {})) if (s.own[k] === pid) { delete s.own[k]; delete s.mort?.[k]; delete s.houses?.[k]; }
+    if (s.money) s.money[pid] = 0; s.out = [...new Set([...(s.out || []), pid])]; if (s.jail) delete s.jail[pid];
+    const nm = () => 'Il banditore';
+    if (s.asta) { // asta in corso: chi esce passa; se era il migliore offerente l'offerta salta
+      const a = s.asta; if (a.leader === pid) { a.leader = null; a.bid = 0; } if (!a.passed.includes(pid)) a.passed.push(pid);
+      if (g.turn === pid) { const t = auctionStep(s, g.players, pid, nm); return { state: s, turn: t === pid ? null : t }; }
+      if (a.from === pid) a.from = null;
+      return { state: s };
+    }
+    if (s.scambio && (s.scambio.from === pid || s.scambio.to === pid)) { // scambio annullato
+      const t = s.scambio; s.phase = t.back; delete s.scambio;
+      if (t.from !== pid) return { state: s, turn: t.from };
+    }
+    if (g.turn === pid) { s.phase = 'tira'; s.dice = null; s.card = null; s.doubles = 0; } // tocca al prossimo, che inizia il suo turno
+    return { state: s };
+  },
   initialState(players, opts) {
     return { pos: Object.fromEntries(players.map((p) => [p, 0])), money: Object.fromEntries(players.map((p) => [p, 1500])), own: {}, houses: {}, mort: {}, jail: {}, jailCards: {},
       phase: 'tira', dice: null, doubles: 0, round: 1, giri: opts.giri ?? 20, out: [], bora: shuffled(BORA.length), caffe: shuffled(CAFFE.length), bi: 0, ci: 0, log: ['Si parte dal Via! con 1.500 € a testa.'] };
