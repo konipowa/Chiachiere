@@ -6,7 +6,7 @@ const fill = (el, ...kids) => el.replaceChildren(...kids.flat(Infinity).filter((
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 function rng(seed) { let s = seed | 0; return () => { s = (s + 0x6d2b79f5) | 0; let t = Math.imul(s ^ (s >>> 15), 1 | s); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 export const LIVELLI = { facile: { l: '🙂 Facile', clues: 40 }, medio: { l: '😎 Medio', clues: 32 }, difficile: { l: '🤓 Difficile', clues: 27 }, esperto: { l: '🧠 Esperto', clues: 23 } };
-const AIUTO_SEC = 30;
+const AIUTO_SEC = 30, MAX_AIUTI = 5; // max 5 aiuti a partita, sennò nella sfida del giorno si bara (idea di Kamy)
 
 /* =============== GENERATORE =============== */
 const ROW = (i) => Math.floor(i / 9), COL = (i) => i % 9, BOX = (i) => Math.floor(ROW(i) / 3) * 3 + Math.floor(COL(i) / 3);
@@ -170,6 +170,7 @@ function play(spec, saved = null) {
   }
   function hint() {
     if (done) return;
+    if (hints >= MAX_AIUTI) return D.toast(`Hai usato tutti i ${MAX_AIUTI} aiuti di questa partita 💡`);
     let i = sel >= 0 && !puz[sel] && val[sel] !== sol[sel] ? sel : val.findIndex((v, k) => !puz[k] && v !== sol[k]);
     if (i < 0) return;
     undo.push([i, val[i], notes[i]]);
@@ -199,7 +200,7 @@ function play(spec, saved = null) {
       D.h('button', { class: 'sd-tool', onclick: () => { const u = undo.pop(); if (!u) return; [sel, val[u[0]], notes[u[0]]] = [u[0], u[1], u[2]]; save(); draw(); } }, '↶', D.h('span', {}, 'Annulla')),
       D.h('button', { class: 'sd-tool', onclick: () => { if (sel >= 0 && !puz[sel]) { undo.push([sel, val[sel], notes[sel]]); val[sel] = 0; notes[sel] = 0; save(); draw(); } } }, '⌫', D.h('span', {}, 'Cancella')),
       D.h('button', { class: 'sd-tool' + (noteMode ? ' on' : ''), onclick: () => { noteMode = !noteMode; draw(); } }, '✏️', D.h('span', {}, noteMode ? 'Note ON' : 'Note')),
-      D.h('button', { class: 'sd-tool', onclick: hint }, '💡', D.h('span', {}, 'Aiuto')),
+      D.h('button', { class: 'sd-tool' + (hints >= MAX_AIUTI ? ' finito' : ''), onclick: hint }, '💡', D.h('span', {}, `Aiuti ${MAX_AIUTI - hints}`)),
       D.h('div', { class: 'sd-tool sd-err' + (mistakes ? ' on' : '') }, '❌', D.h('span', {}, `Errori ${mistakes}/${MAX_ERR}`)));
     const errs = val.filter((v, i) => v && !puz[i] && v !== sol[i]).length;
     info.textContent = done ? '🎉 Risolto!' : lost ? '💥 Game over' : `${val.filter(Boolean).length}/81${hints ? ` · 💡 ${hints}` : ''}${showErr && errs ? ` · ❌ ${errs}` : ''}${penalty ? ` · +${penalty}s` : ''}`;

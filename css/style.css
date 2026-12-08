@@ -2829,3 +2829,4 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 /* maniglia in cima ai pannelli: si tira giù per chiudere */
 .sheet { position: relative; }
 .sheet::before { content: ''; position: absolute; top: 8px; left: 50%; width: 42px; height: 5px; margin-left: -21px; border-radius: 99px; background: currentColor; opacity: .22; pointer-events: none; }
+.sd-tool.finito { opacity: .4; }
