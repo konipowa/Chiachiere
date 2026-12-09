@@ -3318,3 +3318,7 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .mi-t-r .mi-s { width: 40px; flex-shrink: 0; padding: 2px; } .mi-t-r b { color: #ffd23f; }
 .mi-t-sc { display: flex; gap: 8px; align-items: center; background: rgba(255,210,63,.1); border: 1px solid #ffd23f; border-radius: 10px; padding: 8px; font-size: .78rem; }
 .mi-t-sc .mi-s { width: 64px; flex-shrink: 0; } .mi-t-sc b { color: #ffd23f; }
+.mi-pann > .mi-punt { display: flex; align-items: center; gap: 2px; padding: 2px; flex: 1.4; }
+.mi-punt > div { flex: 1; min-width: 0; }
+.mi-punt button { width: 24px; height: 30px; border: none; border-radius: 6px; font: 900 1.1rem system-ui; color: #2a1a00; background: linear-gradient(180deg, #fff3c0, #e9b949 50%, #b07a08); box-shadow: 0 2px 0 #6b4a08; flex-shrink: 0; padding: 0; }
+.mi-punt button:active { transform: translateY(2px); box-shadow: none; }

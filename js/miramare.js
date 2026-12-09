@@ -1,8 +1,8 @@
 // 🏰 «Tesoro di Miramare»: slot moderna a 5 rulli e 3 righe, 10 linee.
 // Lo scrigno è jolly e, se ne escono 3, dà 10 giri gratis con un simbolo che si espande (e una skin in regalo).
 // Dopo una vincita si può incassare o raddoppiare (rosso o nero). Tutto lo decide il server: slot_gira, slot_raddoppia, slot_incassa.
-import { SIMBOLI, NOMI, PAGA, SCRIGNO, LINEE, COLORI } from './miramare-simboli.js?v=185';
-import { tono, botto, campanelle, monete } from './slot.js?v=185';
+import { SIMBOLI, NOMI, PAGA, SCRIGNO, LINEE, COLORI } from './miramare-simboli.js?v=186';
+import { tono, botto, campanelle, monete } from './slot.js?v=186';
 
 const fmt = (n) => Number(n || 0).toLocaleString('it-IT');
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -16,8 +16,8 @@ export function apriMiramare({ h, T, saldo, sb, toast, errMsg, onSaldo, onGemme,
   const svgLinee = document.createElementNS('http://www.w3.org/2000/svg', 'svg'); svgLinee.setAttribute('class', 'mi-linee');
   const nums = (lato) => h('div', { class: 'mi-num ' + lato }, [4, 2, 9, 7, 1, 6, 10, 8, 3, 5].map((n) => h('i', { style: `--c:${COLORI[n - 1]}`, 'data-l': n - 1 }, n)));
   const msg = h('div', { class: 'mi-msg' }, 'Buona fortuna, marinaio!');
-  const elCred = h('b', {}), elPunt = h('b', {}, `${T.costo} ${T.valuta}`), elVinc = h('b', {}, '0'), elGiri = h('b', {});
-  const bGira = h('button', { class: 'mi-gira', onclick: () => giro() }, h('span', {}, 'GIRA'), h('small', {}, `${T.costo} ${T.valuta}`));
+  const elCred = h('b', {}), elPunt = h('b', {}, `${T.costo} ${T.valuta}`), elGiraC = h('small', {}, `${T.costo} ${T.valuta}`), elVinc = h('b', {}, '0'), elGiri = h('b', {});
+  const bGira = h('button', { class: 'mi-gira', onclick: () => giro() }, h('span', {}, 'GIRA'), elGiraC);
   const bAuto = h('button', { class: 'mi-b', onclick: () => { auto = !auto; bAuto.classList.toggle('on', auto); if (auto && !gira) giro(); } }, 'AUTO');
   const bTab = h('button', { class: 'mi-b', onclick: () => tabella() }, 'PREMI');
   const bRadd = h('button', { class: 'mi-b rosso', onclick: () => raddoppia() }, 'RADDOPPIA');
@@ -27,12 +27,22 @@ export function apriMiramare({ h, T, saldo, sb, toast, errMsg, onSaldo, onGemme,
   const mac = h('div', { class: 'mi-mac' },
     h('div', { class: 'mi-testa' }, h('div', { class: 'mi-castello' }), h('div', { class: 'mi-titolo' }, h('small', {}, 'il tesoro di'), h('b', {}, 'MIRAMARE')), h('div', { class: 'mi-onde' })),
     campo, msg,
-    h('div', { class: 'mi-pann' }, h('div', {}, h('small', {}, 'CREDITO'), elCred), h('div', {}, h('small', {}, 'PUNTATA'), elPunt), h('div', { class: 'mi-pv' }, h('small', {}, 'VINCITA'), elVinc), T.max ? h('div', {}, h('small', {}, 'GIRI OGGI'), elGiri) : null),
+    h('div', { class: 'mi-pann' }, h('div', {}, h('small', {}, 'CREDITO'), elCred), T.puntate ? h('div', { class: 'mi-punt' }, h('button', { 'aria-label': 'Meno', onclick: () => cambiaPuntata(-1) }, '−'), h('div', {}, h('small', {}, 'PUNTATA'), elPunt), h('button', { 'aria-label': 'Più', onclick: () => cambiaPuntata(1) }, '+')) : h('div', {}, h('small', {}, 'PUNTATA'), elPunt), h('div', { class: 'mi-pv' }, h('small', {}, 'VINCITA'), elVinc), T.max ? h('div', {}, h('small', {}, 'GIRI OGGI'), elGiri) : null),
     tasti);
   const ov = h('div', { class: 'mi-ov' }, h('button', { class: 'topo-x mi-x', 'aria-label': 'Chiudi', onclick: () => chiudi() }, '✕'), mac);
   document.body.append(ov); requestAnimationFrame(() => ov.classList.add('on'));
   const aggiorna = () => { elCred.textContent = `${fmt(credito)} ${T.valuta}`; elVinc.textContent = fmt(vincita); elGiri.textContent = rimasti == null ? '∞' : rimasti; };
   aggiorna();
+  // 🎚️ puntata regolabile (slot del Rione): 1, 2, 5 o 10 a linea, su 10 linee
+  const tettoLinea = T.tetto / T.linea;
+  function cambiaPuntata(d) {
+    if (gira || !T.puntate) return;
+    const i = Math.max(0, Math.min(T.puntate.length - 1, T.puntate.indexOf(T.linea) + d));
+    T.linea = T.puntate[i]; T.costo = T.linea * 10; T.tetto = tettoLinea * T.linea;
+    elPunt.textContent = elGiraC.textContent = `${T.costo} ${T.valuta}`; tono(600 + i * 150, 0, 0.04, 0.08, 'triangle');
+    try { localStorage.setItem('mi-puntata', T.linea); } catch {}
+  }
+  if (T.puntate) { const v = +(() => { try { return localStorage.getItem('mi-puntata'); } catch { return 0; } })(); if (T.puntate.includes(v)) { T.linea = v; cambiaPuntata(0); } }
   async function chiudi() { auto = false; if (idTiro && vincita) await incassa(true); ov.classList.remove('on'); setTimeout(() => { ov.remove(); onChiudi?.(); }, 300); }
 
   // ——— i rulli ———
@@ -79,7 +89,7 @@ export function apriMiramare({ h, T, saldo, sb, toast, errMsg, onSaldo, onGemme,
     idTiro = null; vincita = 0; aggiorna(); setTasti(false);
     if (credito < T.costo) { auto = false; bAuto.classList.remove('on'); return toast(`Ti servono ${T.costo} ${T.valuta}`, 3000); }
     gira = true; bGira.disabled = true; pulisci(); msg.textContent = 'Buona fortuna!';
-    const { data: r, error } = await sb.rpc('slot_gira', { p_tipo: T.tipo });
+    const { data: r, error } = await sb.rpc('slot_gira_puntata', { p_tipo: T.tipo, p_linea: T.linea });
     if (error) { gira = false; bGira.disabled = false; auto = false; bAuto.classList.remove('on'); return toast(errMsg(error), 3500); }
     credito -= T.costo; if (r.rimasti != null) rimasti = r.rimasti; aggiorna(); onSaldo?.(credito);
     const tic = setInterval(() => tono(700 + Math.random() * 300, 0, 0.012, 0.02), 75);
