@@ -1,5 +1,6 @@
+import { cercaAmici } from './cercamici.js?v=188';
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=187';
+import * as P from './biliardo-fisica.js?v=188';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
@@ -108,19 +109,20 @@ export async function openPoolLobby() {
     done.length ? [D.h('h3', { style: 'margin-top:16px' }, 'Finite di recente'), D.h('div', { class: 'stack' }, done.map(row))] : null);
 }
 export function newPoolChallenge() {
-  const me = D.S.me.id, others = [...D.S.members.values()].filter((p) => p.id !== me);
+  const me = D.S.me.id, others = [...D.S.members.values()].filter((p) => p.id !== me); let picker = null;
   if (!others.length) return D.toast('Nella cerchia non c\'è ancora nessuno da sfidare: invita qualcuno! 📤', 3500);
   let mode = '1v1', opp = null, secs = 60;
   const teams = { 1: [me], 2: [] };
   const body = D.h('div'), err = D.h('div', { class: 'error' });
   const chip = (l, on, f) => D.h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), onclick: f }, l);
   function draw() {
+    picker?.aggiorna();
     fill(body,
       D.h('div', { class: 'seg', style: 'margin-bottom:12px' },
         D.h('button', { class: mode === '1v1' ? 'on' : '', onclick: () => { mode = '1v1'; draw(); } }, '👤 1 contro 1'),
         D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre')),
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Chi sfidi?'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); })), chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('biliardo', '🎱 Biliardo'))))
+        (picker ||= cercaAmici({ h: D.h, persone: others, stato: (id) => ({ on: opp === id }), tocca: (id) => { opp = id; draw(); }, extra: () => [chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('biliardo', '🎱 Biliardo'))] })).el)
         : D.h('div', { class: 'field' }, D.h('label', {}, 'Forma le squadre'),
           D.h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'Tocca un nome: squadra ① → squadra ② → fuori. Ogni volta che la squadra torna al tavolo tira il compagno successivo.'),
           D.h('div', { class: 'teams' }, [1, 2].map((t) => D.h('div', { class: 'team-box' }, D.h('b', {}, t === 1 ? '① Squadra 1' : '② Squadra 2'),

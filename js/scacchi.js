@@ -1,3 +1,4 @@
+import { cercaAmici } from './cercamici.js?v=188';
 // ♟️ Scacchi di Chiacchiere: sfide 1 contro 1 o a squadre (una mossa a testa), tifosi, tempi.
 // Le regole le controlla chess.js; il server controlla turni, orologi e risultato.
 import { Chess } from './vendor/chess.js';
@@ -497,7 +498,7 @@ export async function openChessLobby() {
 
 export function newChallenge() {
   const me = D.S.me.id;
-  const others = [...D.S.members.values()].filter((p) => p.id !== me);
+  const others = [...D.S.members.values()].filter((p) => p.id !== me); let picker = null;
   if (!others.length) return D.toast('Nella cerchia non c\'è ancora nessuno da sfidare: invita qualcuno! 📤', 3500);
   let mode = '1v1', opp = null, color = 'random', tempo = TEMPI[2];
   const teams = { w: [me], b: [] };
@@ -505,12 +506,13 @@ export function newChallenge() {
   const body = D.h('div');
   const chip = (label, on, onclick) => D.h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), onclick }, label);
   function draw() {
+    picker?.aggiorna();
     fill(body,
       D.h('div', { class: 'seg', style: 'margin-bottom:12px' },
         D.h('button', { class: mode === '1v1' ? 'on' : '', onclick: () => { mode = '1v1'; draw(); } }, '👤 1 contro 1'),
         D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre')),
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Chi sfidi?'),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, others.map((p) => chip(`${p.avatar} ${p.username}`, opp === p.id, () => { opp = p.id; draw(); })), chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('scacchi', '♟️ Scacchi'))))
+        (picker ||= cercaAmici({ h: D.h, persone: others, stato: (id) => ({ on: opp === id }), tocca: (id) => { opp = id; draw(); }, extra: () => [chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('scacchi', '♟️ Scacchi'))] })).el)
       : D.h('div', { class: 'field' }, D.h('label', {}, 'Forma le squadre'),
           D.h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'Tocca un nome per spostarlo: Bianco → Nero → fuori. Ogni squadra gioca una mossa a testa, a turno.'),
           D.h('div', { class: 'teams' },

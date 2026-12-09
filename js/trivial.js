@@ -1,8 +1,8 @@
 // ❓ Trivial Trieste: tabellone a ruota, dado, 6 spicchi da vincere e la domanda finale al centro.
 // Due versioni: Trieste (metà domande triestine) e normale (solo cultura generale), si sceglie quando si crea la partita.
 // DA FARE (vedi idee/trivial.md): pezzo 2 = tante domande controllate; poi rifiniture dopo che Kamy prova.
-import { forseLancio, scuotiPer } from './pezzi.js?v=187';
-import { POOLS } from './trivial-domande.js?v=187';
+import { forseLancio, scuotiPer } from './pezzi.js?v=188';
+import { POOLS } from './trivial-domande.js?v=188';
 
 // le 6 categorie: i colori sono sempre gli stessi, cambia cosa c'è dentro a seconda della versione
 const COLORI = ['#2f80ed', '#e86fa0', '#f2c94c', '#27ae60', '#a0632f', '#f2994a'];

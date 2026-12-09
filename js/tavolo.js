@@ -1,3 +1,4 @@
+import { cercaAmici } from './cercamici.js?v=188';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -5,7 +6,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { trivial: () => import('./trivial.js?v=187'), conquista: () => import('./conquista.js?v=187'), affari: () => import('./affari.js?v=187'), delitto: () => import('./delitto.js?v=187'), forza: () => import('./forza.js?v=187'), dama: () => import('./dama.js?v=187'), navale: () => import('./navale.js?v=187'), ludo: () => import('./ludo.js?v=187'), carcarso: () => import('./carcarso.js?v=187') };
+const MODS = { trivial: () => import('./trivial.js?v=188'), conquista: () => import('./conquista.js?v=188'), affari: () => import('./affari.js?v=188'), delitto: () => import('./delitto.js?v=188'), forza: () => import('./forza.js?v=188'), dama: () => import('./dama.js?v=188'), navale: () => import('./navale.js?v=188'), ludo: () => import('./ludo.js?v=188'), carcarso: () => import('./carcarso.js?v=188') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -50,16 +51,19 @@ export async function openLobby(kind) {
 }
 export async function newBoard(kind) {
   const M = await mod(kind);
-  const me = D.S.me.id, others = [...D.S.members.keys()].filter((id) => id !== me);
+  const me = D.S.me.id, others = [...D.S.members.keys()].filter((id) => id !== me); let picker = null;
   let chosen = [me], secs = null, opts = Object.fromEntries((M.options || []).map((o) => [o.key, o.def]));
   const body = D.h('div');
   const chip = (label, on, onclick) => D.h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), onclick }, label);
   function draw() {
+    picker?.aggiorna();
     fill(body,
       D.h('div', { class: 'field' }, D.h('label', {}, `Chi gioca? (da ${M.min} a ${M.max}, l'ordine è quello di scelta)`),
-        D.h('div', { class: 'row wrap', style: 'gap:6px' }, chip(`${D.person(me).avatar} Io`, true, () => {}),
-          others.map((id) => { const p = D.person(id), i = chosen.indexOf(id); return chip(`${p.avatar} ${p.username}${i > 0 ? ` (${i + 1}°)` : ''}`, i > 0, () => { if (i > 0) chosen.splice(i, 1); else if (chosen.length < M.max) chosen.push(id); else D.toast(`Massimo ${M.max} giocatori`); draw(); }); }),
-          chip('📨 Invita chi non c\'è', false, () => D.inviteOutside(kind, `${M.emoji} ${M.name}`))),
+        D.h('div', { class: 'row wrap', style: 'gap:6px;margin-bottom:6px' }, chosen.map((id) => chip(`${D.person(id).avatar} ${id === me ? 'Io' : D.person(id).username}`, true, () => { if (id !== me) { chosen.splice(chosen.indexOf(id), 1); draw(); } }))),
+        (picker ||= cercaAmici({ h: D.h, persone: others.map((id) => D.person(id)).map((p, k) => ({ ...p, id: others[k] })),
+          stato: (id) => { const i = chosen.indexOf(id); return { on: i > 0, testo: i > 0 ? ` (${i + 1}°)` : '' }; },
+          tocca: (id) => { const i = chosen.indexOf(id); if (i > 0) chosen.splice(i, 1); else if (chosen.length < M.max) chosen.push(id); else D.toast(`Massimo ${M.max} giocatori`); draw(); },
+          extra: () => [chip('📨 Invita chi non c\'è', false, () => D.inviteOutside(kind, `${M.emoji} ${M.name}`))] })).el,
         D.h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Chi entra col tuo link arriva nella cerchia e compare qui tra i giocatori.')),
       D.h('div', { class: 'bg-sels' },
         selRow('⏱️ Tempo per turno', secs, TEMPI, (v) => { secs = v; draw(); }, secs ? 'chi non gioca in tempo può essere saltato' : 'ognuno gioca quando può'),
