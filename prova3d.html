@@ -1,0 +1,18 @@
+<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width"><title>Prova 3D · Chiacchiere</title>
+<style>body{margin:0} #c{width:100vw;height:100vh}</style><div id="c"></div>
+<script type="module">
+import { THREE, scenaBase, toon } from './js/kit3d.js';
+import { EROI3D, eroe3d } from './js/castei-eroi3d.js';
+// pagina di prova del kit 3D (non collegata all'app): gli eroi del castello fanno le loro animazioni
+const campo = document.getElementById('c'), { renderer, scena, cam, misura } = scenaBase(campo, { nebbia: null });
+const pav = new THREE.Mesh(new THREE.PlaneGeometry(40, 40), toon(0x6fcf5a)); pav.rotation.x = -Math.PI / 2; pav.receiveShadow = true; scena.add(pav);
+const P = []; const ids = Object.keys(EROI3D);
+for (const [i, id] of ids.entries()) { const p = await eroe3d(id, { altezza: 1.6 }); p.oggetto.position.set((i % 4) * 2.2 - 3.3, 0, Math.floor(i / 4) * 2.6 - 1.3); scena.add(p.oggetto); P.push(p);
+  const c = document.createElement('canvas'); c.width = 256; c.height = 48; const x = c.getContext('2d'); x.font = '900 30px system-ui'; x.fillStyle = '#2a1a3a'; x.textAlign = 'center'; x.fillText(id, 128, 36);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(c) })); s.scale.set(1.6, 0.3, 1); s.position.set(p.oggetto.position.x, 2.05, p.oggetto.position.z); scena.add(s); }
+cam.position.set(0, 3.4, 7.6); cam.lookAt(0, 0.8, 0); misura(); addEventListener('resize', misura); window.PRONTO = true;
+const giro = ['idle', 'walk', 'emote-yes', 'attack-melee-right', 'jump', 'die', 'idle'];
+let k = 0; setInterval(() => { k = (k + 1) % giro.length; P.forEach((p, i) => setTimeout(() => p.anima(giro[k], { loop: !['emote-yes', 'attack-melee-right', 'jump', 'die'].includes(giro[k]) }), i * 120)); }, 2600);
+let ang = 0;
+let t = performance.now(); (function g(n) { requestAnimationFrame(g); const dt = Math.min(0.05, (n - t) / 1000); t = n; P.forEach((p) => p.aggiorna(dt)); ang += dt * 0.15; cam.position.set(Math.sin(ang) * 7.6, 3.4, Math.cos(ang) * 7.6); cam.lookAt(0, 0.8, 0); renderer.render(scena, cam); })(t);
+</script>

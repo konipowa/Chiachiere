@@ -6,7 +6,8 @@
 // DA FARE (vedi idee/castei.md): pezzi 2-5 (castello vero, monete, tanti eroi, sfide).
 import * as THREE from '../lib/three.module.min.js';
 import * as CANNON from '../lib/cannon-es.min.js';
-import { EROI, eroe, ROWS, COLS, suono, HP_BLOCCO } from './castei.js?v=181';
+import { EROI, eroe, ROWS, COLS, suono, HP_BLOCCO } from './castei.js?v=182';
+import { eroe3d } from './castei-eroi3d.js?v=182';
 
 const DIST = 17, DEPTH = 3, TURNO = 23, G = 18;
 const ARMI = { // ogni eroe porta la sua arma; il cannone c'è sempre
@@ -166,12 +167,16 @@ export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, du
     const e = { team: k.team, id, body, sp, tex, hp: vita, max: vita, ko: false, y0: y, x0: x, cd: 0, scotta: 0, davanti, nascosto: k.team === 1 };
     e.copertoPerMuja = () => !e.svelato && !!e.davanti && !e.davanti.libero && Math.abs(e.body.position.y - (e.y0 + 0.44)) < 0.4;
     sp.visible = !e.nascosto;
+    // 🧸 il personaggio 3D (kit3d, Kenney Mini Characters): finché non è caricato resta il cartoncino disegnato
+    const p3 = eroe3d(id, { altezza: 1.15 });
+    if (p3) p3.then((m) => { if (!vivo) return; e.mod = m; m.oggetto.rotation.y = k.team === 0 ? Math.PI : 0; scena.add(m.oggetto); sp.visible = false; vedi(e); if (e.ko) m.anima('die', { loop: false }); }).catch(() => {});
     body.addEventListener('collide', (ev) => { const v = Math.abs(ev.contact.getImpactVelocityAlongNormal()); if (v > 7 && !e.ko) ferisci(e, Math.round((v - 6) * 4)); });
     eroi.push(e);
   }));
+  function vedi(e) { if (e.mod) { e.mod.oggetto.visible = !e.nascosto; e.sp.visible = false; } else e.sp.visible = !e.nascosto; }
   // un eroe nascosto viene fuori: il muro davanti è saltato, l'hanno colpito o è caduto
   function scopri(e, perche) {
-    if (!e.nascosto) return; e.nascosto = false; e.sp.visible = true;
+    if (!e.nascosto) return; e.nascosto = false; vedi(e);
     if (e.team === 1) { mostra(`👀 Trovato ${EROI[e.id].nome}!`); suono.tac?.(); }
   }
   // ── il cannone in primo piano (attaccato alla telecamera)
@@ -228,6 +233,7 @@ export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, du
   function spara(t, id, yw = yaw, pt = pitch) {
     const a = ARMI[id]; if (!a) return;
     rnd = rng(seme(turno)); ultimoColpo = { arma: id, yaw: yw, pitch: pt };
+    { const chi = eroi.find((x) => x.team === t && x.id === id && !x.ko); if (chi?.mod) { chi.mod.anima(a.potere ? 'emote-yes' : 'attack-melee-right', { loop: false }); setTimeout(() => { if (!chi.ko) chi.mod?.anima('idle'); }, 900); } }
     if (id !== 'cannone') { cd[t][id] = a.cd + 1; if (t === 0) arma = 'cannone'; }
     fase = 'volo'; tocco = null; suono.tiro?.(); if (t === 0) cannone.position.z += 0.5;
     if (a.potere === 'ripara') { // 🍰 la Nona: sistema i mattoni rovinati del suo castello e cura gli eroi
@@ -290,7 +296,7 @@ export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, du
   }
   function ferisci(e, d) {
     if (e.ko || d <= 0) return; scopri(e); e.svelato = true; e.hp -= d; numero(e.body.position, `-${d}`); suono.ahi?.();
-    if (e.hp <= 0) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; e.body.wakeUp(); e.body.applyImpulse(new CANNON.Vec3((rnd() - 0.5) * 2, 4, 0), e.body.position); mostra(e.team === 0 ? `💫 ${EROI[e.id].nome} è KO!` : `💥 Hai messo KO ${EROI[e.id].nome} de ${NOME}!`); }
+    if (e.hp <= 0) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; e.mod?.anima('die', { loop: false }); e.body.wakeUp(); e.body.applyImpulse(new CANNON.Vec3((rnd() - 0.5) * 2, 4, 0), e.body.position); mostra(e.team === 0 ? `💫 ${EROI[e.id].nome} è KO!` : `💥 Hai messo KO ${EROI[e.id].nome} de ${NOME}!`); }
   }
   // ── turni
   function prossimoTurno() {
@@ -349,8 +355,8 @@ export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, du
       for (const m of miei) if (!visti.has(m) && (m.libero || m.hp < m.max)) { ripristina(m, m.max); inst.setColorAt(m.i, m.col); }
       const her = eroi.filter((e) => e.team === T(t));
       (f.e[t] || []).forEach((r, j) => { const e = her[j]; if (!e) return; e.hp = r[0]; e.scotta = r[5]; if (r[6]) e.svelato = true;
-        if (r[1] && !e.ko) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; }
-        else if (!r[1] && e.ko) { e.ko = false; e.sp.material.map = e.tex[0]; e.sp.material.rotation = 0; e.sp.material.opacity = 1; e.sp.material.needsUpdate = true; } // sul suo telefono non era KO
+        if (r[1] && !e.ko) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; e.mod?.anima('die', { loop: false }); }
+        else if (!r[1] && e.ko) { e.ko = false; e.sp.material.map = e.tex[0]; e.sp.material.rotation = 0; e.sp.material.opacity = 1; e.sp.material.needsUpdate = true; e.mod?.anima('idle'); } // sul suo telefono non era KO
         e.body.position.set(X(r[2]), r[3], Z(r[4])); e.body.velocity.set(0, 0, 0); e.body.sleep(); });
     }
     if (f.cd) for (const t of [0, 1]) cd[T(t)] = { ...(f.cd[t] || {}) };
@@ -473,6 +479,7 @@ export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, du
       if (d.cade) { d.cade.v.y -= G * dt; d.mesh.position.addScaledVector(d.cade.v, dt); d.mesh.rotation.z += d.cade.r * dt; if (d.mesh.position.y < 0.3) { d.cade.v.set(0, 0, 0); d.mesh.position.y = 0.3; } }
       else { d.mesh.position.set(p.x, p.y + d.dy, p.z + (d.dz || 0)); if (d.faccia !== undefined) d.mesh.rotation.y = d.faccia; } }
     for (const e of eroi) if (e.nascosto && ((e.davanti && e.davanti.libero) || !e.davanti || Math.abs(e.body.position.y - (e.y0 + 0.44)) > 0.4)) scopri(e);
+    for (const e of eroi) if (e.mod) { const p = e.body.position; e.mod.oggetto.position.set(p.x, p.y - 0.44, p.z); e.mod.aggiorna(dt); }
     for (const e of eroi) { const p = e.body.position; e.sp.position.set(p.x, p.y - 0.44, p.z); if (e.ko) { e.sp.material.rotation += dt * 3; e.sp.material.opacity = Math.max(0.35, e.sp.material.opacity - dt * 0.2); } }
     // effetti
     for (const f of fx) { f.t -= dt;
