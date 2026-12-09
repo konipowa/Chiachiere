@@ -306,7 +306,7 @@ export function openCastei(opz = {}) {
     smettiAttesa(); cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { D.toast('Per il duello serve il 3D, e questo telefono non ce l\'ha 😔'); return menu(); }
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '⚔️'), h('b', {}, 'Carico il duello…')));
-    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=184')]);
+    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=185')]);
     if (!vivo) return;
     if (error || !riga) { D.toast('Partita non trovata'); return duelli(); }
     if (riga.stato === 'finita') { D.toast(riga.vincitore === me() ? 'Questa partita l\'hai vinta tu! 🏆' : 'Questa partita è già finita'); return duelli(); }
@@ -440,7 +440,7 @@ export function openCastei(opz = {}) {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=184'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=185'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
     const nE = squadra.length, sqMuja = PRIMI.slice().sort(() => Math.random() - 0.5).slice(0, nE);
     const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null); muja.pos = posCasuali(muja.sc).slice(0, nE);

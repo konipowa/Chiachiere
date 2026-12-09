@@ -20,3 +20,9 @@
   DA FARE: farla anche per le skin vecchie quando le aggiorniamo.
   Prima chi usa di più l'app e soprattutto quel gioco, ma può uscire anche chi gioca meno.
   Ai 3 si regala la skin di prova per 1 settimana: attivata subito, con il pacco regalo.
+- Slot da giocare (9 dic 2026): «Tesoro di Miramare», slot moderna 5 rulli × 3, 10 linee (stile slot da bar, ma disegni nostri:
+  NON copiare Book of Ra). Scrigno = jolly; 3 scrigni = 10 giri gratis con simbolo che si espande + skin in regalo. Raddoppia rosso/nero (max 5).
+  Server: slot_gira, slot_raddoppia, slot_incassa, slot_valuta, slot_rulli, slot_paga, slot_listino; tabella slot_tiri.
+  A gemme: 10 💎 a giro, max 10 al giorno, tetto 2000 💎, skin 7 giorni. Rione: 20 🪙 a giro, libera, tetto 3000 🪙,
+  Capitano sulle linee dà gemme (3/30/100 💎), skin 1 giorno. Ritorno medio ~70% (simulato e provato sul server).
+  La slot dei regali (con la leva) resta separata e la lanciamo noi.
