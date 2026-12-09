@@ -45,3 +45,10 @@ Si può fare a pezzi. Si pubblica solo quando è ben fatto.
   i masegni e mette i livelli veri nei castelli dei duelli. Eroi nuovi: El Pescador (rete: scopre i nascosti), La Nona (potere:
   ripara mattoni e cura), El Tranvier (tram rasoterra). Livello: +10 vita e +12% danno.
 - Idee per dopo: più eroi, skin dei castelli, classifica dei duelli.
+- Pezzo 5 (9 dicembre 2026, non pubblicato): si parte con UN eroe scelto (castei_compra 'primo:<id>' tra i 6 di partenza);
+  squadra da 1 a 4; Muja usa tanti eroi quanti i tuoi. Ogni eroe ha l'arma base + una seconda da comprare (ARMI_EXTRA in
+  castei.js, ARMI in castei3d.js con eroe/n/spread/perfora); si sceglie in "La tua squadra" (cs-armi). Eroi medievali
+  (cavaliere/lancia, barbaro/ascia, maga/fuoco, ladro/pugnali) con modelli KayKit alleggeriti (modelli/medievali, ~600 KB).
+  Cambio 10 💎 → 50 🪙, max 5 al giorno. Prezzi in castei_listino() sul server. Equilibrio: mattoni W1 S2 F5, esplosioni più larghe,
+  la percentuale conta solo il muro davanti.
+- Kamy: le skin (anche medievali) saranno le cose care. Prima o poi monete comprabili anche nel gestionale (Borgo), da pensare.

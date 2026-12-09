@@ -3068,4 +3068,9 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .cs-eroe.chiuso { opacity: .55; filter: grayscale(.6); }
 .c3-arma { position: relative; } .c3-lv { position: absolute; top: -4px; right: -4px; font-style: normal; font-size: .6rem; font-weight: 900; background: #ffd23f; color: #2a1a3a; border: 1.5px solid #2a1a3a; border-radius: 7px; padding: 0 4px; }
 /* i pannelli di conferma (askConfirm, openSheet) devono stare sopra ai giochi a schermo intero: prima restavano nascosti sotto (es. la ✕ del castello) */
-body:has(> [class$="-root"]) .overlay, body:has(> [class*="-root "]) .overlay { z-index: 8500; }
+/* solo i pannelli aperti DOPO il gioco (es. "vuoi uscire?") vanno sopra; quelli già aperti prima restano sotto, così non spuntano avvisi sopra una partita */
+body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-index: 8500; }
+.cs-arma-ico { display: grid !important; place-items: center; font-size: 1.6rem; }
+.cs-scegli-arma { display: flex; flex-wrap: wrap; gap: 4px; justify-content: center; margin-top: 4px; }
+.cs-arma-opz { font-size: .68rem; font-weight: 900; padding: 3px 7px; border-radius: 9px; border: 2px solid #2a1a3a; background: #fff; color: #2a1a3a; }
+.cs-arma-opz.on { background: #ffd23f; }

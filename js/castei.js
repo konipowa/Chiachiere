@@ -23,7 +23,7 @@ const PRESET = [
   'SSSSSSSS',
 ];
 // 🧱 pezzo 2: tre materiali. Legno costa poco e cede subito, pietra è la base, ferro regge tanto ma costa caro.
-const HP_BLOCCO = { W: 2, S: 3, F: 6 }, COSTO = { W: 1, S: 2, F: 4 }, BUDGET = 160;
+const HP_BLOCCO = { W: 1, S: 2, F: 5 }, COSTO = { W: 1, S: 2, F: 4 }, BUDGET = 160;
 const MATERIALI = [['.', '🫥', 'Vuoto', 0], ['W', '🪵', 'Legno', 1], ['S', '🪨', 'Pietra', 2], ['F', '⛓️', 'Ferro', 4]];
 const pieno = (ch) => ch === 'W' || ch === 'S' || ch === 'F';
 // i castelli de Muja: ne sceglie uno a caso a ogni battaglia
@@ -63,9 +63,34 @@ const EROI = {
   pescador: { nome: 'El Pescador', ico: '🎣', arma: 'Rete', desc: 'Butta la rete: gli eroi nemici nascosti lì vicino vengono fuori.', cd: 3, colore: '#2a9d8f', prezzo: 120 },
   nona: { nome: 'La Nona', ico: '🍰', arma: 'Riparazioni', desc: 'Potere: sistema i mattoni rovinati del tuo castello e cura gli eroi.', cd: 12, colore: '#f4a3c4', prezzo: 150 },
   tranvier: { nome: 'El Tranvier', ico: '🚋', arma: 'Tram de Opicina', desc: 'Il tram parte rasoterra e sfonda la base del muro nemico.', cd: 4.5, colore: '#e63946', prezzo: 180 },
+  // ⚔️ gli eroi medievali (modelli KayKit), con le loro armi
+  cavaliere: { nome: 'El Cavalier', ico: '🛡️', arma: 'Lancia', desc: 'La lancia passa attraverso legno e pietra.', cd: 3, colore: '#9aa7b8', prezzo: 300 },
+  barbaro: { nome: 'El Barbaro', ico: '🪓', arma: 'Ascia', desc: 'L\'ascia spacca tutto dove cade: tanto danno, poco spazio.', cd: 3, colore: '#8b5a2b', prezzo: 300 },
+  maga: { nome: 'La Maga', ico: '🔮', arma: 'Palla de fogo', desc: 'Fuoco su un\'area grande: brucia il legno e scotta gli eroi.', cd: 3, colore: '#6a4c93', prezzo: 350 },
+  ladro: { nome: 'El Ladro', ico: '🗡️', arma: 'Pugnali', desc: 'Cinque pugnali veloci: fanno male agli eroi scoperti.', cd: 2, colore: '#2e7d32', prezzo: 250 },
   vecio: { nome: 'El Vecio dela Bora', ico: '🌬️', arma: 'Raffica di Bora', desc: 'Potere: una raffica spinge i tiri verso Muja e sgretola i merli in cima.', cd: 14, colore: '#c8d6e5' },
 };
 const SQUADRA_BASE = ['portual', 'mula', 'barista', 'marinaio'];
+// prezzi dei sei eroi di partenza (uno si sceglie gratis all'inizio, gli altri si comprano)
+Object.assign(EROI.portual, { prezzo: 100 }); Object.assign(EROI.mula, { prezzo: 80 }); Object.assign(EROI.barista, { prezzo: 100 });
+Object.assign(EROI.gabbian, { prezzo: 120 }); Object.assign(EROI.marinaio, { prezzo: 120 }); Object.assign(EROI.vecio, { prezzo: 150 });
+const PRIMI = ['portual', 'mula', 'barista', 'gabbian', 'marinaio', 'vecio'];
+// 🗡️ le seconde armi (stessi prezzi del server, castei_listino)
+const ARMI_EXTRA = {
+  banane: { eroe: 'portual', nome: 'Cassa de banane', ico: '🍌', desc: 'Tre barili più piccoli, sparpagliati.', prezzo: 150 },
+  fionda_oro: { eroe: 'mula', nome: 'Fionda d\'oro', ico: '✨', desc: 'Cinque sassi invece di tre.', prezzo: 120 },
+  moka: { eroe: 'barista', nome: 'Moka bollente', ico: '🫖', desc: 'Brucia un\'area più larga, il legno sparisce.', prezzo: 140 },
+  arpione: { eroe: 'marinaio', nome: 'Arpione', ico: '🔱', desc: 'Perfora anche il ferro, fino a 7 mattoni.', prezzo: 180 },
+  stormo: { eroe: 'gabbian', nome: 'Stormo', ico: '🐦‍⬛', desc: 'Tre gabbiani in picchiata insieme.', prezzo: 180 },
+  bora_scura: { eroe: 'vecio', nome: 'Bora scura', ico: '🌪️', desc: 'Raffica più forte: sgretola le 5 file in cima.', prezzo: 200 },
+  rete_grande: { eroe: 'pescador', nome: 'Rete grande', ico: '🕸️', desc: 'Scopre gli eroi in un\'area molto più grande.', prezzo: 150 },
+  pranzo: { eroe: 'nona', nome: 'Pranzo dela domenica', ico: '🍝', desc: 'Ripara tanti più mattoni e cura di più.', prezzo: 180 },
+  tram_doppio: { eroe: 'tranvier', nome: 'Tram doppio', ico: '🚃', desc: 'Due tram affiancati sulla base del muro.', prezzo: 200 },
+  lancia_ferro: { eroe: 'cavaliere', nome: 'Lancia de fero', ico: '⚔️', desc: 'Passa anche attraverso il ferro.', prezzo: 220 },
+  ascia_doppia: { eroe: 'barbaro', nome: 'Due asce', ico: '🪓', desc: 'Due asce invece di una.', prezzo: 220 },
+  meteora: { eroe: 'maga', nome: 'Meteora', ico: '☄️', desc: 'Una palla di fuoco enorme.', prezzo: 250 },
+  fumogena: { eroe: 'ladro', nome: 'Fumogena', ico: '💨', desc: 'Scopre tutti gli eroi nascosti in un\'area enorme.', prezzo: 180 },
+};
 
 // ─── suoni
 let AC = null;
@@ -118,7 +143,7 @@ export function openCastei(opz = {}) {
   const root = h('div', { class: 'cs-root' }); document.body.append(root); document.body.style.overflow = 'hidden';
   let vivo = true, raf = 0, intervallo = 0;
   const chiudi = () => { smettiAttesa?.(); vivo = false; cancelAnimationFrame(raf); clearInterval(intervallo); root.remove(); document.body.style.overflow = ''; };
-  let squadra = (() => { try { const s = JSON.parse(localStorage.getItem('cs-squadra')); if (Array.isArray(s) && s.length === 4 && s.every((x) => EROI[x])) return s; } catch {} return SQUADRA_BASE.slice(); })();
+  let squadra = (() => { try { const s = JSON.parse(localStorage.getItem('cs-squadra')); if (Array.isArray(s) && s.length >= 1 && s.length <= 4 && s.every((x) => EROI[x])) return s; } catch {} return SQUADRA_BASE.slice(); })();
   // 🏰 fino a 3 castelli salvati (cs-castelli); uno è quello attivo (cs-attivo). Il vecchio castello unico diventa il primo.
   let castelliMiei = (() => {
     try { const L = JSON.parse(localStorage.getItem('cs-castelli')); if (Array.isArray(L) && L.length) return L.slice(0, 3).map((c, i) => ({ nome: String(c.nome || `Castello ${i + 1}`).slice(0, 24), ...normalizza(Array.isArray(c.sc) && c.sc.length === ROWS ? c.sc : PRESET, c.pos) })); } catch {}
@@ -126,10 +151,14 @@ export function openCastei(opz = {}) {
     return [{ nome: 'San Giusto', ...normalizza(sc, p) }];
   })();
   // 🪙 portafoglio dal server: monete, eroi che ho (con il livello), cava
-  let mio = { monete: 0, eroi: { portual: 1, mula: 1, barista: 1, gabbian: 1, marinaio: 1, vecio: 1 }, cava: 0, vinte: 0, perse: 0 };
-  const ho = (id) => !!mio.eroi?.[id], lv = (id) => mio.eroi?.[id] || 1, budget = () => BUDGET + 20 * (mio.cava || 0);
+  let mio = { monete: 0, eroi: null, armi: [], cava: 0, vinte: 0, perse: 0 }; // eroi null = non ancora caricato
+  const ho = (id) => !!mio.eroi?.[id], lv = (id) => mio.eroi?.[id] || 1, hoArma = (w) => (mio.armi || []).includes(w), budget = () => BUDGET + 20 * (mio.cava || 0);
   const caricaMio = async () => { try { const { data } = await D.sb.rpc('castei_mio'); if (data) mio = data; } catch {} return mio; };
-  caricaMio().then(() => { if (vivo && root.querySelector('.cs-menu .cs-logo')) menu(); });
+  caricaMio().then(() => { sistemaSquadra(); if (vivo && root.querySelector('.cs-menu .cs-logo')) menu(); });
+  // la squadra: da 1 a 4 eroi che ho davvero; le armi scelte (cs-armi) solo se le ho
+  let armiScelte = (() => { try { return JSON.parse(localStorage.getItem('cs-armi')) || {}; } catch { return {}; } })();
+  function sistemaSquadra() { if (!mio.eroi) return; squadra = squadra.filter(ho).slice(0, 4); if (!squadra.length) squadra = Object.keys(mio.eroi).slice(0, 1); for (const [e, w] of Object.entries(armiScelte)) if (!hoArma(w)) delete armiScelte[e]; }
+  const armiPer = () => Object.fromEntries(squadra.filter((e) => armiScelte[e]).map((e) => [e, armiScelte[e]]));
   let attivo = Math.min(castelliMiei.length - 1, Math.max(0, +localStorage.getItem('cs-attivo') || 0));
   let { sc: schema, pos } = castelliMiei[attivo];
   const salvaCastelli = () => { try { localStorage.setItem('cs-castelli', JSON.stringify(castelliMiei)); localStorage.setItem('cs-attivo', String(attivo)); } catch {} };
@@ -138,6 +167,7 @@ export function openCastei(opz = {}) {
   // ── menu
   function menu() {
     cancelAnimationFrame(raf); clearInterval(intervallo);
+    if (mio.eroi && !Object.keys(mio.eroi).length) return primoEroe();
     root.replaceChildren(
       h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: chiudi }, '✕'), h('b', {}, '🏰 Bora sui Castei')),
       h('div', { class: 'cs-menu' },
@@ -149,18 +179,32 @@ export function openCastei(opz = {}) {
         h('button', { class: 'cs-big oro', onclick: duelli }, '⚔️ Duello dal vivo · vinci monete 🪙'),
         h('p', { class: 'cs-nota' }, 'Tocca la carta di un eroe, poi tira indietro col dito sul campo e lascia: come una fionda.')));
   }
+  // ── il primo eroe: si parte con uno solo, gratis, scelto tra i sei di partenza
+  function primoEroe() {
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: chiudi }, '✕'), h('b', {}, '🦸 Il tuo primo eroe')),
+      h('div', { class: 'cs-menu' }, h('p', { class: 'cs-nota', style: 'font-size:1rem' }, 'Scegli il tuo primo eroe: lo nasconderai nel castello. Gli altri li potrai comprare con le monete dei duelli.'),
+        h('div', { class: 'cs-eroi' }, ...PRIMI.map((id) => { const e = EROI[id];
+          return h('button', { class: 'cs-eroe', onclick: async () => {
+            if (!await D.askConfirm(`${e.ico} ${e.nome}?`, `${e.arma}: ${e.desc}`, 'Sì, lui!')) return;
+            const { data, error } = await D.sb.rpc('castei_compra', { p_cosa: 'primo:' + id }); if (error) return D.toast(D.errMsg(error));
+            mio = data; squadra = [id]; try { localStorage.setItem('cs-squadra', JSON.stringify(squadra)); } catch {} suono.vinci(); D.toast(`${e.nome} è con te! Adesso nascondilo nel castello 🏰`); costruisci(attivo, 'eroi');
+          } }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id)), h('b', {}, `${e.nome} ${e.ico}`), h('small', {}, `${e.arma} · ${e.desc}`)); }))));
+  }
   // ── scelta eroi
   function sceltaEroi() {
     let sel = squadra.slice();
     const lista = h('div', { class: 'cs-eroi' });
     const disegna = () => lista.replaceChildren(...Object.entries(EROI).map(([id, e]) => h('button', { class: 'cs-eroe' + (sel.includes(id) ? ' on' : '') + (ho(id) ? '' : ' chiuso'), onclick: () => {
       if (!ho(id)) return D.toast(`${e.nome} si compra in Bottega per ${e.prezzo} 🪙: le monete si vincono nei duelli`);
-      if (sel.includes(id)) sel = sel.filter((x) => x !== id); else if (sel.length < 4) sel.push(id); else return D.toast('Massimo 4 eroi');
-      disegna(); ok.disabled = sel.length !== 4; ok.textContent = sel.length === 4 ? '✅ Questa è la mia squadra' : `Scegline ancora ${4 - sel.length}`;
-    } }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id)), h('b', {}, `${e.nome} ${e.ico}`, ho(id) ? h('em', { class: 'cs-lv' }, `Lv ${lv(id)}`) : h('em', { class: 'cs-lv no' }, `🔒 ${e.prezzo} 🪙`)), h('small', {}, `${e.arma} · ${e.desc}`))));
-    const ok = h('button', { class: 'cs-big oro', onclick: () => { squadra = sel; try { localStorage.setItem('cs-squadra', JSON.stringify(sel)); } catch {} menu(); } }, '✅ Questa è la mia squadra');
+      if (sel.includes(id)) { if (sel.length === 1) return D.toast('Almeno un eroe ci vuole!'); sel = sel.filter((x) => x !== id); } else if (sel.length < 4) sel.push(id); else return D.toast('Massimo 4 eroi');
+      disegna();
+    } }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id)), h('b', {}, `${e.nome} ${e.ico}`, ho(id) ? h('em', { class: 'cs-lv' }, `Lv ${lv(id)}`) : h('em', { class: 'cs-lv no' }, `🔒 ${e.prezzo} 🪙`)), h('small', {}, `${e.arma} · ${e.desc}`),
+      // se ha comprato la seconda arma, si sceglie quale portare
+      ho(id) && sel.includes(id) && Object.entries(ARMI_EXTRA).some(([w, a]) => a.eroe === id && hoArma(w)) ? h('div', { class: 'cs-scegli-arma' }, ...[[null, EROI[id].arma, '⚫'], ...Object.entries(ARMI_EXTRA).filter(([w, a]) => a.eroe === id && hoArma(w)).map(([w, a]) => [w, a.nome, a.ico])].map(([w, nm, ic]) =>
+        h('span', { class: 'cs-arma-opz' + ((armiScelte[id] || null) === w ? ' on' : ''), onclick: (ev) => { ev.stopPropagation(); if (w) armiScelte[id] = w; else delete armiScelte[id]; disegna(); } }, `${ic} ${nm}`))) : '')));
+    const ok = h('button', { class: 'cs-big oro', onclick: () => { squadra = sel; try { localStorage.setItem('cs-squadra', JSON.stringify(sel)); localStorage.setItem('cs-armi', JSON.stringify(armiScelte)); } catch {} menu(); } }, '✅ Questa è la mia squadra');
     disegna();
-    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🦸 Scegli 4 eroi')), h('div', { class: 'cs-menu' }, lista, ok));
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🦸 La tua squadra (1-4)')), h('div', { class: 'cs-menu' }, lista, ok));
   }
   // ═══ 🛒 Bottega (pezzo 4): eroi nuovi, livelli, cava. Si paga con le monete dei duelli.
   async function bottega() {
@@ -170,32 +214,41 @@ export function openCastei(opz = {}) {
     const compra = async (cosa, cosaDico) => {
       const { data, error } = await D.sb.rpc('castei_compra', { p_cosa: cosa });
       if (error) return D.toast(D.errMsg(error));
-      mio = data; suono.vinci(); D.toast(cosaDico); disegna();
+      mio = data; suono.vinci(); D.toast(cosaDico); if (cosa === 'cambio') D.loadGemme?.(); disegna();
     };
     const disegna = () => {
       const riga = (id) => { const e = EROI[id], l = lv(id), prezzoLv = 50 * l;
         return h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id, 0, 48)),
-          h('div', { class: 'cs-merce-info' }, h('b', {}, `${e.nome} ${e.ico}`), h('small', {}, ho(id) ? `Livello ${l}/5 · ${l < 5 ? `+12% di danno e +10 di vita al prossimo` : 'al massimo! 💪'}` : e.desc)),
+          h('div', { class: 'cs-merce-info' }, h('b', {}, `${e.nome} ${e.ico}`), h('small', {}, ho(id) ? `Livello ${l}/5 · ${l < 5 ? `+12% di danno e +10 di vita al prossimo` : 'al massimo! 💪'}` : `${e.arma}: ${e.desc}`)),
           !ho(id) ? h('button', { class: 'cs-pic oro', disabled: mio.monete < e.prezzo, onclick: () => compra('eroe:' + id, `${e.nome} è nella tua squadra! 🎉`) }, `${e.prezzo} 🪙`)
             : l < 5 ? h('button', { class: 'cs-pic', disabled: mio.monete < prezzoLv, onclick: () => compra('livello:' + id, `${e.nome} sale al livello ${l + 1}! ⬆️`) }, `⬆️ ${prezzoLv} 🪙`) : h('span', { class: 'cs-max' }, '⭐'));
       };
+      const arma = ([w, a]) => h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico cs-arma-ico', style: `background:${EROI[a.eroe].colore}` }, a.ico),
+        h('div', { class: 'cs-merce-info' }, h('b', {}, `${a.nome} · ${EROI[a.eroe].nome}`), h('small', {}, a.desc)),
+        h('button', { class: 'cs-pic oro', disabled: mio.monete < a.prezzo, onclick: () => compra('arma:' + w, `${a.nome} comprata! La scegli in "I tuoi eroi" 🗡️`) }, `${a.prezzo} 🪙`));
+      const nuovi = Object.keys(EROI).filter((id) => EROI[id].prezzo && !ho(id)), armiNuove = Object.entries(ARMI_EXTRA).filter(([w, a]) => ho(a.eroe) && !hoArma(w));
       const cava = mio.cava || 0, prezzoCava = 60 * (cava + 1);
+      const oggi = new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date()), cambiOggi = mio.cambio_giorno === oggi ? mio.cambio_oggi || 0 : 0;
       box.replaceChildren(
-        h('div', { class: 'cs-soldi' }, h('b', {}, `🪙 ${mio.monete || 0} monete`), h('small', {}, 'Si vincono solo nei duelli dal vivo ⚔️')),
-        h('div', { class: 'cs-lista' }, h('b', {}, '🦸 Eroi nuovi'), ...Object.keys(EROI).filter((id) => EROI[id].prezzo && !ho(id)).map(riga),
-          Object.keys(EROI).some((id) => EROI[id].prezzo && !ho(id)) ? '' : h('small', { class: 'cs-vuoto' }, 'Li hai tutti! 🎉')),
+        h('div', { class: 'cs-soldi' }, h('b', {}, `🪙 ${mio.monete || 0} monete`), h('small', {}, 'Si vincono nei duelli dal vivo ⚔️')),
+        h('div', { class: 'cs-lista' }, h('b', {}, '🦸 Eroi'), ...nuovi.map(riga), nuovi.length ? '' : h('small', { class: 'cs-vuoto' }, 'Li hai tutti! 🎉')),
+        h('div', { class: 'cs-lista' }, h('b', {}, '🗡️ Armi in più'), ...armiNuove.map(arma), armiNuove.length ? '' : h('small', { class: 'cs-vuoto' }, 'Le armi in più compaiono qui per gli eroi che hai.')),
         h('div', { class: 'cs-lista' }, h('b', {}, '⬆️ Allena i tuoi eroi'), ...Object.keys(EROI).filter(ho).map(riga)),
         h('div', { class: 'cs-lista' }, h('b', {}, '🪨 La cava de piera'),
-          h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico', style: 'background:#b9b2a8;font-size:1.6rem;display:grid;place-items:center' }, '⛏️'),
+          h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico cs-arma-ico', style: 'background:#b9b2a8' }, '⛏️'),
             h('div', { class: 'cs-merce-info' }, h('b', {}, `Cava livello ${cava}/5`), h('small', {}, `Hai ${budget()} masegni per costruire. ${cava < 5 ? 'Ogni livello: +20 masegni.' : 'Al massimo!'}`)),
-            cava < 5 ? h('button', { class: 'cs-pic', disabled: mio.monete < prezzoCava, onclick: () => compra('cava', `Cava più grande: ora hai ${budget() + 20} masegni! 🧱`) }, `⬆️ ${prezzoCava} 🪙`) : h('span', { class: 'cs-max' }, '⭐'))));
+            cava < 5 ? h('button', { class: 'cs-pic', disabled: mio.monete < prezzoCava, onclick: () => compra('cava', `Cava più grande: ora hai ${budget() + 20} masegni! 🧱`) }, `⬆️ ${prezzoCava} 🪙`) : h('span', { class: 'cs-max' }, '⭐'))),
+        h('div', { class: 'cs-lista' }, h('b', {}, '💎 Cambia gemme in monete'),
+          h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico cs-arma-ico', style: 'background:#d9ccff' }, '💎'),
+            h('div', { class: 'cs-merce-info' }, h('b', {}, '10 💎 → 50 🪙'), h('small', {}, `Al massimo 5 volte al giorno (oggi: ${cambiOggi}/5). Si può giocare benissimo anche senza!`)),
+            h('button', { class: 'cs-pic', disabled: cambiOggi >= 5, onclick: () => compra('cambio', '+50 monete! 🪙') }, 'Cambia'))));
     };
     disegna(); await caricaMio(); if (vivo && box.isConnected) disegna();
   }
 
   // ═══ ⚔️ duelli dal vivo (pezzo 3): partita casuale, sfida in chat, bacheca. Le monete si vincono solo qui.
   const me = () => D.S.me?.id;
-  const mioCastello = () => ({ sc: schema, pos, squadra: squadra.every(ho) ? squadra : SQUADRA_BASE, nome: castelliMiei[attivo].nome });
+  const mioCastello = () => { const sq = squadra.filter(ho).slice(0, 4); return { sc: schema, pos: pos.slice(0, sq.length), squadra: sq, armi: armiPer(), nome: castelliMiei[attivo].nome }; };
   let attesa = null; // { canale, giro } mentre aspetto uno sfidante
   const smettiAttesa = () => { if (attesa) { clearInterval(attesa.giro); if (attesa.canale) D.sb.removeChannel(attesa.canale); attesa = null; } };
   async function duelli() {
@@ -253,21 +306,21 @@ export function openCastei(opz = {}) {
     smettiAttesa(); cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { D.toast('Per il duello serve il 3D, e questo telefono non ce l\'ha 😔'); return menu(); }
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '⚔️'), h('b', {}, 'Carico il duello…')));
-    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=182')]);
+    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=183')]);
     if (!vivo) return;
     if (error || !riga) { D.toast('Partita non trovata'); return duelli(); }
     if (riga.stato === 'finita') { D.toast(riga.vincitore === me() ? 'Questa partita l\'hai vinta tu! 🏆' : 'Questa partita è già finita'); return duelli(); }
     if (riga.stato !== 'in_corso') { D.toast('Questa sfida non c\'è più'); return duelli(); }
     const io = riga.a === me() ? 'a' : 'b', mioC = io === 'a' ? riga.castello_a : riga.castello_b, suo = io === 'a' ? riga.castello_b : riga.castello_a;
     const altro = io === 'a' ? riga.b : riga.a, nm = D.person(altro)?.username || (await D.sb.from('profiles').select('username').eq('id', altro).maybeSingle()).data?.username || 'Sfidante';
-    const A = normalizza(mioC.sc, mioC.pos), B = normalizza(suo.sc, suo.pos);
-    const sqOk = (q) => (Array.isArray(q) && q.length === 4 && q.every((x) => EROI[x]) ? q : SQUADRA_BASE);
-    M.battaglia3d({ root, h, squadra: sqOk(mioC.squadra), schema: A.sc, pos: A.pos, muja: B, D, livelli: [mioC.livelli || {}, suo.livelli || {}], duello: { id, sb: D.sb, me: me(), io, nome: nm, squadra: sqOk(suo.squadra), riga }, onFine: (vinto, vivi, extra = {}) => {
+    const qA = sqOk(mioC.squadra), qB = sqOk(suo.squadra), A = normalizza(mioC.sc, (mioC.pos || []).concat(posCasuali(mioC.sc)).slice(0, 4)), B = normalizza(suo.sc, (suo.pos || []).concat(posCasuali(suo.sc)).slice(0, 4));
+    const sqOk = (q) => (Array.isArray(q) && q.length >= 1 && q.length <= 4 && q.every((x) => EROI[x]) ? q : SQUADRA_BASE.slice(0, 1));
+    M.battaglia3d({ root, h, squadra: qA, schema: A.sc, pos: A.pos.slice(0, qA.length), muja: { sc: B.sc, pos: B.pos.slice(0, qB.length) }, D, livelli: [mioC.livelli || {}, suo.livelli || {}], armi: [mioC.armi || {}, suo.armi || {}], duello: { id, sb: D.sb, me: me(), io, nome: nm, squadra: qB, riga }, onFine: (vinto, vivi, extra = {}) => {
       if (vinto === null) return duelli();
       (vinto ? suono.vinci : suono.perdi)();
       root.append(h('div', { class: 'cs-fine' }, h('div', { class: 'cs-fcard' + (vinto ? ' vinto' : '') },
         h('div', { class: 'cs-fico' }, vinto ? '🏆' : '💥'), h('h2', {}, vinto ? 'Hai vinto el duelo!' : `${nm} ga vinto…`),
-        h('p', {}, vinto ? `Castel de ${nm} sbriciolà! Eroi ancora in piedi: ${vivi}/4` : 'Stavolta te ga fregà. Rinforza el castel e riprova!'),
+        h('p', {}, vinto ? `Castel de ${nm} sbriciolà! Eroi ancora in piedi: ${vivi}/${qA.length}` : 'Stavolta te ga fregà. Rinforza el castel e riprova!'),
         extra.monete != null ? h('div', { class: 'cs-premio' }, `+${extra.monete} 🪙`) : '',
         h('button', { class: 'cs-big oro', onclick: duelli }, '⚔️ Un altro duello'), h('button', { class: 'cs-big', onclick: menu }, '🏰 Menu'))));
     } });
@@ -306,15 +359,15 @@ export function openCastei(opz = {}) {
   }
   // ── costruzione: due modi. 🧱 Muri: tocchi un mattone (vuoto → legno → pietra) con un budget.
   //    🦸 Eroi: scegli un eroe e tocchi il mattone dietro cui nasconderlo. Muja non saprà dove sono.
-  function costruisci(quale = attivo) {
+  function costruisci(quale = attivo, modoIniziale = 'muri') {
     const cv = h('canvas', { class: 'cs-cv' }), info = h('div', { class: 'cs-budget' }), barra = h('div', { class: 'cs-modi' }), chips = h('div', { class: 'cs-chips' });
     const K = castelliMiei[quale], S = K.sc.map((r) => r.split('')), P = K.pos.map((p) => ({ ...p }));
-    let modo = 'muri', scelto = 0, pennello = 'S';
+    let modo = modoIniziale, scelto = 0, pennello = 'S';
     const nome = h('input', { class: 'cs-nome', value: K.nome, maxlength: 24, 'aria-label': 'Nome del castello' });
     const palette = h('div', { class: 'cs-palette' });
     const MAX = budget();
     const costo = () => S.flat().reduce((n, ch) => n + (COSTO[ch] || 0), 0);
-    const eroeIn = (c, r) => P.findIndex((p) => p.c === c && p.r === r);
+    const eroeIn = (c, r) => P.slice(0, squadra.length).findIndex((p) => p.c === c && p.r === r);
     const aggiorna = () => {
       info.textContent = modo === 'muri' ? `🧱 Masegni: ${MAX - costo()} rimasti · scegli il materiale e tocca o trascina col dito` : `🦸 Scegli un eroe, poi tocca il mattone dove nasconderlo. Muja non lo vedrà!`;
       barra.replaceChildren(
@@ -346,7 +399,7 @@ export function openCastei(opz = {}) {
         else { ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.strokeRect(c * C + 1, rr * C + 1, C - 2, C - 2); }
       }
       // gli eroi dietro i mattoni: si vedono "in trasparenza" solo qui, in costruzione
-      P.forEach((p, i) => {
+      P.slice(0, squadra.length).forEach((p, i) => {
         ctx.save(); ctx.globalAlpha = modo === 'eroi' ? 0.95 : 0.55;
         ctx.translate(p.c * C + C / 2, p.r * C + C + 1); ctx.scale(0.8, 0.8); eroe(ctx, 0, -18, squadra[i], 0); ctx.restore();
         if (modo === 'eroi' && i === scelto) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.strokeRect(p.c * C + 1.5, p.r * C + 1.5, C - 3, C - 3); ctx.setLineDash([]); }
@@ -371,7 +424,7 @@ export function openCastei(opz = {}) {
         if (gia >= 0) { scelto = gia; aggiorna(); disegna(); return; }
         if (!pieno(S[rr][c])) { D.toast('Nascondilo dietro un mattone, sennò lo vedono subito! 🧱'); return; }
         P[scelto] = { c, r: rr }; suono.tac(); navigator.vibrate?.(8);
-        scelto = (scelto + 1) % 4; aggiorna(); disegna(); return;
+        scelto = (scelto + 1) % squadra.length; aggiorna(); disegna(); return;
       }
       tocco = true; ultimaCella = `${c},${rr}`; try { cv.setPointerCapture(e.pointerId); } catch {} dipingi(c, rr);
     });
@@ -387,15 +440,16 @@ export function openCastei(opz = {}) {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=182'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=183'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
-    const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null); muja.pos = posCasuali(muja.sc);
-    M.battaglia3d({ root, h, squadra, schema, pos, muja, D, livelli: [mio.eroi || {}, {}], onFine: (vinto, vivi) => {
+    const nE = squadra.length, sqMuja = PRIMI.slice().sort(() => Math.random() - 0.5).slice(0, nE);
+    const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null); muja.pos = posCasuali(muja.sc).slice(0, nE);
+    M.battaglia3d({ root, h, squadra, schema, pos: pos.slice(0, nE), muja, squadraMuja: sqMuja, armi: [armiPer(), {}], D, livelli: [mio.eroi || {}, {}], onFine: (vinto, vivi) => {
       if (vinto === null) return menu();
       (vinto ? suono.vinci : suono.perdi)();
       root.append(h('div', { class: 'cs-fine' }, h('div', { class: 'cs-fcard' + (vinto ? ' vinto' : '') },
         h('div', { class: 'cs-fico' }, vinto ? '🏆' : '💥'), h('h2', {}, vinto ? 'San Giusto vince!' : 'Muja ga vinto…'),
-        h('p', {}, vinto ? `Castel de Muja sbriciolà! Eroi ancora in piedi: ${vivi}/4` : 'Stavolta i mujesani ve ga fregà. Rinforza el castel e riprova!'),
+        h('p', {}, vinto ? `Castel de Muja sbriciolà! Eroi ancora in piedi: ${vivi}/${squadra.length}` : 'Stavolta i mujesani ve ga fregà. Rinforza el castel e riprova!'),
         h('button', { class: 'cs-big oro', onclick: battaglia }, '🔄 Rivincita'), h('button', { class: 'cs-big', onclick: menu }, '🏰 Menu'))));
     } });
   }
@@ -708,7 +762,7 @@ function occhi(ctx, y, chiusi, ko, sopracciglia = 0) {
   }
 }
 function umano(ctx, id, team, chiusi, ko, t) {
-  const MAGLIA = { portual: '#3d6fb6', mula: '#e8505b', barista: '#2d2d3a', marinaio: '#f4f6fb', vecio: '#8a6a4a', pescador: '#ffd23f', nona: '#9b5de5', tranvier: '#264653' }[id];
+  const MAGLIA = { cavaliere: '#b8c0cc', barbaro: '#7a4a24', maga: '#5b3d8c', ladro: '#2e7d32', portual: '#3d6fb6', mula: '#e8505b', barista: '#2d2d3a', marinaio: '#f4f6fb', vecio: '#8a6a4a', pescador: '#ffd23f', nona: '#9b5de5', tranvier: '#264653' }[id];
   // gambe e scarpe
   lin(ctx); for (const lx of [-4.5, 4.5]) { tondo(ctx, lx - 3, -9, 6, 8, 2.5); ctx.fillStyle = id === 'mula' ? '#3b5bdb' : '#3b3b58'; ctx.fill(); ctx.stroke(); el(ctx, lx + 1, -1.2, 4.2, 2.4, '#5a3a2a', 1.8); }
   // corpo
@@ -750,6 +804,10 @@ function umano(ctx, id, team, chiusi, ko, t) {
   if (id === 'barista') { ctx.beginPath(); ctx.ellipse(0, hy - 5, 11.6, 7, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#1b1b22'; ctx.fill(); lin(ctx, 2); ctx.stroke();
     ctx.fillStyle = '#1b1b22'; ctx.beginPath(); ctx.moveTo(0, hy + 3.4); ctx.quadraticCurveTo(-4, hy + 2, -6.5, hy + 4.5); ctx.quadraticCurveTo(-3, hy + 4.5, 0, hy + 4.2); ctx.quadraticCurveTo(3, hy + 4.5, 7, hy + 4.5); ctx.quadraticCurveTo(4, hy + 2, 0, hy + 3.4); ctx.fill(); }
   if (id === 'marinaio') { el(ctx, 0, hy - 8, 12, 4, '#fff', 2); ctx.beginPath(); ctx.ellipse(0, hy - 9, 8.5, 6, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); lin(ctx, 2); ctx.stroke(); tondo(ctx, -8.5, hy - 10.5, 17, 3, 1); ctx.fillStyle = '#2f5aa8'; ctx.fill(); }
+  if (id === 'cavaliere') { ctx.beginPath(); ctx.ellipse(0, hy - 1, 12.5, 12, 0, Math.PI, 0); ctx.lineTo(12.5, hy + 6); ctx.lineTo(-12.5, hy + 6); ctx.closePath(); ctx.fillStyle = '#b8c0cc'; ctx.fill(); lin(ctx, 2); ctx.stroke(); ctx.fillStyle = '#2a1a3a'; tondo(ctx, -8, hy - 1, 16, 3, 1.5); ctx.fill(); ctx.fillStyle = '#e63946'; ctx.beginPath(); ctx.moveTo(0, hy - 13); ctx.quadraticCurveTo(8, hy - 20, 4, hy - 9); ctx.fill(); }
+  if (id === 'barbaro') { ctx.beginPath(); ctx.ellipse(0, hy - 4, 13, 9, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#6b4423'; ctx.fill(); lin(ctx, 2); ctx.stroke(); el(ctx, -10, hy - 10, 3.5, 3.5, '#6b4423', 2); el(ctx, 10, hy - 10, 3.5, 3.5, '#6b4423', 2); ctx.fillStyle = '#c8a27a'; ctx.beginPath(); ctx.moveTo(-9, hy + 3); ctx.quadraticCurveTo(0, hy + 16, 9, hy + 3); ctx.quadraticCurveTo(0, hy + 7, -9, hy + 3); ctx.fill(); lin(ctx, 1.6); ctx.stroke(); }
+  if (id === 'maga') { ctx.beginPath(); ctx.moveTo(-15, hy - 3); ctx.lineTo(15, hy - 3); ctx.lineTo(4, hy - 10); ctx.quadraticCurveTo(2, hy - 24, 10, hy - 28); ctx.quadraticCurveTo(-4, hy - 24, -5, hy - 10); ctx.closePath(); ctx.fillStyle = '#4a2f7a'; ctx.fill(); lin(ctx, 2); ctx.stroke(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-5, hy - 7, 10, 2.4); }
+  if (id === 'ladro') { ctx.beginPath(); ctx.moveTo(-13, hy + 8); ctx.quadraticCurveTo(-15, hy - 16, 0, hy - 17); ctx.quadraticCurveTo(15, hy - 16, 13, hy + 8); ctx.lineTo(9, hy + 8); ctx.quadraticCurveTo(10, hy - 9, 0, hy - 9); ctx.quadraticCurveTo(-10, hy - 9, -9, hy + 8); ctx.closePath(); ctx.fillStyle = '#2e7d32'; ctx.fill(); lin(ctx, 2); ctx.stroke(); }
   if (id === 'pescador') { ctx.beginPath(); ctx.moveTo(-15, hy - 1); ctx.quadraticCurveTo(-12, hy - 15, 0, hy - 14); ctx.quadraticCurveTo(12, hy - 15, 14, hy - 4); ctx.quadraticCurveTo(16, hy + 1, 17, hy + 3); ctx.lineTo(11, hy - 2); ctx.lineTo(-11, hy - 2); ctx.closePath(); ctx.fillStyle = '#ffc300'; ctx.fill(); lin(ctx, 2); ctx.stroke();
     ctx.fillStyle = '#a0522d'; for (const [fx, fy] of [[-7, 7], [-4, 9], [0, 10], [4, 9], [7, 7]]) { ctx.beginPath(); ctx.arc(fx, hy + fy, 1.1, 0, 7); ctx.fill(); } } // barba corta
   if (id === 'nona') { el(ctx, 0, hy - 12, 5.5, 4.5, '#d9d9e0', 2); ctx.beginPath(); ctx.ellipse(0, hy - 4, 12, 8, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#d9d9e0'; ctx.fill(); lin(ctx, 2); ctx.stroke();
