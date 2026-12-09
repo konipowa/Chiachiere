@@ -6,7 +6,7 @@
 // DA FARE (vedi idee/castei.md): pezzi 2-5 (castello vero, monete, tanti eroi, sfide).
 import * as THREE from '../lib/three.module.min.js';
 import * as CANNON from '../lib/cannon-es.min.js';
-import { EROI, eroe, ROWS, COLS, suono, HP_BLOCCO } from './castei.js?v=180';
+import { EROI, eroe, ROWS, COLS, suono, HP_BLOCCO } from './castei.js?v=181';
 
 const DIST = 17, DEPTH = 3, TURNO = 23, G = 18;
 const ARMI = { // ogni eroe porta la sua arma; il cannone c'è sempre
