@@ -1,8 +1,8 @@
 // 🏰 «Tesoro di Miramare»: slot moderna a 5 rulli e 3 righe, 10 linee.
 // Lo scrigno è jolly e, se ne escono 3, dà 10 giri gratis con un simbolo che si espande (e una skin in regalo).
 // Dopo una vincita si può incassare o raddoppiare (rosso o nero). Tutto lo decide il server: slot_gira, slot_raddoppia, slot_incassa.
-import { SIMBOLI, NOMI, PAGA, SCRIGNO, LINEE, COLORI } from './miramare-simboli.js?v=188';
-import { tono, botto, campanelle, monete } from './slot.js?v=188';
+import { SIMBOLI, NOMI, PAGA, SCRIGNO, LINEE, COLORI } from './miramare-simboli.js?v=189';
+import { tono, botto, campanelle, monete } from './slot.js?v=189';
 
 const fmt = (n) => Number(n || 0).toLocaleString('it-IT');
 const attesa = (ms) => new Promise((r) => setTimeout(r, ms));

@@ -19,6 +19,28 @@ export async function attaccaChat(root) {
   const badge = h('em', { class: 'cp-badge' }), anteprima = h('div', { class: 'cp-ante' });
   const btn = h('button', { class: 'cp-btn', title: 'Chat della partita', onclick: () => (aperto ? chiudi() : apri()) }, '💬', badge);
   root.append(btn, anteprima);
+  // ✋ il bottone si può trascinare dove non dà fastidio (es. sul Trivial copriva le domande); la posizione si ricorda
+  const posa = (x, y) => {
+    const w = btn.offsetWidth || 52, hh = btn.offsetHeight || 52;
+    x = Math.max(4, Math.min(innerWidth - w - 4, x)); y = Math.max(4, Math.min(innerHeight - hh - 4, y));
+    Object.assign(btn.style, { left: x + 'px', top: y + 'px', bottom: 'auto' });
+    const destra = x + w / 2 > innerWidth / 2;
+    Object.assign(anteprima.style, destra ? { left: 'auto', right: innerWidth - x + 8 + 'px' } : { right: 'auto', left: x + w + 8 + 'px' }, { top: y + 'px', bottom: 'auto' });
+    anteprima.classList.toggle('dx', destra);
+    return [x / innerWidth, y / innerHeight];
+  };
+  try { const p = JSON.parse(localStorage.getItem('cp-pos') || 'null'); if (p) requestAnimationFrame(() => posa(p[0] * innerWidth, p[1] * innerHeight)); } catch {}
+  let trascina = null, spostato = false;
+  btn.addEventListener('pointerdown', (e) => { const r = btn.getBoundingClientRect(); trascina = { dx: e.clientX - r.left, dy: e.clientY - r.top, x0: e.clientX, y0: e.clientY }; spostato = false; btn.setPointerCapture(e.pointerId); });
+  btn.addEventListener('pointermove', (e) => {
+    if (!trascina) return;
+    if (!spostato && Math.hypot(e.clientX - trascina.x0, e.clientY - trascina.y0) < 8) return;
+    spostato = true; btn.classList.add('presa'); posa(e.clientX - trascina.dx, e.clientY - trascina.dy);
+  });
+  const lascia = (e) => { if (!trascina) return; trascina = null; btn.classList.remove('presa');
+    if (spostato) { const r = btn.getBoundingClientRect(); try { localStorage.setItem('cp-pos', JSON.stringify(posa(r.left, r.top))); } catch {} } };
+  btn.addEventListener('pointerup', lascia); btn.addEventListener('pointercancel', lascia);
+  btn.addEventListener('click', (e) => { if (spostato) { e.stopImmediatePropagation(); spostato = false; } }, true);
   const nonLetti = () => { const t = +localStorage.getItem(chiaveLetto) || 0; return msgs.filter((m) => m.user_id !== S.me.id && Date.parse(m.created_at) > t).length; };
   const aggiornaBadge = () => { const n = aperto ? 0 : nonLetti(); badge.textContent = n ? String(n) : ''; badge.style.display = n ? '' : 'none'; btn.classList.toggle('nuovo', n > 0); };
   const riga = (m) => { const p = D.person(m.user_id), mio = m.user_id === S.me.id;

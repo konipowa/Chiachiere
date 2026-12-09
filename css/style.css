@@ -3331,3 +3331,6 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .ca-sf.on { background: var(--brand); color: #fff; border-color: transparent; }
 .ca-q { flex: 1; min-width: 0; border: 1px solid var(--line, #ddd); border-radius: 12px; padding: 10px 12px; font: inherit; background: var(--card, #fff); color: inherit; }
 .ca-lista { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; max-height: 220px; overflow-y: auto; }
+.cp-btn { touch-action: none; }
+.cp-btn.presa { transform: scale(1.12); box-shadow: 0 8px 0 #2a1a3a, 0 12px 24px rgba(0,0,0,.35); cursor: grabbing; }
+.cp-ante.dx { border-radius: 16px 16px 4px 16px; }

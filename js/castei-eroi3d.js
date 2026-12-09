@@ -1,6 +1,6 @@
 // 🦸 Gli eroi di Bora sui Castei in 3D: personaggi Kenney "Mini Characters" (CC0) vestiti da triestini (kit3d).
 // Tavolozza: caselle 'riga,colonna' della colormap (riga 1 blu/viola, riga 2 pelle/verdi/arancio, riga 3 ori/grigi).
-import { modello } from './kit3d.js?v=188';
+import { modello } from './kit3d.js?v=189';
 export const EROI3D = {
   portual: { file: 'male-b', colori: { '2,15': '#2f55b5' } },              // pelato con la barba, maglia blu da portuale
   mula: { file: 'female-b', colori: {} },                                  // capelli rossi raccolti

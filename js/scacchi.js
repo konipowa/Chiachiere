@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=188';
+import { cercaAmici } from './cercamici.js?v=189';
 // ♟️ Scacchi di Chiacchiere: sfide 1 contro 1 o a squadre (una mossa a testa), tifosi, tempi.
 // Le regole le controlla chess.js; il server controlla turni, orologi e risultato.
 import { Chess } from './vendor/chess.js';
