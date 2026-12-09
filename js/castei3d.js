@@ -1,31 +1,48 @@
 // 🏰 Bora sui Castei in 3D — la battaglia vera, come nelle foto di Kamy (Castle Busters di Voodoo).
 // Sei dietro al cannone sul ponte, il castello de Muja è di fronte. Si tira a turni (23 secondi),
 // col vento; i mattoni sono corpi fisici veri (cannon-es) e crollano. Grafica gommosa: toon, colori pieni.
-// DA FARE (vedi idee/castei.md): gli eroi vanno nascosti nei blocchi scelti dal giocatore e escono quando il muro si rompe.
+// 🦸 Eroi nascosti (pezzo 1): ognuno sta dietro un mattone scelto in costruzione, su un pianerottolo nel muro di mezzo.
+// Quelli di Muja sono invisibili finché il mattone davanti non salta (o vengono colpiti, o cadono). Sparano anche da dentro.
+// DA FARE (vedi idee/castei.md): pezzi 2-5 (castello vero, monete, tanti eroi, sfide).
 import * as THREE from '../lib/three.module.min.js';
 import * as CANNON from '../lib/cannon-es.min.js';
-import { EROI, PRESET, eroe, ROWS, COLS, suono } from './castei.js?v=179';
+import { EROI, eroe, ROWS, COLS, suono, HP_BLOCCO } from './castei.js?v=180';
 
 const DIST = 17, DEPTH = 3, TURNO = 23, G = 18;
 const ARMI = { // ogni eroe porta la sua arma; il cannone c'è sempre
-  cannone: { nome: 'Palla', ico: '⚫', v: 27, r: 0.34, massa: 7, boom: 1.1, forza: 7, danno: 30, cd: 0 },
-  mula: { nome: 'Fionda ×3', ico: '🪃', v: 29, r: 0.22, massa: 3, boom: 0.8, forza: 3.5, danno: 16, cd: 1, tre: true },
-  barista: { nome: 'Caffè', ico: '☕', v: 26, r: 0.3, massa: 4, boom: 1.4, forza: 4, danno: 22, cd: 2, scotta: true },
-  gabbian: { nome: 'Gabbian', ico: '🐦', v: 24, r: 0.35, massa: 5, boom: 1.6, forza: 8, danno: 32, cd: 2, dritto: true },
-  portual: { nome: 'Barile', ico: '💣', v: 25, r: 0.45, massa: 7, boom: 2.2, forza: 13, danno: 45, cd: 3 },
-  marinaio: { nome: 'Ancora', ico: '⚓', v: 27, r: 0.42, massa: 26, boom: 0.6, forza: 2, danno: 40, cd: 3 },
-  vecio: { nome: 'Bora!', ico: '🌬️', cd: 4, potere: true },
+  cannone: { nome: 'Palla', ico: '⚫', v: 27, r: 0.34, massa: 7, boom: 1.1, forza: 7, danno: 30, cd: 0, pot: 4.5 },
+  mula: { nome: 'Fionda ×3', ico: '🪃', v: 29, r: 0.22, massa: 3, boom: 0.8, forza: 3.5, danno: 16, cd: 1, tre: true, pot: 2.2 },
+  barista: { nome: 'Caffè', ico: '☕', v: 26, r: 0.3, massa: 4, boom: 1.4, forza: 4, danno: 22, cd: 2, scotta: true, pot: 2.5, legno: 4 },
+  gabbian: { nome: 'Gabbian', ico: '🐦', v: 24, r: 0.35, massa: 5, boom: 1.6, forza: 8, danno: 32, cd: 2, dritto: true, pot: 4.5 },
+  portual: { nome: 'Barile', ico: '💣', v: 25, r: 0.45, massa: 7, boom: 2.2, forza: 13, danno: 45, cd: 3, pot: 8 },
+  marinaio: { nome: 'Ancora', ico: '⚓', v: 27, r: 0.42, massa: 26, boom: 0.6, forza: 2, danno: 40, cd: 3, pot: 3 },
+  vecio: { nome: 'Bora!', ico: '🌬️', cd: 4, potere: 'bora' },
+  // 🛒 pezzo 4
+  pescador: { nome: 'Rete', ico: '🎣', v: 26, r: 0.32, massa: 3, boom: 0.9, forza: 3, danno: 12, cd: 2, pot: 1.5, rete: 3.4 },
+  nona: { nome: 'Ripara', ico: '🍰', cd: 4, potere: 'ripara' },
+  tranvier: { nome: 'Tram', ico: '🚋', v: 20, r: 0.5, massa: 20, boom: 1.4, forza: 10, danno: 34, cd: 3, pot: 5.5, tram: true },
 };
 const INK = '#2a1a3a';
 
-export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
+// duello (pezzo 3): { id, sb, me, io: 'a'|'b', nome: avversario, squadra: eroi suoi, riga: la partita dal server }.
+// Chi tira simula il colpo e manda il risultato finale (colpo.dopo); l'altro guarda l'animazione e poi si allinea a quello.
+export function battaglia3d({ root, h, squadra, schema, pos, muja, D, onFine, duello = null, livelli = [{}, {}] }) {
+  // livelli degli eroi (1-5): +10 di vita e +12% di danno per livello
+  const lvDi = (t, id) => Math.max(1, Math.min(5, +(livelli[t]?.[id]) || 1)), forzaDi = (t, id) => 1 + 0.12 * (lvDi(t, id) - 1);
+  const NOME = duello ? duello.nome : 'Muja';
+  const loro = duello ? duello.squadra : MUJA;
+  // numeri a caso "con il seme": sui due telefoni lo stesso tiro fa (quasi) lo stesso danno
+  let rnd = Math.random;
+  const seme = (t) => { let x = 2166136261; for (const ch of `${duello?.id || 'bot'}:${t}`) x = Math.imul(x ^ ch.charCodeAt(0), 16777619); return x >>> 0; };
+  const rng = (a) => () => { a |= 0; a = (a + 0x6D2B79F5) | 0; let t = Math.imul(a ^ (a >>> 15), 1 | a); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; };
   let vivo = true;
   // ── scena
   const campo = h('div', { class: 'c3-campo' });
   const hud = h('div', { class: 'c3-hud' }), lato = h('div', { class: 'c3-lato' }), armi = h('div', { class: 'c3-armi' });
   const fuoco = h('button', { class: 'c3-fuoco' }, '🔥 FUOCO!'), avviso = h('div', { class: 'c3-avviso' });
-  const esci = h('button', { class: 'cs-x c3-esci', onclick: async () => { if (finita || await D.askConfirm('🏳️ Vuoi lasciare la battaglia?', 'Muja vincerà a tavolino.', 'Sì, esco')) chiudi(); } }, '✕');
-  root.replaceChildren(campo, hud, lato, armi, fuoco, avviso, esci);
+  const tavolino = h('button', { class: 'c3-fuoco c3-tavolino', style: 'display:none', onclick: async () => { const { error } = await duello.sb.rpc('castei_chiudi', { p_id: duello.id, p_tavolino: true }); if (error) D.toast(D.errMsg(error)); else finisciDuello(true); } }, '🏆 Non risponde: vinci a tavolino');
+  const esci = h('button', { class: 'cs-x c3-esci', onclick: async () => { if (finita || await D.askConfirm('🏳️ Vuoi lasciare la battaglia?', duello ? 'Se esci ti arrendi e vince l\'altro.' : 'Muja vincerà a tavolino.', 'Sì, esco')) { if (duello && !finita) duello.sb.rpc('castei_chiudi', { p_id: duello.id }); chiudi(); } } }, '✕');
+  root.replaceChildren(campo, hud, lato, armi, fuoco, tavolino, avviso, esci);
   const renderer = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
   renderer.setPixelRatio(Math.min(2, devicePixelRatio || 1)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.outputColorSpace = THREE.SRGBColorSpace;
@@ -63,23 +80,27 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
   const mondo = new CANNON.World({ gravity: new CANNON.Vec3(0, -G, 0) });
   mondo.allowSleep = true; mondo.broadphase = new CANNON.SAPBroadphase(mondo); mondo.solver.iterations = 12;
   mondo.defaultContactMaterial.friction = 0.55; mondo.defaultContactMaterial.restitution = 0.02;
+  mondo.addEventListener('preStep', () => { for (const c of colpi) if (!c.morto && c.body.type !== CANNON.Body.KINEMATIC) c.body.applyForce(new CANNON.Vec3(vento * 1.2 * c.a.massa / 10, 0, 0), c.body.position); });
   const suolo = new CANNON.Body({ mass: 0, shape: new CANNON.Plane() }); suolo.quaternion.setFromEuler(-Math.PI / 2, 0, 0); mondo.addBody(suolo);
 
   // ── i castelli: muro davanti dallo schema, muri dei lati e di dietro, pavimenti; ogni mattone è un corpo
   const geoM = new THREE.BoxGeometry(1, 1, 1);
-  const PAL = [{ S: [0xf4eee2, 0xd9d0bf], W: [0xd98a46, 0xb56d33] }, { S: [0xf5d9a0, 0xe0bb7a], W: [0xc9773a, 0xa85f2c] }];
+  const PAL = [{ S: [0xf4eee2, 0xd9d0bf], W: [0xd98a46, 0xb56d33], F: [0x9fb0c4, 0x8798ad] }, { S: [0xf5d9a0, 0xe0bb7a], W: [0xc9773a, 0xa85f2c], F: [0x98a6b6, 0x7f8ea0] }];
   const mattoni = [];
-  function castello(team, sc) {
+  function castello(team, sc, posE) {
+    const eroeQui = (c, r) => posE.some((p) => p.c === c && p.r === r), sotto = (c, r) => posE.some((p) => p.c === c && p.r === r - 1);
     const zc = team === 0 ? DIST : -DIST, dz = team === 0 ? -1 : 1; // la faccia guarda il nemico
     const celle = [];
     for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const y = ROWS - 1 - r + 0.5, x = (team === 0 ? COLS - 1 - c : c) - (COLS - 1) / 2, ch = sc[r][c];
-      const piena = sc[r].replace(/[^SW]/g, '').length === COLS; // riga piena = pavimento
+      const piena = sc[r].replace(/[^SWF]/g, '').length === COLS; // riga piena = pavimento
       for (let k = 0; k < DEPTH; k++) {
         const z = zc + dz * (1 - k); let t = null;
-        if (k === 0) t = ch === 'S' || ch === 'W' ? ch : null; // davanti: come l'hai costruito
+        if (k === 0) t = ch === 'S' || ch === 'W' || ch === 'F' ? ch : null; // davanti: come l'hai costruito
         else if (k === DEPTH - 1) t = r === 0 ? (c % 2 === 0 ? 'S' : null) : 'S'; // dietro
+        else if (eroeQui(c, r)) t = null; // la nicchia dell'eroe (anche nei muri dei lati)
         else if (c === 0 || c === COLS - 1) t = r === 0 ? null : 'S'; // lati
+        else if (sotto(c, r)) t = 'S'; // il pianerottolo dove sta in piedi
         else if (piena && r > 0) t = 'S'; // pavimenti interni
         if (t) celle.push({ x, y, z, t, k });
       }
@@ -88,15 +109,13 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
       // i mattoni stanno fermi (statici) finché non vengono colpiti o restano senza appoggio: così il castello non "si siede" da solo
       const body = new CANNON.Body({ mass: 0, type: CANNON.Body.STATIC, shape: new CANNON.Box(new CANNON.Vec3(0.495, 0.495, 0.495)), position: new CANNON.Vec3(b.x, b.y, b.z), allowSleep: true, sleepSpeedLimit: 0.35, sleepTimeLimit: 0.4, linearDamping: 0.08, angularDamping: 0.3 });
       mondo.addBody(body);
-      const mm = { team, body, t: b.t, massa: b.t === 'W' ? 2 : 3, libero: false, g: `${Math.round(b.x + 3.5)},${Math.round(b.y - 0.5)},${b.k}`, x0: b.x, y0: b.y, z0: b.z, col: new THREE.Color(PAL[team][b.t][Math.random() < 0.5 ? 0 : 1]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.05) };
+      const mm = { team, body, t: b.t, massa: { W: 2, S: 3, F: 5 }[b.t], hp: HP_BLOCCO[b.t], max: HP_BLOCCO[b.t], libero: false, g: `${Math.round(b.x + 3.5)},${Math.round(b.y - 0.5)},${b.k}`, x0: b.x, y0: b.y, z0: b.z, col: new THREE.Color(PAL[team][b.t][Math.random() < 0.5 ? 0 : 1]).offsetHSL(0, 0, (Math.random() - 0.5) * 0.05) };
       body.brick = mm; mattoni.push(mm);
     }
-    // stanze degli eroi (2x2 sul davanti): l'eroe sta dentro, al centro della finestra
-    const stanze = [];
-    for (let k = 1; k <= 4; k++) { let p = null; for (let r = 0; r < ROWS && !p; r++) for (let c = 0; c < COLS; c++) if (sc[r][c] === String(k)) { p = { r, c }; break; } if (p) stanze.push(p); }
+    const stanze = posE.map((p) => ({ c: p.c, r: p.r }));
     return { team, zc, dz, stanze, tot: mattoni.filter((m) => m.team === team).length };
   }
-  const castelli = [castello(0, schema), castello(1, PRESET)];
+  const castelli = [castello(0, schema, pos), castello(1, muja.sc, muja.pos)];
   // mattoni disegnati con l'instancing (uno per materiale)
   // la faccia di ogni mattone: due file di pietre con la calce e il bordo scuro gommoso (il colore lo dà l'istanza)
   const texM = (() => { const c = document.createElement('canvas'); c.width = c.height = 128; const x = c.getContext('2d');
@@ -107,7 +126,12 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     x.strokeStyle = '#2a1a3a'; x.lineWidth = 7; x.strokeRect(3.5, 3.5, 121, 121);
     const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; })();
   const inst = new THREE.InstancedMesh(geoM, toon(0xffffff, { map: texM }), mattoni.length); inst.castShadow = inst.receiveShadow = true;
-  mattoni.forEach((m, i) => inst.setColorAt(i, m.col)); scena.add(inst);
+  mattoni.forEach((m, i) => { m.i = i; inst.setColorAt(i, m.col); }); scena.add(inst);
+  // un mattone colpito ma ancora in piedi si scurisce (più è rovinato, più è scuro) e trema un attimo
+  const tmpC = new THREE.Color();
+  function ammacca(m) { inst.setColorAt(m.i, tmpC.copy(m.col).multiplyScalar(0.5 + 0.5 * Math.max(0, m.hp) / m.max)); inst.instanceColor.needsUpdate = true; m.trema = 0.25; }
+  // danno a un mattone: se finisce la vita si stacca e vola, sennò resta su ammaccato. Ritorna true se si è staccato.
+  function colpisci(m, d, imp) { if (m.libero) return true; m.hp -= d; if (m.hp <= 0) { stacca(m, imp); return true; } ammacca(m); if (m.t === 'F') suono.tac?.(); return false; }
   // bordini scuri gommosi sui mattoni (un cubo un filo più grande, nero, solo il retro)
 
   // tetti a punta e stendardi (decorazioni che cadono via se il mattone sotto si muove)
@@ -121,7 +145,7 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     }
     // stendardi appesi sul davanti
     for (const sx of [-0.5, 0.5]) {
-      const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 2), toon(sten, { side: THREE.DoubleSide, map: stemma(k.team) })); scena.add(tela);
+      const tela = new THREE.Mesh(new THREE.PlaneGeometry(0.86, 2), toon(sten, { side: THREE.DoubleSide, map: stemma(k.team, duello ? NOME : null) })); scena.add(tela);
       const m = mattoni.find((b) => b.team === k.team && Math.abs(b.x0 - sx) < 0.1 && b.y0 === ROWS - 1.5 && Math.abs(b.z0 - (k.zc + k.dz)) < 0.1);
       deco.push({ mesh: tela, m, dy: -0.55, dz: k.dz * 0.52, faccia: k.team === 0 ? Math.PI : 0 });
     }
@@ -130,16 +154,26 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
   for (const d of deco) if (!d.m) d.mesh.visible = false;
   const eroi = [];
   castelli.forEach((k) => k.stanze.forEach((st, i) => {
-    const id = k.team === 0 ? squadra[i] : MUJA[i];
-    const xL = st.c + 0.5 - (COLS - 1) / 2 + 0.5 - 0.5, x = k.team === 0 ? -xL : xL, y = ROWS - 1 - (st.r + 1) - 0.5 + 0.5, z = k.zc;
-    const body = new CANNON.Body({ mass: 1.2, shape: new CANNON.Box(new CANNON.Vec3(0.35, 0.65, 0.3)), position: new CANNON.Vec3(x, y + 0.67, z), allowSleep: true, linearDamping: 0.3, angularDamping: 0.6 });
+    const id = k.team === 0 ? squadra[i] : loro[i];
+    const x = (k.team === 0 ? COLS - 1 - st.c : st.c) - (COLS - 1) / 2, y = ROWS - 1 - st.r, z = k.zc; // y = i piedi, in fondo alla cella
+    const body = new CANNON.Body({ mass: 1.2, shape: new CANNON.Box(new CANNON.Vec3(0.3, 0.42, 0.3)), position: new CANNON.Vec3(x, y + 0.44, z), allowSleep: true, linearDamping: 0.3, angularDamping: 0.6 });
     mondo.addBody(body); body.sleep();
     const tex = [spriteEroe(id, k.team, false), spriteEroe(id, k.team, true)];
-    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[0], transparent: true })); sp.scale.set(1.6, 2, 1); sp.center.set(0.5, 0.06); scena.add(sp);
-    const e = { team: k.team, id, body, sp, tex, hp: 100, ko: false, y0: y, cd: 0, scotta: 0 };
+    const sp = new THREE.Sprite(new THREE.SpriteMaterial({ map: tex[0], transparent: true })); sp.scale.set(0.95, 1.2, 1); sp.center.set(0.5, 0.06); scena.add(sp);
+    // il mattone del muro davanti che lo copre: finché c'è ed è fermo, l'eroe di Muja non si vede
+    const davanti = mattoni.find((m) => m.team === k.team && Math.abs(m.x0 - x) < 0.1 && Math.abs(m.y0 - (y + 0.5)) < 0.1 && Math.abs(m.z0 - (k.zc + k.dz)) < 0.1) || null;
+    const vita = 100 + 10 * (lvDi(k.team, id) - 1);
+    const e = { team: k.team, id, body, sp, tex, hp: vita, max: vita, ko: false, y0: y, x0: x, cd: 0, scotta: 0, davanti, nascosto: k.team === 1 };
+    e.copertoPerMuja = () => !e.svelato && !!e.davanti && !e.davanti.libero && Math.abs(e.body.position.y - (e.y0 + 0.44)) < 0.4;
+    sp.visible = !e.nascosto;
     body.addEventListener('collide', (ev) => { const v = Math.abs(ev.contact.getImpactVelocityAlongNormal()); if (v > 7 && !e.ko) ferisci(e, Math.round((v - 6) * 4)); });
     eroi.push(e);
   }));
+  // un eroe nascosto viene fuori: il muro davanti è saltato, l'hanno colpito o è caduto
+  function scopri(e, perche) {
+    if (!e.nascosto) return; e.nascosto = false; e.sp.visible = true;
+    if (e.team === 1) { mostra(`👀 Trovato ${EROI[e.id].nome}!`); suono.tac?.(); }
+  }
   // ── il cannone in primo piano (attaccato alla telecamera)
   const cannone = new THREE.Group();
   { const canna = new THREE.Mesh(new THREE.CylinderGeometry(0.33, 0.45, 2.4, 14), toon(0x30323d)); canna.rotation.x = Math.PI / 2; canna.position.z = -1.1;
@@ -151,9 +185,9 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
 
   // ── stato della partita
   let turno = 0, tocca = 0, tempo = TURNO, fase = 'mira', yaw = 0, pitch = 0.32, arma = 'cannone', vento = 0, finita = false;
-  let colpi = [], fx = [], segui = null, attesa = 0, camT = { p: new THREE.Vector3(), l: new THREE.Vector3() };
+  let ultimoColpo = null, colpi = [], fx = [], segui = null, attesa = 0, camT = { p: new THREE.Vector3(), l: new THREE.Vector3() };
   const cd = { 0: {}, 1: {} };
-  function nuovoVento() { vento = Math.round((Math.random() * 2 - 1) * 8) / 2; }
+  function nuovoVento() { const r = duello ? rng(seme('vento' + turno))() : Math.random(); vento = Math.round((r * 2 - 1) * 8) / 2; if (duello && duello.io === 'b') vento = -vento; }
   nuovoVento();
   // posizione del cannone di chi tira
   const cannoneDi = (t) => new THREE.Vector3(0, 1.6, t === 0 ? DIST - 4.2 : -DIST + 4.2);
@@ -164,12 +198,12 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
   const percento = (t) => Math.round((mattoni.filter((m) => m.team === t && !m.libero).length / castelli[t].tot) * 100);
   const ritr = new Map();
   function disegnaHud() {
-    const riga = (t) => eroi.filter((e) => e.team === t).map((e) => { if (!ritr.has(e)) ritr.set(e, miniRitratto(e.id, e.team)); const c = ritr.get(e); c.classList.toggle('ko', e.ko); return h('div', { class: 'c3-mini' }, c, h('i', { style: `--v:${Math.max(0, e.hp)}%` })); });
+    const riga = (t) => eroi.filter((e) => e.team === t).map((e) => { if (e.nascosto) return h('div', { class: 'c3-mini nascosto' }, h('b', {}, '❓'), h('i', { style: '--v:100%' })); if (!ritr.has(e)) ritr.set(e, miniRitratto(e.id, e.team)); const c = ritr.get(e); c.classList.toggle('ko', e.ko); return h('div', { class: 'c3-mini' }, c, h('i', { style: `--v:${Math.max(0, Math.round(e.hp / e.max * 100))}%` })); });
     hud.replaceChildren(
       h('div', { class: 'c3-vs' },
         h('div', { class: 'c3-lato0' }, h('b', {}, `${percento(0)}%`), h('span', {}, 'San Giusto')),
-        h('div', { class: 'c3-vsmid' }, h('b', {}, 'VS'), h('small', {}, `Turno ${Math.floor(turno / 2) + 1}`), h('span', { class: 'c3-tempo' + (tempo < 6 ? ' poco' : '') }, fase === 'mira' && tocca === 0 ? String(Math.ceil(tempo)) : tocca === 1 ? 'Muja…' : '…')),
-        h('div', { class: 'c3-lato1' }, h('span', {}, 'Muja'), h('b', {}, `${percento(1)}%`))),
+        h('div', { class: 'c3-vsmid' }, h('b', {}, 'VS'), h('small', {}, `Turno ${Math.floor(turno / 2) + 1}`), h('span', { class: 'c3-tempo' + (tempo < 6 ? ' poco' : '') }, fase === 'mira' && tocca === 0 ? String(Math.ceil(tempo)) : tocca === 1 ? `${NOME}…` : '…')),
+        h('div', { class: 'c3-lato1' }, h('span', {}, NOME), h('b', {}, `${percento(1)}%`))),
       h('div', { class: 'c3-eroi' }, h('div', {}, ...riga(0)), h('div', {}, ...riga(1))));
     lato.replaceChildren(h('small', {}, 'BORA'), h('div', { class: 'c3-freccia', style: `transform: scaleX(${vento >= 0 ? 1 : -1})` }, vento === 0 ? '🍃' : '➜'), h('b', {}, Math.abs(vento).toFixed(1)),
       h('small', { style: 'margin-top:10px' }, 'ALZO'), h('b', {}, `${Math.round(pitch * 180 / Math.PI)}°`));
@@ -177,7 +211,7 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     const chiave = mie.map(([id, e]) => id + (cd[0][id] || 0) + (e?.ko ? 'k' : '')).join() + arma + tocca + fase;
     if (chiave !== armi._k) { armi._k = chiave; armi.replaceChildren(...mie.map(([id, e]) => { const a = ARMI[id], resta = cd[0][id] || 0, no = (e && e.ko) || resta > 0;
       return h('button', { class: 'c3-arma' + (arma === id ? ' on' : '') + (no ? ' no' : ''), onclick: () => { if (no || tocca !== 0 || fase !== 'mira') return; if (a.potere) return spara(0, id); arma = id; disegnaHud(); } },
-        e ? miniRitratto(id, 0) : h('span', { class: 'c3-palla' }, '⚫'), h('small', {}, a.nome), resta ? h('em', {}, String(resta)) : '');
+        e ? miniRitratto(id, 0) : h('span', { class: 'c3-palla' }, '⚫'), e && lvDi(0, id) > 1 ? h('i', { class: 'c3-lv' }, `Lv${lvDi(0, id)}`) : '', h('small', {}, a.nome), resta ? h('em', {}, String(resta)) : '');
     })); }
     fuoco.style.display = tocca === 0 && fase === 'mira' && !finita ? '' : 'none';
   }
@@ -193,11 +227,19 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
   // ── sparare
   function spara(t, id, yw = yaw, pt = pitch) {
     const a = ARMI[id]; if (!a) return;
+    rnd = rng(seme(turno)); ultimoColpo = { arma: id, yaw: yw, pitch: pt };
     if (id !== 'cannone') { cd[t][id] = a.cd + 1; if (t === 0) arma = 'cannone'; }
     fase = 'volo'; tocco = null; suono.tiro?.(); if (t === 0) cannone.position.z += 0.5;
+    if (a.potere === 'ripara') { // 🍰 la Nona: sistema i mattoni rovinati del suo castello e cura gli eroi
+      const quanti = 6 + 2 * lvDi(t, id), rotti = mattoni.filter((m) => m.team === t && !m.libero && m.hp < m.max).sort((x, y) => x.hp / x.max - y.hp / y.max).slice(0, quanti);
+      for (const m of rotti) { m.hp = m.max; inst.setColorAt(m.i, m.col); m.trema = 0.3; } inst.instanceColor.needsUpdate = true;
+      for (const e of eroi) if (e.team === t && !e.ko) { const c0 = e.hp; e.hp = Math.min(e.max, e.hp + 15 + 5 * lvDi(t, id)); if (e.hp > c0) numero(e.body.position, `+${e.hp - c0}`); }
+      suono.vinci?.(); segui = null; attesa = 2.2; mostra(t === 0 ? `🍰 La Nona sistema el castel! (${rotti.length} mattoni)` : `🍰 La Nona de ${NOME} sistema el castel`); return;
+    }
     if (a.potere) { // 🌬️ la Bora spinge via i merli in cima al castello nemico
       suono.bora?.(); const nemico = 1 - t, dir = versoDi(t);
-      mattoni.filter((m) => m.team === nemico && m.body.position.y > ROWS - 3.2).forEach((m) => { m.body.wakeUp(); m.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 2, 2 + Math.random() * 2, dir * (5 + Math.random() * 4)), m.body.position); });
+      mattoni.filter((m) => m.team === nemico && m.body.position.y > ROWS - 3.2).forEach((m) => { if (!m.libero && !colpisci(m, 2)) return; m.body.wakeUp(); m.body.applyImpulse(new CANNON.Vec3((rnd() - 0.5) * 2, 2 + rnd() * 2, dir * (5 + rnd() * 4)), m.body.position); });
+      crolli(nemico);
       for (let i = 0; i < 60; i++) fx.push(fxVento(castelli[nemico].zc, dir));
       segui = null; attesa = 2.8; mostra('🌬️ Raffica di Bora!'); return;
     }
@@ -206,11 +248,13 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     for (let k = 0; k < n; k++) {
       const d = dirv.clone(); if (n > 1) d.applyAxisAngle(new THREE.Vector3(0, 1, 0), (k - 1) * 0.05);
       const body = new CANNON.Body({ mass: a.massa, shape: new CANNON.Sphere(a.r), position: new CANNON.Vec3(da.x + d.x * 2.2, da.y + d.y * 2.2, da.z + d.z * 2.2), linearDamping: 0.01 });
-      body.velocity.set(d.x * a.v, d.y * a.v, d.z * a.v); if (a.dritto) { body.type = CANNON.Body.KINEMATIC; body.velocity.set(d.x * a.v, Math.max(-2, d.y * a.v * 0.3), d.z * a.v); }
+      body.velocity.set(d.x * a.v, d.y * a.v, d.z * a.v);
+      if (a.tram) { body.type = CANNON.Body.KINEMATIC; body.position.y = 0.75; const l = Math.hypot(d.x, d.z) || 1; body.velocity.set(d.x / l * a.v, 0, d.z / l * a.v); }
+      else if (a.dritto) { body.type = CANNON.Body.KINEMATIC; body.velocity.set(d.x * a.v, Math.max(-2, d.y * a.v * 0.3), d.z * a.v); }
       mondo.addBody(body);
       const mesh = meshColpo(id, a.r); scena.add(mesh);
-      const c = { t, id, a, body, mesh, vita: 0, morto: false };
-      body.addEventListener('collide', (ev) => { if (c.morto || c.vita < 0.05) return; if (id === 'marinaio') { const m = ev.body.brick; if (m && !m.libero && (c.buchi || 0) < 5) { c.buchi = (c.buchi || 0) + 1; const v = body.velocity; stacca(m, new CANNON.Vec3(v.x * 0.6, 1, v.z * 0.6)); suono.tac?.(); scossa += 0.12; crolli(m.team); } return; } c.scoppia = true; });
+      const c = { t, id, a, body, mesh, vita: 0, morto: false, forza: forzaDi(t, id) };
+      body.addEventListener('collide', (ev) => { if (c.morto || c.vita < 0.05) return; if (id === 'marinaio') { const m = ev.body.brick; if (m && !m.libero && (c.buchi || 0) < 5) { c.buchi = (c.buchi || 0) + 1; const v = body.velocity; if (!colpisci(m, ARMI.marinaio.pot, new CANNON.Vec3(v.x * 0.6, 1, v.z * 0.6))) { c.buchi = 99; body.velocity.scale(0.2, body.velocity); } suono.tac?.(); scossa += 0.12; crolli(m.team); } return; } c.scoppia = true; });
       colpi.push(c);
     }
     segui = colpi[colpi.length - 1]; attesa = 0;
@@ -227,47 +271,156 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     for (const [g, m] of fermi) if (g.split(',')[1] === '0') { ok.add(g); coda.push(g); }
     while (coda.length) { const [x, y, z] = coda.pop().split(',').map(Number);
       for (const [dx, dy, dz] of [[1, 0, 0], [-1, 0, 0], [0, 1, 0], [0, -1, 0], [0, 0, 1], [0, 0, -1]]) { const k = `${x + dx},${y + dy},${z + dz}`; if (fermi.has(k) && !ok.has(k)) { ok.add(k); coda.push(k); } } }
-    for (const [g, m] of fermi) if (!ok.has(g)) stacca(m, new CANNON.Vec3((Math.random() - 0.5) * 2, 0, (Math.random() - 0.5) * 2));
+    for (const [g, m] of fermi) if (!ok.has(g)) stacca(m, new CANNON.Vec3((rnd() - 0.5) * 2, 0, (rnd() - 0.5) * 2));
     for (const e of eroi) if (!e.ko && e.team === team) e.body.wakeUp();
   }
   function esplodi(c, pos, perc = 1) {
     const a = c.a, R = a.boom * perc, p = new THREE.Vector3(pos.x, pos.y, pos.z);
     for (const m of mattoni) { const d = m.body.position.distanceTo(pos);
-      if (d < R + 0.55) { const dir = new CANNON.Vec3(m.body.position.x - pos.x, m.body.position.y - pos.y + 0.5, m.body.position.z - pos.z); dir.normalize(); const f = a.forza * m.massa * 0.5 * (1 - d / (R + 0.9)) * (0.7 + Math.random() * 0.6); stacca(m, dir.scale(f)); }
+      if (d < R + 0.55) { const dir = new CANNON.Vec3(m.body.position.x - pos.x, m.body.position.y - pos.y + 0.5, m.body.position.z - pos.z); dir.normalize(); const f = a.forza * m.massa * 0.5 * (1 - d / (R + 0.9)) * (0.7 + rnd() * 0.6);
+        const dan = Math.max(1, Math.round(((m.t === 'W' && a.legno) || a.pot || 3) * (c.forza || 1) * perc * (1 - 0.6 * d / (R + 0.55)) * (0.85 + rnd() * 0.3))); // nel centro fa tutto il danno, ai bordi meno
+        if (m.libero) stacca(m, dir.scale(f * 0.5)); else colpisci(m, dan, dir.scale(f)); }
       else if (m.libero && d < R + 2) m.body.wakeUp(); }
     crolli(0); crolli(1);
-    for (const e of eroi) { if (e.ko) continue; const d = e.body.position.distanceTo(pos); if (d < R + 1) { ferisci(e, Math.round(a.danno * (1 - d / (R + 1.2)))); e.body.wakeUp(); const dir = new CANNON.Vec3(e.body.position.x - pos.x, 0.6, e.body.position.z - pos.z); dir.normalize(); e.body.applyImpulse(dir.scale(a.forza * 0.25), e.body.position); }
+    if (a.rete) { let presi = 0; for (const e of eroi) if (e.team !== c.t && !e.ko && e.body.position.distanceTo(pos) < a.rete + 0.4 * lvDi(c.t, c.id)) { if (e.nascosto) presi++; scopri(e); e.svelato = true; } mostra(presi ? `🎣 Nella rete: ${presi} ${presi > 1 ? 'eroi' : 'eroe'}!` : '🎣 Rete vuota…'); }
+    for (const e of eroi) { if (e.ko) continue; const d = e.body.position.distanceTo(pos); if (d < R + 1) { ferisci(e, Math.round(a.danno * (c.forza || 1) * (1 - d / (R + 1.2)))); e.body.wakeUp(); const dir = new CANNON.Vec3(e.body.position.x - pos.x, 0.6, e.body.position.z - pos.z); dir.normalize(); e.body.applyImpulse(dir.scale(a.forza * 0.25), e.body.position); }
       if (a.scotta && d < R + 1.5) e.scotta = 2; }
     suono.boom?.(Math.min(1.4, R / 1.6)); scossa = Math.min(0.6, scossa + R * 0.12);
     fx.push(fxLampo(p, R)); for (let i = 0; i < 14 + R * 6; i++) fx.push(fxPezzo(p, c.a.scotta ? 0x6b3a1e : null)); for (let i = 0; i < 5 + R * 2; i++) fx.push(fxFumo(p));
   }
   function ferisci(e, d) {
-    if (e.ko || d <= 0) return; e.hp -= d; numero(e.body.position, `-${d}`); suono.ahi?.();
-    if (e.hp <= 0) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; e.body.wakeUp(); e.body.applyImpulse(new CANNON.Vec3((Math.random() - 0.5) * 2, 4, 0), e.body.position); mostra(e.team === 0 ? `💫 ${EROI[e.id].nome} è KO!` : `💥 Hai messo KO ${EROI[e.id].nome} de Muja!`); }
+    if (e.ko || d <= 0) return; scopri(e); e.svelato = true; e.hp -= d; numero(e.body.position, `-${d}`); suono.ahi?.();
+    if (e.hp <= 0) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; e.body.wakeUp(); e.body.applyImpulse(new CANNON.Vec3((rnd() - 0.5) * 2, 4, 0), e.body.position); mostra(e.team === 0 ? `💫 ${EROI[e.id].nome} è KO!` : `💥 Hai messo KO ${EROI[e.id].nome} de ${NOME}!`); }
   }
   // ── turni
   function prossimoTurno() {
     if (finita) return;
+    if (duello) return fineTiroDuello();
     turno++; tocca = turno % 2; tempo = TURNO; fase = 'mira'; nuovoVento();
-    for (const t of [0, 1]) for (const id in cd[t]) if (cd[t][id] > 0 && t === tocca) cd[t][id]--;
-    for (const e of eroi) if (e.scotta > 0 && e.team === tocca && !e.ko) { e.scotta--; ferisci(e, 12); }
-    // le stanze crollate fanno cadere gli eroi; chi è finito per terra fuori dal castello è KO
-    for (const e of eroi) if (!e.ko && e.body.position.y < 0.9 && e.y0 > 2) ferisci(e, 999);
+    effettiInizioTurno();
     if (tocca === 1) { mostra('🏰 Tocca a Muja'); setTimeout(() => vivo && botTira(), 1600); }
     else mostra('🎯 Tocca a te!');
     controllaFine();
   }
-  function controllaFine() {
+  // all'inizio di un turno: si ricaricano le armi di chi tocca, il caffè scotta, chi è caduto per terra è KO
+  function effettiInizioTurno() {
+    for (const t of [0, 1]) for (const id in cd[t]) if (cd[t][id] > 0 && t === tocca) cd[t][id]--;
+    for (const e of eroi) if (e.scotta > 0 && e.team === tocca && !e.ko) { e.scotta--; ferisci(e, 12); }
+    for (const e of eroi) if (!e.ko && e.body.position.y < 0.9 && e.y0 > 2) ferisci(e, 999);
+  }
+  function vincitore() {
     const vivi = (t) => eroi.some((e) => e.team === t && !e.ko);
-    let v = null; if (!vivi(1)) v = 0; else if (!vivi(0)) v = 1; else if (turno >= 24) v = percento(0) >= percento(1) ? 0 : 1;
+    if (!vivi(1)) return 0; if (!vivi(0)) return 1; if (turno >= 24) return percento(0) >= percento(1) ? 0 : 1; return null;
+  }
+  function controllaFine() {
+    const v = vincitore();
     if (v === null) return; finita = true; fuoco.style.display = 'none';
     setTimeout(() => { if (vivo) onFine(v === 0, eroi.filter((e) => e.team === 0 && !e.ko).length); }, 1800);
+  }
+
+  // ═══ duello ═══
+  const ko = (t) => eroi.filter((e) => e.team === t && e.ko).length;
+  const r3 = (x) => Math.round(x * 1000) / 1000;
+  // lo stato di tutti e due i castelli dopo un tiro (nel mio verso: 0 = il mio)
+  function fotografia() {
+    const blocchi = [0, 1].map((t) => mattoni.filter((m) => m.team === t).map((m, j) => {
+      if (!m.libero && m.hp >= m.max) return null; const p = m.body.position, q = m.body.quaternion;
+      return m.libero ? [j, Math.max(0, m.hp), 1, r3(p.x), r3(p.y), r3(p.z), r3(q.x), r3(q.y), r3(q.z), r3(q.w)] : [j, m.hp, 0];
+    }).filter(Boolean));
+    const her = [0, 1].map((t) => eroi.filter((e) => e.team === t).map((e) => [Math.max(0, e.hp), e.ko ? 1 : 0, r3(e.body.position.x), r3(e.body.position.y), r3(e.body.position.z), e.scotta || 0, e.svelato ? 1 : 0]));
+    return { b: blocchi, e: her, cd };
+  }
+  // mi allineo a una fotografia; "gira" = è fatta dall'altro (il suo 0 è il mio 1, e il campo è girato di mezzo giro)
+  function allinea(f, gira) {
+    if (!f) return;
+    const T = (t) => (gira ? 1 - t : t), X = (x) => (gira ? -x : x), Z = (z) => (gira ? -z : z);
+    for (const t of [0, 1]) {
+      const miei = mattoni.filter((m) => m.team === T(t)), visti = new Set();
+      for (const r of f.b[t] || []) {
+        const m = miei[r[0]]; if (!m) continue; visti.add(m); m.hp = r[1];
+        if (r[2]) {
+          if (!m.libero) { m.libero = true; m.body.type = CANNON.Body.DYNAMIC; m.body.mass = m.massa; m.body.updateMassProperties(); }
+          m.body.position.set(X(r[3]), r[4], Z(r[5]));
+          if (gira) m.body.quaternion.set(r[8], r[9], -r[6], -r[7]); else m.body.quaternion.set(r[6], r[7], r[8], r[9]);
+          m.body.velocity.set(0, 0, 0); m.body.angularVelocity.set(0, 0, 0); m.body.sleep();
+        } else if (m.libero) ripristina(m, r[1]);
+        inst.setColorAt(m.i, tmpC.copy(m.col).multiplyScalar(0.5 + 0.5 * Math.max(0, m.hp) / m.max));
+      }
+      for (const m of miei) if (!visti.has(m) && (m.libero || m.hp < m.max)) { ripristina(m, m.max); inst.setColorAt(m.i, m.col); }
+      const her = eroi.filter((e) => e.team === T(t));
+      (f.e[t] || []).forEach((r, j) => { const e = her[j]; if (!e) return; e.hp = r[0]; e.scotta = r[5]; if (r[6]) e.svelato = true;
+        if (r[1] && !e.ko) { e.ko = true; e.sp.material.map = e.tex[1]; e.sp.material.needsUpdate = true; }
+        else if (!r[1] && e.ko) { e.ko = false; e.sp.material.map = e.tex[0]; e.sp.material.rotation = 0; e.sp.material.opacity = 1; e.sp.material.needsUpdate = true; } // sul suo telefono non era KO
+        e.body.position.set(X(r[2]), r[3], Z(r[4])); e.body.velocity.set(0, 0, 0); e.body.sleep(); });
+    }
+    if (f.cd) for (const t of [0, 1]) cd[T(t)] = { ...(f.cd[t] || {}) };
+    inst.instanceColor.needsUpdate = true;
+  }
+  function ripristina(m, hp) { m.libero = false; m.hp = hp; m.body.type = CANNON.Body.STATIC; m.body.mass = 0; m.body.updateMassProperties(); m.body.position.set(m.x0, m.y0, m.z0); m.body.quaternion.set(0, 0, 0, 1); m.body.velocity.set(0, 0, 0); m.body.angularVelocity.set(0, 0, 0); }
+  // fine di un tiro nel duello
+  let inviando = false, attesaDa = 0;
+  async function fineTiroDuello() {
+    if (tocca === 0) { // ho tirato io: preparo il turno dell'altro e mando il risultato
+      turno++; tocca = 1; effettiInizioTurno(); nuovoVento();
+      const v = vincitore(), f = fotografia(); inviando = true;
+      const io = duello.me, lui = duello.io === 'a' ? duello.riga.b : duello.riga.a;
+      const kos = { a: duello.io === 'a' ? ko(1) : ko(0), b: duello.io === 'a' ? ko(0) : ko(1) };
+      const { error } = await duello.sb.rpc('castei_tiro', { p_id: duello.id, p_turno: turno - 1, p_colpo: { ...ultimoColpo, dopo: f, fine: v !== null }, p_fine: v !== null, p_vincitore: v === null ? null : v === 0 ? io : lui, p_ko_a: kos.a, p_ko_b: kos.b });
+      inviando = false;
+      if (error) { D.toast('La connessione è un po\' lenta, riprovo…'); turno--; tocca = 0; setTimeout(() => vivo && fineTiroDuello(), 2500); return; }
+      fase = 'mira'; tempo = TURNO; attesaDa = Date.now();
+      if (v !== null) return finisciDuello(v === 0);
+      mostra(`⏳ Tocca a ${NOME}`);
+    } else { // ha tirato lui: mi allineo al suo risultato
+      const c = inArrivo; inArrivo = null;
+      allinea(c?.dopo, true);
+      turno = (c?.turno ?? turno) + 1; tocca = 0; fase = 'mira'; tempo = TURNO; nuovoVento();
+      if (c?.fine) return finisciDuello(vincitore() === 0);
+      mostra('🎯 Tocca a te!');
+    }
+  }
+  let inArrivo = null;
+  function finisciDuello(vinto) {
+    finita = true; fuoco.style.display = 'none';
+    setTimeout(async () => {
+      if (!vivo) return;
+      const { data } = await duello.sb.from('castei_duelli').select('vincitore, premio_a, premio_b').eq('id', duello.id).maybeSingle();
+      const monete = data ? (duello.io === 'a' ? data.premio_a : data.premio_b) : null;
+      onFine(data?.vincitore ? data.vincitore === duello.me : vinto, eroi.filter((e) => e.team === 0 && !e.ko).length, { monete });
+    }, 1800);
+  }
+  // arriva una riga nuova dal server (realtime o controllo)
+  function dalServer(riga) {
+    if (!vivo || !duello || finita) return;
+    duello.riga = riga;
+    if (riga.stato === 'finita' && !riga.colpo?.fine) { // resa o tavolino
+      finita = true; fuoco.style.display = 'none'; mostra(riga.vincitore === duello.me ? `🏳️ ${NOME} si è arreso!` : '⏱️ Partita chiusa');
+      return finisciDuello(riga.vincitore === duello.me);
+    }
+    const c = riga.colpo;
+    if (c && c.chi !== duello.me && c.turno === turno && tocca === 1 && fase === 'mira' && !inviando) {
+      inArrivo = c; attesaDa = Date.now();
+      mostra(`💥 ${NOME} tira!`);
+      setTimeout(() => { if (vivo) spara(1, c.arma, c.yaw, c.pitch); }, 700);
+    }
+  }
+  let canale = null, controllo = 0;
+  if (duello) {
+    const r = duello.riga;
+    turno = r.turno; tocca = r.tocca === duello.me ? 0 : 1; nuovoVento();
+    if (r.colpo?.dopo) allinea(r.colpo.dopo, r.colpo.chi !== duello.me);
+    attesaDa = new Date(r.aggiornato).getTime() || Date.now();
+    canale = duello.sb.channel('castei-' + duello.id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'castei_duelli', filter: `id=eq.${duello.id}` }, (p) => dalServer(p.new)).subscribe();
+    controllo = setInterval(async () => { if (!vivo || finita || tocca !== 1) return; const { data } = await duello.sb.from('castei_duelli').select('*').eq('id', duello.id).maybeSingle(); if (data) dalServer(data); }, 6000);
   }
   // ── Muja (il bot): sceglie un eroo vivo come bersaglio e calcola l'alzo, sbagliando un po'
   function botTira() {
     if (finita || tocca !== 1) return;
     const miei = eroi.filter((e) => e.team === 0 && !e.ko); if (!miei.length) return;
-    const bers = miei[Math.floor(Math.random() * miei.length)].body.position;
+    // Muja non vede dentro il tuo castello: tira agli eroi già scoperti (quando li vede) o a caso sul muro davanti
+    const visti = miei.filter((e) => !e.copertoPerMuja());
+    const muro = mattoni.filter((m) => m.team === 0 && !m.libero && Math.abs(m.z0 - (castelli[0].zc + castelli[0].dz)) < 0.1);
+    const bers = visti.length && Math.random() < 0.75 ? visti[Math.floor(Math.random() * visti.length)].body.position : (muro.length ? muro[Math.floor(Math.random() * muro.length)].body.position : miei[0].body.position);
     const disp = Object.keys(ARMI).filter((id) => id === 'cannone' || (eroi.some((e) => e.team === 1 && e.id === id && !e.ko) && !(cd[1][id] > 0)));
     const id = Math.random() < 0.55 ? 'cannone' : disp[Math.floor(Math.random() * disp.length)];
     if (ARMI[id].potere) return spara(1, id);
@@ -296,14 +449,13 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     if (!vivo) return; raf = requestAnimationFrame(giro);
     const dt = Math.min(0.033, (now - ultimo) / 1000); ultimo = now;
     // fisica (il vento spinge i colpi in volo)
-    for (const c of colpi) if (!c.morto && c.body.type !== CANNON.Body.KINEMATIC) c.body.applyForce(new CANNON.Vec3(vento * 1.2 * c.a.massa / 10, 0, 0), c.body.position);
     mondo.step(1 / 60, dt, 3);
     // colpi
     for (const c of colpi) {
       if (c.morto) continue; c.vita += dt; c.mesh.position.copy(c.body.position); c.mesh.quaternion.copy(c.body.quaternion);
-      if (c.id === 'gabbian') c.mesh.lookAt(tmpP.copy(c.body.position).add(c.body.velocity));
+      if (c.id === 'gabbian' || c.id === 'tranvier') c.mesh.lookAt(tmpP.copy(c.body.position).add(c.body.velocity));
       // il gabbiano vola dritto: scoppia quando tocca qualcosa
-      if (c.id === 'gabbian') { for (const m of mattoni) if (m.team !== c.t && m.body.position.distanceTo(c.body.position) < 0.85) { c.scoppia = true; break; } for (const e of eroi) if (e.team !== c.t && !e.ko && e.body.position.distanceTo(c.body.position) < 0.9) c.scoppia = true; if (c.body.position.y < 0.3) c.scoppia = true; }
+      if (c.id === 'gabbian' || c.id === 'tranvier') { for (const m of mattoni) if (m.team !== c.t && m.body.position.distanceTo(c.body.position) < 0.85) { c.scoppia = true; break; } for (const e of eroi) if (e.team !== c.t && !e.ko && e.body.position.distanceTo(c.body.position) < 0.9) c.scoppia = true; if (c.body.position.y < 0.3) c.scoppia = true; }
       if (c.scoppia && c.id !== 'marinaio') { esplodi(c, c.body.position); finisci(c); }
       else if (c.vita > 6 || c.body.position.y < -3 || Math.abs(c.body.position.z) > DIST + 12) finisci(c);
       else if (c.id === 'marinaio' && c.vita > 1 && c.body.velocity.length() < 1.2) finisci(c);
@@ -311,15 +463,17 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     // quando i colpi sono finiti, aspetto che crolli tutto e passo il turno
     if (fase === 'volo' && colpi.every((c) => c.morto)) { colpi = []; fase = 'crollo'; attesa = Math.max(attesa, 2.2); }
     if (fase === 'crollo' || (fase === 'volo' && attesa > 0 && !colpi.length)) { attesa -= dt; if (attesa <= 0) { fase = 'pausa'; prossimoTurno(); } }
-    if (fase === 'mira' && tocca === 0 && !finita) { tempo -= dt; if (tempo <= 0) { mostra('⏱️ Tempo scaduto!'); spara(0, 'cannone'); } }
+    if (fase === 'mira' && tocca === 0 && !finita && !inviando) { tempo -= dt; if (tempo <= 0) { mostra('⏱️ Tempo scaduto!'); spara(0, 'cannone'); } }
+    if (duello && tocca === 1 && fase === 'mira' && !finita) tavolino.style.display = Date.now() - attesaDa > 185e3 ? '' : 'none'; else tavolino.style.display = 'none';
     // mattoni → disegno
-    mattoni.forEach((m, i) => { const p = m.body.position, q = m.body.quaternion; tmpP.set(p.x, p.y, p.z); tmpQ.set(q.x, q.y, q.z, q.w); tmpM.compose(tmpP, tmpQ, tmpS); inst.setMatrixAt(i, tmpM); });
+    mattoni.forEach((m, i) => { const p = m.body.position, q = m.body.quaternion; tmpP.set(p.x, p.y, p.z); if (m.trema > 0) { m.trema -= dt; tmpP.x += (Math.random() - 0.5) * 0.08; tmpP.y += (Math.random() - 0.5) * 0.05; } tmpQ.set(q.x, q.y, q.z, q.w); tmpM.compose(tmpP, tmpQ, tmpS); inst.setMatrixAt(i, tmpM); });
     inst.instanceMatrix.needsUpdate = true;
     for (const d of deco) { if (!d.m) continue; const p = d.m.body.position; const mosso = d.m.libero;
       if (mosso && !d.cade) d.cade = { v: new THREE.Vector3((Math.random() - 0.5) * 3, 2, (Math.random() - 0.5) * 3), r: (Math.random() - 0.5) * 4 };
       if (d.cade) { d.cade.v.y -= G * dt; d.mesh.position.addScaledVector(d.cade.v, dt); d.mesh.rotation.z += d.cade.r * dt; if (d.mesh.position.y < 0.3) { d.cade.v.set(0, 0, 0); d.mesh.position.y = 0.3; } }
       else { d.mesh.position.set(p.x, p.y + d.dy, p.z + (d.dz || 0)); if (d.faccia !== undefined) d.mesh.rotation.y = d.faccia; } }
-    for (const e of eroi) { const p = e.body.position; e.sp.position.set(p.x, p.y - 0.65, p.z); if (e.ko) { e.sp.material.rotation += dt * 3; e.sp.material.opacity = Math.max(0.35, e.sp.material.opacity - dt * 0.2); } }
+    for (const e of eroi) if (e.nascosto && ((e.davanti && e.davanti.libero) || !e.davanti || Math.abs(e.body.position.y - (e.y0 + 0.44)) > 0.4)) scopri(e);
+    for (const e of eroi) { const p = e.body.position; e.sp.position.set(p.x, p.y - 0.44, p.z); if (e.ko) { e.sp.material.rotation += dt * 3; e.sp.material.opacity = Math.max(0.35, e.sp.material.opacity - dt * 0.2); } }
     // effetti
     for (const f of fx) { f.t -= dt;
       if (f.lampo) { const k = 1 - f.t / f.max; f.m.scale.setScalar(f.lampo * (0.4 + k * 1.1)); f.m.material.opacity = Math.max(0, f.t / f.max); }
@@ -364,12 +518,13 @@ export function battaglia3d({ root, h, squadra, schema, D, onFine }) {
     const a = ARMI[arma]; if (!a || a.potere) { trail.visible = false; return; } trail.visible = true;
     const da = cannoneDi(0), d = direzione(0, yaw, pitch), pos = trailGeo.attributes.position.array;
     let x = da.x + d.x * 2.2, y = da.y + d.y * 2.2, z = da.z + d.z * 2.2, vx = d.x * a.v, vy = d.y * a.v, vz = d.z * a.v;
-    for (let i = 0; i < NPT; i++) { for (let s = 0; s < 3; s++) { const h2 = 0.02; if (!a.dritto) vy -= G * h2; vx += vento * 0.12 * h2; x += vx * h2; y += vy * h2; z += vz * h2; } pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; }
+    if (a.tram) { y = 0.75; const l = Math.hypot(d.x, d.z) || 1; vx = d.x / l * a.v; vz = d.z / l * a.v; vy = 0; }
+    for (let i = 0; i < NPT; i++) { for (let s = 0; s < 3; s++) { const h2 = 0.02; if (!a.dritto && !a.tram) vy -= G * h2; vx += vento * 0.12 * h2; x += vx * h2; y += vy * h2; z += vz * h2; } pos[i * 3] = x; pos[i * 3 + 1] = y; pos[i * 3 + 2] = z; }
     trailGeo.attributes.position.needsUpdate = true;
   }
-  function chiudi() { vivo = false; cancelAnimationFrame(raf); renderer.dispose(); renderer.forceContextLoss?.(); onFine(null); }
+  function chiudi() { vivo = false; clearInterval(controllo); if (canale) duello.sb.removeChannel(canale); cancelAnimationFrame(raf); renderer.dispose(); renderer.forceContextLoss?.(); onFine(null); }
   addEventListener('resize', misura);
-  requestAnimationFrame(() => { misura(); camT.p.copy(cannoneDi(0)).add(new THREE.Vector3(0, 1.2, 1.4)); camT.l.set(0, 3.5, -DIST); disegnaHud(); mostra('🎯 Tocca a te! Trascina per mirare'); raf = requestAnimationFrame(giro); });
+  requestAnimationFrame(() => { misura(); camT.p.copy(cannoneDi(0)).add(new THREE.Vector3(0, 1.2, 1.4)); camT.l.set(0, 3.5, -DIST); disegnaHud(); mostra(tocca === 0 ? '🎯 Tocca a te! Trascina per mirare' : `⏳ Tocca a ${NOME}`); raf = requestAnimationFrame(giro); });
   return { chiudi };
 }
 
@@ -383,12 +538,12 @@ function miniRitratto(id, team) {
   const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1); c.width = c.height = 44 * dpr; c.className = 'c3-ritr';
   const x = c.getContext('2d'); x.scale(dpr, dpr); x.translate(22, 56); x.scale(1.15, 1.15); eroe(x, 0, -18, id, team); return c;
 }
-function stemma(team) { // lo stemma sullo stendardo: alabarda per San Giusto, scritta MUJA per l'altro
+function stemma(team, nome = null) { // lo stemma sullo stendardo: alabarda per San Giusto, scritta MUJA per l'altro
   const c = document.createElement('canvas'); c.width = 64; c.height = 160; const x = c.getContext('2d');
   x.fillStyle = team === 0 ? '#e63946' : '#ffc93c'; x.fillRect(0, 0, 64, 160); x.fillStyle = 'rgba(0,0,0,.18)'; x.fillRect(0, 0, 64, 10);
   x.beginPath(); x.moveTo(0, 130); x.lineTo(32, 160); x.lineTo(64, 130); x.lineTo(64, 160); x.lineTo(0, 160); x.fillStyle = 'rgba(0,0,0,0)'; x.globalCompositeOperation = 'destination-out'; x.fill(); x.globalCompositeOperation = 'source-over';
   if (team === 0) { x.strokeStyle = '#fff'; x.lineWidth = 6; x.lineCap = 'round'; x.beginPath(); x.moveTo(32, 40); x.lineTo(32, 100); x.moveTo(16, 56); x.quadraticCurveTo(32, 76, 48, 56); x.moveTo(24, 40); x.lineTo(40, 40); x.stroke(); }
-  else { x.fillStyle = '#2a1a3a'; x.font = '900 20px system-ui'; x.textAlign = 'center'; for (const [i, ch] of [...'MUJA'].entries()) x.fillText(ch, 32, 50 + i * 22); }
+  else { x.fillStyle = '#2a1a3a'; x.font = '900 20px system-ui'; x.textAlign = 'center'; for (const [i, ch] of [...(nome ? nome.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 4) || '???' : 'MUJA')].entries()) x.fillText(ch, 32, 50 + i * 22); }
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
 }
 function meshColpo(id, r) {
@@ -398,6 +553,8 @@ function meshColpo(id, r) {
   else if (id === 'gabbian') { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), tm(0xffffff)); b.scale.set(0.8, 0.8, 1.4); const be = new THREE.Mesh(new THREE.ConeGeometry(0.1, 0.35, 8), tm(0xffb703)); be.rotation.x = Math.PI / 2; be.position.z = r * 1.5;
     const a1 = new THREE.Mesh(new THREE.BoxGeometry(1.4, 0.05, 0.35), tm(0xdfe6ec)); g.add(b, be, a1); }
   else if (id === 'marinaio') { const a = new THREE.Mesh(new THREE.TorusGeometry(r * 0.9, 0.1, 8, 16, Math.PI), tm(0x6c7a89)); a.rotation.z = Math.PI; const s = new THREE.Mesh(new THREE.CylinderGeometry(0.08, 0.08, r * 2.4, 8), tm(0x6c7a89)); g.add(a, s); }
+  else if (id === 'tranvier') { const b = new THREE.Mesh(new THREE.BoxGeometry(0.9, 0.9, 1.6), tm(0xd62828)); const f = new THREE.Mesh(new THREE.BoxGeometry(0.92, 0.25, 1.62), tm(0xf8f4e3)); f.position.y = 0.1; const v = new THREE.Mesh(new THREE.BoxGeometry(0.7, 0.3, 0.05), tm(0x9ad1ff)); v.position.set(0, 0.2, 0.82); g.add(b, f, v); }
+  else if (id === 'pescador') { const b = new THREE.Mesh(new THREE.SphereGeometry(r, 12, 10), new THREE.MeshToonMaterial({ color: 0x2a9d8f, wireframe: true })); const k = new THREE.Mesh(new THREE.SphereGeometry(r * 0.5, 8, 6), tm(0xffd23f)); g.add(b, k); }
   else g.add(new THREE.Mesh(new THREE.SphereGeometry(r, 14, 12), tm(id === 'mula' ? 0x9aa5b1 : 0x2b2b33)));
   g.traverse((o) => { o.castShadow = true; }); return g;
 }

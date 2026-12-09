@@ -17,3 +17,31 @@ Kamy vuole farlo a piccoli passi, con calma, perché il 3D è delicato.
 ## Come lavorarci (Kamy)
 Anche in più passaggi, ma fatto bene e con cura: controllare tutto, niente grafiche buttate lì.
 Si può fare a pezzi. Si pubblica solo quando è ben fatto.
+
+## Piano a pezzi (approvato da Kamy, 9 dicembre 2026)
+1. Eroi nascosti: si mettono dentro i blocchi; quelli nemici sono INVISIBILI del tutto finché il muro davanti non si rompe;
+   gli eroi sparano anche da dentro (ognuno con la sua arma). Vince chi mette KO tutti gli eroi dell'altro.
+2. Costruire il castello vero (legno, pietra, ferro, limite di spesa, salvare castelli).
+3. Monete e blocchi da guadagnare.
+4. Tanti eroi con abilità speciali e livelli.
+5. Sfide tra amici a turni.
+
+## Stato
+- Pezzo 1 fatto (9 dicembre 2026, non ancora pubblicato): in "Costruisci" c'è il modo "🦸 Nascondi gli eroi"
+  (posizioni in localStorage 'cs-eroi-pos'); in battaglia gli eroi di Muja sono ❓ finché il mattone davanti non salta,
+  non vengono colpiti o non cadono. Muja non sa dove sono i tuoi: mira a quelli scoperti o a caso sul muro.
+- Pezzo 2 fatto (non pubblicato): materiali Legno (1 masegno, 2 vite), Pietra (2, 3), Ferro (4, 6), budget 160;
+  pennello e trascinare per dipingere; fino a 3 castelli salvati con nome ('cs-castelli', 'cs-attivo');
+  Muja ha 4 castelli diversi (MUJA_CASTELLI). In 3D i mattoni hanno la vita: si scuriscono quando sono rovinati;
+  ogni arma ha una potenza (pot), il caffè fa di più sul legno, il ferro ferma l'ancora.
+- Pezzo 3 fatto (non pubblicato): duello dal vivo. Server: castei_duelli (+ realtime), castei_giocatori (monete),
+  RPC castei_apri / castei_cerca (casuale) / castei_entra / castei_tiro / castei_chiudi (resa o tavolino dopo 3 min).
+  Chi tira simula e manda colpo.dopo (fotografia di mattoni rovinati/caduti, eroi, ricariche); l'altro anima il tiro e poi si allinea.
+  Vento e danni col seme (seme(id, turno)) così i due telefoni vanno quasi uguali. Premi: vince 40, perde 15, +5 per eroe KO.
+  Link: castei:<id> (chat, notifiche). Muja ora è "Allenati contro Muja" (niente monete).
+- Pezzo 4 (prossimo): spendere le monete: eroi nuovi con abilità, livelli, materiali/budget più grande.
+- Pezzo 4 fatto (non pubblicato): Bottega. Server: castei_giocatori.eroi (jsonb id→livello) e .cava; RPC castei_mio, castei_compra
+  ('eroe:<id>' 120/150/180, 'livello:<id>' 50×lv fino a 5, 'cava' 60×(lv+1), +20 masegni a livello). castei_pulisci controlla
+  i masegni e mette i livelli veri nei castelli dei duelli. Eroi nuovi: El Pescador (rete: scopre i nascosti), La Nona (potere:
+  ripara mattoni e cura), El Tranvier (tram rasoterra). Livello: +10 vita e +12% danno.
+- Idee per dopo: più eroi, skin dei castelli, classifica dei duelli.

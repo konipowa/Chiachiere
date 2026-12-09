@@ -23,6 +23,7 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - SQL: MAI mettere un test `begin…rollback` nella stessa chiamata dove crei o cambi funzioni (annulla la modifica).
 - Test: Playwright in /home/claude/test (finto server). Gli import nei test devono avere lo stesso `?v=` di app.js.
   Server locale: `cd /home/claude/chiacchiere && python3 -m http.server 8765`.
+- Per controllare la sintassi dei file usa `npx esbuild js/FILE.js --format=esm --log-level=error`: `node --check` NON trova gli errori nei moduli.
 - Nei menu `openSheet`: se una promessa si risolve dentro un bottone, chiama ok() PRIMA di closeSheet().
 
 ## Pezzi riusabili

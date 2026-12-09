@@ -22,7 +22,36 @@ const PRESET = [
   'SSWSSWSS',
   'SSSSSSSS',
 ];
-const HP_BLOCCO = { S: 3, W: 2 }, COSTO = { S: 2, W: 1 };
+// 🧱 pezzo 2: tre materiali. Legno costa poco e cede subito, pietra è la base, ferro regge tanto ma costa caro.
+const HP_BLOCCO = { W: 2, S: 3, F: 6 }, COSTO = { W: 1, S: 2, F: 4 }, BUDGET = 160;
+const MATERIALI = [['.', '🫥', 'Vuoto', 0], ['W', '🪵', 'Legno', 1], ['S', '🪨', 'Pietra', 2], ['F', '⛓️', 'Ferro', 4]];
+const pieno = (ch) => ch === 'W' || ch === 'S' || ch === 'F';
+// i castelli de Muja: ne sceglie uno a caso a ogni battaglia
+const MUJA_CASTELLI = [
+  ['S.S..S.S', 'SSSSSSSS', 'SWWWWWWS', 'SWWWWWWS', 'SSSSSSSS', 'SWWSSWWS', 'SWWSSWWS', 'SWWSSWWS', 'SSSSSSSS', 'SSWSSWSS', 'SSSSSSSS'],
+  ['F.F..F.F', 'FFSSSSFF', 'FWWSSWWF', 'FWWSSWWF', 'SSSSSSSS', 'SWWWWWWS', 'SWWSSWWS', 'SSSSSSSS', 'SWWSSWWS', 'SWWSSWWS', 'SSSSSSSS'],
+  ['..S..S..', '..SSSS..', '.SSWWSS.', '.SWWWWS.', 'SSSFFSSS', 'SWWSSWWS', 'SWWSSWWS', 'SSSFFSSS', 'SWWSSWWS', 'SWWFFWWS', 'SSSSSSSS'],
+  ['S......S', 'SS....SS', 'SWS..SWS', 'SWWSSWWS', 'SSSSSSSS', 'FWWWWWWF', 'FWWSSWWF', 'FSSSSSSF', 'SWWSSWWS', 'SWWSSWWS', 'SSSSSSSS'],
+];
+// 🦸 eroi nascosti (pezzo 1): ogni eroe sta in UNA cella, dietro un mattone del muro davanti. pos = [{ c, r }] ×4.
+// I vecchi castelli avevano le "stanze" 2x2 segnate con 1-4: le trasformo in legno e metto l'eroe in basso a sinistra.
+function normalizza(sc, pos) {
+  const righe = sc.map((r) => r.split('')), daStanze = [];
+  for (let k = 1; k <= 4; k++) { let p = null; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (righe[r][c] === String(k)) { if (!p) p = { r, c }; p.rMax = r; righe[r][c] = 'W'; } if (p) daStanze.push({ c: p.c, r: p.rMax }); }
+  const ok = Array.isArray(pos) && pos.length === 4 && pos.every((p) => p && p.c >= 0 && p.c < COLS && p.r >= 0 && p.r < ROWS) && new Set(pos.map((p) => p.r * COLS + p.c)).size === 4;
+  const out = righe.map((r) => r.join(''));
+  let P = ok ? pos.map((p) => ({ c: p.c, r: p.r })) : daStanze.length === 4 ? daStanze : posCasuali(out);
+  for (const p of P) if (!/[SWF]/.test(out[p.r][p.c])) out[p.r] = out[p.r].slice(0, p.c) + 'W' + out[p.r].slice(p.c + 1); // un eroe va sempre coperto
+  return { sc: out, pos: P };
+}
+// dove Muja nasconde i suoi: 4 celle coperte, non in cima, non attaccate tra loro
+function posCasuali(sc) {
+  const libere = []; for (let r = 2; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (/[SWF]/.test(sc[r][c])) libere.push({ c, r });
+  const P = [];
+  for (const x of libere.sort(() => Math.random() - 0.5)) { if (P.length === 4) break; if (P.every((p) => Math.abs(p.c - x.c) + Math.abs(p.r - x.r) > 2)) P.push(x); }
+  for (const x of libere) { if (P.length === 4) break; if (!P.some((p) => p.c === x.c && p.r === x.r)) P.push(x); }
+  return P;
+}
 // gli eroi: ognuno ha la sua arma
 const EROI = {
   portual: { nome: 'El Portual', ico: '💣', arma: 'Barile', desc: 'Lancia un barile del porto: esplosione grossa, lento a ricaricare.', cd: 4.5, colore: '#ff9f43' },
@@ -30,6 +59,10 @@ const EROI = {
   barista: { nome: 'El Barista', ico: '☕', arma: 'Caffè bollente', desc: 'Un nero bollente: scotta chi sta vicino e brucia il legno.', cd: 3.2, colore: '#a0522d' },
   gabbian: { nome: 'El Gabbian', ico: '🐦', arma: 'Picchiata', desc: 'Il gabbiano vola dritto dove punti e scoppia sul bersaglio.', cd: 3.8, colore: '#dfe6e9' },
   marinaio: { nome: 'El Marinaio', ico: '⚓', arma: 'Ancora', desc: 'L\'ancora pesante sfonda fino a 4 mattoni di fila.', cd: 5, colore: '#54a0ff' },
+  // 🛒 pezzo 4: eroi nuovi da comprare con le monete dei duelli (prezzo)
+  pescador: { nome: 'El Pescador', ico: '🎣', arma: 'Rete', desc: 'Butta la rete: gli eroi nemici nascosti lì vicino vengono fuori.', cd: 3, colore: '#2a9d8f', prezzo: 120 },
+  nona: { nome: 'La Nona', ico: '🍰', arma: 'Riparazioni', desc: 'Potere: sistema i mattoni rovinati del tuo castello e cura gli eroi.', cd: 12, colore: '#f4a3c4', prezzo: 150 },
+  tranvier: { nome: 'El Tranvier', ico: '🚋', arma: 'Tram de Opicina', desc: 'Il tram parte rasoterra e sfonda la base del muro nemico.', cd: 4.5, colore: '#e63946', prezzo: 180 },
   vecio: { nome: 'El Vecio dela Bora', ico: '🌬️', arma: 'Raffica di Bora', desc: 'Potere: una raffica spinge i tiri verso Muja e sgretola i merli in cima.', cd: 14, colore: '#c8d6e5' },
 };
 const SQUADRA_BASE = ['portual', 'mula', 'barista', 'marinaio'];
@@ -58,18 +91,14 @@ const suono = {
 };
 
 // ─── castello
-function nuovoCastello(team, schema) {
+function nuovoCastello(team, schema, pos) {
   const x0 = team === 0 ? 22 : W - 22 - COLS * C, y0 = GROUND - ROWS * C;
   const celle = [], stanze = [];
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const cc = team === 0 ? c : COLS - 1 - c, ch = schema[r][cc];
-    celle.push(ch === 'S' || ch === 'W' ? { t: ch, hp: HP_BLOCCO[ch] } : null);
+    celle.push(pieno(ch) ? { t: ch, hp: HP_BLOCCO[ch] } : null);
   }
-  for (let k = 1; k <= 4; k++) { // stanze 2x2: angolo in alto a sinistra
-    outer: for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
-      const cc = team === 0 ? c : COLS - 1 - c; if (schema[r][cc] === String(k)) { stanze.push({ c: team === 0 ? c : c - 1, r }); break outer; }
-    }
-  }
+  for (const p of pos || []) stanze.push({ c: (team === 0 ? p.c : COLS - 1 - p.c) - 0.5, r: p.r - 0.9, cella: true }); // eroe in una cella (vedi normalizza)
   return { team, x0, y0, celle, stanze };
 }
 const cella = (k, c, r) => (c < 0 || r < 0 || c >= COLS || r >= ROWS ? null : k.celle[r * COLS + c]);
@@ -84,13 +113,27 @@ function sostegno(k) { // i mattoni non attaccati a terra (anche passando di lat
 const groundY = (x) => GROUND - 46 * Math.exp(-Math.pow((x - W / 2) / 70, 2));
 
 // ═══════════════════════════════════════════════════════════════════
-export function openCastei() {
+export function openCastei(opz = {}) {
   const { h } = D;
   const root = h('div', { class: 'cs-root' }); document.body.append(root); document.body.style.overflow = 'hidden';
   let vivo = true, raf = 0, intervallo = 0;
-  const chiudi = () => { vivo = false; cancelAnimationFrame(raf); clearInterval(intervallo); root.remove(); document.body.style.overflow = ''; };
+  const chiudi = () => { smettiAttesa?.(); vivo = false; cancelAnimationFrame(raf); clearInterval(intervallo); root.remove(); document.body.style.overflow = ''; };
   let squadra = (() => { try { const s = JSON.parse(localStorage.getItem('cs-squadra')); if (Array.isArray(s) && s.length === 4 && s.every((x) => EROI[x])) return s; } catch {} return SQUADRA_BASE.slice(); })();
-  let schema = (() => { try { const s = JSON.parse(localStorage.getItem('cs-castello')); if (Array.isArray(s) && s.length === ROWS) return s; } catch {} return PRESET.slice(); })();
+  // 🏰 fino a 3 castelli salvati (cs-castelli); uno è quello attivo (cs-attivo). Il vecchio castello unico diventa il primo.
+  let castelliMiei = (() => {
+    try { const L = JSON.parse(localStorage.getItem('cs-castelli')); if (Array.isArray(L) && L.length) return L.slice(0, 3).map((c, i) => ({ nome: String(c.nome || `Castello ${i + 1}`).slice(0, 24), ...normalizza(Array.isArray(c.sc) && c.sc.length === ROWS ? c.sc : PRESET, c.pos) })); } catch {}
+    let sc = PRESET, p = null; try { const s = JSON.parse(localStorage.getItem('cs-castello')); if (Array.isArray(s) && s.length === ROWS) sc = s; p = JSON.parse(localStorage.getItem('cs-eroi-pos')); } catch {}
+    return [{ nome: 'San Giusto', ...normalizza(sc, p) }];
+  })();
+  // 🪙 portafoglio dal server: monete, eroi che ho (con il livello), cava
+  let mio = { monete: 0, eroi: { portual: 1, mula: 1, barista: 1, gabbian: 1, marinaio: 1, vecio: 1 }, cava: 0, vinte: 0, perse: 0 };
+  const ho = (id) => !!mio.eroi?.[id], lv = (id) => mio.eroi?.[id] || 1, budget = () => BUDGET + 20 * (mio.cava || 0);
+  const caricaMio = async () => { try { const { data } = await D.sb.rpc('castei_mio'); if (data) mio = data; } catch {} return mio; };
+  caricaMio().then(() => { if (vivo && root.querySelector('.cs-menu .cs-logo')) menu(); });
+  let attivo = Math.min(castelliMiei.length - 1, Math.max(0, +localStorage.getItem('cs-attivo') || 0));
+  let { sc: schema, pos } = castelliMiei[attivo];
+  const salvaCastelli = () => { try { localStorage.setItem('cs-castelli', JSON.stringify(castelliMiei)); localStorage.setItem('cs-attivo', String(attivo)); } catch {} };
+  const usa = (i) => { attivo = i; ({ sc: schema, pos } = castelliMiei[i]); salvaCastelli(); };
 
   // ── menu
   function menu() {
@@ -99,34 +142,197 @@ export function openCastei() {
       h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: chiudi }, '✕'), h('b', {}, '🏰 Bora sui Castei')),
       h('div', { class: 'cs-menu' },
         h('div', { class: 'cs-logo' }, h('span', {}, '🏰'), h('h1', {}, 'Bora sui Castei'), h('p', {}, 'San Giusto contro Muja: sbriciola il castello nemico mattone per mattone!')),
-        h('button', { class: 'cs-big oro', onclick: () => battaglia() }, '⚔️ Gioca contro Muja'),
+        h('button', { class: 'cs-big', onclick: () => battaglia() }, '🤖 Allenati contro Muja'),
         h('button', { class: 'cs-big', onclick: sceltaEroi }, `🦸 I tuoi eroi · ${squadra.map((e) => EROI[e].ico).join(' ')}`),
-        h('button', { class: 'cs-big', onclick: costruisci }, '🧱 Costruisci il castello'),
-        h('button', { class: 'cs-big spento', onclick: () => D.toast('La sfida a turni con gli amici arriva presto! 🏰') }, '👥 Sfida un amico · presto'),
+        h('button', { class: 'cs-big', onclick: bottega }, `🛒 Bottega · 🪙 ${mio.monete || 0}`),
+        h('button', { class: 'cs-big', onclick: iMieiCastelli }, `🧱 I tuoi castelli · ${castelliMiei[attivo].nome}`),
+        h('button', { class: 'cs-big oro', onclick: duelli }, '⚔️ Duello dal vivo · vinci monete 🪙'),
         h('p', { class: 'cs-nota' }, 'Tocca la carta di un eroe, poi tira indietro col dito sul campo e lascia: come una fionda.')));
   }
   // ── scelta eroi
   function sceltaEroi() {
     let sel = squadra.slice();
     const lista = h('div', { class: 'cs-eroi' });
-    const disegna = () => lista.replaceChildren(...Object.entries(EROI).map(([id, e]) => h('button', { class: 'cs-eroe' + (sel.includes(id) ? ' on' : ''), onclick: () => {
+    const disegna = () => lista.replaceChildren(...Object.entries(EROI).map(([id, e]) => h('button', { class: 'cs-eroe' + (sel.includes(id) ? ' on' : '') + (ho(id) ? '' : ' chiuso'), onclick: () => {
+      if (!ho(id)) return D.toast(`${e.nome} si compra in Bottega per ${e.prezzo} 🪙: le monete si vincono nei duelli`);
       if (sel.includes(id)) sel = sel.filter((x) => x !== id); else if (sel.length < 4) sel.push(id); else return D.toast('Massimo 4 eroi');
       disegna(); ok.disabled = sel.length !== 4; ok.textContent = sel.length === 4 ? '✅ Questa è la mia squadra' : `Scegline ancora ${4 - sel.length}`;
-    } }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id)), h('b', {}, `${e.nome} ${e.ico}`), h('small', {}, `${e.arma} · ${e.desc}`))));
+    } }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id)), h('b', {}, `${e.nome} ${e.ico}`, ho(id) ? h('em', { class: 'cs-lv' }, `Lv ${lv(id)}`) : h('em', { class: 'cs-lv no' }, `🔒 ${e.prezzo} 🪙`)), h('small', {}, `${e.arma} · ${e.desc}`))));
     const ok = h('button', { class: 'cs-big oro', onclick: () => { squadra = sel; try { localStorage.setItem('cs-squadra', JSON.stringify(sel)); } catch {} menu(); } }, '✅ Questa è la mia squadra');
     disegna();
     root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🦸 Scegli 4 eroi')), h('div', { class: 'cs-menu' }, lista, ok));
   }
-  // ── costruzione: tocchi un mattone per cambiarlo (vuoto → legno → pietra), con un budget
-  function costruisci() {
-    const cv = h('canvas', { class: 'cs-cv' }), info = h('div', { class: 'cs-budget' });
-    const S = schema.map((r) => r.split(''));
-    const costo = () => S.flat().reduce((n, ch) => n + (COSTO[ch] || 0), 0), MAX = PRESET.join('').split('').reduce((n, ch) => n + (COSTO[ch] || 0), 0) + 12;
-    const aggiorna = () => { info.textContent = `🧱 Masegni: ${MAX - costo()} rimasti · tocca per cambiare: vuoto → legno → pietra`; };
-    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🧱 Il tuo castello')), info,
+  // ═══ 🛒 Bottega (pezzo 4): eroi nuovi, livelli, cava. Si paga con le monete dei duelli.
+  async function bottega() {
+    smettiAttesa?.();
+    const box = h('div', { class: 'cs-menu' });
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🛒 Bottega del castel')), box);
+    const compra = async (cosa, cosaDico) => {
+      const { data, error } = await D.sb.rpc('castei_compra', { p_cosa: cosa });
+      if (error) return D.toast(D.errMsg(error));
+      mio = data; suono.vinci(); D.toast(cosaDico); disegna();
+    };
+    const disegna = () => {
+      const riga = (id) => { const e = EROI[id], l = lv(id), prezzoLv = 50 * l;
+        return h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico', style: `background:${e.colore}` }, ritratto(id, 0, 48)),
+          h('div', { class: 'cs-merce-info' }, h('b', {}, `${e.nome} ${e.ico}`), h('small', {}, ho(id) ? `Livello ${l}/5 · ${l < 5 ? `+12% di danno e +10 di vita al prossimo` : 'al massimo! 💪'}` : e.desc)),
+          !ho(id) ? h('button', { class: 'cs-pic oro', disabled: mio.monete < e.prezzo, onclick: () => compra('eroe:' + id, `${e.nome} è nella tua squadra! 🎉`) }, `${e.prezzo} 🪙`)
+            : l < 5 ? h('button', { class: 'cs-pic', disabled: mio.monete < prezzoLv, onclick: () => compra('livello:' + id, `${e.nome} sale al livello ${l + 1}! ⬆️`) }, `⬆️ ${prezzoLv} 🪙`) : h('span', { class: 'cs-max' }, '⭐'));
+      };
+      const cava = mio.cava || 0, prezzoCava = 60 * (cava + 1);
+      box.replaceChildren(
+        h('div', { class: 'cs-soldi' }, h('b', {}, `🪙 ${mio.monete || 0} monete`), h('small', {}, 'Si vincono solo nei duelli dal vivo ⚔️')),
+        h('div', { class: 'cs-lista' }, h('b', {}, '🦸 Eroi nuovi'), ...Object.keys(EROI).filter((id) => EROI[id].prezzo && !ho(id)).map(riga),
+          Object.keys(EROI).some((id) => EROI[id].prezzo && !ho(id)) ? '' : h('small', { class: 'cs-vuoto' }, 'Li hai tutti! 🎉')),
+        h('div', { class: 'cs-lista' }, h('b', {}, '⬆️ Allena i tuoi eroi'), ...Object.keys(EROI).filter(ho).map(riga)),
+        h('div', { class: 'cs-lista' }, h('b', {}, '🪨 La cava de piera'),
+          h('div', { class: 'cs-merce' }, h('span', { class: 'cs-eico', style: 'background:#b9b2a8;font-size:1.6rem;display:grid;place-items:center' }, '⛏️'),
+            h('div', { class: 'cs-merce-info' }, h('b', {}, `Cava livello ${cava}/5`), h('small', {}, `Hai ${budget()} masegni per costruire. ${cava < 5 ? 'Ogni livello: +20 masegni.' : 'Al massimo!'}`)),
+            cava < 5 ? h('button', { class: 'cs-pic', disabled: mio.monete < prezzoCava, onclick: () => compra('cava', `Cava più grande: ora hai ${budget() + 20} masegni! 🧱`) }, `⬆️ ${prezzoCava} 🪙`) : h('span', { class: 'cs-max' }, '⭐'))));
+    };
+    disegna(); await caricaMio(); if (vivo && box.isConnected) disegna();
+  }
+
+  // ═══ ⚔️ duelli dal vivo (pezzo 3): partita casuale, sfida in chat, bacheca. Le monete si vincono solo qui.
+  const me = () => D.S.me?.id;
+  const mioCastello = () => ({ sc: schema, pos, squadra: squadra.every(ho) ? squadra : SQUADRA_BASE, nome: castelliMiei[attivo].nome });
+  let attesa = null; // { canale, giro } mentre aspetto uno sfidante
+  const smettiAttesa = () => { if (attesa) { clearInterval(attesa.giro); if (attesa.canale) D.sb.removeChannel(attesa.canale); attesa = null; } };
+  async function duelli() {
+    smettiAttesa();
+    const box = h('div', { class: 'cs-menu' }, h('div', { class: 'cs-carica' }, h('b', {}, 'Un attimo…')));
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '⚔️ Duello dal vivo')), box);
+    const [{ data: soldi }, { data: aperte }, { data: mie }] = await Promise.all([
+      D.sb.from('castei_giocatori').select('monete, vinte, perse').eq('user_id', me()).maybeSingle(),
+      D.sb.from('castei_duelli').select('id, a, circle_id, casuale, creato').eq('stato', 'aperta').neq('a', me()).order('creato', { ascending: false }).limit(20),
+      D.sb.from('castei_duelli').select('id, a, b, tocca, aggiornato').eq('stato', 'in_corso').or(`a.eq.${me()},b.eq.${me()}`).order('aggiornato', { ascending: false }).limit(5),
+    ]);
+    if (!vivo) return;
+    if (soldi) Object.assign(mio, soldi);
+    const nome = (id) => D.person(id)?.username || 'qualcuno';
+    const fa = (t) => { const m = Math.round((Date.now() - new Date(t)) / 60000); return m < 1 ? 'adesso' : m < 60 ? `${m} min fa` : `${Math.round(m / 60)} h fa`; };
+    box.replaceChildren(
+      h('div', { class: 'cs-soldi' }, h('b', {}, `🪙 ${soldi?.monete || 0} monete`), h('small', {}, `🏆 ${soldi?.vinte || 0} vinte · 💥 ${soldi?.perse || 0} perse`)),
+      h('p', { class: 'cs-nota' }, `Giochi con «${castelliMiei[attivo].nome}». Chi vince prende 40 🪙, chi perde 15 🪙 per aver difeso, +5 🪙 per ogni eroe nemico messo KO.`),
+      mie?.length ? h('div', { class: 'cs-lista' }, h('b', {}, '🔥 Le tue partite in corso'), ...mie.map((d) => h('button', { class: 'cs-riga', onclick: () => avvia(d.id) }, h('span', {}, `⚔️ contro ${nome(d.a === me() ? d.b : d.a)}`), h('small', {}, d.tocca === me() ? '🎯 tocca a te!' : `⏳ tocca a lui · ${fa(d.aggiornato)}`)))) : '',
+      h('button', { class: 'cs-big oro', onclick: async () => { const { data, error } = await D.sb.rpc('castei_cerca', { p_castello: mioCastello() }); if (error) return D.toast(D.errMsg(error)); dopoApertura(data); } }, '🎲 Partita casuale'),
+      h('button', { class: 'cs-big', onclick: sfidaInChat }, '📣 Sfida la tua cerchia in chat'),
+      h('button', { class: 'cs-big', onclick: async () => { const { data, error } = await D.sb.rpc('castei_apri', { p_castello: mioCastello() }); if (error) return D.toast(D.errMsg(error)); aspetta(data, 'La tua sfida è in bacheca: chi la vede può accettarla.'); } }, '📌 Metti la sfida in bacheca'),
+      h('div', { class: 'cs-lista' }, h('b', {}, '📋 Bacheca delle sfide'),
+        ...(aperte?.length ? aperte.map((d) => h('button', { class: 'cs-riga', onclick: () => accetta(d.id) }, h('span', {}, `🏰 ${nome(d.a)} ${d.casuale ? '· cerca una partita' : ''}`), h('small', {}, `${fa(d.creato)} · ⚔️ Accetta`))) : [h('small', { class: 'cs-vuoto' }, 'Nessuna sfida aperta. Mettine una tu!')])));
+  }
+  // se la partita casuale è già partita vado subito, sennò aspetto
+  async function dopoApertura(id) {
+    const { data } = await D.sb.from('castei_duelli').select('stato').eq('id', id).maybeSingle();
+    if (data?.stato === 'in_corso') return avvia(id);
+    aspetta(id, 'Cerco qualcuno da sfidare… appena arriva, si parte!');
+  }
+  async function sfidaInChat() {
+    const cerchie = D.S.circles || [];
+    if (!cerchie.length) return D.toast('Prima entra in una cerchia 👥');
+    const scegli = async (c) => { D.closeSheet(); const { data, error } = await D.sb.rpc('castei_apri', { p_castello: mioCastello(), p_circle: c.id }); if (error) return D.toast(D.errMsg(error)); aspetta(data, `Ho scritto in «${c.name}»: chi tocca il messaggio ti sfida.`); };
+    if (cerchie.length === 1) return scegli(cerchie[0]);
+    D.openSheet(h('div', { class: 'stack' }, h('h3', { style: 'margin:0' }, '📣 In quale cerchia?'), ...cerchie.map((c) => h('button', { class: 'btn ghost block', onclick: () => scegli(c) }, c.name))));
+  }
+  function aspetta(id, testo) {
+    smettiAttesa();
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: async () => { await D.sb.rpc('castei_chiudi', { p_id: id }); duelli(); } }, '‹'), h('b', {}, '⏳ In attesa')),
+      h('div', { class: 'cs-menu cs-attesa' }, h('div', { class: 'cs-clessidra' }, '🏰'), h('h2', {}, 'Aspetto uno sfidante'), h('p', {}, testo),
+        h('p', { class: 'cs-nota' }, 'Puoi anche chiudere: quando qualcuno accetta ti arriva la notifica.'),
+        h('button', { class: 'cs-big', onclick: async () => { await D.sb.rpc('castei_chiudi', { p_id: id }); duelli(); } }, '✖️ Ritira la sfida')));
+    const guarda = async (riga) => { if (!vivo || !attesa) return; const r = riga || (await D.sb.from('castei_duelli').select('stato').eq('id', id).maybeSingle()).data; if (r?.stato === 'in_corso') { smettiAttesa(); suono.vinci(); avvia(id); } else if (r && r.stato !== 'aperta') { smettiAttesa(); D.toast('La sfida è scaduta'); duelli(); } };
+    attesa = { canale: D.sb.channel('castei-attesa-' + id).on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'castei_duelli', filter: `id=eq.${id}` }, (p) => guarda(p.new)).subscribe(), giro: setInterval(() => guarda(), 5000) };
+  }
+  async function accetta(id) {
+    const { error } = await D.sb.rpc('castei_entra', { p_id: id, p_castello: mioCastello() });
+    if (error) { D.toast(D.errMsg(error)); return duelli(); }
+    avvia(id);
+  }
+  // apro la partita: carico il 3D e passo tutto quello che serve
+  async function avvia(id) {
+    smettiAttesa(); cancelAnimationFrame(raf); clearInterval(intervallo);
+    const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { D.toast('Per il duello serve il 3D, e questo telefono non ce l\'ha 😔'); return menu(); }
+    root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '⚔️'), h('b', {}, 'Carico il duello…')));
+    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=180')]);
+    if (!vivo) return;
+    if (error || !riga) { D.toast('Partita non trovata'); return duelli(); }
+    if (riga.stato === 'finita') { D.toast(riga.vincitore === me() ? 'Questa partita l\'hai vinta tu! 🏆' : 'Questa partita è già finita'); return duelli(); }
+    if (riga.stato !== 'in_corso') { D.toast('Questa sfida non c\'è più'); return duelli(); }
+    const io = riga.a === me() ? 'a' : 'b', mioC = io === 'a' ? riga.castello_a : riga.castello_b, suo = io === 'a' ? riga.castello_b : riga.castello_a;
+    const altro = io === 'a' ? riga.b : riga.a, nm = D.person(altro)?.username || (await D.sb.from('profiles').select('username').eq('id', altro).maybeSingle()).data?.username || 'Sfidante';
+    const A = normalizza(mioC.sc, mioC.pos), B = normalizza(suo.sc, suo.pos);
+    const sqOk = (q) => (Array.isArray(q) && q.length === 4 && q.every((x) => EROI[x]) ? q : SQUADRA_BASE);
+    M.battaglia3d({ root, h, squadra: sqOk(mioC.squadra), schema: A.sc, pos: A.pos, muja: B, D, livelli: [mioC.livelli || {}, suo.livelli || {}], duello: { id, sb: D.sb, me: me(), io, nome: nm, squadra: sqOk(suo.squadra), riga }, onFine: (vinto, vivi, extra = {}) => {
+      if (vinto === null) return duelli();
+      (vinto ? suono.vinci : suono.perdi)();
+      root.append(h('div', { class: 'cs-fine' }, h('div', { class: 'cs-fcard' + (vinto ? ' vinto' : '') },
+        h('div', { class: 'cs-fico' }, vinto ? '🏆' : '💥'), h('h2', {}, vinto ? 'Hai vinto el duelo!' : `${nm} ga vinto…`),
+        h('p', {}, vinto ? `Castel de ${nm} sbriciolà! Eroi ancora in piedi: ${vivi}/4` : 'Stavolta te ga fregà. Rinforza el castel e riprova!'),
+        extra.monete != null ? h('div', { class: 'cs-premio' }, `+${extra.monete} 🪙`) : '',
+        h('button', { class: 'cs-big oro', onclick: duelli }, '⚔️ Un altro duello'), h('button', { class: 'cs-big', onclick: menu }, '🏰 Menu'))));
+    } });
+  }
+  // dal link (chat o notifica): accetto, aspetto o riprendo
+  async function apriDuello(id) {
+    const { data: r } = await D.sb.from('castei_duelli').select('id, a, b, stato').eq('id', id).maybeSingle();
+    if (!vivo) return;
+    if (!r) { D.toast('Questa sfida non c\'è più'); return duelli(); }
+    if (r.stato === 'aperta' && r.a === me()) return aspetta(id, 'La tua sfida è ancora aperta.');
+    if (r.stato === 'aperta') { const ok = await D.askConfirm(`⚔️ Accetti la sfida di ${D.person(r.a)?.username || 'un amico'}?`, `Giochi con il tuo castello «${castelliMiei[attivo].nome}». Duello dal vivo, a turni.`, 'Sì, si gioca!'); return ok ? accetta(id) : duelli(); }
+    return avvia(id);
+  }
+
+  // ── i castelli salvati: scegli quello con cui giocare, modificalo o fanne uno nuovo
+  function anteprima(sc, posE, px = 96) {
+    const c = document.createElement('canvas'), dpr = Math.min(2, devicePixelRatio || 1), w = px, hh = px * ROWS / COLS;
+    c.width = w * dpr; c.height = hh * dpr; c.style.width = w + 'px'; c.style.height = hh + 'px'; c.className = 'cs-ante';
+    const x = c.getContext('2d'); x.scale(dpr * w / (COLS * C), dpr * w / (COLS * C));
+    for (let r = 0; r < ROWS; r++) for (let cc = 0; cc < COLS; cc++) if (pieno(sc[r][cc])) mattone(x, cc * C, r * C, sc[r][cc], 9, 9);
+    return c;
+  }
+  function iMieiCastelli() {
+    const lista = h('div', { class: 'cs-castelli' });
+    castelliMiei.forEach((k, i) => lista.append(h('div', { class: 'cs-cast' + (i === attivo ? ' on' : '') },
+      anteprima(k.sc, k.pos),
+      h('div', { class: 'cs-cast-info' }, h('b', {}, k.nome), h('small', {}, i === attivo ? '✅ Giochi con questo' : `🧱 ${k.sc.join('').split('').reduce((n, ch) => n + (COSTO[ch] || 0), 0)} masegni`),
+        h('div', { class: 'cs-row' },
+          i === attivo ? '' : h('button', { class: 'cs-pic oro', onclick: () => { usa(i); iMieiCastelli(); } }, '⚔️ Usa'),
+          h('button', { class: 'cs-pic', onclick: () => costruisci(i) }, '✏️ Modifica'),
+          castelliMiei.length > 1 ? h('button', { class: 'cs-pic', onclick: async () => { if (!await D.askConfirm(`Buttare via «${k.nome}»?`, 'Non si può tornare indietro.', 'Sì, buttalo')) return; castelliMiei.splice(i, 1); if (attivo >= castelliMiei.length || attivo === i) attivo = 0; else if (attivo > i) attivo--; usa(attivo); iMieiCastelli(); } }, '🗑️') : '')))));
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: menu }, '‹'), h('b', {}, '🧱 I tuoi castelli')),
+      h('div', { class: 'cs-menu' }, lista,
+        castelliMiei.length < 3 ? h('button', { class: 'cs-big oro', onclick: () => { const n = normalizza(PRESET, null); castelliMiei.push({ nome: `Castello ${castelliMiei.length + 1}`, sc: n.sc, pos: n.pos }); salvaCastelli(); costruisci(castelliMiei.length - 1); } }, '➕ Nuovo castello') : h('p', { class: 'cs-nota' }, 'Puoi tenere fino a 3 castelli.'),
+        h('p', { class: 'cs-nota' }, 'Con quello che ha la ✅ giochi le battaglie. Muja ne ha 4 diversi e ne sceglie uno a caso!')));
+  }
+  // ── costruzione: due modi. 🧱 Muri: tocchi un mattone (vuoto → legno → pietra) con un budget.
+  //    🦸 Eroi: scegli un eroe e tocchi il mattone dietro cui nasconderlo. Muja non saprà dove sono.
+  function costruisci(quale = attivo) {
+    const cv = h('canvas', { class: 'cs-cv' }), info = h('div', { class: 'cs-budget' }), barra = h('div', { class: 'cs-modi' }), chips = h('div', { class: 'cs-chips' });
+    const K = castelliMiei[quale], S = K.sc.map((r) => r.split('')), P = K.pos.map((p) => ({ ...p }));
+    let modo = 'muri', scelto = 0, pennello = 'S';
+    const nome = h('input', { class: 'cs-nome', value: K.nome, maxlength: 24, 'aria-label': 'Nome del castello' });
+    const palette = h('div', { class: 'cs-palette' });
+    const MAX = budget();
+    const costo = () => S.flat().reduce((n, ch) => n + (COSTO[ch] || 0), 0);
+    const eroeIn = (c, r) => P.findIndex((p) => p.c === c && p.r === r);
+    const aggiorna = () => {
+      info.textContent = modo === 'muri' ? `🧱 Masegni: ${MAX - costo()} rimasti · scegli il materiale e tocca o trascina col dito` : `🦸 Scegli un eroe, poi tocca il mattone dove nasconderlo. Muja non lo vedrà!`;
+      barra.replaceChildren(
+        h('button', { class: 'cs-modo' + (modo === 'muri' ? ' on' : ''), onclick: () => { modo = 'muri'; aggiorna(); disegna(); } }, '🧱 Muri'),
+        h('button', { class: 'cs-modo' + (modo === 'eroi' ? ' on' : ''), onclick: () => { modo = 'eroi'; aggiorna(); disegna(); } }, '🦸 Nascondi gli eroi'));
+      chips.style.display = modo === 'eroi' ? '' : 'none'; palette.style.display = modo === 'muri' ? '' : 'none';
+      palette.replaceChildren(...MATERIALI.map(([ch, ico, nm, cst]) => h('button', { class: 'cs-mat' + (pennello === ch ? ' on' : ''), onclick: () => { pennello = ch; aggiorna(); } }, h('span', {}, ico), h('b', {}, nm), h('small', {}, ch === '.' ? 'togli' : `${cst} 🧱 · ${'❤️'.repeat(Math.ceil(HP_BLOCCO[ch] / 2))}`))));
+      chips.replaceChildren(...squadra.map((id, i) => h('button', { class: 'cs-chip' + (i === scelto ? ' on' : ''), onclick: () => { scelto = i; aggiorna(); disegna(); } }, h('span', { class: 'cs-eico', style: `background:${EROI[id].colore}` }, ritratto(id, 0, 40)), h('small', {}, EROI[id].nome))));
+    };
+    const cambiato = () => S.map((r) => r.join('')).join() !== K.sc.join() || JSON.stringify(P) !== JSON.stringify(K.pos) || nome.value.trim() !== K.nome;
+    root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: async () => { if (!cambiato() || await D.askConfirm('Esci senza salvare?', 'Le modifiche al castello andranno perse.', 'Sì, esco')) iMieiCastelli(); } }, '‹'), nome), barra, info, palette, chips,
       h('div', { class: 'cs-campo' }, cv),
-      h('div', { class: 'cs-row' }, h('button', { class: 'cs-big', onclick: () => { for (let r = 0; r < ROWS; r++) S[r] = PRESET[r].split(''); disegna(); aggiorna(); } }, '↺ Originale'),
-        h('button', { class: 'cs-big oro', onclick: () => { schema = S.map((r) => r.join('')); try { localStorage.setItem('cs-castello', JSON.stringify(schema)); } catch {} menu(); } }, '💾 Salva')));
+      h('div', { class: 'cs-row' }, h('button', { class: 'cs-big', onclick: () => { const n = normalizza(PRESET, null); for (let r = 0; r < ROWS; r++) S[r] = n.sc[r].split(''); n.pos.forEach((p, i) => { P[i] = p; }); disegna(); aggiorna(); } }, '↺ Originale'),
+        h('button', { class: 'cs-big oro', onclick: () => {
+          if (S[ROWS - 1].every((ch) => !pieno(ch))) return D.toast('Serve almeno un mattone per terra, sennò il castello vola! 🏰');
+          castelliMiei[quale] = { nome: nome.value.trim().slice(0, 24) || `Castello ${quale + 1}`, sc: S.map((r) => r.join('')), pos: P.map((p) => ({ ...p })) };
+          usa(quale); D.toast('Castello salvato! I tuoi eroi sono ben nascosti 🤫'); iMieiCastelli();
+        } }, '💾 Salva')));
     const ctx = cv.getContext('2d'); let sc = 1, ox = 0, oy = 0;
     function disegna() {
       const r = cv.getBoundingClientRect(), dpr = Math.min(2, devicePixelRatio || 1); cv.width = r.width * dpr; cv.height = r.height * dpr;
@@ -136,22 +342,42 @@ export function openCastei() {
       ctx.fillStyle = 'rgba(255,255,255,.08)'; ctx.fillRect(0, 0, COLS * C, ROWS * C);
       for (let rr = 0; rr < ROWS; rr++) for (let c = 0; c < COLS; c++) {
         const ch = S[rr][c];
-        if (ch === 'S' || ch === 'W') mattone(ctx, c * C, rr * C, ch, HP_BLOCCO[ch], HP_BLOCCO[ch]);
-        else if (/\d/.test(ch)) { ctx.fillStyle = 'rgba(255,230,150,.18)'; ctx.fillRect(c * C, rr * C, C, C); }
+        if (pieno(ch)) mattone(ctx, c * C, rr * C, ch, HP_BLOCCO[ch], HP_BLOCCO[ch]);
         else { ctx.strokeStyle = 'rgba(255,255,255,.15)'; ctx.strokeRect(c * C + 1, rr * C + 1, C - 2, C - 2); }
       }
-      // gli eroi nelle stanze
-      const k = nuovoCastello(0, S.map((r) => r.join('')));
-      k.stanze.forEach((st, i) => eroe(ctx, (st.c + 1) * C, (st.r + 1) * C, squadra[i], 0, 1, 0, 1));
+      // gli eroi dietro i mattoni: si vedono "in trasparenza" solo qui, in costruzione
+      P.forEach((p, i) => {
+        ctx.save(); ctx.globalAlpha = modo === 'eroi' ? 0.95 : 0.55;
+        ctx.translate(p.c * C + C / 2, p.r * C + C + 1); ctx.scale(0.8, 0.8); eroe(ctx, 0, -18, squadra[i], 0); ctx.restore();
+        if (modo === 'eroi' && i === scelto) { ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2.5; ctx.setLineDash([4, 3]); ctx.strokeRect(p.c * C + 1.5, p.r * C + 1.5, C - 3, C - 3); ctx.setLineDash([]); }
+      });
       ctx.restore();
     }
+    let tocco = false, ultimaCella = '', avvisato = 0;
+    const cellaDa = (e) => { const r = cv.getBoundingClientRect(); return [Math.floor((e.clientX - r.left - ox) / sc / C), Math.floor((e.clientY - r.top - oy) / sc / C)]; };
+    const avvisa = (t) => { if (Date.now() - avvisato > 1500) { avvisato = Date.now(); D.toast(t); } };
+    function dipingi(c, rr) {
+      if (c < 0 || rr < 0 || c >= COLS || rr >= ROWS || S[rr][c] === pennello) return;
+      if (!pieno(pennello) && eroeIn(c, rr) >= 0) return avvisa('Lì dietro c\'è un eroe nascosto: spostalo prima 🦸');
+      const diff = (COSTO[pennello] || 0) - (COSTO[S[rr][c]] || 0);
+      if (diff > 0 && costo() + diff > MAX) return avvisa('Hai finito i masegni: togline da un\'altra parte 🧱');
+      S[rr][c] = pennello; suono.tac(); navigator.vibrate?.(5); disegna(); aggiorna();
+    }
     cv.addEventListener('pointerdown', (e) => {
-      const r = cv.getBoundingClientRect(), c = Math.floor((e.clientX - r.left - ox) / sc / C), rr = Math.floor((e.clientY - r.top - oy) / sc / C);
-      if (c < 0 || rr < 0 || c >= COLS || rr >= ROWS || /\d/.test(S[rr][c])) return;
-      const prossimo = { '.': 'W', W: 'S', S: '.' }[S[rr][c]] || 'W', diff = (COSTO[prossimo] || 0) - (COSTO[S[rr][c]] || 0);
-      if (diff > 0 && costo() + diff > MAX) { D.toast('Hai finito i masegni: togline da un\'altra parte'); return; }
-      S[rr][c] = prossimo; suono.tac(); navigator.vibrate?.(5); disegna(); aggiorna();
+      const [c, rr] = cellaDa(e);
+      if (c < 0 || rr < 0 || c >= COLS || rr >= ROWS) return;
+      if (modo === 'eroi') {
+        const gia = eroeIn(c, rr);
+        if (gia >= 0) { scelto = gia; aggiorna(); disegna(); return; }
+        if (!pieno(S[rr][c])) { D.toast('Nascondilo dietro un mattone, sennò lo vedono subito! 🧱'); return; }
+        P[scelto] = { c, r: rr }; suono.tac(); navigator.vibrate?.(8);
+        scelto = (scelto + 1) % 4; aggiorna(); disegna(); return;
+      }
+      tocco = true; ultimaCella = `${c},${rr}`; try { cv.setPointerCapture(e.pointerId); } catch {} dipingi(c, rr);
     });
+    cv.addEventListener('pointermove', (e) => { if (!tocco) return; const [c, rr] = cellaDa(e), k = `${c},${rr}`; if (k !== ultimaCella) { ultimaCella = k; dipingi(c, rr); } });
+    cv.addEventListener('pointerup', () => { tocco = false; }); cv.addEventListener('pointercancel', () => { tocco = false; });
+    cv.style.touchAction = 'none';
     requestAnimationFrame(() => { disegna(); aggiorna(); });
   }
 
@@ -161,9 +387,10 @@ export function openCastei() {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=179'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=180'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
-    M.battaglia3d({ root, h, squadra, schema, D, onFine: (vinto, vivi) => {
+    const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null); muja.pos = posCasuali(muja.sc);
+    M.battaglia3d({ root, h, squadra, schema, pos, muja, D, livelli: [mio.eroi || {}, {}], onFine: (vinto, vivi) => {
       if (vinto === null) return menu();
       (vinto ? suono.vinci : suono.perdi)();
       root.append(h('div', { class: 'cs-fine' }, h('div', { class: 'cs-fcard' + (vinto ? ' vinto' : '') },
@@ -178,7 +405,8 @@ export function openCastei() {
     const barre = h('div', { class: 'cs-barre' }), carte = h('div', { class: 'cs-carte' });
     root.replaceChildren(h('div', { class: 'cs-top' }, h('button', { class: 'cs-x', onclick: async () => { if (finita || await D.askConfirm('🏳️ Vuoi lasciare la battaglia?', 'Muja vincerà a tavolino.', 'Sì, esco')) menu(); } }, '✕'), barre), h('div', { class: 'cs-campo' }, cv), carte);
     const ctx = cv.getContext('2d');
-    const castelli = [nuovoCastello(0, schema), nuovoCastello(1, PRESET)];
+    const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null);
+    const castelli = [nuovoCastello(0, schema, pos), nuovoCastello(1, muja.sc, posCasuali(muja.sc))];
     const botSquadra = Object.keys(EROI).sort(() => Math.random() - 0.5).slice(0, 4);
     const eroi = [];
     castelli.forEach((k) => k.stanze.forEach((st, i) => {
@@ -230,7 +458,7 @@ export function openCastei() {
     function dopoDanno(k) {
       for (const { i, b } of sostegno(k)) detriti.push({ team: k.team, x: k.x0 + (i % COLS) * C, y: k.y0 + Math.floor(i / COLS) * C, vy: 0, vx: (Math.random() - 0.5) * 40, rot: 0, vr: (Math.random() - 0.5) * 4, t: b.t, hp: b.hp });
     }
-    const pezzo = (x, y, t) => ({ x, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 220, r: 3 + Math.random() * 4, col: t === 'W' ? '#e0954a' : '#cfc3ad', t: 1.2, max: 1.2, g: 1 });
+    const pezzo = (x, y, t) => ({ x, y, vx: (Math.random() - 0.5) * 260, vy: -80 - Math.random() * 220, r: 3 + Math.random() * 4, col: t === 'W' ? '#e0954a' : t === 'F' ? '#8d99aa' : '#cfc3ad', t: 1.2, max: 1.2, g: 1 });
     function esplodi(x, y, R, dB, dE, team, colpo) {
       const k = castelli[1 - team];
       for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
@@ -398,7 +626,7 @@ export function openCastei() {
     clearInterval(intervallo); intervallo = setInterval(() => vivo && cv.isConnected && aggiornaCarte(), 120);
   }
 
-  menu();
+  if (opz?.duello) apriDuello(opz.duello); else menu();
 }
 
 // ═══ disegni "gommosi"
@@ -406,11 +634,14 @@ function tondo(ctx, x, y, w, h, r) { ctx.beginPath(); ctx.roundRect(x, y, w, h, 
 const PIETRA = [['#f7f0e2', '#cdbb98', '#e2d5bb'], ['#ffe8b0', '#d9a95b', '#f0cf8a']]; // San Giusto bianco, Muja arenaria
 function mattone(ctx, x, y, t, hp, max, team = 0) {
   const g = ctx.createLinearGradient(x, y, x, y + C), P = PIETRA[team];
-  if (t === 'W') { g.addColorStop(0, '#ffc27a'); g.addColorStop(1, '#c9692a'); } else { g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); }
+  if (t === 'W') { g.addColorStop(0, '#ffc27a'); g.addColorStop(1, '#c9692a'); } else if (t === 'F') { g.addColorStop(0, '#d5dde8'); g.addColorStop(1, '#7d8a9c'); } else { g.addColorStop(0, P[0]); g.addColorStop(1, P[1]); }
   tondo(ctx, x + 0.8, y + 0.8, C - 1.6, C - 1.6, 4.5); ctx.fillStyle = g; ctx.fill(); ctx.lineWidth = 2.2; ctx.strokeStyle = INK; ctx.stroke();
   if (t === 'W') { // assi con i chiodi
     ctx.strokeStyle = 'rgba(110,50,15,.45)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + 3, y + 7.5); ctx.lineTo(x + C - 3, y + 7.5); ctx.moveTo(x + 3, y + 13.5); ctx.lineTo(x + C - 3, y + 13.5); ctx.stroke();
     ctx.fillStyle = 'rgba(60,30,10,.7)'; for (const [cx, cy] of [[5, 4.5], [C - 5, 4.5], [5, C - 4.5], [C - 5, C - 4.5]]) { ctx.beginPath(); ctx.arc(x + cx, y + cy, 1, 0, 7); ctx.fill(); }
+  } else if (t === 'F') { // piastra di ferro con i bulloni
+    ctx.strokeStyle = 'rgba(42,26,58,.3)'; ctx.lineWidth = 1.2; ctx.strokeRect(x + 4, y + 4, C - 8, C - 8);
+    ctx.fillStyle = '#4a5568'; for (const [cx, cy] of [[4.5, 4.5], [C - 4.5, 4.5], [4.5, C - 4.5], [C - 4.5, C - 4.5]]) { ctx.beginPath(); ctx.arc(x + cx, y + cy, 1.6, 0, 7); ctx.fill(); }
   } else { // due mattoncini con la calce
     ctx.strokeStyle = 'rgba(42,26,58,.22)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(x + 2.5, y + C / 2); ctx.lineTo(x + C - 2.5, y + C / 2); ctx.moveTo(x + C * 0.62, y + 2.5); ctx.lineTo(x + C * 0.62, y + C / 2); ctx.moveTo(x + C * 0.35, y + C / 2); ctx.lineTo(x + C * 0.35, y + C - 2.5); ctx.stroke();
   }
@@ -421,6 +652,7 @@ function disegnaCastello(ctx, k) {
   const tetto = k.team === 0 ? ['#ff6b6b', '#c0392b'] : ['#7bd389', '#2e8b57'];
   // stanze: finestroni ad arco in ombra, dove stanno gli eroi
   for (const st of k.stanze) {
+    if (st.cella) continue; // eroi nascosti: niente finestroni
     if (!cella(k, st.c - 1, st.r + 1) && !cella(k, st.c + 2, st.r + 1)) continue; // muri spariti: niente finestrone sospeso
     const x = k.x0 + st.c * C + 1, y = k.y0 + st.r * C + 1, w = 2 * C - 2, hh = 2 * C - 2;
     ctx.beginPath(); ctx.moveTo(x, y + hh); ctx.lineTo(x, y + w / 2); ctx.arc(x + w / 2, y + w / 2, w / 2, Math.PI, 0); ctx.lineTo(x + w, y + hh); ctx.closePath();
@@ -476,7 +708,7 @@ function occhi(ctx, y, chiusi, ko, sopracciglia = 0) {
   }
 }
 function umano(ctx, id, team, chiusi, ko, t) {
-  const MAGLIA = { portual: '#3d6fb6', mula: '#e8505b', barista: '#2d2d3a', marinaio: '#f4f6fb', vecio: '#8a6a4a' }[id];
+  const MAGLIA = { portual: '#3d6fb6', mula: '#e8505b', barista: '#2d2d3a', marinaio: '#f4f6fb', vecio: '#8a6a4a', pescador: '#ffd23f', nona: '#9b5de5', tranvier: '#264653' }[id];
   // gambe e scarpe
   lin(ctx); for (const lx of [-4.5, 4.5]) { tondo(ctx, lx - 3, -9, 6, 8, 2.5); ctx.fillStyle = id === 'mula' ? '#3b5bdb' : '#3b3b58'; ctx.fill(); ctx.stroke(); el(ctx, lx + 1, -1.2, 4.2, 2.4, '#5a3a2a', 1.8); }
   // corpo
@@ -495,6 +727,9 @@ function umano(ctx, id, team, chiusi, ko, t) {
   if (id === 'barista') { tondo(ctx, -2, -8, 8, 7, 2); ctx.fillStyle = '#fff'; ctx.fill(); lin(ctx, 1.6); ctx.stroke(); ctx.fillStyle = '#5a3015'; ctx.fillRect(-0.8, -7, 5.6, 2); ctx.strokeStyle = 'rgba(255,255,255,.8)'; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.moveTo(1, -11 - Math.sin(t * 4)); ctx.quadraticCurveTo(3, -13, 1, -16); ctx.stroke(); }
   if (id === 'marinaio') { lin(ctx, 2.6); ctx.strokeStyle = '#6c7a89'; ctx.beginPath(); ctx.moveTo(2, -12); ctx.lineTo(2, 4); ctx.moveTo(-3, 0); ctx.quadraticCurveTo(2, 7, 7, 0); ctx.moveTo(-1, -11); ctx.lineTo(5, -11); ctx.stroke(); }
   if (id === 'vecio') { lin(ctx, 2.4); ctx.strokeStyle = '#6b4423'; ctx.beginPath(); ctx.moveTo(2, -6); ctx.lineTo(2, 15); ctx.moveTo(2, -6); ctx.quadraticCurveTo(-2, -9, -3, -5); ctx.stroke(); }
+  if (id === 'pescador') { lin(ctx, 2.2); ctx.strokeStyle = '#7a4a1f'; ctx.beginPath(); ctx.moveTo(0, 4); ctx.lineTo(9, -20); ctx.stroke(); lin(ctx, 1); ctx.strokeStyle = '#444'; ctx.beginPath(); ctx.moveTo(9, -20); ctx.quadraticCurveTo(13, -8 + Math.sin(t * 3) * 2, 12, 2); ctx.stroke(); el(ctx, 12, 3, 1.8, 2.4, '#e63946', 1); }
+  if (id === 'nona') { tondo(ctx, -3, -9, 11, 6, 3); ctx.fillStyle = '#e9b96e'; ctx.fill(); lin(ctx, 1.6); ctx.stroke(); ctx.strokeStyle = 'rgba(120,60,20,.6)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(-1, -6); ctx.lineTo(6, -6); ctx.stroke(); ctx.fillStyle = '#fff'; for (const xx of [0, 3, 6]) { ctx.beginPath(); ctx.arc(xx, -9.2, 0.8, 0, 7); ctx.fill(); } }
+  if (id === 'tranvier') { el(ctx, 2, -6, 4.2, 4.2, '#ffd23f', 1.8); ctx.fillStyle = INK; ctx.beginPath(); ctx.arc(2, -3.5, 1, 0, 7); ctx.fill(); lin(ctx, 1.6); ctx.beginPath(); ctx.moveTo(2, -10); ctx.lineTo(2, -12); ctx.stroke(); }
   ctx.restore();
   el(ctx, 10.5, -16, 3.2, 3.2, PELLE, 1.8);
   // testa
@@ -502,7 +737,7 @@ function umano(ctx, id, team, chiusi, ko, t) {
   if (id === 'mula') { el(ctx, -11, hy + 2, 3.6, 5, '#8b4a1f', 1.8); el(ctx, 11, hy + 2, 3.6, 5, '#8b4a1f', 1.8); } // codini
   el(ctx, 0, hy, 11.5, 11, PELLE, 2.2);
   el(ctx, -6.5, hy + 4.2, 2.2, 1.4, 'rgba(255,120,120,.55)', 0); el(ctx, 7, hy + 4.2, 2.2, 1.4, 'rgba(255,120,120,.55)', 0);
-  occhi(ctx, hy + 0.5, chiusi, ko, id === 'portual' || id === 'vecio' ? 2.2 : 0);
+  occhi(ctx, hy + 0.5, chiusi, ko, id === 'portual' || id === 'vecio' || id === 'tranvier' ? 2.2 : 0);
   // bocca
   lin(ctx, 1.6);
   if (ko) { ctx.beginPath(); ctx.moveTo(-3, hy + 6.5); ctx.quadraticCurveTo(-1.5, hy + 5, 0, hy + 6.5); ctx.quadraticCurveTo(1.5, hy + 8, 3, hy + 6.5); ctx.stroke(); }
@@ -515,6 +750,11 @@ function umano(ctx, id, team, chiusi, ko, t) {
   if (id === 'barista') { ctx.beginPath(); ctx.ellipse(0, hy - 5, 11.6, 7, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#1b1b22'; ctx.fill(); lin(ctx, 2); ctx.stroke();
     ctx.fillStyle = '#1b1b22'; ctx.beginPath(); ctx.moveTo(0, hy + 3.4); ctx.quadraticCurveTo(-4, hy + 2, -6.5, hy + 4.5); ctx.quadraticCurveTo(-3, hy + 4.5, 0, hy + 4.2); ctx.quadraticCurveTo(3, hy + 4.5, 7, hy + 4.5); ctx.quadraticCurveTo(4, hy + 2, 0, hy + 3.4); ctx.fill(); }
   if (id === 'marinaio') { el(ctx, 0, hy - 8, 12, 4, '#fff', 2); ctx.beginPath(); ctx.ellipse(0, hy - 9, 8.5, 6, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#fff'; ctx.fill(); lin(ctx, 2); ctx.stroke(); tondo(ctx, -8.5, hy - 10.5, 17, 3, 1); ctx.fillStyle = '#2f5aa8'; ctx.fill(); }
+  if (id === 'pescador') { ctx.beginPath(); ctx.moveTo(-15, hy - 1); ctx.quadraticCurveTo(-12, hy - 15, 0, hy - 14); ctx.quadraticCurveTo(12, hy - 15, 14, hy - 4); ctx.quadraticCurveTo(16, hy + 1, 17, hy + 3); ctx.lineTo(11, hy - 2); ctx.lineTo(-11, hy - 2); ctx.closePath(); ctx.fillStyle = '#ffc300'; ctx.fill(); lin(ctx, 2); ctx.stroke();
+    ctx.fillStyle = '#a0522d'; for (const [fx, fy] of [[-7, 7], [-4, 9], [0, 10], [4, 9], [7, 7]]) { ctx.beginPath(); ctx.arc(fx, hy + fy, 1.1, 0, 7); ctx.fill(); } } // barba corta
+  if (id === 'nona') { el(ctx, 0, hy - 12, 5.5, 4.5, '#d9d9e0', 2); ctx.beginPath(); ctx.ellipse(0, hy - 4, 12, 8, 0, Math.PI, 0); ctx.closePath(); ctx.fillStyle = '#d9d9e0'; ctx.fill(); lin(ctx, 2); ctx.stroke();
+    lin(ctx, 1.4); ctx.beginPath(); ctx.arc(-4.2, hy + 0.5, 3.3, 0, 7); ctx.moveTo(7.5, hy + 0.5); ctx.arc(4.2, hy + 0.5, 3.3, 0, 7); ctx.moveTo(-0.9, hy + 0.5); ctx.lineTo(0.9, hy + 0.5); ctx.stroke(); } // crocchia e occhiali
+  if (id === 'tranvier') { ctx.beginPath(); ctx.moveTo(-11, hy - 3); ctx.lineTo(-9, hy - 12); ctx.lineTo(9, hy - 12); ctx.lineTo(11, hy - 3); ctx.closePath(); ctx.fillStyle = '#1d3557'; ctx.fill(); lin(ctx, 2); ctx.stroke(); tondo(ctx, -12, hy - 4.5, 24, 3.5, 1.5); ctx.fillStyle = '#111'; ctx.fill(); ctx.fillStyle = '#ffd23f'; ctx.fillRect(-9, hy - 8, 18, 2); }
   if (id === 'vecio') { ctx.beginPath(); ctx.moveTo(-9, hy + 2); ctx.quadraticCurveTo(-10, hy + 15, 0, hy + 17); ctx.quadraticCurveTo(10, hy + 15, 9, hy + 2); ctx.quadraticCurveTo(0, hy + 7, -9, hy + 2); ctx.fillStyle = '#f2f2f2'; ctx.fill(); lin(ctx, 1.8); ctx.stroke();
     ctx.beginPath(); ctx.moveTo(-12.5, hy - 3); ctx.quadraticCurveTo(-8, hy - 14, 4, hy - 12); ctx.quadraticCurveTo(14, hy - 10, 15, hy - 4); ctx.lineTo(9, hy - 4); ctx.lineTo(-12.5, hy - 3); ctx.closePath(); ctx.fillStyle = '#7a7a86'; ctx.fill(); lin(ctx, 2); ctx.stroke(); }
 }
@@ -580,4 +820,4 @@ function sfondo(ctx, t, vento) {
   // masegni sotto
   ctx.strokeStyle = 'rgba(42,26,58,.25)'; ctx.lineWidth = 1.5; for (let x = -10; x < W; x += 36) for (let y = GROUND + 16; y < H; y += 22) { tondo(ctx, x + ((y / 22) % 2) * 18, y, 32, 18, 5); ctx.stroke(); }
 }
-export { EROI, PRESET, eroe, ROWS, COLS, suono };
+export { EROI, PRESET, eroe, ROWS, COLS, suono, HP_BLOCCO };

@@ -8,3 +8,5 @@
 - Report settimanale: sistemare il nome utente.
 - Se un giorno le gemme si vendono per soldi veri: spegnere il Gratta e Vinci.
 - Supabase: Kamy deve attivare "leaked password protection" dal pannello.
+- Account (9 dicembre 2026): Kamy ha detto di NON togliere nessuno per ora. "Elisa" e "elisagri" sono forse la stessa persona
+  (portata da marchitos): da chiarire con lui. mat = amico di Kamy (unico account), Mark = sorella di Kamy, tablet1 = Kamy, Giulia ≠ Giugiu💜.
