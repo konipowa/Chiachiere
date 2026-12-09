@@ -1,7 +1,7 @@
 // 🗺️ Conquista: gioco di strategia stile "conquista il mondo", su una mappa a esagoni delle nostre parti.
 // Rinforzi → attacchi coi dadi (fino a 3 contro 3) → uno spostamento. Le carte si scambiano per truppe extra.
 
-import { soldierDefs, troopsSVG, dieEl, shade } from './pezzi.js?v=173';
+import { soldierDefs, troopsSVG, shade, lancioDadi } from './pezzi.js?v=175';
 
 const ROWS = [
   'AAA.BBB',
@@ -257,9 +257,7 @@ export default {
     el.replaceChildren(map, legend, regs, panel, log);
 
     function diceView(d) {
-      const die = (v, k) => dieEl(v, { color: k === 'a' ? '#ffd9d4' : '#d6e6f6', pip: k === 'a' ? '#c0392b' : '#2f6fa8', roll: !d.shown, size: 36 });
-      const out = h('div', { class: 'cq-dice' }, h('div', {}, d.a.map((v) => die(v, 'a'))), h('b', {}, `⚔️ -${d.la} / -${d.ld} 🛡️`), h('div', {}, d.d.map((v) => die(v, 'd'))));
-      d.shown = true; return out;
+      return h('div', { class: 'cq-dice testo' }, h('span', {}, `⚔️ ${d.a.join(' ')}`), h('b', {}, `perdi ${d.la} · perde ${d.ld}`), h('span', {}, `🛡️ ${d.d.join(' ')}`));
     }
     function tap(id) {
       if (!myTurn) return;
@@ -295,6 +293,8 @@ export default {
       const defender = Dd.o, nm = ctx.person(me).username;
       n.last = { from: f, to: t };
       ui.dice = { ...lastRoll, la: all ? la : lastRoll.la, ld: all ? ld : lastRoll.ld }; ui.keepDice = true;
+      lancioDadi(null, { gruppi: [{ valori: lastRoll.a, colore: '#ffd9d4', pip: '#c0392b', etichetta: '⚔️' }, { valori: lastRoll.d, colore: '#d6e6f6', pip: '#2f6fa8', etichetta: '🛡️' }],
+        testo: Dd.a <= 0 ? '🏳️ Conquistato!' : all ? `Perdi ${la} · Perde ${ld}` : `Perdi ${lastRoll.la} · Perde ${lastRoll.ld}`, chi: all && rounds > 1 ? `${rounds} lanci, fino in fondo` : '' });
       navigator.vibrate?.(Dd.a <= 0 ? [20, 30, 60] : 15);
       if (Dd.a <= 0) {
         Dd.o = me; Dd.a = 0; n.conquered = true;

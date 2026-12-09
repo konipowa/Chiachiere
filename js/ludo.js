@@ -1,5 +1,5 @@
 // 🎲 Non t'arrabbiare: porta a casa le tue 4 pedine. Col 6 esci e ritiri, e se mangi qualcuno… si arrabbia!
-import { pawnSVG, dieEl } from './pezzi.js?v=173';
+import { pawnSVG, forseLancio, scuotiPer } from './pezzi.js?v=175';
 const PATH = [[4, 0], [4, 1], [4, 2], [4, 3], [4, 4], [3, 4], [2, 4], [1, 4], [0, 4], [0, 5], [0, 6], [1, 6], [2, 6], [3, 6], [4, 6], [4, 7], [4, 8], [4, 9], [4, 10], [5, 10],
   [6, 10], [6, 9], [6, 8], [6, 7], [6, 6], [7, 6], [8, 6], [9, 6], [10, 6], [10, 5], [10, 4], [9, 4], [8, 4], [7, 4], [6, 4], [6, 3], [6, 2], [6, 1], [6, 0], [5, 0]];
 const HOME = [[[5, 1], [5, 2], [5, 3], [5, 4]], [[1, 5], [2, 5], [3, 5], [4, 5]], [[5, 9], [5, 8], [5, 7], [5, 6]], [[9, 5], [8, 5], [7, 5], [6, 5]]];
@@ -29,7 +29,7 @@ function movable(s, seat, d) {
 }
 async function doRoll(ctx) {
   const g = ctx.g, s = g.state, me = ctx.me, seat = g.players.indexOf(me), nm = (p) => ctx.person(p).username;
-  const n = clone(s), d = Math.floor(Math.random() * 6) + 1; n.dado = d; navigator.vibrate?.(12);
+  const n = clone(s), d = Math.floor(Math.random() * 6) + 1; n.dado = d; n.tiro = (s.tiro || 0) + 1; n.chi = me; navigator.vibrate?.(12);
   const opts = movable(n, seat, d);
   const allBase = n.p[seat].every((x) => x === -1 || x >= 40);
   if (!opts.length) {
@@ -99,11 +99,11 @@ export default {
       }));
       return out;
     };
-    const rollNow = ctx.ui.lastDie !== g.version; ctx.ui.lastDie = g.version;
+    forseLancio(ctx.ui, s.tiro, s.dado, { chi: s.chi ? (s.chi === me ? 'Hai tirato tu' : `Ha tirato ${nm(s.chi)}`) : '' });
     const board = h('div', { class: 'ld-board' });
     for (let r = 0; r < 11; r++) for (let c = 0; c < 11; c++) {
       const info = cells.get(`${r},${c}`);
-      if (r === 5 && c === 5) { board.append(h('span', { class: 'ld-center' }, s.dado ? dieEl(s.dado, { roll: rollNow, size: 30 }) : '🎲')); continue; }
+      if (r === 5 && c === 5) { board.append(h('span', { class: 'ld-center' })); continue; }
       if (!info) { const q = r < 4 && c < 4 ? 0 : r < 4 && c > 6 ? 1 : r > 6 && c > 6 ? 2 : r > 6 && c < 4 ? 3 : -1; board.append(h('span', { class: 'ld-x' + (q >= 0 ? ' yard' : ''), style: q >= 0 ? `--lc:${COLS[q]}` : '' })); continue; }
       const pcs = pawnsAt(r, c), startSeat = info.kind === 'path' && info.i % 10 === 0 ? info.i / 10 : null;
       const colr = info.kind === 'path' ? (startSeat != null ? COLS[startSeat] : null) : COLS[info.seat];
@@ -112,9 +112,10 @@ export default {
     }
     const home = (si) => s.p[si].filter((x) => x >= 40).length;
     el.replaceChildren(
-      h('div', { class: 'cq-phase' + (myTurn ? ' me' : '') }, g.status !== 'in_corso' ? '' : !myTurn ? `⏳ Tocca a ${nm(g.turn)}` : s.fase === 'tira' ? (s.tentativi ? `🎲 Tentativo ${s.tentativi + 1} di 3 per fare 6` : s.sei ? '🎲 Hai fatto 6: tira ancora!' : '🎲 Tocca a te: tira!') : '👆 Tocca la pedina da muovere (quelle che pulsano)'),
+      h('div', { class: 'cq-phase' + (myTurn ? ' me' : '') }, g.status !== 'in_corso' ? '' : !myTurn ? `⏳ Tocca a ${nm(g.turn)}` : s.fase === 'tira' ? (s.tentativi ? `🎲 Tentativo ${s.tentativi + 1} di 3 per fare 6` : s.sei ? '🎲 Hai fatto 6: tira ancora!' : '🎲 Tocca a te: tira!') : `👆 Hai fatto ${s.dado}: tocca la pedina da muovere`),
       board,
-      myTurn && s.fase === 'tira' ? h('button', { class: 'btn block', style: 'margin-top:10px', onclick: roll }, '🎲 Tira il dado') : '',
+      myTurn && s.fase === 'tira' ? scuotiPer(h('button', { class: 'btn block', style: 'margin-top:10px', onclick: roll }, '🎲 Tira il dado'), roll) : '',
+      myTurn && s.fase === 'tira' ? h('div', { class: 'scuoti-hint' }, '📳 …oppure scuoti il telefono') : '',
       h('div', { class: 'f4-legend' }, g.players.map((p, i) => h('span', {}, h('i', { style: `background:${COLS[i]}` }), `${nm(p)} · 🏠 ${home(i)}/4`))),
       h('div', { class: 'cq-log' }, (s.log || []).slice(-3).reverse().map((l) => h('div', {}, l))));
   },

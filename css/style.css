@@ -2951,3 +2951,17 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .cp-frasi { display: flex; gap: 6px; overflow-x: auto; padding: 6px 10px; scrollbar-width: none; } .cp-frasi button { flex: none; border: 2px solid #2a1a3a; border-radius: 99px; background: #fff; padding: 5px 10px; font-weight: 700; font-size: .8rem; }
 .cp-scrivi { display: flex; gap: 6px; padding: 8px 10px 10px; } .cp-scrivi input { flex: 1; border: 2px solid #eadfcd; border-radius: 99px; padding: 9px 14px; font-size: 1rem; }
 .cp-invia { width: 44px; border: 0; border-radius: 50%; background: #ff6b4a; color: #fff; font-size: 1.1rem; font-weight: 900; }
+/* lancio dei dadi in sovraimpressione */
+.dado-lancio { position: fixed; inset: 0; z-index: 9000; display: grid; place-content: center; justify-items: center; gap: 14px; pointer-events: none; background: radial-gradient(circle, rgba(0,0,0,.35), rgba(0,0,0,.15) 60%, transparent); animation: dlin .25s ease-out; }
+.dado-lancio .dl-dadi { display: flex; gap: 22px; }
+.dado-lancio .pz-die3 { margin: 0; }
+.dado-lancio .dl-num { font: 900 3.4rem/1 system-ui, sans-serif; color: #fff; text-shadow: 0 3px 0 #0006, 0 0 18px #000a; opacity: 0; transform: scale(.4); transition: opacity .2s, transform .35s cubic-bezier(.3,1.6,.5,1); }
+.dado-lancio .dl-chi { font-weight: 700; color: #fff; text-shadow: 0 1px 4px #000; opacity: 0; transition: opacity .3s; }
+.dado-lancio.mostra .dl-num { opacity: 1; transform: scale(1); } .dado-lancio.mostra .dl-chi { opacity: .9; }
+.dado-lancio.via { opacity: 0; transform: scale(1.08); transition: opacity .4s, transform .4s; }
+@keyframes dlin { from { opacity: 0; } }
+.scuoti-hint { text-align: center; font-size: .8rem; opacity: .65; margin-top: 4px; }
+.dado-lancio .dl-dadi { align-items: center; }
+.dado-lancio .dl-et { font-size: 2rem; filter: drop-shadow(0 2px 3px #0008); }
+.dado-lancio .dl-num.testo { font-size: 2.2rem; }
+.cq-dice.testo { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 700; margin: 6px 0; padding: 6px 10px; background: #fff8; border-radius: 12px; }

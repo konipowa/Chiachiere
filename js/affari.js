@@ -1,6 +1,6 @@
 // 🏠 Affari a Trieste: compravendita di vie e piazze di Trieste, affitti, case e alberghi. Vince chi resta in piedi
 // (o il più ricco dopo i giri scelti). Le carte sono "Bora!" e "Al bar".
-import { pawnSVG, dieEl } from './pezzi.js?v=173';
+import { pawnSVG, forseLancio, scuotiPer } from './pezzi.js?v=175';
 
 const GRP = {
   marrone: { col: '#8d5a3b', house: 50 }, celeste: { col: '#7fd0f0', house: 50 }, rosa: { col: '#e86fb4', house: 100 }, arancio: { col: '#f39c3c', house: 100 },
@@ -184,7 +184,7 @@ const AFFARI = {
     // centro
     const center = h('div', { class: 'af-center' });
     center.append(h('div', { class: 'af-logo' }, h('b', {}, 'AFFARI'), h('span', {}, 'a Trieste')));
-    if (s.dice) { const roll = ctx.ui.lastDie !== g.version; ctx.ui.lastDie = g.version; center.append(h('div', { class: 'af-dice' }, s.dice.map((d) => dieEl(d, { roll, size: 34 })))); }
+    forseLancio(ctx.ui, s.tiro, s.dice, { chi: s.chi ? (s.chi === me ? 'Hai tirato tu' : `Ha tirato ${nm(s.chi)}`) : '' });
     center.append(h('div', { class: 'af-money' }, g.players.map((p) => h('div', { class: (s.out || []).includes(p) ? 'out' : g.turn === p ? 'on' : '' }, h('i', { style: `background:${col(p)}` }), nm(p), h('b', {}, eur(s.money[p]))))));
     board.append(center);
     // ---- azioni ----
@@ -193,9 +193,9 @@ const AFFARI = {
     if (g.status === 'in_corso' && !myTurn) panel.append(h('div', { class: 'cq-phase' }, `⏳ Tocca a ${nm(g.turn)}`));
     if (myTurn && s.phase === 'tira') {
       panel.append(h('div', { class: 'cq-phase me' }, inJail ? `🚔 Sei al Coroneo (tentativo ${s.jail[me] + 1}/3)` : s.doubles ? '🎲 Doppio! Tira ancora' : '🎲 Tocca a te: tira i dadi'));
-      const btns = h('div', { class: 'row', style: 'gap:6px;justify-content:center;flex-wrap:wrap' }, h('button', { class: 'btn', onclick: roll }, '🎲 Tira i dadi'));
+      const btns = h('div', { class: 'row', style: 'gap:6px;justify-content:center;flex-wrap:wrap' }, scuotiPer(h('button', { class: 'btn', onclick: roll }, '🎲 Tira i dadi'), roll));
+      panel.append(btns, h('div', { class: 'scuoti-hint' }, '📳 …oppure scuoti il telefono'));
       if (inJail) { btns.append(h('button', { class: 'btn ghost', disabled: s.money[me] < 50, onclick: () => payJail(false) }, '💶 Paga 50 €')); if (s.jailCards[me]) btns.append(h('button', { class: 'btn ghost', onclick: () => payJail(true) }, '🃏 Usa la carta')); }
-      panel.append(btns);
     }
     if (myTurn && s.phase === 'compra') {
       const q = SQ[s.pending];
@@ -369,7 +369,7 @@ const AFFARI = {
     }
     async function roll() {
       const n = clone(s), d = [rand(6) + 1, rand(6) + 1], dbl = d[0] === d[1], sum = d[0] + d[1];
-      n.dice = d; n.card = null; navigator.vibrate?.(15);
+      n.dice = d; n.tiro = (s.tiro || 0) + 1; n.chi = me; n.card = null; navigator.vibrate?.(15);
       if (n.jail[me] != null) {
         if (dbl) { delete n.jail[me]; n.log.push(`${nm(me)} fa doppio ed esce dal Coroneo!`); n.doubles = 0; }
         else if (n.jail[me] >= 2) { delete n.jail[me]; pay(n, me, null, 50, 'uscita dal Coroneo'); n.doubles = 0; }

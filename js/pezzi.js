@@ -66,3 +66,64 @@ export function dieEl(v, { color = '#ffffff', pip = '#222', roll = false, size =
   } else cube.style.transform = tilt;
   return d;
 }
+
+// ---- Lancio dei dadi in sovraimpressione: si vede solo quando qualcuno tira ----
+// valori: [3] o [2,5]. Per più squadre (es. attacco/difesa): gruppi: [{ valori, colore, pip, etichetta }], testo: 'cosa è successo'
+export function lancioDadi(valori, { colori = [], chi = '', gruppi = null, testo = null } = {}) {
+  document.querySelector('.dado-lancio')?.remove();
+  const ov = document.createElement('div'); ov.className = 'dado-lancio';
+  const righe = gruppi || [{ valori, colori }];
+  const quanti = Math.max(...righe.map((g) => g.valori.length)), size = gruppi ? (quanti > 2 ? 60 : 72) : 92;
+  for (const g of righe) {
+    const fila = document.createElement('div'); fila.className = 'dl-dadi';
+    if (g.etichetta) { const e = document.createElement('b'); e.className = 'dl-et'; e.textContent = g.etichetta; fila.append(e); }
+    g.valori.forEach((v, i) => fila.append(dieEl(v, { roll: true, size, color: g.colore || g.colori?.[i] || '#ffffff', pip: g.pip || '#222' })));
+    ov.append(fila);
+  }
+  const tot = valori ? valori.reduce((a, b) => a + b, 0) : 0;
+  const num = document.createElement('div'); num.className = 'dl-num' + (testo ? ' testo' : '');
+  num.textContent = testo ?? (valori.length > 1 ? `${valori.join(' + ')} = ${tot}` : String(tot));
+  const sub = document.createElement('div'); sub.className = 'dl-chi'; sub.textContent = chi;
+  ov.append(num, sub); document.body.append(ov);
+  setTimeout(() => ov.classList.add('mostra'), 900);
+  setTimeout(() => ov.classList.add('via'), 2300);
+  setTimeout(() => ov.remove(), 2750);
+}
+// mostra il lancio una sola volta per ogni tiro (st.tiro cresce solo quando si tirano i dadi)
+export function forseLancio(ui, tiro, valori, opz) {
+  const visto = 'ultimoTiro' in ui, prima = ui.ultimoTiro; ui.ultimoTiro = tiro ?? null;
+  if (visto && tiro != null && valori && prima !== tiro) lancioDadi([].concat(valori), opz);
+}
+
+// ---- Tira scuotendo il telefono ----
+let scuotiBtn = null, scuotiFn = null, scuotiUltimo = 0, scuotiAttivo = false;
+function suMoto(e) {
+  const a = e.acceleration?.x != null ? e.acceleration : null, g = e.accelerationIncludingGravity;
+  const m = a ? Math.hypot(a.x || 0, a.y || 0, a.z || 0) : g ? Math.abs(Math.hypot(g.x || 0, g.y || 0, g.z || 0) - 9.8) : 0;
+  if (m < 16) return;
+  const ora = Date.now(); if (ora - scuotiUltimo < 2000) return;
+  if (!scuotiBtn?.isConnected || scuotiBtn.disabled || !scuotiFn) return;
+  scuotiUltimo = ora; const f = scuotiFn; scuotiFn = null; navigator.vibrate?.([20, 40, 20]); f();
+}
+function attivaMoto() {
+  if (scuotiAttivo || typeof DeviceMotionEvent === 'undefined') return;
+  scuotiAttivo = true; addEventListener('devicemotion', suMoto);
+}
+// da chiamare dentro un tocco (iOS chiede il permesso solo così)
+export async function permessoScuoti() {
+  try {
+    if (typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function') {
+      const r = await DeviceMotionEvent.requestPermission(); if (r !== 'granted') return false;
+      try { localStorage.setItem('scuoti-ok', '1'); } catch {}
+    }
+    attivaMoto(); return true;
+  } catch { return false; }
+}
+// collega lo scuotimento al bottone del tiro: vale finché il bottone è a schermo
+export function scuotiPer(btn, fn) {
+  scuotiBtn = btn; scuotiFn = fn;
+  const ios = typeof DeviceMotionEvent !== 'undefined' && typeof DeviceMotionEvent.requestPermission === 'function';
+  if (!ios) attivaMoto(); else { let ok = false; try { ok = localStorage.getItem('scuoti-ok') === '1'; } catch {} if (ok) attivaMoto(); }
+  btn.addEventListener('click', () => permessoScuoti(), { capture: true });
+  return btn;
+}

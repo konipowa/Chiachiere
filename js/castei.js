@@ -159,7 +159,7 @@ export function openCastei() {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=173'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=175'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
     M.battaglia3d({ root, h, squadra, schema, D, onFine: (vinto, vivi) => {
       if (vinto === null) return menu();
