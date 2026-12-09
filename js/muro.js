@@ -1,9 +1,9 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=186';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=186';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=186';
+import { CHI } from './muro-dati.js?v=187';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=187';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=187';
 let D = null;
 export function initMuro(deps) { D = deps; }
 

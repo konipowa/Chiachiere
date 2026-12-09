@@ -2,7 +2,8 @@
 // (scelto a caso tra quelli della cerchia): una per riga, una per colonna, una per zona colorata,
 // e due copie non si toccano mai, neanche in diagonale. Hai 3 vite ❤️: ogni casella sbagliata ne costa una.
 // Modalità "Amico" (tocca = cerchi l'amico lì) o "Segna ✕" (tocca = segna/togli una ✕). Trascinando segni tante ✕.
-import { generate, sizeFor } from './founder-gen.js?v=186';
+// 🚩 "Forse" (idea di Andrea): una bandierina per segnarti dove potrebbe essere l'amico. Non costa vite, è solo un promemoria.
+import { generate, sizeFor } from './founder-gen.js?v=187';
 
 const PAL = ['#ffb4a2', '#ffd97d', '#b5e48c', '#90dbf4', '#cdb4db', '#f4acb7', '#a3c4f3', '#ffcf9f', '#98f5e1', '#e9c46a'];
 const FINTI = [
@@ -17,7 +18,7 @@ const CUORE = '<svg viewBox="0 0 24 22"><path d="M12 21C5 15.5 1 12 1 7a5.5 5.5 
 
 export function startFounder({ level, people, avatarEl, onWin, onClose }) {
   const pool = people?.length ? people : FINTI, SAVE = 'founder-partita';
-  // grid: 0 vuota · 1 ✕ segnata da te · 2 amico trovato · 3 ✕ automatica (casella esclusa) · 4 errore (✕ rossa)
+  // grid: 0 vuota · 1 ✕ segnata da te · 2 amico trovato · 3 ✕ automatica (casella esclusa) · 4 errore (✕ rossa) · 5 🚩 forse qui
   let L = level, G, N, grid, hist, who, secs, hints, vite, won, lost, timer, modo = 'amico', drag = null;
   const root = document.createElement('div'); root.className = 'ff-root';
   document.body.append(root); document.body.style.overflow = 'hidden';
@@ -42,7 +43,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
       el('div', 'ff-hud', [btn('ff-b', '✕', close), el('div', 'ff-title', [el('b', '', 'Friend Founder'), el('small', '', `Livello ${L}`)]), el('div', 'ff-time', [el('span', '', '⏱ '), el('span', '', fmt(secs))])]),
       el('div', 'ff-who', [face(), el('div', 'ff-who-t', [el('b', '', `Trova ${N} volte ${who.username}`), progress()]), viteEl()]),
       boardEl(),
-      el('div', 'ff-modo', [modoBtn('amico', [face(), el('span', '', 'Cerca')]), modoBtn('segna', [el('span', 'ff-xi', '✕'), el('span', '', 'Segna')])]),
+      el('div', 'ff-modo', [modoBtn('amico', [face(), el('span', '', 'Cerca')]), modoBtn('segna', [el('span', 'ff-xi', '✕'), el('span', '', 'Segna')]), modoBtn('forse', [el('span', 'ff-xi', '🚩'), el('span', '', 'Forse')])]),
       el('div', 'ff-tools', [btn('ff-tool', '↩️ Annulla', undo, !hist.length), btn('ff-tool', MAXH === Infinity ? '💡 Aiuto' : `💡 Aiuto ${Math.max(0, MAXH - hints)}/${MAXH}`, hint, hints >= MAXH), btn('ff-tool', '❔ Regole', regole)]),
     );
   }
@@ -58,7 +59,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
     }
     b.addEventListener('pointerdown', (e) => {
       const c = e.target.closest('.ff-c'); if (!c || won || lost) return; e.preventDefault();
-      const i = +c.dataset.i; drag = { start: i, moved: false, mode: grid[i] === 0 ? 'mark' : grid[i] === 1 ? 'erase' : null, seen: new Set([i]) };
+      const i = +c.dataset.i; drag = { start: i, moved: false, mode: modo === 'forse' ? null : grid[i] === 0 ? 'mark' : grid[i] === 1 ? 'erase' : null, seen: new Set([i]) };
       b.setPointerCapture(e.pointerId);
     });
     b.addEventListener('pointermove', (e) => {
@@ -87,6 +88,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
     if (grid[i] === 1 || grid[i] === 3) c.append(el('span', 'ff-x', '✕'));
     if (grid[i] === 4) c.append(el('span', 'ff-x rossa', '✕'));
     if (grid[i] === 2) c.append(face());
+    if (grid[i] === 5) c.append(el('span', 'ff-flag', '🚩'));
   }
   const cell = (i) => root.querySelector(`.ff-c[data-i="${i}"]`);
   const paint = (i) => { const c = cell(i); if (c) fill(c, i); };
@@ -95,8 +97,9 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
 
   // ── mosse ──
   function tocca(i) {
-    if (modo === 'segna') { if (grid[i] > 1) return; push(); grid[i] = grid[i] ? 0 : 1; paint(i); navigator.vibrate?.(5); save(); syncTools(); return; }
-    if (grid[i] >= 2) { const c = cell(i); c?.classList.remove('nudge'); void c?.offsetWidth; c?.classList.add('nudge'); return; }
+    if (modo === 'forse') { if (![0, 1, 5].includes(grid[i])) return; push(); grid[i] = grid[i] === 5 ? 0 : 5; paint(i); navigator.vibrate?.(5); save(); syncTools(); return; }
+    if (modo === 'segna') { if (grid[i] > 1 && grid[i] !== 5) return; push(); grid[i] = grid[i] === 1 ? 0 : 1; paint(i); navigator.vibrate?.(5); save(); syncTools(); return; }
+    if (grid[i] >= 2 && grid[i] !== 5) { const c = cell(i); c?.classList.remove('nudge'); void c?.offsetWidth; c?.classList.add('nudge'); return; }
     if (giusto(i)) trovato(i); else sbagliato(i);
   }
   function escluse(i) { // caselle che non possono più avere l'amico: stessa riga, colonna, zona e vicine
@@ -109,7 +112,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
   function trovato(i) {
     push(); grid[i] = 2; paint(i); navigator.vibrate?.([12, 30, 18]);
     const c = cell(i); c.classList.add('found'); anello(c);
-    escluse(i).forEach((j) => { if (grid[j] === 0 || grid[j] === 1) { grid[j] = 3; const cj = cell(j); if (cj) { fill(cj, j); cj.style.setProperty('--d', dist(i, j) * 40 + 'ms'); cj.classList.add('sweep'); } } });
+    escluse(i).forEach((j) => { if (grid[j] === 0 || grid[j] === 1 || grid[j] === 5) { grid[j] = 3; const cj = cell(j); if (cj) { fill(cj, j); cj.style.setProperty('--d', dist(i, j) * 40 + 'ms'); cj.classList.add('sweep'); } } });
     root.querySelector('.ff-prog')?.replaceWith(progress()); syncTools(); save();
     if (trovati() === N) vinto();
   }
@@ -170,6 +173,7 @@ export function startFounder({ level, people, avatarEl, onWin, onClose }) {
       el('p', '', 'Due non si toccano mai, nemmeno in diagonale.'),
       el('p', '', `Con "Cerca" tocchi una casella: se c'è, lo trovi e le caselle impossibili si segnano da sole. Se sbagli perdi una vita ❤️ (ne hai ${VITE}).`),
       el('p', '', 'Con "Segna" metti le tue ✕ per ragionare. Trascina il dito per segnarne tante.'),
+      el('p', '', 'Con "Forse" metti una 🚩 dove pensi che potrebbe essere l\'amico: è solo un promemoria, non costa vite.'),
       btn('btn block', 'Ho capito', () => p.remove())])]);
     p.onclick = (e) => { if (e.target === p) p.remove(); }; root.append(p);
   }
