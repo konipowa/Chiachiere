@@ -36,4 +36,5 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 ## Indice delle schede idee
 - idee/castei.md — Bora sui Castei (gioco 3D dei castelli)
 - idee/trivial.md — Trivial Trieste
+- idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app

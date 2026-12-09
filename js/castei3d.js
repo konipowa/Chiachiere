@@ -4,7 +4,7 @@
 // DA FARE (vedi idee/castei.md): gli eroi vanno nascosti nei blocchi scelti dal giocatore e escono quando il muro si rompe.
 import * as THREE from '../lib/three.module.min.js';
 import * as CANNON from '../lib/cannon-es.min.js';
-import { EROI, PRESET, eroe, ROWS, COLS, suono } from './castei.js?v=177';
+import { EROI, PRESET, eroe, ROWS, COLS, suono } from './castei.js?v=178';
 
 const DIST = 17, DEPTH = 3, TURNO = 23, G = 18;
 const ARMI = { // ogni eroe porta la sua arma; il cannone c'è sempre

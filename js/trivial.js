@@ -1,8 +1,8 @@
 // ❓ Trivial Trieste: tabellone a ruota, dado, 6 spicchi da vincere e la domanda finale al centro.
 // Due versioni: Trieste (metà domande triestine) e normale (solo cultura generale), si sceglie quando si crea la partita.
 // DA FARE (vedi idee/trivial.md): pezzo 2 = tante domande controllate; poi rifiniture dopo che Kamy prova.
-import { forseLancio, scuotiPer } from './pezzi.js?v=177';
-import { POOLS } from './trivial-domande.js?v=177';
+import { forseLancio, scuotiPer } from './pezzi.js?v=178';
+import { POOLS } from './trivial-domande.js?v=178';
 
 // le 6 categorie: i colori sono sempre gli stessi, cambia cosa c'è dentro a seconda della versione
 const COLORI = ['#2f80ed', '#e86fa0', '#f2c94c', '#27ae60', '#a0632f', '#f2994a'];
@@ -202,7 +202,7 @@ function schedaDomanda(ctx, s, mia) {
   }, 250);
   return box;
 }
-// 🚩 chi trova un errore lo segnala: finisce nella tabella domande_segnalate e Claude la corregge
+// 🚩 chi trova un errore lo segnala: finisce nella posta delle proposte, Dream avvisa Kamy e Claude la corregge
 function segnala(ctx, u) {
   const { h } = ctx, D = testoDomanda(u);
   const nota = h('textarea', { class: 'input', rows: 3, maxlength: 400, placeholder: 'Cosa c\'è di sbagliato? (puoi anche lasciare vuoto)' });
@@ -211,7 +211,10 @@ function segnala(ctx, u) {
     h('p', {}, h('b', {}, D[0]), h('br'), `Risposta data per giusta: ${D[1]}`),
     nota,
     h('button', { class: 'btn block', style: 'margin-top:10px', onclick: async () => {
-      const { error } = await ctx.sb.from('domande_segnalate').insert({ gioco: 'trivial', domanda_id: u.id, testo: D.join(' | ').slice(0, 500), nota: nota.value.trim() || null });
+      // va nella posta delle proposte (submissions): così la vede anche Dream, il postino di Kamy
+      const testo = `Domanda ${u.id}: ${D[0]}\nRisposta data per giusta: ${D[1]}\nAltre: ${D.slice(2).join(' / ')}` + (nota.value.trim() ? `\n\nNota: ${nota.value.trim()}` : '');
+      const uid = (await ctx.sb.auth.getSession()).data.session?.user?.id;
+      const { error } = uid ? await ctx.sb.from('submissions').insert({ user_id: uid, kind: 'idea', title: '🚩 Trivial: domanda sbagliata', description: testo.slice(0, 2900) }) : { error: 1 };
       ctx.closeSheet(); ctx.toast(error ? 'Non sono riuscito a inviarla, riprova' : 'Grazie! La controlliamo 👍');
     } }, 'Invia')));
 }
