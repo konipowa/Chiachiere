@@ -2965,3 +2965,39 @@ body.con-sfondo-chat .chat .who, body.con-sfondo-chat .chat .time { color: #fff 
 .dado-lancio .dl-et { font-size: 2rem; filter: drop-shadow(0 2px 3px #0008); }
 .dado-lancio .dl-num.testo { font-size: 2.2rem; }
 .cq-dice.testo { display: flex; justify-content: space-between; gap: 8px; align-items: center; font-weight: 700; margin: 6px 0; padding: 6px 10px; background: #fff8; border-radius: 12px; }
+/* ❓ Trivial Trieste */
+.tv-board { margin: 8px auto 4px; max-width: 420px; }
+.tv-svg { width: 100%; display: block; filter: drop-shadow(0 4px 10px rgba(40,30,10,.18)); }
+.tv-svg [data-c] { cursor: pointer; }
+.tv-svg .tv-on { animation: tvon 0.9s ease-in-out infinite alternate; }
+@keyframes tvon { from { stroke-opacity: 1; filter: drop-shadow(0 0 0 #fff); } to { stroke-opacity: .5; filter: drop-shadow(0 0 5px #fff); } }
+.tv-svg .tv-ped { pointer-events: none; filter: drop-shadow(0 2px 2px #0006); }
+.tv-q { margin: 8px 0; background: #fff; border-radius: 18px; padding: 12px; box-shadow: 0 4px 18px rgba(40,30,10,.15); border-top: 8px solid var(--cc); }
+.tv-q-cat { display: flex; gap: 8px; align-items: center; font-weight: 700; font-size: .95rem; }
+.tv-q-cat em { font-style: normal; background: var(--cc); color: #fff; border-radius: 10px; padding: 1px 8px; font-size: .8rem; }
+.tv-q-t { margin-left: auto; } .tv-q.fretta .tv-q-t { color: #c0392b; }
+.tv-q-bar { height: 6px; border-radius: 3px; background: #eee; margin: 8px 0; overflow: hidden; } .tv-q-bar i { display: block; height: 100%; background: var(--cc); transition: width .25s linear; }
+.tv-q-testo { font-size: 1.2rem; font-weight: 700; line-height: 1.35; margin: 6px 0 10px; }
+.tv-q-opz { display: grid; gap: 8px; }
+.tv-q-b { font: inherit; font-size: 1.05rem; text-align: left; padding: 12px 14px; border-radius: 14px; border: 2px solid #e6dccb; background: #fbf7ef; color: inherit; }
+.tv-q-b:disabled { opacity: .85; color: inherit; } .tv-q-b.scelta { border-color: var(--cc); background: #fff; }
+.tv-q-attesa { text-align: center; margin-top: 8px; opacity: .7; font-size: .9rem; }
+.tv-legenda { display: flex; flex-wrap: wrap; gap: 6px; justify-content: center; margin: 10px 0 4px; font-size: .8rem; }
+.tv-legenda span { display: flex; align-items: center; gap: 4px; padding: 2px 8px; border-radius: 10px; background: #fff8; opacity: .75; }
+.tv-legenda span.mio { opacity: 1; font-weight: 700; background: #fff; box-shadow: inset 0 0 0 2px var(--cc); }
+.tv-legenda i { width: 10px; height: 10px; border-radius: 50%; background: var(--cc); }
+.tv-esito { position: fixed; inset: 0; z-index: 8990; display: grid; place-items: center; background: rgba(0,0,0,.35); padding: 20px; animation: dlin .2s; }
+.tv-esito.via { opacity: 0; transition: opacity .4s; }
+.tv-esito-box { background: #fff; border-radius: 20px; padding: 16px; max-width: 360px; width: 100%; border-top: 10px solid var(--cc); box-shadow: 0 10px 40px #0005; text-align: center; }
+.tv-esito-box .tv-q-cat { justify-content: center; opacity: .8; }
+.tv-esito-t { font-size: 1.6rem; font-weight: 900; margin-bottom: 6px; }
+.tv-esito.ok .tv-esito-t { color: #219653; } .tv-esito.no .tv-esito-t { color: #c0392b; }
+.tv-esito-r { font-size: 1.15rem; margin: 6px 0; } .tv-esito-s { opacity: .75; font-size: .95rem; }
+.tv-esito small { display: block; margin-top: 8px; opacity: .5; }
+.tv-svg .tv-meta { fill: #fff6; stroke: #fff; stroke-width: 3; transform-box: fill-box; transform-origin: center; animation: tvmeta .8s ease-in-out infinite alternate; pointer-events: none; }
+@keyframes tvmeta { from { transform: scale(.85); opacity: .6; } to { transform: scale(1.15); opacity: 1; } }
+.tv-q { position: fixed; left: 8px; right: 8px; bottom: calc(10px + env(safe-area-inset-bottom)); z-index: 60; max-width: 480px; margin: 0 auto; max-height: 72vh; overflow: auto; animation: tvsu .3s cubic-bezier(.3,1.3,.5,1); box-shadow: 0 -4px 30px rgba(0,0,0,.25); }
+@keyframes tvsu { from { transform: translateY(40%); opacity: 0; } }
+.tv-esito-pie { display: flex; justify-content: space-between; align-items: center; margin-top: 10px; }
+.tv-esito-pie small { margin: 0; }
+.tv-segnala { font: inherit; font-size: .85rem; border: 0; background: #f4ece0; border-radius: 12px; padding: 6px 10px; color: inherit; }
