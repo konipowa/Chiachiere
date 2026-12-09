@@ -1,0 +1,39 @@
+# Appunti di lavoro su Chiacchiere (per Claude)
+
+Leggili all'inizio di ogni chat e ogni volta che la chat viene riassunta.
+Le idee per i singoli giochi sono nella cartella `idee/`, una scheda per gioco.
+In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
+
+## Regole con Kamy (le più importanti)
+- Scrivi SEMPRE in italiano, frasi brevi e semplici: Kamy è dislessico e l'inglese non lo legge.
+- Prima di pubblicare un grosso lavoro grafico, mandagli le foto (screenshot) e aspetta l'ok.
+- Chi propone un'idea che entra nell'app riceve un regalo (tabella `gifts`) e il nome nel gioco.
+- Non mandare notifiche a tutti se Kamy non lo chiede.
+- Non cancellare niente (niente DROP). Prima si "spegne" la cosa e la si segna nella tabella
+  `da_pulire`. Ogni 5 voci, o una volta al mese, chiedi a Kamy: "Pulizia?".
+- Nuove idee: scrivile subito in `idee/<gioco>.md` e nel commento DA FARE del gioco.
+- Kamy nell'app si chiama "Nico".
+- Lavori grossi (soprattutto 3D): a pezzi, con cura, controllando tutto. Si pubblica solo quando è ben fatto.
+
+## Come si lavora
+- Codice: questa cartella. Si pubblica con `./pubblica.sh "messaggio"` (alza da solo la versione `?v=`).
+  Se cambi a mano le versioni, cambia anche `const VERSIONE` in js/app.js, sennò lo script si rompe.
+- Sito: GitHub Pages, repo konipowa/chiachiere (copiato in /home/claude/chiachiere).
+- Supabase: progetto nznwxjxeralilqzohazd. Push con `avvisa()` / `avvisa_cat()`.
+- SQL: MAI mettere un test `begin…rollback` nella stessa chiamata dove crei o cambi funzioni (annulla la modifica).
+- Test: Playwright in /home/claude/test (finto server). Gli import nei test devono avere lo stesso `?v=` di app.js.
+  Server locale: `cd /home/claude/chiacchiere && python3 -m http.server 8765`.
+- Nei menu `openSheet`: se una promessa si risolve dentro un bottone, chiama ok() PRIMA di closeSheet().
+
+## Pezzi riusabili
+- Dadi (js/pezzi.js): `forseLancio(ui, stato.tiro, valori, {chi})` mostra il lancio grande una volta per tiro;
+  quando si tira metti `n.tiro = (s.tiro||0)+1; n.chi = me`. Per due squadre: `lancioDadi(null, {gruppi, testo})`.
+  Scuoti per tirare: `scuotiPer(bottone, funzione)` + scritta "📳 …oppure scuoti il telefono".
+- Pedine: `pawnSVG(colore)` in pezzi.js.
+- Chat della partita (js/chatpartita.js): si attacca da sola ai giochi da tavolo.
+- Record "Chi mi batte?": `salvaRecord(prog, valore)`.
+
+## Indice delle schede idee
+- idee/castei.md — Bora sui Castei (gioco 3D dei castelli)
+- idee/trivial.md — Trivial Trieste
+- idee/varie.md — cose in sospeso sull'app

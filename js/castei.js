@@ -1,6 +1,8 @@
 // 🏰 Bora sui Castei — idea di michelangelo (Castle Busters di Voodoo), voluta da Kamy a tema Trieste.
 // Il tuo castello di San Giusto contro quello de Muja: costruisci le mura, metti dentro 4 eroi,
 // tira col dito (fionda all'indietro) e sbriciola il castello avversario mattone per mattone.
+// DA FARE (vedi idee/castei.md): costruire il castello, eroi nascosti nei blocchi scelti dal giocatore,
+// eroi da scegliere e far salire di livello con abilità speciali, blocchi e monete da guadagnare, sfide tra amici.
 // Grafica "gommosa": contorni scuri spessi, colori pieni, rimbalzi, scossoni e tanti pezzetti.
 let D;
 export function initCastei(deps) { D = deps; }
@@ -159,7 +161,7 @@ export function openCastei() {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=175'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=176'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
     M.battaglia3d({ root, h, squadra, schema, D, onFine: (vinto, vivi) => {
       if (vinto === null) return menu();
