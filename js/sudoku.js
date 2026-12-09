@@ -131,6 +131,7 @@ function writeSave(key, data) { try { localStorage.setItem('sudoku-' + key, JSON
 let view = null;
 function play(spec, saved = null) {
   closeView();
+  const CAFFE = D.skinAttiva?.('sudoku') === 'caffe'; let K = null; // ☕ skin «Capo in B»
   const root = D.h('div', { class: 'chess-root sd-root' });
   document.body.append(root); document.body.style.overflow = 'hidden';
   const { puz, sol } = generate(spec.seed, spec.level);
@@ -143,7 +144,7 @@ function play(spec, saved = null) {
   const timerEl = D.h('b', { class: 'pz-timer' }, fmt(elapsed));
   const grid = D.h('div', { class: 'sd-grid' }), pad = D.h('div', { class: 'sd-pad' }), tools = D.h('div', { class: 'sd-tools' }), info = D.h('div', { class: 'sd-info' });
   fill(root, D.h('div', { class: 'cg-top' }, D.h('button', { class: 'topo-x', 'aria-label': 'Chiudi', onclick: closeView }, '✕'),
-    D.h('div', { class: 'cg-title' }, D.h('b', {}, spec.daily ? '🔢 Sudoku del giorno' : '🔢 Sudoku'), D.h('span', {}, LIVELLI[spec.level]?.l)),
+    D.h('div', { class: 'cg-title' }, D.h('b', {}, CAFFE ? (spec.daily ? '☕ Sudoku del giorno' : '☕ Sudoku al caffè') : spec.daily ? '🔢 Sudoku del giorno' : '🔢 Sudoku'), D.h('span', {}, LIVELLI[spec.level]?.l)),
     D.h('div', { class: 'pz-score' }, timerEl)),
     D.h('div', { class: 'sd-main' }, info, grid, tools, pad));
   const cells = puz.map((v, i) => {
@@ -166,7 +167,9 @@ function play(spec, saved = null) {
         if (d !== sol[sel]) { navigator.vibrate?.([30, 40, 30]); mistakes++; if (mistakes >= MAX_ERR) { save(); draw(); return gameOver(); } D.toast(`❌ Errore ${mistakes} di ${MAX_ERR}`); }
       }
     }
-    save(); draw(); check();
+    save(); draw();
+    if (K) { if (val[sel] || (noteMode && d)) K.scrivi(cells[sel], noteMode && !val[sel]); else K.cancella(); }
+    check();
   }
   function hint() {
     if (done) return;
@@ -190,7 +193,7 @@ function play(spec, saved = null) {
       c.className = 'sd-cell' + (COL(i) % 3 === 2 && COL(i) < 8 ? ' br' : '') + (ROW(i) % 3 === 2 && ROW(i) < 8 ? ' bb' : '') +
         (given ? ' given' : '') + (i === sel ? ' sel' : same ? ' peer' : '') + (sv && v === sv ? ' same' : '') +
         (showErr && v && !given && v !== sol[i] ? ' err' : '');
-      if (v) c.textContent = v;
+      if (v) { if (CAFFE) fill(c, D.h('span', { class: 'sdc-n' }, v)); else c.textContent = v; }
       else if (notes[i]) fill(c, D.h('div', { class: 'sd-notes' }, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => D.h('i', {}, notes[i] & (1 << d) ? d : ''))));
       else c.textContent = '';
     });
@@ -198,10 +201,11 @@ function play(spec, saved = null) {
     fill(pad, [1, 2, 3, 4, 5, 6, 7, 8, 9].map((d) => D.h('button', { class: 'sd-num' + (left(d) <= 0 ? ' gone' : ''), onclick: () => put(d) }, d, D.h('small', {}, left(d) > 0 ? left(d) : '✓'))));
     fill(tools,
       D.h('button', { class: 'sd-tool', onclick: () => { const u = undo.pop(); if (!u) return; [sel, val[u[0]], notes[u[0]]] = [u[0], u[1], u[2]]; save(); draw(); } }, '↶', D.h('span', {}, 'Annulla')),
-      D.h('button', { class: 'sd-tool', onclick: () => { if (sel >= 0 && !puz[sel]) { undo.push([sel, val[sel], notes[sel]]); val[sel] = 0; notes[sel] = 0; save(); draw(); } } }, '⌫', D.h('span', {}, 'Cancella')),
+      D.h('button', { class: 'sd-tool', onclick: () => { if (sel >= 0 && !puz[sel]) { undo.push([sel, val[sel], notes[sel]]); val[sel] = 0; notes[sel] = 0; save(); draw(); K?.cancella(); } } }, '⌫', D.h('span', {}, 'Cancella')),
       D.h('button', { class: 'sd-tool' + (noteMode ? ' on' : ''), onclick: () => { noteMode = !noteMode; draw(); } }, '✏️', D.h('span', {}, noteMode ? 'Note ON' : 'Note')),
       D.h('button', { class: 'sd-tool' + (hints >= MAX_AIUTI ? ' finito' : ''), onclick: hint }, '💡', D.h('span', {}, `Aiuti ${MAX_AIUTI - hints}`)),
       D.h('div', { class: 'sd-tool sd-err' + (mistakes ? ' on' : '') }, '❌', D.h('span', {}, `Errori ${mistakes}/${MAX_ERR}`)));
+    K?.livello(val.filter((v, i) => v && !puz[i]).length / Math.max(1, puz.filter((v) => !v).length));
     const errs = val.filter((v, i) => v && !puz[i] && v !== sol[i]).length;
     info.textContent = done ? '🎉 Risolto!' : lost ? '💥 Game over' : `${val.filter(Boolean).length}/81${hints ? ` · 💡 ${hints}` : ''}${showErr && errs ? ` · ❌ ${errs}` : ''}${penalty ? ` · +${penalty}s` : ''}`;
   }
@@ -222,17 +226,17 @@ function play(spec, saved = null) {
   }, 500);
   // 💥 tre errori: partita finita. Si può riprovare lo stesso sudoku (il tempo continua) o cambiarne uno.
   function gameOver() {
-    lost = true; draw(); root.querySelector('.sd-grid').classList.add('lost');
-    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, '💥'), D.h('h2', { style: 'margin:4px 0' }, 'Game over!'),
-      D.h('p', {}, `Hai fatto ${MAX_ERR} errori.`), spec.daily || spec.msgId ? D.h('p', { class: 'muted small' }, 'Se riprovi il tempo continua a scorrere.') : null,
-      D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); undo.length = 0; val = puz.slice(); notes = new Array(81).fill(0); mistakes = 0; lost = false; sel = val.findIndex((v) => !v); root.querySelector('.sd-grid').classList.remove('lost'); save(); draw(); } }, '🔁 Riprova questo'),
+    lost = true; draw(); root.querySelector('.sd-grid').classList.add('lost'); K?.perso();
+    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, K ? '☕' : '💥'), D.h('h2', { style: 'margin:4px 0' }, 'Game over!'),
+      D.h('p', {}, K ? `${MAX_ERR} errori e il capo in B è finito sul giornale!` : `Hai fatto ${MAX_ERR} errori.`), spec.daily || spec.msgId ? D.h('p', { class: 'muted small' }, 'Se riprovi il tempo continua a scorrere.') : null,
+      D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); undo.length = 0; val = puz.slice(); notes = new Array(81).fill(0); mistakes = 0; lost = false; sel = val.findIndex((v) => !v); root.querySelector('.sd-grid').classList.remove('lost'); K?.riprova(); save(); draw(); } }, '🔁 Riprova questo'),
       D.h('button', { class: 'btn ghost block', style: 'margin-top:6px', onclick: () => { D.closeSheet(); closeView(); openSudokuMenu(); } }, '🔢 Un altro sudoku'),
-      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { D.closeSheet(); closeView(); } }, 'Esci'))), 500);
+      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { D.closeSheet(); closeView(); } }, 'Esci'))), K ? 1300 : 500);
   }
   async function finish() {
     const secs = Math.max(1, Math.round(elapsed + penalty));
     timerEl.textContent = fmt(secs); draw();
-    root.querySelector('.sd-grid').classList.add('win');
+    root.querySelector('.sd-grid').classList.add('win'); K?.vinto();
     let note = '';
     if (spec.daily) {
       if (spec.already == null) { await D.saveScore('sudoku', secs, { aiuti: hints }); note = 'Tempo salvato nelle Sfide di oggi! 🏆'; }
@@ -241,11 +245,12 @@ function play(spec, saved = null) {
       if (spec.already == null) { const { error } = await D.sb.from('puzzle_results').insert({ msg_id: spec.msgId, user_id: D.S.me.id, secs }); note = error ? D.errMsg(error) : 'Tempo salvato nella sfida in chat! 🏆'; }
       else note = `In classifica resta il tuo primo tempo (${fmt(spec.already)})`;
     }
-    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, '🎉'), D.h('h2', { style: 'margin:4px 0' }, 'Sudoku risolto!'),
+    setTimeout(() => D.openSheet(D.h('div', { class: 'center' }, D.h('div', { style: 'font-size:3rem' }, K ? '☕' : '🎉'), D.h('h2', { style: 'margin:4px 0' }, K ? 'Risolto al caffè!' : 'Sudoku risolto!'),
       D.h('p', {}, `${LIVELLI[spec.level]?.l} in `, D.h('b', {}, fmt(secs)), hints ? ` (con ${hints} aiuti)` : ''), note ? D.h('p', { class: 'muted small' }, note) : null,
       D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); closeView(); openSudokuMenu(); } }, '🔢 Un altro sudoku'),
-      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: D.closeSheet }, 'Chiudi'))), 700);
+      D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: D.closeSheet }, 'Chiudi'))), K ? 1800 : 700);
   }
+  if (CAFFE) import('./sudoku-caffe.js?v=184').then((m) => { if (!root.isConnected) return; K = m.creaCaffe(root, D.h, spec, LIVELLI[spec.level]?.l); root.querySelector('.pz-score').prepend(K.bottone()); draw(); if (done) K.vinto(); else if (lost) K.perso(); }, () => {});
   view = { root, stop: () => { clearInterval(tick); document.removeEventListener('keydown', onKey); if (!done) save(); } };
   draw();
   if (spec.already != null && !saved) D.toast(spec.daily ? 'L\'hai già fatto oggi: questo giro non conta per la classifica' : 'Rigiochi: in classifica resta il primo tempo', 3500);
