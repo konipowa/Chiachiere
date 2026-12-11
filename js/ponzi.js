@@ -61,6 +61,37 @@ function suonaElisa(stop) {
   giro();
   return () => { fermo = true; clearTimeout(timer); };
 }
+// 🎸 «Romanza» di Giochi proibiti (anonima, tradizionale): chitarra pizzicata (Karplus-Strong) in loop durante il gioco
+const corde = new Map();
+function corda(n) {
+  const a = ac(); if (!a) return null; if (corde.has(n)) return corde.get(n);
+  const sr = a.sampleRate, len = Math.floor(sr * 2.2), b = a.createBuffer(1, len, sr), d = b.getChannelData(0), p = Math.round(sr / NF(n));
+  const buf = new Float32Array(p); for (let i = 0; i < p; i++) buf[i] = Math.random() * 2 - 1;
+  let j = 0; for (let i = 0; i < len; i++) { const k = (j + 1) % p; const v = (buf[j] + buf[k]) * 0.4985; d[i] = buf[j]; buf[j] = v; j = k; }
+  corde.set(n, b); return b;
+}
+function pizzica(n, t, v) { const a = ac(), b = corda(n); if (!a || !b) return; const s = a.createBufferSource(), g = a.createGain(); s.buffer = b; g.gain.value = v; s.connect(g).connect(a.destination); s.start(t); }
+// ogni battuta: 3 note di melodia (una per tempo) + accordo [basso, interne]
+const ROMANZA = [
+  [[71, 71, 71], 40, [59, 55]], [[71, 69, 67], 40, [59, 55]], [[67, 66, 64], 40, [59, 55]], [[64, 67, 71], 40, [59, 55]],
+  [[76, 76, 76], 40, [59, 55]], [[76, 74, 72], 48, [60, 55]], [[72, 71, 69], 45, [60, 57]], [[69, 71, 72], 45, [60, 57]],
+  [[71, 72, 71], 47, [63, 57]], [[75, 72, 71], 47, [63, 57]], [[71, 69, 67], 40, [59, 55]], [[67, 66, 64], 40, [59, 55]],
+  [[66, 66, 66], 47, [63, 57]], [[66, 67, 66], 47, [63, 57]], [[64, 64, 64], 40, [59, 55]], [[64, 64, 64], 40, [59, 55]]];
+function suonaRomanza(stop) {
+  const a = ac(); if (!a) return () => {};
+  let fermo = false, timer = null;
+  const giro = () => {
+    if (fermo || stop()) return;
+    const e = 0.2; let t = a.currentTime + 0.15;
+    for (const [mel, basso, [i1, i2]] of ROMANZA) {
+      mel.forEach((m, k) => { const t0 = t + k * 3 * e; pizzica(m, t0, 0.09); pizzica(i1, t0 + e, 0.035); pizzica(i2, t0 + 2 * e, 0.035); if (k === 0) pizzica(basso, t0, 0.07); });
+      t += 9 * e;
+    }
+    timer = setTimeout(giro, (ROMANZA.length * 9 * 0.2 + 0.05) * 1000);
+  };
+  giro();
+  return () => { fermo = true; clearTimeout(timer); };
+}
 const bip = (f, d = 0.05, v = 0.05, tipo = 'square') => { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d + 0.02); };
 
 export function startPonzi({ best = 0, onEnd, onClose }) {
@@ -80,7 +111,7 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
   let musicaOn = (() => { try { return localStorage.getItem('pz-musica') !== '0'; } catch { return true; } })();
   bMus.textContent = musicaOn ? '🎵' : '🔇';
   let fase = 'titolo', fermaMusica = () => {};
-  const avviaMusica = () => { fermaMusica(); if (musicaOn) fermaMusica = suonaElisa(() => fase !== 'titolo' && fase !== 'fine'); };
+  const avviaMusica = () => { fermaMusica(); if (!musicaOn) return; fermaMusica = fase === 'gioco' ? suonaRomanza(() => fase !== 'gioco') : suonaElisa(() => fase !== 'titolo' && fase !== 'fine'); };
   bMus.onclick = () => { musicaOn = !musicaOn; try { localStorage.setItem('pz-musica', musicaOn ? '1' : '0'); } catch {} bMus.textContent = musicaOn ? '🎵' : '🔇'; if (musicaOn) avviaMusica(); else fermaMusica(); };
 
   // stato del gioco
@@ -96,7 +127,7 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
   function nuova() {
     vite = 7; presi = new Set(); ora = 0; finito = false;
     P = { x: 40, y: 104, vy: 0, a: false, jd: 0, dir: 1, f0: 104, passo: 0, blocco: true };
-    entra('letto', 40, 104); fase = 'gioco'; fermaMusica(); msg = 'Raccogli tutto e torna a dormir!'; tMsg = 200;
+    entra('letto', 40, 104); fase = 'gioco'; avviaMusica(); msg = 'Raccogli tutto e torna a dormir!'; tMsg = 200;
   }
   // superficie di una scala sotto il punto (px, piedi)
   function scala(px, piedi) {
@@ -220,7 +251,7 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
     c.fillStyle = '#fff'; c.font = '8px monospace';
     ['Raccogli tutti gli oggetti della casa', 'e torna nel letto prima di dormir.', 'Occhio ai guardiani e alle cadute!'].forEach((t, i) => c.fillText(t, W / 2, 90 + i * 11));
     c.fillStyle = frame % 40 < 25 ? '#ffd23f' : '#000'; c.font = 'bold 10px monospace'; c.fillText('TOCCA SALTA PER INIZIARE', W / 2, 136);
-    c.fillStyle = '#888'; c.font = '7px monospace'; c.fillText(`Record: ${best} · Musica: Per Elisa (Beethoven)`, W / 2, 156);
+    c.fillStyle = '#888'; c.font = '7px monospace'; c.fillText(`Record: ${best} · Musica: Per Elisa e Giochi proibiti`, W / 2, 156);
   }
   function fine() {
     c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 30, W, 70); c.textAlign = 'center';
