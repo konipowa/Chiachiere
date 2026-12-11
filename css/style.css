@@ -3334,3 +3334,12 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .cp-btn { touch-action: none; }
 .cp-btn.presa { transform: scale(1.12); box-shadow: 0 8px 0 #2a1a3a, 0 12px 24px rgba(0,0,0,.35); cursor: grabbing; }
 .cp-ante.dx { border-radius: 16px 16px 4px 16px; }
+/* 🦖 Ponzi da Sauro */
+.pnz-root { position: fixed; inset: 0; z-index: 80; background: #000; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; padding: max(50px, calc(env(safe-area-inset-top) + 44px)) 8px max(14px, env(safe-area-inset-bottom)); touch-action: none; user-select: none; -webkit-user-select: none; }
+.pnz-root canvas { width: min(100%, 640px); image-rendering: pixelated; image-rendering: crisp-edges; border: 3px solid #333; border-radius: 6px; }
+.pnz-pad { width: min(100%, 640px); display: grid; grid-template-columns: 1fr 1fr 1.4fr; gap: 10px; }
+.pnz-t { border: 2px solid #555; background: #1a1a1a; color: #fff; font: 900 1.4rem monospace; border-radius: 14px; padding: 18px 0; touch-action: none; }
+.pnz-t.on { background: #ffd23f; color: #000; border-color: #ffd23f; }
+.pnz-t.su { background: #3a0a1a; border-color: #ff3b6b; font-size: 1.1rem; }
+.pnz-t.x { position: fixed; top: max(10px, env(safe-area-inset-top)); left: 10px; padding: 0; background: rgba(255,255,255,.15); }
+.pnz-t.mus { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 40px; height: 40px; padding: 0; font-size: 1.1rem; border-radius: 50%; }

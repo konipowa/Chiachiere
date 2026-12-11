@@ -250,7 +250,7 @@ function play(spec, saved = null) {
       D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); closeView(); openSudokuMenu(); } }, '🔢 Un altro sudoku'),
       D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: D.closeSheet }, 'Chiudi'))), K ? 1800 : 700);
   }
-  if (CAFFE) import('./sudoku-caffe.js?v=189').then((m) => { if (!root.isConnected) return; K = m.creaCaffe(root, D.h, spec, LIVELLI[spec.level]?.l); root.querySelector('.pz-score').prepend(K.bottone()); draw(); if (done) K.vinto(); else if (lost) K.perso(); }, () => {});
+  if (CAFFE) import('./sudoku-caffe.js?v=190').then((m) => { if (!root.isConnected) return; K = m.creaCaffe(root, D.h, spec, LIVELLI[spec.level]?.l); root.querySelector('.pz-score').prepend(K.bottone()); draw(); if (done) K.vinto(); else if (lost) K.perso(); }, () => {});
   view = { root, stop: () => { clearInterval(tick); document.removeEventListener('keydown', onKey); if (!done) save(); } };
   draw();
   if (spec.already != null && !saved) D.toast(spec.daily ? 'L\'hai già fatto oggi: questo giro non conta per la classifica' : 'Rigiochi: in classifica resta il primo tempo', 3500);
