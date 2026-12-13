@@ -2903,12 +2903,12 @@ async function provaSkin(sk) {
   const g = gameCatalog().find((x) => x.id === sk.gioco); if (g) setTimeout(() => playGame(g), 300);
 }
 function gameParola() {
-  const olv = skinAttiva('parola') === 'olivetti';
+  const olv = skinAttiva('parola') === 'olivetti', dal = !olv && daltoniciOn(); // 👁️ daltonici: arancione e azzurro al posto di verde e giallo (l'Olivetti usa già cerchi e sottolineature)
   let battuta = -1; // indice dell'ultima lettera battuta (per l'animazione del martelletto)
   const day = todayRome(), sol = wordOfDay(day), key = `parola-${day}-${S.me.id}`;
   let guesses = JSON.parse(localStorage.getItem(key) || '[]'), cur = '';
   const won = () => guesses.includes(sol), over = () => won() || guesses.length >= 6;
-  const boardEl = h('div', { class: 'board' }), kbEl = h('div', { class: 'kb' }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
+  const boardEl = h('div', { class: 'board' + (dal ? ' dal' : '') }), kbEl = h('div', { class: 'kb' + (dal ? ' dal' : '') }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
   function draw() {
     boardEl.replaceChildren(...Array.from({ length: 6 }, (_, r) => {
       const g = guesses[r], ev = g ? evaluate(g, sol) : null, txt = g || (r === guesses.length ? cur : '');
@@ -2922,7 +2922,7 @@ function gameParola() {
     if (over()) {
       kbEl.style.display = 'none';
       const n = won() ? guesses.length : 7;
-      const grid = guesses.map((g) => evaluate(g, sol).map((v) => ({ g: '🟩', y: '🟨', x: '⬜' })[v]).join('')).join('\n');
+      const grid = guesses.map((g) => evaluate(g, sol).map((v) => (dal ? { g: '🟧', y: '🟦', x: '⬜' } : { g: '🟩', y: '🟨', x: '⬜' })[v]).join('')).join('\n');
       if (olv && !foglioMostrato) { foglioMostrato = true; setTimeout(() => foglioFinale(n), 900); }
       msg.replaceChildren(h('div', {}, won() ? `Bravo! L'hai trovata in ${n} ${n === 1 ? 'tentativo' : 'tentativi'} 🎉` : `Peccato! La parola era: ${sol.toUpperCase()}`),
         h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async () => {
@@ -2958,7 +2958,7 @@ function gameParola() {
     olv ? h('button', { class: 'btn plain olv-audio', 'aria-label': 'Suono', onclick: (e) => { e.currentTarget.textContent = olvSuono.toggle() ? '🔊' : '🔇'; olvSuono.tasto(); } }, olvSuono.on() ? '🔊' : '🔇') : null,
     h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
   olv ? h('p', { class: 'muted small olv-leg' }, h('span', { class: 'lg g' }, 'A'), ' giusta · ', h('span', { class: 'lg y' }, 'A'), ' c\'è, altro posto · ', h('span', { class: 'lg x' }, 'A'), ' non c\'è')
-    : h('p', { class: 'muted small' }, '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
+    : h('p', { class: 'muted small' }, dal ? '🟧 lettera giusta al posto giusto · 🟦 c\'è ma in un altro posto · ⬜ non c\'è' : '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
   olv ? h('div', { class: 'olv-macchina' }, h('div', { class: 'olv-rullo' }, h('i'), h('i')), h('div', { class: 'olv-carta' + (guesses.length || over() ? '' : ' entra') }, boardEl), h('div', { class: 'olv-corpo' }, h('span', {}, 'olivetti'), h('small', {}, 'Lettera 22'))) : boardEl, msg, kbEl,
   h('button', { class: 'btn ghost block', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(() => openParolaInfinita(), 250); } }, '♾️ Parola infinita')), () => { document.removeEventListener('keydown', onKey); if (S.tab === 'giochi') render(); });
 }
@@ -2974,11 +2974,12 @@ async function gameRiflessi() {
     return;
   }
   const ROUNDS = 5; let times = [], state = 'idle', t0 = 0, timer = null;
-  const pad = h('div', { class: 'reflex-pad' }), info = h('p', { class: 'center muted' });
-  const set = (cls, txt) => { pad.className = 'reflex-pad ' + cls; pad.textContent = txt; };
+  // 👁️ daltonici: niente rosso/verde ma blu scuro con ✋ e giallo acceso con ⚡ (si capisce anche dalla forma)
+  const dal = daltoniciOn(), pad = h('div', { class: 'reflex-pad' + (dal ? ' dal' : '') }), info = h('p', { class: 'center muted' });
+  const set = (cls, txt) => { pad.className = 'reflex-pad ' + cls + (dal ? ' dal' : ''); pad.textContent = txt; };
   function next() {
-    state = 'wait'; set('wait', 'Aspetta il verde…');
-    timer = setTimeout(() => { state = 'go'; t0 = performance.now(); set('go', 'TOCCA!'); }, 1200 + Math.random() * 2500);
+    state = 'wait'; set('wait', dal ? '✋\nAspetta…' : 'Aspetta il verde…'); pad.style.whiteSpace = 'pre-line';
+    timer = setTimeout(() => { state = 'go'; t0 = performance.now(); set('go', dal ? '👆\nTOCCA!' : 'TOCCA!'); }, 1200 + Math.random() * 2500);
   }
   function finish() {
     const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
@@ -3259,7 +3260,7 @@ function daltoniciCard() {
     const ora = !daltoniciOn(); try { localStorage.setItem('daltonici', ora ? '1' : '0'); } catch {}
     ev.currentTarget.setAttribute('aria-pressed', ora ? 'true' : 'false'); ev.currentTarget.querySelector('.switch').classList.toggle('on', ora);
     toast(ora ? '👁️ Modalità daltonici accesa' : 'Modalità daltonici spenta'); } },
-    h('span', { style: 'font-size:1.6rem' }, '👁️'), h('span', { style: 'flex:1;text-align:left' }, h('b', {}, 'Modalità daltonici'), h('div', { class: 'muted small' }, 'Nei giochi coi colori compaiono anche simboli e disegni. Per ora nel Pollaio.')),
+    h('span', { style: 'font-size:1.6rem' }, '👁️'), h('span', { style: 'flex:1;text-align:left' }, h('b', {}, 'Modalità daltonici'), h('div', { class: 'muted small' }, 'Colori facili da distinguere, simboli e disegni. Per ora in Pollaio, Riflessi e Parola.')),
     h('span', { class: 'switch' + (on ? ' on' : '') }, h('i'))));
 }
 // 🧭 il Profilo è cambiato: mini giro per chi lo usava già (una volta sola)
@@ -3835,7 +3836,7 @@ function ggSegna(game, valore = 1) {
   sb.rpc('gioco_giorno_segna', { p_game: game, p_valore: valore }).then(({ data }) => {
     if (data == null) return; S.ggCache = null;
     const g = gameCatalog().find((x) => x.id === game || x.prog === game);
-    toast(game === 'grotta' || game === 'astro' || game === 'blocchi' || game === 'palline' ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
+    toast((S.ggCache?.d?.game === game ? S.ggCache.d.tipo === 'record' : valore > 1 || ['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(game)) ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
   }).catch(() => {});
 }
 async function ggStato() { if (S.ggCache && Date.now() - S.ggCache.t < 30e3) return S.ggCache.d; const { data } = await sb.rpc('gioco_giorno_stato'); if (data) S.ggCache = { t: Date.now(), d: data }; return data; }
@@ -3864,7 +3865,7 @@ async function ggPodioIeri() {
   const k = 'gg-podio-' + ieri.day; try { if (localStorage.getItem(k)) return; } catch {}
   if (document.body.style.overflow === 'hidden' || document.querySelector('.overlay, .shop2, .chess-root')) return setTimeout(ggPodioIeri, 20000);
   try { localStorage.setItem(k, '1'); } catch {}
-  const g = ggGioco(ieri.game), tipo = ['grotta', 'astro', 'blocchi', 'palline'].includes(ieri.game) ? 'record' : 'livelli', P = ieri.podio;
+  const g = ggGioco(ieri.game), tipo = ieri.tipo || (['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(ieri.game) ? 'record' : 'livelli'), P = ieri.podio;
   const posto = (i, cls) => P[i] ? h('div', { class: 'gg-p ' + cls }, avatarEl({ id: P[i].user_id, username: P[i].username, avatar: P[i].avatar, color: P[i].color }, 'big'), h('b', {}, P[i].username), h('small', {}, ggUnita(tipo, P[i].valore)), h('div', { class: 'gg-gradino' }, GG_PREMI[i][0])) : h('div', { class: 'gg-p ' + cls });
   const ioVinto = P.findIndex((r) => r.user_id === S.me.id);
   openSheet(h('div', { class: 'center gg-pod-sheet' }, h('div', { class: 'gg-tag' }, '🎲 PODIO DI IERI'), h('h2', { style: 'margin:6px 0 2px' }, `${g?.ico || '🎮'} ${g?.name || ieri.game}`),
