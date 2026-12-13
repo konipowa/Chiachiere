@@ -3507,3 +3507,9 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .switch { position: relative; width: 46px; height: 28px; border-radius: 14px; background: #e3d6c9; transition: background .2s; flex: 0 0 auto; }
 .switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
 .switch.on { background: var(--brand); } .switch.on i { left: 21px; }
+/* 👁️ daltonici: Parola con arancione (giusta) e azzurro (c'è), come l'alto contrasto di Wordle; Riflessi blu/giallo con simboli */
+.dal .tile.g, .dal .key.g { background: #f5793a; border-color: #f5793a; color: #fff; }
+.dal .tile.y, .dal .key.y { background: #85c0f9; border-color: #85c0f9; color: #fff; }
+.reflex-pad.dal { font-size: 1.7rem; line-height: 1.25; }
+.reflex-pad.dal.wait { background: #2f4a7a; }
+.reflex-pad.dal.go { background: #ffc21a; color: #2b2118; font-size: 2.2rem; }
