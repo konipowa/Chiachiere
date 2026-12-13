@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=195';
+import { cercaAmici } from './cercamici.js?v=196';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -6,7 +6,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { trivial: () => import('./trivial.js?v=195'), conquista: () => import('./conquista.js?v=195'), affari: () => import('./affari.js?v=195'), delitto: () => import('./delitto.js?v=195'), forza: () => import('./forza.js?v=195'), dama: () => import('./dama.js?v=195'), navale: () => import('./navale.js?v=195'), ludo: () => import('./ludo.js?v=195'), carcarso: () => import('./carcarso.js?v=195'), pollaio: () => import('./pollaio.js?v=195') };
+const MODS = { trivial: () => import('./trivial.js?v=196'), conquista: () => import('./conquista.js?v=196'), affari: () => import('./affari.js?v=196'), delitto: () => import('./delitto.js?v=196'), forza: () => import('./forza.js?v=196'), dama: () => import('./dama.js?v=196'), navale: () => import('./navale.js?v=196'), ludo: () => import('./ludo.js?v=196'), carcarso: () => import('./carcarso.js?v=196'), pollaio: () => import('./pollaio.js?v=196') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];

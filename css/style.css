@@ -3440,3 +3440,9 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .pl-tratta { background: color-mix(in srgb, var(--pc) 14%, #fff); border-color: var(--pc); }
 .pl-pm { width: 34px; height: 34px; border-radius: 50%; border: none; background: var(--pc, #f4c430); color: #fff; font: 900 1.2rem system-ui; }
 .pl-prop > div { display: flex; align-items: center; gap: 6px; padding: 3px 6px; border-radius: 8px; } .pl-prop > div.io { background: rgba(255,210,63,.35); }
+.pl-ped { width: 48px; height: 52px; } .pl-ped-svg svg { width: 48px; height: 52px; }
+.pl-carta { height: 108px; gap: 0; } .pl-carta.volpe { background: linear-gradient(180deg, color-mix(in srgb, var(--pc) 60%, #fff), var(--pc)); box-shadow: 0 3px 0 color-mix(in srgb, var(--pc) 60%, #000), inset 0 0 0 3px #e8742a; }
+.pl-c-col { background: rgba(0,0,0,.28); border-radius: 6px; padding: 0 5px; margin-bottom: 1px; } .pl-c-svg svg { width: 42px; height: 46px; }
+.pl-cron-t.nuovo { animation: plnuovo .4s ease-out; } @keyframes plnuovo { from { transform: scale(.94); background: #ffe58a; } }
+.pl-board { background: radial-gradient(circle at 20% 30%, rgba(255,255,255,.18) 0 6px, transparent 7px) 0 0/38px 38px, radial-gradient(circle at 70% 60%, rgba(0,60,0,.12) 0 5px, transparent 6px) 0 0/44px 44px, radial-gradient(ellipse at 50% 55%, #e6c98a 0 22%, transparent 23%), linear-gradient(180deg, #8fd16b, #5aa83e); }
+.pl-coop-svg svg { filter: drop-shadow(0 4px 3px rgba(0,0,0,.3)); }
