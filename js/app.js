@@ -18,6 +18,7 @@ import { initChatPartita, attaccaChat } from './chatpartita.js?v=196';
 import { momentoChatCard, initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=196';
 import { initRuota, openRuota } from './ruota.js?v=196';
 import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=196';
+import { tour, tourAperto } from './tour.js?v=196';
 
 /* ============ CONFIG ============ */
 const VERSIONE = '196';
@@ -29,7 +30,8 @@ const COLORS = ['#ff7a59','#ffb347','#7bc67e','#4fb3d9','#8e7cc3','#e86fa0','#5d
 const REACTIONS = ['❤️','😂','😮','😢','🔥','👏'];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  // 👆 passkey (impronta / Face ID): in Supabase è ancora "sperimentale", va accesa qui e nel pannello (Authentication → Passkeys)
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, experimental: { passkey: true } },
 });
 
 // iPhone ignora user-scalable=no: blocco a mano il pizzico sulla pagina
@@ -475,6 +477,99 @@ function recuperoCard() {
   })();
   return box;
 }
+/* ============ 👆 IMPRONTA / FACE ID (passkey) ============ */
+// la passkey si salva nel portachiavi del telefono (Google o iCloud): si entra con un tocco, senza nome e password.
+// Attenzione: è legata all'indirizzo del sito (konipowa.github.io). Se un giorno si cambia dominio, vanno rifatte.
+const improntaPossibile = () => !!(window.PublicKeyCredential && navigator.credentials?.get && navigator.credentials?.create);
+const codiceErr = (e) => e?.code || e?.error_code || '';
+const annullata = (e) => /NotAllowed|AbortError|abort|cancel|annull/i.test(`${e?.name || ''} ${e?.message || ''} ${e?.code || ''}`);
+async function entraConImpronta(btn, err) {
+  if (err) err.textContent = '';
+  const testo = btn.textContent; btn.disabled = true; btn.textContent = 'Un attimo…';
+  try {
+    const { data, error } = await sb.auth.signInWithPasskey();
+    if (error) throw error;
+    S.user = data.user; localStorage.setItem('impronta', '1');
+    await afterLogin();
+    if (S.me?.username) localStorage.setItem('ultimoNome', S.me.username);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = testo;
+    if (annullata(e)) return;
+    const c = codiceErr(e);
+    const msg = c === 'passkey_disabled' ? 'L\'accesso con impronta arriva a breve: per ora entra con nome e password 🙏'
+      : c === 'webauthn_credential_not_found' ? 'Questa impronta non è collegata a nessun profilo. Entra con nome e password e attivala dal Profilo.'
+      : 'Non è andata: entra con nome e password, poi riprova dal Profilo.';
+    if (err) err.textContent = msg; else toast(msg, 5000);
+  }
+}
+async function attivaImpronta() {
+  const { error } = await sb.auth.registerPasskey();
+  if (error) {
+    if (annullata(error)) return false;
+    const c = codiceErr(error);
+    toast(c === 'webauthn_credential_exists' ? 'L\'impronta di questo telefono è già attiva 👍' : c === 'passkey_disabled' ? 'L\'impronta arriva a breve 🙏' : 'Non è andata, riprova tra poco', 4000);
+    return c === 'webauthn_credential_exists';
+  }
+  localStorage.setItem('impronta', '1');
+  toast('👆 Fatto! La prossima volta entri con un tocco', 4000);
+  return true;
+}
+function improntaCard() {
+  const box = h('div', { class: 'card' });
+  if (!improntaPossibile()) return '';
+  const disegna = async () => {
+    const { data, error } = await sb.auth.passkey.list();
+    if (error) { box.remove(); return; } // non ancora accesa sul server (o vecchio telefono): non la mostriamo
+    const head = (sub) => h('div', { class: 'row', style: 'gap:10px;align-items:flex-start' }, h('span', { style: 'font-size:1.8rem' }, '👆'),
+      h('div', { style: 'flex:1' }, h('h2', { style: 'margin:0' }, 'Entra con impronta o Face ID'), h('div', { class: 'muted small' }, sub)));
+    const attiva = (lbl, cls = 'btn block') => h('button', { class: cls, style: 'margin-top:10px', onclick: async (ev) => { ev.currentTarget.disabled = true; await attivaImpronta(); disegna(); } }, lbl);
+    if (!data?.length) return box.replaceChildren(head('Così non devi più scrivere nome e password: entri con un tocco.'), attiva('Attiva su questo telefono'));
+    box.replaceChildren(head('Attiva ✓ Entri con un tocco anche dopo che esci.'),
+      h('div', { style: 'margin-top:8px' }, data.map((pk) => h('div', { class: 'impronta-riga' }, h('span', {}, '🔑'),
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, pk.friendly_name || 'Passkey'), h('div', { class: 'muted small' }, 'dal ' + new Date(pk.created_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))),
+        h('button', { class: 'linkbtn small', onclick: async () => {
+          if (!(await askConfirm('Togliere questa impronta?', 'Su quel telefono dovrai entrare di nuovo con nome e password.', 'Sì, togli'))) return;
+          const { error: e2 } = await sb.auth.passkey.delete({ passkeyId: pk.id }); if (e2) return toast('Non è andata, riprova'); disegna();
+        } }, 'Togli')))),
+      attiva('➕ Aggiungi un altro telefono', 'btn ghost block'));
+  };
+  box.append(h('div', { class: 'muted small' }, '👆 …')); disegna();
+  return box;
+}
+// proposta una volta sola: dopo il giro guidato (nuovi) o al primo ingresso dopo l'aggiornamento (chi c'è già)
+async function forseOffriImpronta() {
+  if (!improntaPossibile() || localStorage.getItem('improntaChiesta') || localStorage.getItem('impronta')) return;
+  const { data, error } = await sb.auth.passkey.list();
+  if (error) return; // non ancora accesa
+  if (data?.length) { localStorage.setItem('improntaChiesta', '1'); return; }
+  whenNoSheet(() => {
+    if (tourAperto()) return;
+    localStorage.setItem('improntaChiesta', '1');
+    openSheet(h('div', { class: 'center' }, h('div', { style: 'font-size:3rem' }, '👆'),
+      h('h2', { style: 'margin:6px 0' }, 'Entra con un tocco'),
+      h('p', { class: 'muted' }, 'La prossima volta entri con l\'impronta o con Face ID, senza scrivere nome e password.'),
+      h('button', { class: 'btn block', onclick: async () => { if (await attivaImpronta()) closeSheet(); } }, 'Attiva'),
+      h('button', { class: 'btn plain block', style: 'margin-top:8px', onclick: closeSheet }, 'Più tardi (dal Profilo)')));
+  });
+}
+
+/* ============ 🧭 GIRO GUIDATO per chi è nuovo ============ */
+function avviaTour(dopo) {
+  localStorage.removeItem('tourDaFare');
+  S.tab = 'muro'; render(); window.scrollTo(0, 0);
+  tour([
+    { dove: '[data-tab=muro]', testo: 'Ciao! Ti mostro dove sono le cose. 🌀 Questo è il Muro: le novità della tua cerchia.' },
+    { dove: '[data-tab=chat]', testo: '💬 La Chat: qui scrivi agli amici della tua cerchia.' },
+    { dove: '[data-tab=giochi]', testo: '🧩 In Extra ci sono tutti i giochi e le utilità.', premi: true },
+    { dove: '#tf-gem', testo: '💎 Le tue gemme: le vinci giocando. Toccale per aprire il negozio.' },
+    { dove: '.tf-bubble', testo: '👥 Qui cambi cerchia, o ne crei una nuova per il tuo gruppo.' },
+    { dove: '[data-tab=profilo]', testo: '👤 Nel Profilo inviti gli amici (+50 💎 per ognuno) e attivi l\'impronta.' },
+  ], { fine: () => setTimeout(dopo || forseOffriImpronta, 1200) });
+}
+function dopoIngresso() {
+  if (localStorage.getItem('tourDaFare')) whenNoSheet(() => { if (!tourAperto()) avviaTour(); });
+  else forseOffriImpronta();
+}
 async function renderAuth(mode) {
   setTimeout(() => window.Carica?.pronto(), 0);
   const invite = localStorage.getItem('invito');
@@ -526,6 +621,7 @@ async function renderAuth(mode) {
         } else S.user = data.user;
         localStorage.setItem('ultimoNome', n);
         localStorage.setItem('mostraInstall', '1');
+        localStorage.setItem('tourDaFare', '1');
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email: emailFor(n), password: p });
         if (error) throw error;
@@ -543,6 +639,9 @@ async function renderAuth(mode) {
     avatarRow, err, go, dimenticata,
   );
   if (mode === 'login') name.value = localStorage.getItem('ultimoNome') || '';
+  const conImpronta = mode === 'login' && improntaPossibile() ? h('div', {},
+    h('button', { class: 'btn impronta block', type: 'button', onclick: (ev) => entraConImpronta(ev.currentTarget, err) }, '👆 Entra con impronta o Face ID'),
+    h('div', { class: 'oppure' }, 'oppure con nome e password')) : null;
 
   $app.replaceChildren(h('div', { class: 'page no-nav' },
     h('div', { class: 'center', style: 'margin:24px 0 18px' },
@@ -553,6 +652,7 @@ async function renderAuth(mode) {
         : h('p', { class: 'muted' }, 'Il social per i tuoi amici, con i giochi dentro.')),
     pollBox,
     isStandalone() ? null : h('button', { class: 'btn ghost block', style: 'margin-bottom:14px', onclick: () => showInstall(true) }, '📲 Installa l\'app sul telefono'),
+    conImpronta,
     form,
     h('p', { class: 'center' }, mode === 'new' ? 'Hai già un account? ' : 'Prima volta qui? ',
       h('button', { class: 'linkbtn', onclick: () => renderAuth(mode === 'new' ? 'login' : 'new') }, mode === 'new' ? 'Accedi' : 'Crea il tuo profilo')),
@@ -604,6 +704,7 @@ async function afterLogin() {
     return maybeShowInstall();
   }
   syncPush();
+  setTimeout(dopoIngresso, 6000);
   setTimeout(checkGifts, 900);
   setTimeout(forseMomento, 3000);
   setTimeout(forseLotteria, 5000);
@@ -822,7 +923,7 @@ function render() {
     content);
   document.querySelector('.topfix')?.remove(); document.querySelector('.cmenu')?.remove();
   const nav = h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' }, TABS.map(([id, ico, lbl]) =>
-    h('button', { class: S.tab === id ? 'on' : '', onclick: () => { S.tab = id; if (id === 'chat') markRead(); render(); window.scrollTo(0, 0); } },
+    h('button', { class: S.tab === id ? 'on' : '', 'data-tab': id, onclick: () => { S.tab = id; if (id === 'chat') markRead(); if (id === 'giochi') { S.extraView = 'giochi'; S.gameCat = 'home'; S.gameQ = ''; } render(); window.scrollTo(0, 0); } },
       h('span', { class: 'ico' }, temaIco(id, ico)), lbl,
       badgeCount(id) ? h('span', { class: 'badge' }, badgeCount(id) > 9 ? '9+' : badgeCount(id)) : null))));
   $app.replaceChildren(picker, page, nav);
@@ -3155,6 +3256,7 @@ function tabProfilo(root) {
       save),
     uscita('compleanni') ? compleannoCard() : '',
     recuperoCard(),
+    improntaCard(),
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, `👥 ${c.name}`), c.owner === S.me.id ? h('button', { class: 'btn small ghost', onclick: () => rinominaCerchia(c) }, '✏️ Rinomina') : null),
       h('p', { class: 'muted' }, 'Manda questo link ai tuoi amici: lo aprono, scelgono nome e password, e sono dentro.'),
       h('div', { class: 'invito-premio' }, h('span', {}, '🎁'), h('div', {}, h('b', {}, '+50 💎 per ogni amico'), h('small', {}, 'che si iscrive per la prima volta col tuo link'))),
@@ -3182,6 +3284,7 @@ function tabProfilo(root) {
       h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'),
       !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
       h('button', { class: 'btn ghost block', onclick: cambiaPassword }, '🔑 Cambia password'),
+      h('button', { class: 'btn ghost block', onclick: () => { S.tab = 'muro'; render(); setTimeout(() => avviaTour(), 600); } }, '🧭 Rivedi il giro dell\'app'),
       h('button', { class: 'btn ghost block', onclick: () => apriParere({ sb, S, h }) }, '🐦 Dì la tua al Cocàl (idee e problemi)'),
       h('p', { class: 'center credit' }, `Chiacchiere · versione ${VERSIONE}`),
       h('button', { class: 'btn plain block', onclick: async () => { if (await askConfirm('👋 Vuoi uscire?', 'Per rientrare ti serviranno il tuo nome e la password.', 'Sì, esci')) { await unsubscribePush(); sb.auth.signOut(); } } }, 'Esci')),
