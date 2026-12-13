@@ -9,6 +9,27 @@ let AC = null;
 const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } };
 const bip = (f, d = 0.06, v = 0.05, tipo = 'square', f2 = null) => { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, a.currentTime); if (f2) o.frequency.exponentialRampToValueAtTime(f2, a.currentTime + d); g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d + 0.02); };
 
+// 🎵 «Greensleeves» (melodia tradizionale inglese, libera) col suono a 8 bit: suona nel titolo e sulla mappa; nelle grotte c'è silenzio (come nell'originale)
+const GREEN = [[69, 1], [72, 2], [74, 1], [76, 1.5], [77, 0.5], [76, 1], [74, 2], [71, 1], [67, 1.5], [69, 0.5], [71, 1], [72, 2], [69, 1], [69, 1.5], [68, 0.5], [69, 1], [71, 2], [68, 1], [64, 2],
+  [69, 1], [72, 2], [74, 1], [76, 1.5], [77, 0.5], [76, 1], [74, 2], [71, 1], [67, 1.5], [69, 0.5], [71, 1], [72, 1.5], [71, 0.5], [69, 1], [68, 1.5], [66, 0.5], [68, 1], [69, 3]];
+const BASSO = [45, 48, 43, 40, 45, 45, 40, 45, 45, 48, 43, 40, 45, 40, 45];
+const NF = (n) => 440 * Math.pow(2, (n - 69) / 12);
+const VIVE = new Set();
+function nota(f, t, d, v, tipo) { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.value = f;
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(v, t + 0.01); g.gain.setValueAtTime(v, t + d * 0.7); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(a.destination); o.start(t); o.stop(t + d + 0.02); VIVE.add(o); o.onended = () => VIVE.delete(o); }
+function suonaGreen(stop) {
+  const a = ac(); if (!a) return () => {};
+  let fermo = false, timer = null;
+  const giro = () => {
+    if (fermo || stop()) return;
+    const u = 0.24; let t = a.currentTime + 0.1, tot = 0;
+    for (const [n, d] of GREEN) { nota(NF(n), t, d * u * 0.95, 0.035, 'square'); t += d * u; tot += d * u; }
+    BASSO.forEach((b, i) => nota(NF(b), a.currentTime + 0.1 + u + i * 3 * u, 3 * u * 0.9, 0.05, 'triangle'));
+    timer = setTimeout(giro, (tot + 1.5) * 1000);
+  };
+  giro();
+  return () => { fermo = true; clearTimeout(timer); VIVE.forEach((o) => { try { o.stop(); } catch {} }); VIVE.clear(); };
+}
 // 🗺️ mappa: . prato · ^ monte (grotta) · M Monte Nuvoloso · ~ fiume (barca) · T bosco (ascia) · | cancello (chiave) · C casa (partenza)
 const MAPPA = [
   '..........~...|....',
@@ -30,10 +51,10 @@ export function startGrotte({ best = 0, onEnd, onClose }) {
   const root = document.createElement('div'); root.className = 'crs-root';
   const cv = document.createElement('canvas'); cv.width = W; cv.height = H; const c = cv.getContext('2d');
   const b = (cls, t) => { const x = document.createElement('button'); x.className = 'crs-t ' + cls; x.textContent = t; return x; };
-  const bSu = b('su', '▲'), bGiu = b('giu', '▼'), bSx = b('sx', '◀'), bDx = b('dx', '▶'), bTira = b('tira', '🏹'), bX = b('x topo-x', '✕');
+  const bMus = b('mus', '🎵'), bSu = b('su', '▲'), bGiu = b('giu', '▼'), bSx = b('sx', '◀'), bDx = b('dx', '▶'), bTira = b('tira', '🏹'), bX = b('x topo-x', '✕');
   const croce = document.createElement('div'); croce.className = 'crs-croce'; croce.append(bSu, bSx, bDx, bGiu);
   const pad = document.createElement('div'); pad.className = 'crs-pad'; pad.append(croce, bTira);
-  root.append(bX, cv, pad); document.body.append(root);
+  root.append(bX, bMus, cv, pad); document.body.append(root);
   const K = { su: 0, giu: 0, sx: 0, dx: 0, tira: 0 };
   const tieni = (el, k) => { const on = (e) => { e.preventDefault(); K[k] = 1; el.classList.add('on'); ac(); }, off = (e) => { e.preventDefault(); K[k] = 0; el.classList.remove('on'); };
     el.addEventListener('pointerdown', on); el.addEventListener('pointerup', off); el.addEventListener('pointercancel', off); el.addEventListener('pointerleave', off); };
@@ -41,6 +62,11 @@ export function startGrotte({ best = 0, onEnd, onClose }) {
   const kd = (e) => { const k = { ArrowUp: 'su', ArrowDown: 'giu', ArrowLeft: 'sx', ArrowRight: 'dx', ' ': 'tira', w: 'su', s: 'giu', a: 'sx', d: 'dx' }[e.key]; if (k) { K[k] = e.type === 'keydown' ? 1 : 0; e.preventDefault(); ac(); } };
   addEventListener('keydown', kd); addEventListener('keyup', kd);
 
+  let musicaOn = (() => { try { return localStorage.getItem('grotte-musica') !== '0'; } catch { return true; } })(), fermaMusica = () => {}, suona = false;
+  bMus.textContent = musicaOn ? '🎵' : '🔇';
+  const musica = () => { const vuole = musicaOn && (fase === 'titolo' || fase === 'mappa' || fase === 'fine'); if (vuole && !suona) { suona = true; fermaMusica = suonaGreen(() => !(musicaOn && (fase === 'titolo' || fase === 'mappa' || fase === 'fine'))); } else if (!vuole && suona) { suona = false; fermaMusica(); } };
+  bMus.onclick = () => { musicaOn = !musicaOn; try { localStorage.setItem('grotte-musica', musicaOn ? '1' : '0'); } catch {} bMus.textContent = musicaOn ? '🎵' : '🔇'; ac(); musica(); };
+  addEventListener('pointerdown', function primo() { removeEventListener('pointerdown', primo); ac(); musica(); });
   // stato
   let fase = 'titolo', frame = 0, vite, frecce, punti, zaino, fatti, mx, my, msg = '', tMsg = 0, grotta = null, premioIdx = 0, attesaTasto = true, coolMappa = 0;
   function nuova() { vite = 3; frecce = 12; punti = 0; zaino = new Set(); fatti = new Set(); premioIdx = 0; mx = 1; my = 1; fase = 'mappa'; dice('Cerca barca, ascia e chiave nei monti!', 260); }
@@ -210,10 +236,11 @@ export function startGrotte({ best = 0, onEnd, onClose }) {
       if (fase === 'mappa') passoMappa(); else if (fase === 'grotta') passoGrotta();
       else if (K.tira && !tiraPrima) nuova();
       tiraPrima = K.tira; }
+    if (frame % 30 === 0) musica();
     disegna();
   }
   raf = requestAnimationFrame(loop);
-  function chiudi() { cancelAnimationFrame(raf); removeEventListener('keydown', kd); removeEventListener('keyup', kd); root.remove(); onClose?.(); }
+  function chiudi() { cancelAnimationFrame(raf); musicaOn = false; fermaMusica(); removeEventListener('keydown', kd); removeEventListener('keyup', kd); root.remove(); onClose?.(); }
   bX.onclick = chiudi;
   return { root, chiudi };
 }

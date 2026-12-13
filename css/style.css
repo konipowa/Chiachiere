@@ -3370,3 +3370,4 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .lot-premi { display: flex; flex-direction: column; gap: 3px; background: rgba(255, 210, 63, .16); border: 1px solid rgba(255, 176, 0, .35); border-radius: 12px; padding: 10px 12px; }
 .lot-class { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .lot-riga { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255, 210, 63, .16); } .lot-riga span { width: 26px; text-align: center; }
+.crs-t.mus { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 40px; height: 40px; padding: 0; font-size: 1.1rem; border-radius: 50%; }
