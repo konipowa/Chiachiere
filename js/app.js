@@ -3836,7 +3836,7 @@ function ggSegna(game, valore = 1) {
   sb.rpc('gioco_giorno_segna', { p_game: game, p_valore: valore }).then(({ data }) => {
     if (data == null) return; S.ggCache = null;
     const g = gameCatalog().find((x) => x.id === game || x.prog === game);
-    toast(game === 'grotta' || game === 'astro' || game === 'blocchi' || game === 'palline' ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
+    toast((S.ggCache?.d?.game === game ? S.ggCache.d.tipo === 'record' : valore > 1 || ['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(game)) ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
   }).catch(() => {});
 }
 async function ggStato() { if (S.ggCache && Date.now() - S.ggCache.t < 30e3) return S.ggCache.d; const { data } = await sb.rpc('gioco_giorno_stato'); if (data) S.ggCache = { t: Date.now(), d: data }; return data; }
@@ -3865,7 +3865,7 @@ async function ggPodioIeri() {
   const k = 'gg-podio-' + ieri.day; try { if (localStorage.getItem(k)) return; } catch {}
   if (document.body.style.overflow === 'hidden' || document.querySelector('.overlay, .shop2, .chess-root')) return setTimeout(ggPodioIeri, 20000);
   try { localStorage.setItem(k, '1'); } catch {}
-  const g = ggGioco(ieri.game), tipo = ['grotta', 'astro', 'blocchi', 'palline'].includes(ieri.game) ? 'record' : 'livelli', P = ieri.podio;
+  const g = ggGioco(ieri.game), tipo = ieri.tipo || (['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(ieri.game) ? 'record' : 'livelli'), P = ieri.podio;
   const posto = (i, cls) => P[i] ? h('div', { class: 'gg-p ' + cls }, avatarEl({ id: P[i].user_id, username: P[i].username, avatar: P[i].avatar, color: P[i].color }, 'big'), h('b', {}, P[i].username), h('small', {}, ggUnita(tipo, P[i].valore)), h('div', { class: 'gg-gradino' }, GG_PREMI[i][0])) : h('div', { class: 'gg-p ' + cls });
   const ioVinto = P.findIndex((r) => r.user_id === S.me.id);
   openSheet(h('div', { class: 'center gg-pod-sheet' }, h('div', { class: 'gg-tag' }, '🎲 PODIO DI IERI'), h('h2', { style: 'margin:6px 0 2px' }, `${g?.ico || '🎮'} ${g?.name || ieri.game}`),
