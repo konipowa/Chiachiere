@@ -192,7 +192,7 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
     // uscite dalla stanza
     if (P.x < -4) { const n = vicina(stanza, -1, 0); if (n) entra(n, 248, P.y); else P.x = -4; }
     else if (P.x > 252) { const n = vicina(stanza, 1, 0); if (n) entra(n, 0, P.y); else P.x = 252; }
-    else if (P.y + 16 < 10 && tile(0, Math.floor((P.x + 4) / T)) !== '#') { const n = vicina(stanza, 0, -1); if (n) entra(n, P.x, 104, { a: false, vy: 0, f0: 104 }); }
+    else if (P.y + 16 < 10 && !(P.a && P.vy >= 0) && tile(0, Math.floor((P.x + 4) / T)) !== '#') { const n = vicina(stanza, 0, -1); if (n) entra(n, P.x, 104, { a: false, vy: 0, f0: 104 }); }
     else if (P.y > HR - 4) { const n = vicina(stanza, 0, 1); if (n) entra(n, P.x, -12, { f0: -12 }); else muori('Giù nel vuoto!'); }
     // oggetti e pericoli
     for (let yy = P.y + 1; yy < P.y + 16; yy += 7) for (const xx of [P.x + 1, P.x + 6]) {

@@ -26,3 +26,7 @@
   A gemme: 10 💎 a giro, max 10 al giorno, tetto 2000 💎, skin 7 giorni. Rione: 20 🪙 a giro, libera, tetto 3000 🪙,
   Capitano sulle linee dà gemme (3/30/100 💎), skin 1 giorno. Ritorno medio ~70% (simulato e provato sul server).
   La slot dei regali (con la leva) resta separata e la lanciamo noi.
+- 🎟️ Lotteria della settimana (13 dic 2026, idea di Giugiu💜, regole di Kamy): biglietto 20 💎, uno a settimana, estrazione domenica 21:00.
+  5 estratti tra TUTTI i profili; vince solo chi ha il biglietto, gli altri ricevono "peccato!". A tutti la classifica dei nomi (senza premi).
+  Premi: skin per sempre, 300 💎, skin 7 giorni, 100 💎, 50 💎. Server: lotteria, lotteria_biglietti, lotteria_stato/compra/estrai, cron lotteria-estrazione.
+- 📸 Momento: ora è un'opzione della cerchia (circles.momento, spento di base). Impostazioni cerchia per il capocerchia: Momento on/off, cambia capocerchia.
