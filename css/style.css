@@ -3474,3 +3474,14 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .impronta-riga:first-of-type { border-top: none; }
 .oppure { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: .85rem; margin: 14px 0; }
 .oppure::before, .oppure::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* 👁️ Pollaio: modalità daltonici (disegni sulle carte, simbolo e motivo sul tetto) */
+.pl-dal { background: rgba(255,255,255,.7); border: 1px solid rgba(0,0,0,.15); border-radius: 999px; padding: 1px 9px; font: inherit; font-size: .78rem; cursor: pointer; }
+.pl-dal.on { background: #2b2118; color: #fff; }
+.pl-carta { position: relative; }
+.pl-carta[class*=" pat"]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .35; }
+.pl-carta.pat0::after { background: radial-gradient(#fff 2.2px, transparent 2.8px) 0 0 / 10px 10px; }
+.pl-carta.pat1::after { background: repeating-linear-gradient(0deg, #fff 0 3px, transparent 3px 9px); }
+.pl-carta.pat2::after { background: repeating-linear-gradient(45deg, #fff 0 3px, transparent 3px 10px); }
+.pl-carta.pat3::after { background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 12px 12px; }
+.pl-carta.pat4::after { background: repeating-linear-gradient(45deg, #fff 0 1.5px, transparent 1.5px 8px), repeating-linear-gradient(-45deg, #fff 0 1.5px, transparent 1.5px 8px); }
+.pl-carta > * { position: relative; z-index: 1; }

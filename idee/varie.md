@@ -39,3 +39,4 @@
 - 🧭 Giro guidato per i nuovi (js/tour.js, 6 passi, "Salta"). Da riusare per "Ecco cosa è cambiato" quando si rifanno i menu (più avanti).
 - 🧩 Toccando Extra si torna sempre alla home dei giochi.
 - Più avanti: login con Google (gratis). Apple solo se serve (99 €/anno). Molti "spariti" erano amici convinti da Kamy, non un problema dell'app.
+- 👁️ Pollaio: modalità daltonici (idea di Antonio Z, gruppo Serate giochi, 13 dic 2026): simbolo e motivo sul tetto e sulle carte. Chiave localStorage 'daltonici'. DA FARE: estenderla agli altri giochi coi colori. Regalo ad Antonio Z quando Kamy dice qual è il suo profilo.

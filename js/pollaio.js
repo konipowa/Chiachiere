@@ -1,4 +1,5 @@
 import { forseLancio, scuotiPer } from './pezzi.js?v=197';
+// DA FARE: modalità daltonici anche negli altri giochi coi colori (stessa chiave localStorage 'daltonici').
 // 🐔 «Pollaio de Trieste» — variante di Hick Hack (Stefan Dorra), chiesta da sauro. Nome, regole e disegni sono nostri.
 // Ogni giro ognuno sceglie di nascosto una carta: un pennuto va a mangiare i chicchi nel suo cortile, la volpe va a caccia.
 // Si scoprono tutte insieme. Nel cortile: da solo prendi tutti i chicchi; in tanti si TRATTA (chi ha la carta più alta propone
@@ -8,6 +9,15 @@ import { forseLancio, scuotiPer } from './pezzi.js?v=197';
 const CORTILI = [
   { n: 'Pollaio giallo', e: '🟡', c: '#f4c430' }, { n: 'Pollaio azzurro', e: '🔵', c: '#3d8fd6' }, { n: 'Pollaio rosso', e: '🔴', c: '#d9534f' },
   { n: 'Pollaio verde', e: '🟢', c: '#3fa34d' }, { n: 'Pollaio viola', e: '🟣', c: '#8e5bb5' }];
+// 👁️ modalità daltonici (idea di Antonio Z): ogni pollaio ha anche un simbolo e un disegno sul tetto, non solo il colore
+const SIMBOLI = ['●', '▲', '■', '★', '◆'];
+const DISEGNI = [ // motivi SVG per il tetto: pois, righe, diagonali, quadretti, rete
+  '<circle cx="4" cy="4" r="1.8" fill="#fff" fill-opacity=".75"/>',
+  '<rect width="8" height="3" fill="#fff" fill-opacity=".6"/>',
+  '<path d="M-2 2 L2 -2 M0 8 L8 0 M6 10 L10 6" stroke="#fff" stroke-opacity=".7" stroke-width="2"/>',
+  '<rect width="4" height="4" fill="#fff" fill-opacity=".6"/><rect x="4" y="4" width="4" height="4" fill="#fff" fill-opacity=".6"/>',
+  '<path d="M0 0 L8 8 M8 0 L0 8" stroke="#fff" stroke-opacity=".7" stroke-width="1.4"/>'];
+const daltonici = () => { try { return localStorage.getItem('daltonici') === '1'; } catch { return false; } };
 // 🐔 pedine disegnate in SVG
 export const gallina = (col) => `<svg viewBox="0 0 64 70" aria-hidden="true">
   <ellipse cx="32" cy="65" rx="22" ry="4.5" fill="${col}" stroke="#3a2a1a" stroke-width="1.5"/>
@@ -34,8 +44,8 @@ export const volpe = (col) => `<svg viewBox="0 0 64 70" aria-hidden="true">
   <path d="M19 40 Q32 50 45 40 L44 46 Q32 55 20 46Z" fill="${col}"/><path d="M28 49 L24 59 L33 53Z" fill="${col}"/></g>
   <ellipse cx="32" cy="41" rx="3.2" ry="2.4" fill="#111"/><path d="M21 25 q4 -4 7 1 M36 26 q3 -5 7 -1" fill="none" stroke="#111" stroke-width="2.4" stroke-linecap="round"/>
   <path d="M28 44.5 q4 2.5 8 0" fill="none" stroke="#3a1a0a" stroke-width="1.4" stroke-linecap="round"/></svg>`;
-const pollaioSvg = (col) => `<svg viewBox="0 0 100 70" aria-hidden="true"><g stroke="#4a2e14" stroke-width="2" stroke-linejoin="round">
-  <path d="M8 34 L50 6 L92 34Z" fill="${col}"/><path d="M8 34 L50 6 L92 34" fill="none" stroke-width="3"/>
+const pollaioSvg = (col, c, dal) => `<svg viewBox="0 0 100 70" aria-hidden="true">${dal ? `<defs><pattern id="pl-pat${c}" width="8" height="8" patternUnits="userSpaceOnUse">${DISEGNI[c]}</pattern></defs>` : ''}<g stroke="#4a2e14" stroke-width="2" stroke-linejoin="round">
+  <path d="M8 34 L50 6 L92 34Z" fill="${col}"/>${dal ? `<path d="M8 34 L50 6 L92 34Z" fill="url(#pl-pat${c})" stroke="none"/><text x="50" y="30" text-anchor="middle" font-size="19" font-weight="900" fill="#fff" stroke="#2a1a08" stroke-width="1.6" paint-order="stroke" font-family="system-ui,sans-serif">${SIMBOLI[c]}</text>` : ''}<path d="M8 34 L50 6 L92 34" fill="none" stroke-width="3"/>
   <rect x="16" y="34" width="68" height="34" fill="#c98b4a"/><path d="M16 42 H84 M16 50 H84 M16 58 H84" stroke="#a86b32" stroke-width="1.5"/>
   <path d="M40 68 V50 Q50 40 60 50 V68Z" fill="#3a2410"/><path d="M44 66 L56 52" stroke="#c98b4a" stroke-width="1.5"/></g></svg>`;
 const dado = () => 1 + Math.floor(Math.random() * 6);
@@ -182,18 +192,19 @@ export default {
     const grani = anima ? s.prima || s.cortili : s.cortili;
     const fineLite = anima && ['duello', 'accordo'].includes(s.eventi[0].t) ? s.eventi[0] : null; // dopo una lite si rivedono solo le galline di quel pollaio
     const svg = (html, cls) => { const d = h('div', { class: cls }); d.innerHTML = html; return d; };
+    const dal = daltonici(), sim = (c) => (dal ? SIMBOLI[c] + ' ' : '');
     const pedina = (p) => { const k = sorgente[p], P0 = ctx.person(p);
       return h('div', { class: 'pl-ped' + (k.f ? ' volpe' : '') + ((s.mangiate || []).includes(p) && !anima ? ' via' : ''), 'data-p': p, style: `--pc:${CORTILI[k.c].c}` },
-        svg(k.f ? volpe(CORTILI[k.c].c) : gallina(CORTILI[k.c].c), 'pl-ped-svg'), h('span', { class: 'pl-ped-v' }, k.v), h('span', { class: 'pl-ped-av' }, P0.avatar || '🙂')); };
+        svg(k.f ? volpe(CORTILI[k.c].c) : gallina(CORTILI[k.c].c), 'pl-ped-svg'), h('span', { class: 'pl-ped-v' }, dal ? SIMBOLI[k.c] + k.v : k.v), h('span', { class: 'pl-ped-av' }, P0.avatar || '🙂')); };
     const board = h('div', { class: 'pl-board' }, CORTILI.map((C, c) => {
       const qui = P.filter((p) => sorgente[p]?.c === c && (!fineLite || (fineLite.c === c && !sorgente[p].f))), tot = somma(grani[c]);
       return h('div', { class: 'pl-coop' + (T && T.c === c ? ' tratta' : ''), 'data-c': c, style: `--pc:${C.c}` },
-        svg(pollaioSvg(C.c), 'pl-coop-svg'),
+        svg(pollaioSvg(C.c, c, dal), 'pl-coop-svg'),
         h('div', { class: 'pl-mucchio' }, grani[c].map((v) => h('span', { class: 'pl-g g' + v }, '🌾')), h('b', { class: 'pl-tot' }, tot ? tot : '')),
         h('div', { class: 'pl-peds' }, qui.map(pedina)));
     }));
-    const carta = (k, on) => h('button', { class: 'pl-carta' + (k.f ? ' volpe' : ''), style: `--pc:${CORTILI[k.c].c}`, disabled: !on, onclick: () => on && gioca(ctx, k) },
-      h('small', { class: 'pl-c-col' }, colore(k.c)), svg(k.f ? volpe('#fff') : gallina('#fff'), 'pl-c-svg'), h('b', {}, k.v), h('small', {}, k.f ? '🦊 volpe' : 'gallina'));
+    const carta = (k, on) => h('button', { class: 'pl-carta' + (k.f ? ' volpe' : '') + (dal ? ' pat' + k.c : ''), style: `--pc:${CORTILI[k.c].c}`, disabled: !on, onclick: () => on && gioca(ctx, k) },
+      h('small', { class: 'pl-c-col' }, sim(k.c) + colore(k.c)), svg(k.f ? volpe('#fff') : gallina('#fff'), 'pl-c-svg'), h('b', {}, k.v), h('small', {}, k.f ? '🦊 volpe' : 'gallina'));
     let azione = null;
     if (g.status === 'in_corso' && s.fase === 'scelta') {
       azione = h('div', { class: 'pl-fase' + (mio ? ' me' : '') }, mio ? '👇 Scegli di nascosto una gallina (o la volpe!)' : h('span', {}, `⏳ ${nome(ctx, g.turn)} sta scegliendo `, ...P.filter((p) => s.scelte[p]).map((p) => h('span', { class: 'pl-ok' }, `✅ ${nome(ctx, p)}`))));
@@ -227,7 +238,8 @@ export default {
     const cronaca = h('button', { class: 'pl-cron', onclick: () => ctx.openSheet(h('div', { class: 'stack' }, h('h2', { style: 'margin:0' }, '📜 Cronaca del pollaio'), ...[...s.log].reverse().map((t) => h('div', { class: 'pl-cron-r' }, t)), h('button', { class: 'btn block', onclick: ctx.closeSheet }, 'Chiudi'))) },
       h('span', { class: 'pl-cron-g' }, '🐓'), h('span', { class: 'pl-cron-t' }, ultima), h('span', { class: 'pl-cron-m' }, '📜'));
     el.replaceChildren(
-      h('div', { class: 'pl-giro' }, `Giro ${s.giro} · 🃏 ${s.mazzo.length} carte nel mazzo`),
+      h('div', { class: 'pl-giro' }, `Giro ${s.giro} · 🃏 ${s.mazzo.length} carte nel mazzo · `,
+        h('button', { class: 'pl-dal' + (dal ? ' on' : ''), 'aria-pressed': dal ? 'true' : 'false', onclick: () => { try { localStorage.setItem('daltonici', dal ? '0' : '1'); } catch {} ctx.rerender(); } }, dal ? '👁️ Daltonici: sì' : '👁️ Daltonici')),
       azione, board, cronaca,
       P.includes(me) ? h('div', { class: 'pl-mano' }, h('div', { class: 'pl-mano-t' }, s.scelte?.[me] ? `Hai scelto: ${etichetta(s.scelte[me])}` : 'Le tue carte'),
         h('div', { class: 'pl-carte' }, mano.map((k) => carta(k, !anima && mio && s.fase === 'scelta' && g.status === 'in_corso')))) : null);
