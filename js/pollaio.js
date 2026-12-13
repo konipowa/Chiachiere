@@ -239,7 +239,7 @@ export default {
       h('span', { class: 'pl-cron-g' }, '🐓'), h('span', { class: 'pl-cron-t' }, ultima), h('span', { class: 'pl-cron-m' }, '📜'));
     el.replaceChildren(
       h('div', { class: 'pl-giro' }, `Giro ${s.giro} · 🃏 ${s.mazzo.length} carte nel mazzo · `,
-        h('button', { class: 'pl-dal' + (dal ? ' on' : ''), 'aria-pressed': dal ? 'true' : 'false', onclick: () => { try { localStorage.setItem('daltonici', dal ? '0' : '1'); } catch {} ctx.rerender(); } }, dal ? '👁️ Daltonici: sì' : '👁️ Daltonici')),
+        h('button', { class: 'pl-dal' + (dal ? ' on' : ''), 'aria-pressed': dal ? 'true' : 'false', onclick: () => { try { localStorage.setItem('daltonici', dal ? '0' : '1'); } catch {} ctx.rerender(); }, 'aria-label': 'Modalità daltonici' }, h('span', { class: 'pl-dal-t' }, '👁️ Daltonici'), h('span', { class: 'pl-dal-sw' }, h('i')))),
       azione, board, cronaca,
       P.includes(me) ? h('div', { class: 'pl-mano' }, h('div', { class: 'pl-mano-t' }, s.scelte?.[me] ? `Hai scelto: ${etichetta(s.scelte[me])}` : 'Le tue carte'),
         h('div', { class: 'pl-carte' }, mano.map((k) => carta(k, !anima && mio && s.fase === 'scelta' && g.status === 'in_corso')))) : null);

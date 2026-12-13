@@ -3475,8 +3475,12 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .oppure { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: .85rem; margin: 14px 0; }
 .oppure::before, .oppure::after { content: ''; flex: 1; height: 1px; background: var(--line); }
 /* 👁️ Pollaio: modalità daltonici (disegni sulle carte, simbolo e motivo sul tetto) */
-.pl-dal { background: rgba(255,255,255,.7); border: 1px solid rgba(0,0,0,.15); border-radius: 999px; padding: 1px 9px; font: inherit; font-size: .78rem; cursor: pointer; }
-.pl-dal.on { background: #2b2118; color: #fff; }
+.pl-dal { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; background: #fff; border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 2px 4px 2px 10px; font: inherit; font-size: .78rem; font-weight: 700; color: var(--soft); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); transition: all .2s; }
+.pl-dal-sw { position: relative; width: 30px; height: 18px; border-radius: 9px; background: #e3d6c9; transition: background .2s; }
+.pl-dal-sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .2s; }
+.pl-dal.on { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+.pl-dal.on .pl-dal-sw { background: var(--brand); } .pl-dal.on .pl-dal-sw i { left: 14px; }
 .pl-carta { position: relative; }
 .pl-carta[class*=" pat"]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .35; }
 .pl-carta.pat0::after { background: radial-gradient(#fff 2.2px, transparent 2.8px) 0 0 / 10px 10px; }
