@@ -3371,3 +3371,25 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .lot-class { display: flex; flex-direction: column; gap: 4px; margin-top: 6px; }
 .lot-riga { display: flex; gap: 10px; align-items: center; padding: 6px 10px; border-radius: 10px; background: rgba(255, 210, 63, .16); } .lot-riga span { width: 26px; text-align: center; }
 .crs-t.mus { position: fixed; top: max(10px, env(safe-area-inset-top)); right: 10px; width: 40px; height: 40px; padding: 0; font-size: 1.1rem; border-radius: 50%; }
+/* 🐔 Pollaio de Trieste */
+.pl-giro { text-align: center; font-size: .75rem; font-weight: 700; color: var(--muted, #888); margin-bottom: 4px; }
+.pl-cortili { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 8px; margin: 8px 0; }
+.pl-cort { border-radius: 14px; padding: 8px 10px; background: color-mix(in srgb, var(--pc) 16%, #fff); border: 2px solid color-mix(in srgb, var(--pc) 55%, #fff); color: #2a2a2a; }
+.pl-cort.tratta { box-shadow: 0 0 0 3px var(--pc); animation: plbatti 1s ease-in-out infinite alternate; } @keyframes plbatti { to { transform: scale(1.02); } }
+.pl-cort-t { display: flex; gap: 6px; align-items: center; font-size: .85rem; } .pl-cort-t span { font-size: 1.4rem; }
+.pl-grani { display: flex; flex-wrap: wrap; gap: 2px; align-items: center; margin-top: 4px; min-height: 22px; }
+.pl-grani i { font-style: normal; font-size: .9rem; } .pl-grani i.g2 { font-size: 1.15rem; } .pl-grani i.g3 { font-size: 1.4rem; filter: drop-shadow(0 0 3px gold); }
+.pl-tot { font-weight: 800; margin-left: 4px; }
+.pl-qui { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 6px; } .pl-mini { display: inline-flex; gap: 3px; align-items: center; background: #fff; border-radius: 10px; padding: 1px 6px 1px 1px; font-size: .75rem; font-weight: 800; }
+.pl-mini.volpe { background: #ffe3cc; }
+.pl-mano { background: var(--card, #fff); border-radius: 14px; padding: 8px; }
+.pl-carte { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 4px; }
+.pl-carta { flex: 0 0 auto; width: 68px; height: 96px; border-radius: 10px; border: 3px solid var(--pc); background: linear-gradient(180deg, #fff, color-mix(in srgb, var(--pc) 25%, #fff));
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; color: #2a2a2a; box-shadow: 0 3px 0 color-mix(in srgb, var(--pc) 60%, #000); padding: 2px; }
+.pl-carta.volpe { background: linear-gradient(180deg, #fff0e0, #ffb36b); }
+.pl-carta .pl-c-e { font-size: 1.7rem; } .pl-carta b { font-size: 1.2rem; } .pl-carta small { font-size: .55rem; line-height: 1.05; text-align: center; }
+.pl-carta:not(:disabled):active { transform: translateY(3px); box-shadow: none; } .pl-carta:disabled { opacity: .85; }
+.pl-tratta { background: #fff8e0; border: 2px solid #f4c430; border-radius: 14px; padding: 10px; color: #2a2a2a; margin: 6px 0; }
+.pl-split { display: flex; align-items: center; gap: 6px; margin-top: 4px; } .pl-n { min-width: 26px; text-align: center; font-size: 1.1rem; }
+.pl-prop { display: flex; flex-direction: column; gap: 2px; margin-top: 4px; }
+.pl-log { font-size: .75rem; color: var(--muted, #777); margin-top: 8px; display: flex; flex-direction: column; gap: 2px; }

@@ -30,3 +30,5 @@
   5 estratti tra TUTTI i profili; vince solo chi ha il biglietto, gli altri ricevono "peccato!". A tutti la classifica dei nomi (senza premi).
   Premi: skin per sempre, 300 💎, skin 7 giorni, 100 💎, 50 💎. Server: lotteria, lotteria_biglietti, lotteria_stato/compra/estrai, cron lotteria-estrazione.
 - 📸 Momento: ora è un'opzione della cerchia (circles.momento, spento di base). Impostazioni cerchia per il capocerchia: Momento on/off, cambia capocerchia.
+- 🐔 Pollaio de Trieste (13 dic 2026, chiesto da sauro): variante di Hick Hack (Stefan Dorra) con nome/disegni nostri. Modulo tavolo js/pollaio.js:
+  amici online + contro il computer + passa telefono. Scelta segreta a turno, trattativa (propone la carta più alta), duello carta+dado, volpe.
