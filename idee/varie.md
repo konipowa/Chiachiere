@@ -40,3 +40,4 @@
 - 🧩 Toccando Extra si torna sempre alla home dei giochi.
 - Più avanti: login con Google (gratis). Apple solo se serve (99 €/anno). Molti "spariti" erano amici convinti da Kamy, non un problema dell'app.
 - 👁️ Pollaio: modalità daltonici (idea di Antonio Z, gruppo Serate giochi, 13 dic 2026): simbolo e motivo sul tetto e sulle carte. Chiave localStorage 'daltonici'. DA FARE: estenderla agli altri giochi coi colori. Antonio Z = ZioTibia nell'app: regalo mandato il 14 dic 2026, nome nelle regole del Pollaio.
+- 👤 Profilo a scatole (14 dic 2026, idea di Kamy): in cima nome + Invita; scatole Cerchia, Aspetto, Gemme e trofei, Impostazioni, Aiuto. Mini giro 'Il Profilo è cambiato' una volta per chi c'era già. Interruttore unico 'Modalità daltonici' in Impostazioni (chiave 'daltonici'). Prossimi per i daltonici: Riflessi, Parola, Travasi, Founder, Svitati.
