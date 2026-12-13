@@ -623,7 +623,7 @@ async function renderAuth(mode) {
         } else S.user = data.user;
         localStorage.setItem('ultimoNome', n);
         localStorage.setItem('mostraInstall', '1');
-        localStorage.setItem('tourDaFare', '1');
+        localStorage.setItem('tourDaFare', '1'); localStorage.setItem('giroProfilo', '1');
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email: emailFor(n), password: p });
         if (error) throw error;
@@ -1623,7 +1623,7 @@ const MISSIONI = {
   gioco_giorno: ['🎲', 'Gioca al gioco del giorno', () => { S.tab = 'giochi'; S.extraView = 'giochi'; S.gameCat = 'home'; render(); }],
   utilita: ['🧰', 'Prova un\'utilità', () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); }],
   skin: ['🎨', 'Prova gratis una skin', () => openNegozio('skin')],
-  invita: ['👋', 'Manda il link d\'invito a un amico', () => { S.tab = 'profilo'; render(); setTimeout(() => document.querySelector('.inv-social')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }],
+  invita: ['👋', 'Manda il link d\'invito a un amico', () => apriSezione('cerchia', '.inv-social')],
   proposta: ['📮', 'Manda un\'idea o una proposta', () => openProposte()],
   cerchia: ['🏠', 'Crea una cerchia nuova', () => { S.tab = 'amici'; render(); }],
 };
@@ -2436,7 +2436,7 @@ const APRI = {
   negozio: () => { S.tab = 'profilo'; render(); setTimeout(() => openNegozio(), 300); },
   buoni: () => { S.tab = 'profilo'; render(); setTimeout(() => openBuoni(), 300); },
   inviti: () => { S.tab = 'profilo'; render(); setTimeout(() => openInviti(), 300); },
-  armadio: () => { S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('armadio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); },
+  armadio: () => apriSezione('aspetto', '#armadio'),
 };
 function runAction(act) {
   if (!act) return;
@@ -3193,7 +3193,7 @@ function trofeiParty(nuovi) {
     frNew ? h('div', { style: 'margin:10px 0' }, h('div', { class: 'row', style: 'justify-content:center;gap:12px' }, avatarEl({ ...S.me, look: { ...(S.me.look || {}), frame: frNew } }, 'big'),
       h('div', { style: 'text-align:left' }, h('b', {}, 'Nuova cornice!'), h('div', { class: 'muted small' }, FRAMES[frNew].name))),
       h('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => wear({ frame: frNew }) }, '🖼️ Mettila')) : null,
-    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { wrap.remove(); S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('trofei')?.scrollIntoView({ behavior: 'smooth' }), 250); } }, '🏆 Vedi la bacheca')));
+    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { wrap.remove(); S.profSez = 'trofei'; S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('trofei')?.scrollIntoView({ behavior: 'smooth' }), 250); } }, '🏆 Vedi la bacheca')));
   document.body.append(wrap); navigator.vibrate?.([20, 60, 20, 60, 40]);
   for (let i = 0; i < 30; i++) { const e = h('span', { class: 'bo-fly' }, ['🎉', '✨', '🏆', '⭐', '🎊'][i % 5]); e.style.left = innerWidth / 2 + 'px'; e.style.top = innerHeight * 0.45 + 'px'; e.style.zIndex = 10000; e.style.setProperty('--dx', (Math.random() - 0.5) * 340 + 'px'); e.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); e.style.animationDelay = i * 25 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1700); }
 }
@@ -3238,8 +3238,51 @@ function trofeiCards() {
   return [trofei, camp, armadio];
 }
 
+// 👤 Profilo a scatole: in cima chi sei e il tasto per invitare; sotto le scatole che si aprono una alla volta
+function sezione(id, ico, titolo, sotto, ...corpo) {
+  const aperta = S.profSez === id;
+  const box = h('div', { class: 'sez' + (aperta ? ' aperta' : ''), id: 'sez-' + id },
+    h('button', { class: 'sez-testa', 'aria-expanded': aperta ? 'true' : 'false', onclick: () => {
+      S.profSez = S.profSez === id ? null : id; try { localStorage.setItem('profSez', S.profSez || ''); } catch {}
+      document.querySelectorAll('.sez').forEach((x) => { const on = x.id === 'sez-' + S.profSez; x.classList.toggle('aperta', on); x.querySelector('.sez-testa').setAttribute('aria-expanded', on ? 'true' : 'false'); });
+      if (S.profSez) setTimeout(() => document.getElementById('sez-' + S.profSez)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    } }, h('span', { class: 'sez-ico' }, ico), h('span', { class: 'sez-tit' }, h('b', {}, titolo), h('small', {}, sotto)), h('span', { class: 'sez-freccia' }, '›')),
+    h('div', { class: 'sez-corpo' }, ...corpo));
+  return box;
+}
+const apriSezione = (id, sel) => { S.profSez = id; S.tab = 'profilo'; render(); if (sel) setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); };
+// 👁️ un solo interruttore per tutti i giochi che hanno i simboli al posto dei soli colori
+const daltoniciOn = () => { try { return localStorage.getItem('daltonici') === '1'; } catch { return false; } };
+function daltoniciCard() {
+  const on = daltoniciOn();
+  return h('div', { class: 'card' }, h('button', { class: 'sw-riga', 'aria-pressed': on ? 'true' : 'false', onclick: (ev) => {
+    const ora = !daltoniciOn(); try { localStorage.setItem('daltonici', ora ? '1' : '0'); } catch {}
+    ev.currentTarget.setAttribute('aria-pressed', ora ? 'true' : 'false'); ev.currentTarget.querySelector('.switch').classList.toggle('on', ora);
+    toast(ora ? '👁️ Modalità daltonici accesa' : 'Modalità daltonici spenta'); } },
+    h('span', { style: 'font-size:1.6rem' }, '👁️'), h('span', { style: 'flex:1;text-align:left' }, h('b', {}, 'Modalità daltonici'), h('div', { class: 'muted small' }, 'Nei giochi coi colori compaiono anche simboli e disegni. Per ora nel Pollaio.')),
+    h('span', { class: 'switch' + (on ? ' on' : '') }, h('i'))));
+}
+// 🧭 il Profilo è cambiato: mini giro per chi lo usava già (una volta sola)
+let giroProfiloAspetta = false;
+function forseGiroProfilo() {
+  try { if (giroProfiloAspetta || localStorage.getItem('giroProfilo') || localStorage.getItem('tourDaFare')) return; } catch { return; }
+  giroProfiloAspetta = true;
+  // aspetta che non ci siano fogli aperti; se si esce dal Profilo prima, si riprova la prossima volta
+  const prova = (n) => setTimeout(() => {
+    if (S.tab !== 'profilo') { giroProfiloAspetta = false; return; }
+    if ((document.getElementById('overlay') || tourAperto()) && n < 30) return prova(n + 1);
+    giroProfiloAspetta = false; if (document.getElementById('overlay') || tourAperto()) return;
+    try { localStorage.setItem('giroProfilo', '1'); } catch {}
+    tour([
+      { dove: '.prof-testa', testo: '✨ Il Profilo è cambiato! In cima trovi te e il tasto per invitare gli amici.' },
+      { dove: '#sez-cerchia .sez-testa', testo: '📦 Il resto è in scatole: tocca un titolo per aprirla, ritoccalo per chiuderla.' },
+      { dove: '#sez-impostazioni .sez-testa', testo: '⚙️ Qui ci sono notifiche, password, modalità daltonici e le altre impostazioni.' },
+    ]); }, 900);
+  prova(0);
+}
 function tabProfilo(root) {
   const c = circle();
+  if (S.profSez === undefined) { try { S.profSez = localStorage.getItem('profSez') || null; } catch { S.profSez = null; } }
   let av = S.me.avatar, col = S.me.color;
   const prev = avatarEl(S.me, 'big');
   const save = h('button', { class: 'btn block', style: 'margin-top:14px;display:none', onclick: async () => {
@@ -3249,16 +3292,11 @@ function tabProfilo(root) {
   } }, 'Salva');
   const refresh = () => { if (!S.me.look?.fx) prev.firstChild.textContent = av; prev.style.background = col; save.style.display = ''; };
   const link = inviteLink(c.invite_code);
+  const [trofei, campioni, armadio] = trofeiCards();
   root.append(
-    h('div', { class: 'card' }, h('div', { class: 'row' }, prev, h('div', {}, S.me.title ? h('span', { class: ptCls(S.me.title), style: 'font-size:.75rem' }, S.me.title) : null, h('h2', { style: 'margin:0' }, S.me.username), h('div', { class: 'muted small' }, 'Questo è il tuo nome per accedere'), h('button', { class: 'btn small ghost', style: 'margin-top:6px', onclick: cambiaNome }, '✏️ Cambia nome'))),
-      h('label', { style: 'margin-top:16px' }, 'Faccina'),
-      h('div', { class: 'emoji-grid' }, AVATARS.map((a) => { const b = h('button', { class: a === av ? 'on' : '', onclick: () => { av = a; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); refresh(); } }, a); return b; })),
-      h('label', { style: 'margin-top:14px' }, 'Colore'),
-      h('div', { class: 'colors' }, COLORS.map((x) => { const b = h('button', { class: x === col ? 'on' : '', style: `background:${x}`, 'aria-label': 'colore', onclick: () => { col = x; b.parentNode.querySelectorAll('button').forEach((y) => y.classList.remove('on')); b.classList.add('on'); refresh(); } }); return b; })),
-      save),
-    uscita('compleanni') ? compleannoCard() : '',
-    recuperoCard(),
-    improntaCard(),
+    h('div', { class: 'card prof-testa' }, h('div', { class: 'row' }, prev, h('div', {}, S.me.title ? h('span', { class: ptCls(S.me.title), style: 'font-size:.75rem' }, S.me.title) : null, h('h2', { style: 'margin:0' }, S.me.username), h('div', { class: 'muted small' }, 'Questo è il tuo nome per accedere'), h('button', { class: 'btn small ghost', style: 'margin-top:6px', onclick: cambiaNome }, '✏️ Cambia nome'))),
+      h('button', { class: 'btn block', style: 'margin-top:14px', onclick: () => apriSezione('cerchia', '.inv-social') }, '🎁 Invita un amico · +50 💎')),
+    sezione('cerchia', '👥', c.name, `${S.members.size} ${S.members.size === 1 ? 'persona' : 'persone'} · invita, chi c'è, altre cerchie`,
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, `👥 ${c.name}`), c.owner === S.me.id ? h('button', { class: 'btn small ghost', onclick: () => rinominaCerchia(c) }, '✏️ Rinomina') : null),
       h('p', { class: 'muted' }, 'Manda questo link ai tuoi amici: lo aprono, scelgono nome e password, e sono dentro.'),
       h('div', { class: 'invito-premio' }, h('span', {}, '🎁'), h('div', {}, h('b', {}, '+50 💎 per ogni amico'), h('small', {}, 'che si iscrive per la prima volta col tuo link'))),
@@ -3279,18 +3317,28 @@ function tabProfilo(root) {
         if (error) return toast(errMsg(error));
         toast('Sei uscito dalla cerchia'); afterCircleGone();
       } }, '🚪 Esci dalla cerchia')),
-    gemmeCard(),
-    ...trofeiCards(),
-    notifCard(),
-    h('div', { class: 'card stack' },
-      h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'),
-      !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
-      h('button', { class: 'btn ghost block', onclick: cambiaPassword }, '🔑 Cambia password'),
-      h('button', { class: 'btn ghost block', onclick: () => { S.tab = 'muro'; render(); setTimeout(() => avviaTour(), 600); } }, '🧭 Rivedi il giro dell\'app'),
-      h('button', { class: 'btn ghost block', onclick: () => apriParere({ sb, S, h }) }, '🐦 Dì la tua al Cocàl (idee e problemi)'),
-      h('p', { class: 'center credit' }, `Chiacchiere · versione ${VERSIONE}`),
-      h('button', { class: 'btn plain block', onclick: async () => { if (await askConfirm('👋 Vuoi uscire?', 'Per rientrare ti serviranno il tuo nome e la password.', 'Sì, esci')) { await unsubscribePush(); sb.auth.signOut(); } } }, 'Esci')),
+      h('div', { class: 'card' }, h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'))),
+    sezione('aspetto', '🎨', 'Il tuo aspetto', 'Faccina, colore, cornici ed effetti',
+      h('div', { class: 'card' }, h('label', {}, 'Faccina'),
+        h('div', { class: 'emoji-grid' }, AVATARS.map((a) => { const b = h('button', { class: a === av ? 'on' : '', onclick: () => { av = a; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); refresh(); } }, a); return b; })),
+        h('label', { style: 'margin-top:14px' }, 'Colore'),
+        h('div', { class: 'colors' }, COLORS.map((x) => { const b = h('button', { class: x === col ? 'on' : '', style: `background:${x}`, 'aria-label': 'colore', onclick: () => { col = x; b.parentNode.querySelectorAll('button').forEach((y) => y.classList.remove('on')); b.classList.add('on'); refresh(); } }); return b; })),
+        save),
+      armadio),
+    sezione('trofei', '🏆', 'Gemme e trofei', `${S.gemme?.saldo ?? 0} 💎 · trofei e campioni della settimana`, gemmeCard(), trofei, campioni),
+    sezione('impostazioni', '⚙️', 'Impostazioni', 'Notifiche, password, daltonici, compleanno…',
+      notifCard(), daltoniciCard(), improntaCard(), recuperoCard(), uscita('compleanni') ? compleannoCard() : '',
+      h('div', { class: 'card stack' },
+        !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
+        h('button', { class: 'btn ghost block', onclick: cambiaPassword }, '🔑 Cambia password'))),
+    sezione('aiuto', '💬', 'Aiuto e idee', 'Rivedi il giro dell\'app, scrivi al Cocàl',
+      h('div', { class: 'card stack' },
+        h('button', { class: 'btn ghost block', onclick: () => { S.tab = 'muro'; render(); setTimeout(() => avviaTour(), 600); } }, '🧭 Rivedi il giro dell\'app'),
+        h('button', { class: 'btn ghost block', onclick: () => apriParere({ sb, S, h }) }, '🐦 Dì la tua al Cocàl (idee e problemi)'))),
+    h('p', { class: 'center credit', style: 'margin-top:18px' }, `Chiacchiere · versione ${VERSIONE}`),
+    h('button', { class: 'btn plain block', onclick: async () => { if (await askConfirm('👋 Vuoi uscire?', 'Per rientrare ti serviranno il tuo nome e la password.', 'Sì, esci')) { await unsubscribePush(); sb.auth.signOut(); } } }, 'Esci'),
   );
+  forseGiroProfilo();
 }
 
 // bottone "tieni premuto": si riempie in 2,5 secondi, se lasci prima non succede niente
