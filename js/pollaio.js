@@ -9,7 +9,7 @@ import { forseLancio, scuotiPer } from './pezzi.js?v=198';
 const CORTILI = [
   { n: 'Pollaio giallo', e: '🟡', c: '#f4c430' }, { n: 'Pollaio azzurro', e: '🔵', c: '#3d8fd6' }, { n: 'Pollaio rosso', e: '🔴', c: '#d9534f' },
   { n: 'Pollaio verde', e: '🟢', c: '#3fa34d' }, { n: 'Pollaio viola', e: '🟣', c: '#8e5bb5' }];
-// 👁️ modalità daltonici (idea di Antonio Z): ogni pollaio ha anche un simbolo e un disegno sul tetto, non solo il colore
+// 👁️ modalità daltonici (idea di ZioTibia, cioè Antonio Z): ogni pollaio ha anche un simbolo e un disegno sul tetto, non solo il colore
 const SIMBOLI = ['●', '▲', '■', '★', '◆'];
 const DISEGNI = [ // motivi SVG per il tetto: pois, righe, diagonali, quadretti, rete
   '<circle cx="4" cy="4" r="1.8" fill="#fff" fill-opacity=".75"/>',
@@ -163,7 +163,8 @@ export default {
   desc: 'Scegli di nascosto un pennuto e mandalo a mangiare: da solo prendi tutto, in tanti si tratta… o si fa a botte col dado! Occhio alla volpe del Carso.',
   rules: ['Ogni giro tutti scelgono di nascosto una carta. Il pennuto va nel cortile del suo colore.', 'Da solo nel cortile prendi tutti i chicchi.',
     'In tante si tratta: chi ha la gallina più forte propone come dividere. Se uno rifiuta, duello: ognuno tira il dado e lo somma alla gallina, chi fa di più prende tutto.',
-    'La 🦊 volpe mangia i pennuti del suo cortile: il loro valore va a lei. Vince chi ha più punti quando finiscono le carte.'],
+    'La 🦊 volpe mangia i pennuti del suo cortile: il loro valore va a lei. Vince chi ha più punti quando finiscono le carte.',
+    '👁️ Modalità daltonici (idea di ZioTibia): accendi l\'interruttore in alto e ogni pollaio ha anche un simbolo e un disegno.'],
   badge: (s, pid) => s.punti ? `🌾${s.punti[pid] || 0}` : null,
   initialState(players) {
     const d = mazzo(), mani = {}; players.forEach((p) => { mani[p] = d.splice(0, 5); });
