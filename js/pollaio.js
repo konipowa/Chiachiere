@@ -1,4 +1,4 @@
-import { forseLancio, scuotiPer } from './pezzi.js?v=197';
+import { forseLancio, scuotiPer } from './pezzi.js?v=198';
 // 🐔 «Pollaio de Trieste» — variante di Hick Hack (Stefan Dorra), chiesta da sauro. Nome, regole e disegni sono nostri.
 // Ogni giro ognuno sceglie di nascosto una carta: un pennuto va a mangiare i chicchi nel suo cortile, la volpe va a caccia.
 // Si scoprono tutte insieme. Nel cortile: da solo prendi tutti i chicchi; in tanti si TRATTA (chi ha la carta più alta propone
