@@ -3485,4 +3485,6 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .ah-pop-c p { margin: 0; font-size: .82rem; color: #b9c8e8; } .ah-pop-c .ah-hai { color: #ffe58a; font-weight: 800; margin-bottom: 4px; }
 /* chat della partita: con tanti messaggi le frasi rapide venivano schiacciate a zero; ora si accorcia solo la lista */
 .cp-testa, .cp-frasi, .cp-scrivi { flex-shrink: 0; }
-.cp-lista { min-height: 80px; flex: 1 1 auto; }
+.cp-lista { min-height: 120px; flex: 1 1 auto; }
+/* la finestra resta grande come prima: le faccine sotto si prendono il loro spazio in più */
+.cp-pannello { max-height: min(calc(62vh + 50px), calc(100vh - 90px)); }
