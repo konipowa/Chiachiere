@@ -1,4 +1,4 @@
-import { forseLancio, scuotiPer } from './pezzi.js?v=199';
+import { forseLancio, scuotiPer } from './pezzi.js?v=200';
 // 🐔 «Pollaio de Trieste» — variante di Hick Hack (Stefan Dorra), chiesta da sauro. Nome, regole e disegni sono nostri.
 // Ogni giro ognuno sceglie di nascosto una carta: un pennuto va a mangiare i chicchi nel suo cortile, la volpe va a caccia.
 // Si scoprono tutte insieme. Nel cortile: da solo prendi tutti i chicchi; in tanti si TRATTA (chi ha la carta più alta propone
@@ -174,6 +174,9 @@ export default {
   },
   view(el, ctx) {
     const { h } = ctx, g = ctx.g, s = g.state, me = ctx.me, P = g.players, mio = ctx.myTurn(), T = s.tratta, ui = ctx.ui;
+    // 🎬 se l'animazione di questo giro è ancora in corso, un nuovo ridisegno (l'eco della mossa dal server, un messaggio…) non deve
+    // troncarla: rimetto a schermo gli stessi pezzi e la lascio finire. Alla fine si ridisegna con lo stato aggiornato.
+    if (ui.anim && ui.anim.batch === s.batch) { el.replaceChildren(...ui.anim.nodi); return; }
     const tiroNuovo = 'ultimoTiro' in ui && s.tiro != null && ui.ultimoTiro !== s.tiro;
     forseLancio(ui, s.tiro, s.dadoUlt, { chi: s.chi ? `${s.chi === me ? 'Hai tirato tu' : `Ha tirato ${nome(ctx, s.chi)}`}: gallina ${s.chiCarta} + dado ${s.dadoUlt} = ${s.chiCarta + s.dadoUlt}` : '' });
     const anima = s.batch && ui.visto !== s.batch && (s.eventi || []).length;
@@ -231,7 +234,7 @@ export default {
       azione, board, cronaca,
       P.includes(me) ? h('div', { class: 'pl-mano' }, h('div', { class: 'pl-mano-t' }, s.scelte?.[me] ? `Hai scelto: ${etichetta(s.scelte[me])}` : 'Le tue carte'),
         h('div', { class: 'pl-carte' }, mano.map((k) => carta(k, !anima && mio && s.fase === 'scelta' && g.status === 'in_corso')))) : null);
-    if (anima) { ui.visto = s.batch; recita(board, s.eventi, ctx, cronaca.querySelector('.pl-cron-t'), tiroNuovo ? 2700 : 0).then(() => { if (board.isConnected) ctx.rerender(); }); }
+    if (anima) { ui.visto = s.batch; ui.anim = { batch: s.batch, nodi: [...el.childNodes] }; recita(board, s.eventi, ctx, cronaca.querySelector('.pl-cron-t'), tiroNuovo ? 2700 : 0).then(() => { ui.anim = null; if (board.isConnected) ctx.rerender(); }); }
   },
 };
 
@@ -245,6 +248,7 @@ async function recita(board, eventi, ctx, fumetto, aspetta = 0) {
   if (aspetta) { await attendi(aspetta); board.querySelectorAll('.pl-ped').forEach((p) => { p.style.visibility = ''; }); }
   board.querySelectorAll('.pl-ped').forEach((p, i) => { p.style.animationDelay = `${i * 110}ms`; p.classList.add('giu'); });
   await attendi(650 + board.querySelectorAll('.pl-ped').length * 110);
+  board.querySelectorAll('.pl-ped').forEach((p) => { p.classList.remove('giu'); p.style.animationDelay = ''; });
   for (const e of eventi) {
     if (!board.isConnected) return;
     const coop = board.querySelector(`[data-c="${e.c}"]`), ped = (p) => coop.querySelector(`[data-p="${p}"]`);
