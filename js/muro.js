@@ -1,11 +1,11 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=204';
-import { cardAstroAggiornato, cardTesseratoAggiornato } from './muro-astro.js?v=204';
-import { TAPPE, DORSI } from './mahjong-viaggio.js?v=204';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=204';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=204';
+import { CHI } from './muro-dati.js?v=205';
+import { cardAstroAggiornato, cardTesseratoAggiornato } from './muro-astro.js?v=205';
+import { TAPPE, DORSI } from './mahjong-viaggio.js?v=205';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=205';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=205';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -52,7 +52,7 @@ export async function openMuro(root) {
 
   // ───── dati veri della cerchia
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari, NZ] = await Promise.all([
+  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari, NZ, sfide] = await Promise.all([
     sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
     sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
     sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
@@ -63,8 +63,12 @@ export async function openMuro(root) {
     sb.from('game_plays').select('game,user_id,n').or(`user_id.eq.${me},circle_id.eq.${circle}`).then((r) => r.data || []),
     sb.from('muro_react').select('card,user_id').eq('circle_id', circle).limit(3000).then((r) => r.data || []),
     Promise.resolve(D.notizie?.()).catch(() => []).then((x) => x || []),
+    // 📣 sfide aperte pubblicate nel Muro: prima di tutto, in ordine di pubblicazione
+    sb.from('board_games').select('id,kind,created_by,players,max_players,min_players,invito_scade,state,created_at').eq('circle_id', circle).eq('status', 'invito').eq('aperta', true).eq('nel_muro', true).order('created_at').then((r) => r.data || []),
   ]);
   const real = [];
+  let scrignoAperto = false, scrignoMesso = false;
+  try { const { data: mv } = await sb.rpc('muro_visto'); scrignoAperto = !!mv?.scrigno_aperto; } catch {}
   // 👑 campioni
   (S.campioni || []).forEach((c) => real.push({ w: 90, k: `camp:${S.campWeek}:${c.cat}`, make: () => cardCampione(c) }));
   // 🏆 trofei appena vinti
@@ -75,6 +79,9 @@ export async function openMuro(root) {
   posts.forEach((p, i) => real.push({ w: 75 - i * 4, k: `post:${p.id}`, make: () => (p.image_path ? cardFoto(p) : cardArgomento(p)) }));
   // 🗓️ sfide di oggi
   if (scores.length) real.push({ w: 80, k: `oggi:${today}`, make: () => cardOggi(scores) });
+  // 🥊 «la batti?»: un amico ha già fatto la sfida di oggi e io no
+  { const fatti = new Set(scores.filter((x) => x.user_id === me).map((x) => x.game)), usati = new Set();
+    shuffle(scores.filter((x) => x.user_id !== me && !fatti.has(x.game))).forEach((x) => { if (usati.has(x.game) || usati.size >= 3) return; usati.add(x.game); real.push({ w: 88, k: `batti:${today}:${x.game}:${x.user_id}`, make: () => cardBatti(x) }); }); }
   // 🏘️ il rione più grande
   if (rioni.length) real.push({ w: 50, k: `borgo:${today}`, make: () => cardBorgo(rioni, blds) });
   const visti = new Set(JSON.parse(localStorage.getItem('muro-visti') || '[]'));
@@ -88,7 +95,8 @@ export async function openMuro(root) {
   const novita = D.gameCatalog().filter((g) => g.nuovo && Date.now() - new Date(g.nuovo) < 21 * 864e5 && !visti.has(`novita:${g.id}`)).map((g) => ({ w: 999, k: `novita:${g.id}`, make: () => cardNovita(g) }));
   // 🛠️ giochi aggiornati: come le novità, in cima per 14 giorni finché non li hai visti
   const AGG = [{ k: 'agg:astro-missioni', da: '2026-12-15', make: () => cardAstroAggiornato({ h, shell, D }) },
-    { k: 'agg:tesserato-viaggio', da: '2026-12-15', make: () => cardTesseratoAggiornato({ h, shell, D, TAPPE, DORSI }) }];
+    { k: 'agg:tesserato-viaggio', da: '2026-12-15', make: () => cardTesseratoAggiornato({ h, shell, D, TAPPE, DORSI }) },
+    { k: 'agg:stanze-libere', da: '2026-12-15', make: () => cardStanzeLibere() }];
   AGG.filter((a) => Date.now() - new Date(a.da) < 14 * 864e5 && !visti.has(a.k)).forEach((a) => novita.unshift({ w: 999, k: a.k, make: a.make }));
   // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });
@@ -107,7 +115,8 @@ export async function openMuro(root) {
     const com = (n) => (D.S.nzCom?.get(n.url) || []).length;
     NZ.filter((n) => (n.sezione || 'top') === 'top').sort((a, b) => com(b) - com(a) || a.pos - b.pos).slice(0, 2).forEach((n, i) => mixed.splice(Math.min(9 + i * 10, mixed.length), 0, { w: 0, k: `dici:${n.url}`, make: () => cardDici(n) }));
   }
-  real.splice(0, real.length, ...novita, ...mixed);
+  const benv = localStorage.getItem('muro-benv') !== today ? [{ w: 99999, k: `benv:${today}`, make: () => { try { localStorage.setItem('muro-benv', today); } catch {} return cardBenvenuto(); } }] : [];
+  real.splice(0, real.length, ...benv, ...sfide.map((b) => ({ w: 9999, k: `sfida:${b.id}`, make: () => cardSfida(b) })), ...novita, ...mixed);
 
   // ───── contenuti infiniti
   // ⚡ domande e parole lampo: tante, e ricordo quelle già viste così non si ripetono
@@ -364,11 +373,95 @@ export async function openMuro(root) {
   function streakTxt() { const s = JSON.parse(localStorage.getItem(SK) || '{"n":0,"best":0}'); return s.n ? `🔥 Serie: ${s.n} di fila (record ${s.best})` : s.best ? `Il tuo record: ${s.best} di fila` : ''; }
   const fill = (el, t) => { el.textContent = t; };
 
+  // 🥊 card «la batti?»
+  function cardBatti(x) {
+    const d = DAILY.find((g) => g[0] === x.game); if (!d) return null;
+    return shell('oggi', `batti:${today}:${x.game}:${x.user_id}`, tag('🥊 Sfida un amico'), who(x.user_id, 'xl', true),
+      h('h1', {}, `${P(x.user_id).username} ha fatto ${D.unitOggi?.(x.game, x.score) || x.score}`), h('p', { class: 'mc-sub' }, `a ${d[1]} ${d[2]} di oggi. La batti?`),
+      h('small', { class: 'mc-dim' }, 'Il primo tentativo conta per la classifica del giorno'), play(d[3], `${d[1]} Accetto la sfida!`));
+  }
+  // 📣 tutorial: come si apre una stanza libera
+  function cardStanzeLibere() {
+    const passo = (n, t) => h('div', { class: 'msl-p' }, h('i', {}, n), h('span', {}, t));
+    return shell('gioco', 'agg:stanze-libere', h('div', { class: 'mc-novita' }, '📣 STANZE LIBERE'),
+      h('h1', {}, 'Giocate in compagnia!'),
+      h('div', { class: 'msl' }, passo(1, 'Apri un gioco da tavolo (Extra → Giochi da tavolo)'), passo(2, '«Nuova partita» → «📣 Libera in chat»'), passo(3, 'La sfida va in chat e qui nel Muro: entra chi vuole'), passo(4, '⏱️ Tempo per turno e 🗳️ voto per buttare fuori chi blocca')),
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=205').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
+  }
+  // ☀️ benvenuto: la prima volta al giorno, in cima, cosa c'è di nuovo
+  function cardBenvenuto() {
+    const ora = +new Intl.DateTimeFormat('it-IT', { timeZone: 'Europe/Rome', hour: 'numeric', hour12: false }).format(new Date());
+    const saluto = ora < 13 ? '☀️ Buongiorno' : ora < 18 ? '🌤️ Buon pomeriggio' : '🌙 Buonasera';
+    const amici = new Set(scores.filter((x) => x.user_id !== me).map((x) => x.user_id)).size;
+    const righe = [sfide.length ? `📣 ${sfide.length} ${sfide.length === 1 ? 'sfida aperta' : 'sfide aperte'}: entra e gioca!` : null,
+      amici ? `🥊 ${amici} ${amici === 1 ? 'amico ha' : 'amici hanno'} già fatto le sfide di oggi` : null,
+      novita.length ? `✨ ${novita.length} ${novita.length === 1 ? 'novità' : 'novità'} da scoprire` : null,
+      scrignoAperto ? null : '🎁 Guarda 10 card e apri lo scrigno di monete'].filter(Boolean);
+    const el = shell('quiz', `benv:${today}`, h('div', { class: 'mbv-sole' }, saluto.split(' ')[0]), h('h1', {}, `${saluto.split(' ').slice(1).join(' ')}, ${D.S.me.username}!`),
+      h('p', { class: 'mc-sub' }, 'Ecco cosa c\'è oggi nel Muro:'), h('div', { class: 'mbv' }, righe.map((t, i) => { const e = h('div', { class: 'mbv-r' }, t); e.style.animationDelay = 0.3 + i * 0.25 + 's'; return e; })),
+      h('small', { class: 'mc-dim mbv-giu' }, '👇 Scorri in su per vedere tutto'));
+    el.style.background = 'linear-gradient(170deg, #ffd27a, #ff8a5c 45%, #a8458f)'; el.classList.add('sc-benv');
+    return el;
+  }
+  // 🎁 lo scrigno: dopo 10 card guardate oggi, una volta al giorno
+  function cardScrigno() {
+    const msg = h('p', { class: 'mc-sub' }, 'Hai guardato 10 card oggi: lo scrigno è tuo!'), ico = h('div', { class: 'msc-ico' }, '🎁');
+    const b = h('button', { class: 'btn mc-btn mc-pulse', onclick: async () => {
+      b.disabled = true; ico.classList.add('apri');
+      const { data, error } = await sb.rpc('muro_scrigno');
+      if (error) { msg.textContent = D.errMsg(error); return; }
+      scrignoAperto = true; ico.textContent = data >= 150 ? '🍀' : '💰'; msg.textContent = `+${data} monete del Borgo! ${data >= 150 ? 'Che fortuna!' : 'Torna domani per un altro scrigno.'}`; b.remove();
+      for (let i = 0; i < 24; i++) { const c = h('span', { class: 'bo-fly' }, '🪙'); c.style.left = innerWidth / 2 + 'px'; c.style.top = innerHeight * 0.4 + 'px'; c.style.zIndex = 9001; c.style.setProperty('--dx', (Math.random() - 0.5) * 300 + 'px'); c.style.setProperty('--dy', -60 - Math.random() * 260 + 'px'); c.style.animationDelay = i * 25 + 'ms'; document.body.append(c); setTimeout(() => c.remove(), 1600); }
+    } }, '🔓 Apri lo scrigno');
+    const el = shell('quiz', `scrigno:${today}`, h('div', { class: 'mc-novita' }, '🎁 SCRIGNO DEL MURO'), ico, h('h1', {}, 'Un premio per te!'), msg, b);
+    el.style.background = 'radial-gradient(circle at 50% 35%, #ffe58a, #e9a91a 45%, #7a4a00)'; el.classList.add('sc-scrigno');
+    return el;
+  }
+  // 📣 sfida aperta: chi passa di qui può entrare nella partita
+  const tempoA = (t) => { const ms = new Date(t) - Date.now(); if (ms <= 0) return 'adesso'; const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h` : m >= 1 ? `${m} min` : `${Math.ceil(ms / 1000)} s`; };
+  function cardSfida(b) {
+    const box = h('div', { class: 'ms-box' });
+    const el = shell('quiz', `sfida:${b.id}`, h('div', { class: 'ms-tag' }, '📣 SFIDA APERTA'), box);
+    el.classList.add('sc-sfida'); el.style.background = 'radial-gradient(circle at 50% 30%, #ff9f43, #e8543f 45%, #6a1f3a)';
+    el.prepend(h('div', { class: 'mc-rays mc-rays-big' }));
+    const disegna = (g) => {
+      const dentro = g.players.includes(me), pieni = g.players.length >= (g.max_players || 99), [emo, ...nome] = (g.state?._nome || '🎲 Partita').split(' ');
+      box.replaceChildren(
+        h('div', { class: 'ms-gico' }, emo), h('h1', {}, nome.join(' ')),
+        h('p', { class: 'mc-sub' }, g.created_by === me ? 'La tua sfida è nel Muro di tutta la cerchia!' : `${P(g.created_by).username} cerca avversari: ci stai?`),
+        h('div', { class: 'ms-avs' }, g.players.map((id) => D.avatarEl({ ...P(id), id }, '')), Array.from({ length: Math.max(0, (g.max_players || g.players.length + 1) - g.players.length) }, () => h('span', { class: 'ms-posto' }, '?'))),
+        h('small', { class: 'mc-dim ms-tempo', 'data-scade': g.invito_scade || '' }, `${g.players.length}/${g.max_players || '∞'} giocatori${g.invito_scade ? ` · si parte tra ${tempoA(g.invito_scade)}` : ''}`),
+        dentro ? h('button', { class: 'btn mc-btn', onclick: () => import('./tavolo.js?v=205').then((m) => m.openBoard(g.id)) }, g.created_by === me ? '🎲 Apri la stanza' : '✅ Sei dentro: apri') :
+        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await import('./tavolo.js?v=205').then((m) => m.entraStanza(g.id)); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
+    };
+    disegna(b); el._sfida = disegna;
+    return el;
+  }
+  const togliSfida = (id) => { const el = wall.querySelector(`[data-k="sfida:${id}"]`); if (!el) return; el.classList.add('ms-via'); setTimeout(() => el.remove(), 450); };
+  const sfideCh = sb.channel('muro-sfide-' + circle + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'board_games', filter: `circle_id=eq.${circle}` }, (p) => {
+    const b = p.new; if (!b?.id) return;
+    const el = wall.querySelector(`[data-k="sfida:${b.id}"]`);
+    if (b.status !== 'invito' || !b.nel_muro) return togliSfida(b.id);
+    if (el) return el._sfida?.(b);
+    // 🆕 sfida appena pubblicata: compare come prossima card, subito dopo quella che stai guardando (e dopo le altre sfide nuove)
+    const nuova = cardSfida(b), qui = wall.querySelector('.mc.live');
+    let dopo = qui; while (dopo?.nextElementSibling?.dataset?.k?.startsWith('sfida:')) dopo = dopo.nextElementSibling;
+    wall.insertBefore(nuova, dopo ? dopo.nextElementSibling : wall.firstChild); io.observe(nuova); loadReact([`sfida:${b.id}`]);
+  }).subscribe();
+  const sfideT = setInterval(() => wall.querySelectorAll('.ms-tempo[data-scade]').forEach((e) => { if (e.dataset.scade) e.textContent = e.textContent.replace(/si parte tra .*/, `si parte tra ${tempoA(e.dataset.scade)}`); }), 1000);
+
   // ───── montaggio e scroll infinito
   let saveT = 0;
+  function contaScrigno(k, qui) {
+    if (scrignoAperto || scrignoMesso || k.startsWith('scrigno:')) return;
+    let c; try { c = JSON.parse(localStorage.getItem('muro-oggi') || 'null'); } catch {} if (!c || c.d !== today) c = { d: today, ks: [] };
+    if (!c.ks.includes(k)) c.ks.push(k); try { localStorage.setItem('muro-oggi', JSON.stringify(c)); } catch {}
+    if (c.ks.length < 10) return;
+    scrignoMesso = true; const sc = cardScrigno(); wall.insertBefore(sc, qui.nextElementSibling); io.observe(sc);
+  }
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     e.target.classList.toggle('live', e.intersectionRatio >= 0.35);
-    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; visti.add(k); clearTimeout(saveT);
+    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; visti.add(k); contaScrigno(k, e.target); clearTimeout(saveT);
       saveT = setTimeout(() => { try { localStorage.setItem('muro-pos', JSON.stringify({ circle, k, t: Date.now() })); localStorage.setItem('muro-visti', JSON.stringify([...visti].slice(-300))); } catch {} }, 400); }
   }), { root: wall, threshold: [0.35, 0.65] });
   function add(n) {
@@ -385,5 +478,5 @@ export async function openMuro(root) {
     const r = p.new?.card ? p.new : p.old; if (!r?.card || !react.has(r.card)) return;
     clearTimeout(ch.t); ch.t = setTimeout(() => loadReact([r.card]), 300);
   }).subscribe();
-  return () => { sb.removeChannel(ch); io.disconnect(); };
+  return () => { sb.removeChannel(ch); sb.removeChannel(sfideCh); clearInterval(sfideT); io.disconnect(); };
 }

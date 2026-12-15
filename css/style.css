@@ -3642,3 +3642,27 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 @keyframes mt-stamp { from { transform: scale(2.6) rotate(calc(var(--r) - 30deg)); opacity: 0; } }
 .mt-pass { position: relative; } .mt-tessera { position: absolute; left: -16px; top: -18px; font-size: 30px; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); z-index: 2; text-shadow: none; }
 .mt-su { color: #fffaf0; text-shadow: 0 0 12px #3fd0a0, 0 0 26px #0b5a3a; } .mt-giu { color: #ffe58a; text-shadow: 0 0 12px #ff9f3f, 0 0 26px #c0392b; }
+/* 🎲 stanze libere e voto per buttare fuori */
+.bg-modo { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 10px; }
+.bg-check { display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .9rem; }
+.bg-voto { margin: 6px 0; padding: 10px 12px; border-radius: 14px; background: #fff4d6; color: #5a3d00; border: 2px solid #f2c94c; }
+.bg-voto.io { background: #ffe1dc; border-color: #e74c3c; color: #7a1d12; animation: mc-shake .5s 2; }
+/* 📣 Muro — sfide aperte */
+.ms-tag { font: 900 .8rem system-ui; letter-spacing: 2px; background: #fff; color: #e8543f; border-radius: 99px; padding: 5px 14px; text-shadow: none; animation: mc-puls 1.6s infinite; }
+.ms-box { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.ms-gico { font-size: 70px; filter: drop-shadow(0 6px 12px rgba(0,0,0,.3)); animation: ms-salta 1.4s ease-in-out infinite; } @keyframes ms-salta { 50% { transform: translateY(-8px) rotate(-6deg); } }
+.ms-avs { display: flex; gap: 6px; flex-wrap: wrap; justify-content: center; }
+.ms-posto { width: 40px; height: 40px; border-radius: 50%; border: 3px dashed rgba(255,255,255,.7); display: grid; place-items: center; font-weight: 900; font-size: 1.2rem; }
+.mc.ms-via { transition: opacity .4s, transform .4s; opacity: 0; transform: scale(.9); }
+.bg-come { border: 0; background: none; color: #2f80ed; font: inherit; font-weight: 700; font-size: .85rem; padding: 0 0 10px; text-decoration: underline; }
+/* 🌀 Muro più invitante: benvenuto, scrigno, tutorial stanze */
+.mbv-sole { font-size: 70px; animation: ms-salta 2s ease-in-out infinite; }
+.mbv { display: flex; flex-direction: column; gap: 8px; width: 100%; }
+.mbv-r { background: rgba(255,255,255,.22); border-radius: 14px; padding: 10px 12px; font-weight: 800; text-align: left; animation: mbv-in .5s backwards cubic-bezier(.2,1.4,.4,1); } @keyframes mbv-in { from { transform: translateX(-40px); opacity: 0; } }
+.mbv-giu { animation: ms-salta 1.4s ease-in-out infinite; }
+.msc-ico { font-size: 96px; animation: msc-trema 1.2s ease-in-out infinite; } @keyframes msc-trema { 0%,60%,100% { transform: rotate(0); } 70% { transform: rotate(-10deg) scale(1.05); } 80% { transform: rotate(10deg) scale(1.05); } 90% { transform: rotate(-6deg); } }
+.msc-ico.apri { animation: msc-apri .6s cubic-bezier(.2,1.6,.4,1); } @keyframes msc-apri { 50% { transform: scale(1.4) rotate(8deg); } }
+.msl-ico { font-size: 64px; animation: ms-salta 1.4s ease-in-out infinite; }
+.msl { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; }
+.msl-p { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.18); border-radius: 12px; padding: 6px 9px; font-weight: 700; font-size: .84rem; }
+.msl-p i { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #e8543f; font: 900 15px/28px system-ui; font-style: normal; text-align: center; }

@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=204';
+import { cercaAmici } from './cercamici.js?v=205';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -6,10 +6,12 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { trivial: () => import('./trivial.js?v=204'), conquista: () => import('./conquista.js?v=204'), affari: () => import('./affari.js?v=204'), delitto: () => import('./delitto.js?v=204'), forza: () => import('./forza.js?v=204'), dama: () => import('./dama.js?v=204'), navale: () => import('./navale.js?v=204'), ludo: () => import('./ludo.js?v=204'), carcarso: () => import('./carcarso.js?v=204'), pollaio: () => import('./pollaio.js?v=204') };
+const MODS = { trivial: () => import('./trivial.js?v=205'), conquista: () => import('./conquista.js?v=205'), affari: () => import('./affari.js?v=205'), delitto: () => import('./delitto.js?v=205'), forza: () => import('./forza.js?v=205'), dama: () => import('./dama.js?v=205'), navale: () => import('./navale.js?v=205'), ludo: () => import('./ludo.js?v=205'), carcarso: () => import('./carcarso.js?v=205'), pollaio: () => import('./pollaio.js?v=205') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
-export const TEMPI = [[null, 'Senza tempo'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
+export const TEMPI = [[null, 'Senza tempo'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
+// ⏳ quanto tempo hanno gli altri per accettare (o entrare nella stanza libera)
+export const SCADE = [[null, 'Senza limite'], [5, '5 min'], [15, '15 min'], [60, '1 ora'], [720, '12 ore']];
 const tempoLabel = (s) => (TEMPI.find(([v]) => v === s)?.[1] || (s ? `${Math.round(s / 60)} min` : 'Senza tempo'));
 const names = (ids) => ids.map((id) => D.person(id).username).join(', ');
 function left(deadline) {
@@ -49,15 +51,22 @@ export async function openLobby(kind) {
     live.length ? D.h('div', { class: 'bg-list' }, D.h('div', { class: 'muted small', style: 'font-weight:700;margin:14px 0 6px' }, 'In corso'), live.map(row)) : D.h('p', { class: 'muted small center', style: 'margin-top:14px' }, 'Nessuna partita in corso: creane una!'),
     done.length ? D.h('div', { class: 'bg-list' }, D.h('div', { class: 'muted small', style: 'font-weight:700;margin:14px 0 6px' }, 'Finite di recente'), done.map(row)) : null);
 }
-export async function newBoard(kind) {
+export async function newBoard(kind, { tutorial = false } = {}) {
   const M = await mod(kind);
   const me = D.S.me.id, others = [...D.S.members.keys()].filter((id) => id !== me); let picker = null;
   let chosen = [me], secs = null, opts = Object.fromEntries((M.options || []).map((o) => [o.key, o.def]));
+  let libera = false, scade = 60, muro = true; // 📣 stanza libera: entra chi vuole della cerchia
   const body = D.h('div');
   const chip = (label, on, onclick) => D.h('button', { type: 'button', class: 'chip' + (on ? ' on' : ''), onclick }, label);
   function draw() {
     picker?.aggiorna();
     fill(body,
+      D.h('div', { class: 'bg-modo' },
+        chip('👥 Scelgo io chi gioca', !libera, () => { libera = false; scade = 60; draw(); }),
+        chip('📣 Libera in chat: entra chi vuole', libera, () => { libera = true; scade = 15; chosen = [me]; draw(); })),
+      D.h('button', { type: 'button', class: 'bg-come', onclick: () => guida() }, '❓ Come funziona la stanza libera'),
+      libera ? D.h('div', { class: 'field' }, D.h('p', { class: 'muted small', style: 'margin:4px 0' }, `La partita compare in chat${muro ? ' e nel Muro' : ''}: chi vuole tocca «🙋 Entro!». Si parte quando siete in ${M.max} o allo scadere del tempo (servono almeno ${M.min} giocatori).`),
+        D.h('label', { class: 'bg-check' }, D.h('input', { type: 'checkbox', checked: muro, onchange: (e) => { muro = e.target.checked; draw(); } }), ' 📣 Mettila anche nel Muro, in cima per tutta la cerchia')) :
       D.h('div', { class: 'field' }, D.h('label', {}, `Chi gioca? (da ${M.min} a ${M.max}, l'ordine è quello di scelta)`),
         D.h('div', { class: 'row wrap', style: 'gap:6px;margin-bottom:6px' }, chosen.map((id) => chip(`${D.person(id).avatar} ${id === me ? 'Io' : D.person(id).username}`, true, () => { if (id !== me) { chosen.splice(chosen.indexOf(id), 1); draw(); } }))),
         (picker ||= cercaAmici({ h: D.h, persone: others.map((id) => D.person(id)).map((p, k) => ({ ...p, id: others[k] })),
@@ -66,19 +75,36 @@ export async function newBoard(kind) {
           extra: () => [chip('📨 Invita chi non c\'è', false, () => D.inviteOutside(kind, `${M.emoji} ${M.name}`))] })).el,
         D.h('div', { class: 'muted small', style: 'margin-top:4px' }, 'Chi entra col tuo link arriva nella cerchia e compare qui tra i giocatori.')),
       D.h('div', { class: 'bg-sels' },
+        selRow(libera ? '⏳ La stanza resta aperta' : '⏳ Tempo per accettare', scade, SCADE, (v) => { scade = v; draw(); }, scade ? (libera ? 'poi si parte con chi è entrato' : 'poi si parte con chi ha accettato') : 'si aspetta tutti'),
         selRow('⏱️ Tempo per turno', secs, TEMPI, (v) => { secs = v; draw(); }, secs ? 'chi non gioca in tempo può essere saltato' : 'ognuno gioca quando può'),
         (M.options || []).map((o) => selRow(o.label, opts[o.key], o.choices, (v) => { opts[o.key] = v; draw(); }))),
+      libera ? D.h('button', { class: 'btn block bg-apri', onclick: create }, '📣 Apri la stanza') :
       D.h('button', { class: 'btn block', disabled: chosen.length < M.min, onclick: create }, chosen.length < M.min ? `Scegli almeno ${M.min - chosen.length} ${M.min - chosen.length === 1 ? 'giocatore' : 'giocatori'}` : '🎲 Invia gli inviti'));
   }
   async function create() {
-    const state = { ...M.initialState(chosen, opts), _nome: `${M.emoji} ${M.name}` };
-    const { data: id, error } = await D.sb.rpc('bg_create', { p_circle: D.S.circleId, p_kind: kind, p_players: chosen, p_turn_secs: secs, p_state: state });
+    // nella stanza libera i giocatori non si sanno ancora: lo stato iniziale lo prepara il primo telefono quando si parte
+    const base = { _nome: `${M.emoji} ${M.name}`, _opts: opts }, state = libera ? { ...base, _rifare: true } : { ...M.initialState(chosen, opts), ...base };
+    const { data: id, error } = await D.sb.rpc('bg_create', { p_circle: D.S.circleId, p_kind: kind, p_players: libera ? [me] : chosen, p_turn_secs: secs, p_state: state, p_aperta: libera, p_scade_min: scade, p_min: M.min, p_max: M.max, p_muro: libera && muro });
     if (error) return D.toast(D.errMsg(error));
-    await D.sb.from('messages').insert({ circle_id: D.S.circleId, user_id: me, body: `${M.emoji} ${M.name}: nuova partita!`, board_id: id });
+    await D.sb.from('messages').insert({ circle_id: D.S.circleId, user_id: me, body: libera ? `${M.emoji} ${M.name}: stanza aperta, chi gioca? 🙋` : `${M.emoji} ${M.name}: nuova partita!`, board_id: id });
     D.closeSheet(); openBoard(id);
+  }
+  // 🧭 la guida alla stanza libera: parte da sola la prima volta, poi col pulsante «❓»
+  async function guida() {
+    const { tour } = await import('./tour.js?v=205');
+    if (!libera) { libera = true; scade = 15; chosen = [me]; draw(); }
+    tour([
+      { testo: `🎲 Vuoi giocare a ${M.name} in compagnia ma non sai chi è libero? Apri una stanza libera: entra chi vuole!` },
+      { dove: '.bg-modo .chip.on', testo: '📣 Scegli «Libera in chat»: la partita compare in chat e chiunque della cerchia può entrare con «🙋 Entro!».' },
+      { dove: '.bg-check', testo: '📣 Lascia la spunta e la tua sfida va anche nel Muro, in cima per tutta la cerchia: così la vedono tutti.' },
+      { dove: '.bg-sels .bg-selrow', testo: '⏳ Quanto resta aperta la stanza: allo scadere si parte con chi è entrato. Se siete già abbastanza, puoi partire prima.' },
+      { dove: '.bg-sels .bg-selrow:nth-child(2)', testo: '⏱️ Il tempo per turno: con 1 o 2 minuti nessuno vi tiene fermi. E se qualcuno blocca, dal menu ⋯ potete votare per buttarlo fuori 🗳️' },
+      { dove: '.bg-apri', testo: '✅ Tocca qui e la stanza è aperta. Buon divertimento!' },
+    ], { fine: () => { try { localStorage.setItem('guida-stanza', '1'); } catch {} } });
   }
   draw();
   D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, `${M.emoji} Nuova partita`), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')), body));
+  if (tutorial || !localStorage.getItem('guida-stanza')) setTimeout(guida, 450);
 }
 
 // menu a tendina piccolo: etichetta a sinistra, scelta a destra
@@ -128,11 +154,12 @@ export async function openBoard(id, local = null) {
   const ospite = !!(local?.rete && !local.rete.host);
   const root = D.h('div', { class: 'bg-root', 'data-apri': 'tavolo:' + id });
   document.body.append(root); document.body.style.overflow = 'hidden';
-  let g = null, M = null, secret = null, ticker = null, alive = true, uiState = {};
+  let g = null, M = null, secret = null, ticker = null, alive = true, uiState = {}, voti = [], rifacendo = false;
   let me = local?.io || D.S.me.id, copertina = false;
   const ch = local ? null : D.sb.channel('bg-' + id + Math.random())
     .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'board_games', filter: `id=eq.${id}` }, () => load())
-    .on('postgres_changes', { event: '*', schema: 'public', table: 'board_secrets', filter: `game_id=eq.${id}` }, () => load());
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'board_secrets', filter: `game_id=eq.${id}` }, () => load())
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'board_voti', filter: `game_id=eq.${id}` }, () => load());
   ch?.subscribe();
   // rete di sicurezza: se la connessione in tempo reale cade (iPhone, cambio wifi…) ogni 20 secondi ricontrollo chi tocca
   const guardia = local ? null : setInterval(async () => { if (!alive || document.visibilityState !== 'visible' || g?.status !== 'in_corso' || g.turn === me) return; const { data: v } = await D.sb.from('board_games').select('version,status').eq('id', id).maybeSingle(); if (alive && v && (v.version !== g.version || v.status !== g.status)) load(); }, 20000);
@@ -162,10 +189,19 @@ export async function openBoard(id, local = null) {
       }
       return;
     }
-    const [{ data }, { data: sec }] = await Promise.all([D.sb.from('board_games').select('*').eq('id', id).maybeSingle(), D.sb.from('board_secrets').select('data').eq('game_id', id).eq('user_id', me).maybeSingle()]);
+    const [{ data }, { data: sec }, { data: vt }] = await Promise.all([D.sb.from('board_games').select('*').eq('id', id).maybeSingle(), D.sb.from('board_secrets').select('data').eq('game_id', id).eq('user_id', me).maybeSingle(),
+      D.sb.from('board_voti').select('*').eq('game_id', id)]);
     if (!alive) return;
     if (!data) { fill(main, D.h('p', { class: 'center muted' }, 'Partita non trovata')); return; }
     g = data; secret = sec?.data || null; M = M || (await mod(g.kind));
+    voti = (vt || []).filter((v) => Date.now() - new Date(v.creato) < 120e3);
+    // 🔄 si parte con una squadra diversa da quella di partenza: il primo telefono rifà il tavolo per chi gioca davvero
+    if (g.status === 'in_corso' && g.state?._rifare && g.players.includes(me) && !rifacendo) {
+      rifacendo = true;
+      const { _nome, _opts } = g.state, nuovo = { ...M.initialState(g.players, _opts || {}), _nome, _opts };
+      const { error } = await D.sb.rpc('bg_rifai', { p_game: id, p_version: g.version, p_state: nuovo });
+      rifacendo = false; if (error) D.toast(D.errMsg(error)); return load();
+    }
     render();
   }
   async function move(state, nextTurn, extra = {}) {
@@ -197,15 +233,17 @@ export async function openBoard(id, local = null) {
     turnBuzz();
     if (!g || !M) return;
     const st = g.status, must = st === 'invito' && g.players.includes(me) && !g.accepted.includes(me);
+    const aperta = st === 'invito' && g.aperta, dentro = g.players.includes(me), mio = g.created_by === me;
+    const vivi = g.players.filter((p) => !(g.state.abbandoni || []).includes(p));
     const expired = st === 'in_corso' && g.turn_deadline && new Date(g.turn_deadline) < Date.now() && g.turn !== me && g.players.includes(me);
     fill(head,
       D.h('button', { class: 'topo-x', 'aria-label': 'Chiudi', onclick: closeBoard }, '✕'),
       D.h('div', { class: 'bg-title' }, D.h('b', {}, `${M.emoji} ${M.name}`), D.h('span', {}, local ? (local.modo === 'passa' ? '📱 passa il telefono' : local.rete ? '📶 amici vicini · senza punti' : '🤖 contro il computer') : tempoLabel(g.turn_secs))),
       D.h('button', { class: 'bg-menu', onclick: menu }, '⋯'));
     const players = D.h('div', { class: 'bg-players' }, g.players.map((pid, i) => {
-      const P = person(pid), on = st === 'in_corso' && g.turn === pid, out = (g.state.abbandoni || []).includes(pid) || (M.isOut?.(g.state, pid));
-      return D.h('div', { class: 'bg-pl' + (on ? ' on' : '') + (out ? ' out' : ''), style: M.color ? `--pc:${M.color(g.state, pid, i)}` : '' },
-        D.avatarEl(P, 'sm'), D.h('span', {}, P.username), M.badge?.(g.state, pid, i) || null,
+      const P = person(pid), on = st === 'in_corso' && g.turn === pid, vuoto = !!g.state._rifare, out = (g.state.abbandoni || []).includes(pid) || (!vuoto && M.isOut?.(g.state, pid));
+      return D.h('div', { class: 'bg-pl' + (on ? ' on' : '') + (out ? ' out' : ''), style: M.color && !vuoto ? `--pc:${M.color(g.state, pid, i)}` : '' },
+        D.avatarEl(P, 'sm'), D.h('span', {}, P.username), (!vuoto && M.badge?.(g.state, pid, i)) || null,
         on && g.turn_deadline ? D.h('small', { class: 'bg-left' }, `⏱️ ${left(g.turn_deadline)}`) : null,
         st === 'invito' ? D.h('small', {}, g.accepted.includes(pid) ? '✅' : '⏳') : null);
     }));
@@ -216,7 +254,15 @@ export async function openBoard(id, local = null) {
         D.h('div', { class: 'row', style: 'gap:8px;margin-top:8px' },
           D.h('button', { class: 'btn', onclick: async () => { const { error } = await D.sb.rpc('bg_respond', { p_game: id, p_accept: true }); if (error) D.toast(D.errMsg(error)); load(); } }, '✅ Gioco!'),
           D.h('button', { class: 'btn plain', onclick: async () => { await D.sb.rpc('bg_respond', { p_game: id, p_accept: false }); load(); } }, 'No, grazie'))) : null,
-      st === 'invito' && !must ? D.h('div', { class: 'bg-wait' }, `⏳ Aspettiamo che accettino tutti (${g.accepted.length}/${g.players.length})`) : null,
+      aperta && !dentro ? D.h('div', { class: 'card bg-invite' }, D.h('b', {}, `📣 Stanza aperta di ${person(g.created_by).username}`),
+        D.h('div', { class: 'muted small' }, `${g.players.length}/${g.max_players || M.max} giocatori${g.invito_scade ? ` · si parte tra ${left(g.invito_scade)}` : ''}`),
+        D.h('button', { class: 'btn', style: 'margin-top:8px', onclick: async () => { const { error } = await D.sb.rpc('bg_entra', { p_game: id }); if (error) D.toast(D.errMsg(error)); load(); } }, '🙋 Entro!')) : null,
+      st === 'invito' && !must && dentro ? D.h('div', { class: 'bg-wait' }, aperta ? `📣 Stanza aperta: ${g.players.length}/${g.max_players || M.max} giocatori` : `⏳ Aspettiamo che accettino (${g.accepted.length}/${g.players.length})`,
+        g.invito_scade ? D.h('div', { class: 'small' }, `⏳ si parte tra ${left(g.invito_scade)} con chi c'è (minimo ${g.min_players})`) : null,
+        mio && g.accepted.length >= g.min_players ? D.h('button', { class: 'btn small', style: 'margin-top:6px', onclick: async () => { const { error } = await D.sb.rpc('bg_avvia', { p_game: id }); if (error) D.toast(D.errMsg(error)); load(); } }, `▶️ Si parte adesso in ${g.accepted.length}`) : null,
+        aperta && !mio ? D.h('button', { class: 'btn small plain', style: 'margin-top:6px', onclick: async () => { const { error } = await D.sb.rpc('bg_esci_stanza', { p_game: id }); if (error) D.toast(D.errMsg(error)); else D.toast('Sei uscito dalla stanza 👋'); load(); } }, '🚪 Esco dalla stanza') : null) : null,
+      st === 'in_corso' && g.state._rifare ? D.h('div', { class: 'bg-wait' }, '🎲 Preparo il tavolo…') : null,
+      votoBox(vivi),
       st === 'annullata' || st === 'rifiutata' ? D.h('div', { class: 'bg-wait' }, st === 'annullata' ? 'Partita annullata' : 'Qualcuno ha rifiutato l\'invito') : null,
       expired ? D.h('button', { class: 'btn block ghost', style: 'margin:6px 0', onclick: async () => {
         const res = M.skip ? M.skip(g.state, ctx) : { state: g.state, turn: ctx.nextAfter(g.turn) };
@@ -228,6 +274,7 @@ export async function openBoard(id, local = null) {
         local?.rete?.host && local.rete.rivincita ? D.h('button', { class: 'btn small', style: 'margin-left:8px', onclick: () => local.rete.rivincita() }, '🔁 Rivincita') : null) : null,
       local?.rete?.avviso ? D.h('div', { class: 'bg-wait' }, local.rete.avviso) : null,
       area);
+    if (g.state._rifare) return; // stanza libera: il tavolo si prepara quando si parte
     try { M.view(area, ctx); } catch (e) { console.error(e); fill(area, D.h('p', { class: 'muted' }, 'Errore nel disegnare la partita: ' + e.message)); }
     if (copertina) {
       const P = person(me);
@@ -237,25 +284,52 @@ export async function openBoard(id, local = null) {
           D.h('button', { class: 'btn block' }, `Sono ${P.username}, vai!`))));
     }
   }
-  async function esci() {
+  // 🚪 uscire (chi = me) o far uscire chi ha perso il voto (chi = un altro)
+  async function esci(chi = me) {
+    const fuori0 = chi !== me;
     let n = JSON.parse(JSON.stringify(g.state));
-    n.abbandoni = [...(n.abbandoni || []), me];
-    n.log = [...(n.log || []), `🚪 ${person(me).username} è uscito dalla partita.`];
+    n.abbandoni = [...(n.abbandoni || []), chi];
+    n.log = [...(n.log || []), fuori0 ? `🗳️ ${person(chi).username} è stato buttato fuori col voto.` : `🚪 ${person(me).username} è uscito dalla partita.`];
     let consigliato; // es. Affari: le sue vie tornano alla banca, e se c'era un'asta decide lei a chi tocca
-    if (M.abbandona) { const r = M.abbandona(n, me, g); if (r?.state) { n = r.state; consigliato = r.turn; } else if (r) n = r; }
+    if (M.abbandona) { const r = M.abbandona(n, chi, g); if (r?.state) { n = r.state; consigliato = r.turn; } else if (r) n = r; }
     const vivi = g.players.filter((p) => !n.abbandoni.includes(p) && !M.isOut?.(n, p));
     let turn = g.turn, finita = vivi.length <= 1;
     if (!finita && consigliato && !n.abbandoni.includes(consigliato)) turn = consigliato;
-    else if (!finita && g.turn === me) {
+    else if (!finita && g.turn === chi) {
       const fuori = g.players.filter((p) => M.isOut?.(n, p));
       let res = null; try { res = M.skip ? M.skip(n, { ...ctx, get g() { return { ...g, state: n }; } }) : null; } catch { res = null; }
       if (res?.state) n = res.state;
-      turn = res?.turn && !n.abbandoni.includes(res.turn) ? res.turn : ctx.nextAfter(me, fuori);
+      turn = res?.turn && !n.abbandoni.includes(res.turn) ? res.turn : ctx.nextAfter(chi, fuori);
     }
-    const { error } = await D.sb.rpc('bg_leave', { p_game: id, p_version: g.version, p_state: n, p_turn: finita ? null : turn, p_finita: finita, p_winner: finita ? vivi[0] || null : null });
+    const args = { p_game: id, p_version: g.version, p_state: n, p_turn: finita ? null : turn, p_finita: finita, p_winner: finita ? vivi[0] || null : null };
+    const { error } = await D.sb.rpc(fuori0 ? 'bg_caccia' : 'bg_leave', fuori0 ? { ...args, p_target: chi } : args);
     if (error) { D.toast(D.errMsg(error)); return load(); }
-    D.sb.from('messages').insert({ circle_id: g.circle_id, user_id: me, body: `${M.emoji} ${M.name}: ${person(me).username} è uscito dalla partita${finita && vivi[0] ? `, vince ${person(vivi[0]).username}! 🏆` : '.'}`, board_id: id }).then(() => {});
+    D.sb.from('messages').insert({ circle_id: g.circle_id, user_id: me, body: `${M.emoji} ${M.name}: ${person(chi).username} ${fuori0 ? 'è stato buttato fuori col voto 🗳️' : 'è uscito dalla partita'}${finita && vivi[0] ? `, vince ${person(vivi[0]).username}! 🏆` : '.'}`, board_id: id }).then(() => {});
+    if (fuori0) { D.toast(`🗳️ ${person(chi).username} è fuori: si continua!`); return load(); }
     D.toast('Sei uscito dalla partita 👋'); closeBoard();
+  }
+  // 🗳️ votazione per buttare fuori chi blocca: dura 2 minuti, serve più della metà degli altri
+  async function vota(target, si = true) {
+    const { data, error } = await D.sb.rpc('bg_vota_fuori', { p_game: id, p_target: target, p_si: si });
+    if (error) { D.toast(D.errMsg(error)); return load(); }
+    if (data?.fuori) return esci(target);
+    if (si && voti.every((v) => v.target !== target)) D.sb.from('messages').insert({ circle_id: g.circle_id, user_id: me, body: `${M.emoji} ${M.name}: 🗳️ votazione per buttare fuori ${person(target).username} (2 minuti)`, board_id: id }).then(() => {});
+    load();
+  }
+  function votoBox(vivi) {
+    if (local || g.status !== 'in_corso') return null;
+    const bersagli = [...new Set(voti.map((v) => v.target))].filter((t) => vivi.includes(t));
+    return bersagli.map((t) => {
+      const vt = voti.filter((v) => v.target === t), si = vt.filter((v) => v.si && vivi.includes(v.voter)).length, serve = Math.floor((vivi.length - 1) / 2) + 1;
+      const mioVoto = vt.find((v) => v.voter === me), fine = new Date(Math.min(...vt.map((v) => +new Date(v.creato)))) .getTime() + 120e3;
+      const resta = Math.max(0, Math.ceil((fine - Date.now()) / 1000));
+      return D.h('div', { class: 'bg-voto' + (t === me ? ' io' : '') },
+        D.h('b', {}, t === me ? '🗳️ Stanno votando per buttarti fuori: gioca la tua mossa!' : `🗳️ Buttare fuori ${person(t).username}?`),
+        D.h('div', { class: 'small bg-voto-t', 'data-fine': fine, 'data-testo': `👍 ${si} su ${serve} che servono` }, `👍 ${si} su ${serve} che servono · ⏱️ ${Math.floor(resta / 60)}:${String(resta % 60).padStart(2, '0')}`),
+        t !== me && vivi.includes(me) ? D.h('div', { class: 'row', style: 'gap:6px;margin-top:6px' },
+          D.h('button', { class: 'btn small' + (mioVoto?.si ? '' : ' ghost'), onclick: () => vota(t, true) }, '👍 Sì, fuori'),
+          D.h('button', { class: 'btn small' + (mioVoto && !mioVoto.si ? '' : ' ghost'), onclick: () => vota(t, false) }, '👎 No, aspettiamo')) : null);
+    });
   }
   function menu() {
     const mine = g.created_by === me;
@@ -264,6 +338,10 @@ export async function openBoard(id, local = null) {
       g.state.log?.length ? D.h('details', { class: 'bg-log' }, D.h('summary', {}, `📜 Cronaca (${g.state.log.length})`), D.h('div', {}, g.state.log.slice().reverse().slice(0, 80).map((l) => D.h('p', {}, l)))) : null,
       local && !local.rete ? D.h('button', { class: 'btn block ghost', onclick: () => { D.closeSheet(); closeBoard(); try { localStorage.removeItem(LS(local.kind, local.modo)); } catch {} (local.modo === 'passa' ? passaSetup : botSetup)(local.kind); } }, local.modo === 'passa' ? '🆕 Nuova partita' : '🆕 Ricomincia col computer') : null,
       local?.rete?.host ? D.h('div', {}, (local.rete.persi?.() || []).map((pid) => D.h('button', { class: 'btn block ghost', onclick: () => { local.botAl = [...(local.botAl || []), pid]; D.closeSheet(); load(); } }, `🤖 Fai giocare il computer al posto di ${person(pid).username}`))) : null,
+      // 🗳️ votare per buttare fuori chi blocca la partita
+      !local && g.status === 'in_corso' && g.players.includes(me) && !(g.state.abbandoni || []).includes(me) ? D.h('details', { class: 'bg-log' }, D.h('summary', {}, '🗳️ Vota per buttare fuori qualcuno'),
+        D.h('p', { class: 'muted small' }, 'Se qualcuno blocca la partita: il voto dura 2 minuti e serve più della metà degli altri. In due, si può solo se è fermo al suo turno da almeno 3 minuti.'),
+        g.players.filter((p) => p !== me && !(g.state.abbandoni || []).includes(p) && !M.isOut?.(g.state, p)).map((p) => D.h('button', { class: 'btn block ghost', style: 'margin-top:6px', onclick: () => { D.closeSheet(); vota(p, true); } }, `🗳️ Fuori ${person(p).username}`))) : null,
       // 🚪 chiunque può uscire: la partita continua senza di lui (o finisce, se resta uno solo)
       !local && g.status === 'in_corso' && g.players.includes(me) && !(g.state.abbandoni || []).includes(me) ? D.h('button', { class: 'btn block ghost', onclick: async () => {
         const altri = g.players.filter((p) => p !== me && !(g.state.abbandoni || []).includes(p) && !M.isOut?.(g.state, p));
@@ -281,7 +359,10 @@ export async function openBoard(id, local = null) {
       } }, '🗑️ Annulla la partita') : null,
       D.h('button', { class: 'btn block', style: 'margin-top:8px', onclick: D.closeSheet }, 'Chiudi')));
   }
-  ticker = setInterval(() => { if (g?.turn_deadline) { const el = head.parentElement?.querySelector('.bg-pl.on .bg-left'); if (el) el.textContent = `⏱️ ${left(g.turn_deadline)}`; } }, 1000);
+  ticker = setInterval(() => {
+    if (g?.status === 'invito' && g.invito_scade) render();
+    root.querySelectorAll('.bg-voto-t').forEach((e) => { const r = Math.max(0, Math.ceil((+e.dataset.fine - Date.now()) / 1000)); e.textContent = `${e.dataset.testo} · ⏱️ ${Math.floor(r / 60)}:${String(r % 60).padStart(2, '0')}`; if (!r) { voti = voti.filter((v) => Date.now() - new Date(v.creato) < 120e3); render(); } });
+    if (g?.turn_deadline) { const el = head.parentElement?.querySelector('.bg-pl.on .bg-left'); if (el) el.textContent = `⏱️ ${left(g.turn_deadline)}`; } }, 1000);
   fill(main, D.h('p', { class: 'center muted', style: 'margin-top:40px' }, 'Carico la partita…'));
   load();
   return view;
@@ -324,19 +405,22 @@ export async function passaSetup(kind) {
 export const GIOCHI_TAVOLO = Object.keys(MODS);
 
 /* ---------------- scheda in chat ---------------- */
+export async function entraStanza(id) { const { error } = await D.sb.rpc('bg_entra', { p_game: id }); if (error) { D.toast(D.errMsg(error)); return false; } openBoard(id); return true; }
 export function boardChatCard(id) {
   const box = D.h('div', { class: 'chess-card' }, D.h('p', { class: 'muted small' }, '🎲 Carico la partita…'));
   (async () => {
     const { data: g } = await D.sb.from('board_games').select('*').eq('id', id).maybeSingle();
     if (!g) return fill(box, D.h('p', { class: 'muted small' }, '🎲 Partita non più disponibile'));
     const M = await mod(g.kind), me = D.S.me.id, must = g.status === 'invito' && g.players.includes(me) && !g.accepted.includes(me);
-    const stato = g.status === 'invito' ? `⏳ Inviti: ${g.accepted.length}/${g.players.length}` : g.status === 'in_corso' ? (g.turn === me ? '👉 Tocca a te!' : `Tocca a ${D.person(g.turn)?.username}`) : g.status === 'finita' ? (g.winner ? `🏆 Ha vinto ${D.person(g.winner).username}` : '🏁 Finita') : 'Chiusa';
+    const aperta = g.status === 'invito' && g.aperta, dentro = g.players.includes(me);
+    const stato = aperta ? `📣 Stanza aperta: ${g.players.length}/${g.max_players || M.max}${g.invito_scade ? ` · si parte tra ${left(g.invito_scade)}` : ''}` : g.status === 'invito' ? `⏳ Inviti: ${g.accepted.length}/${g.players.length}${g.invito_scade ? ` · scade tra ${left(g.invito_scade)}` : ''}` : g.status === 'in_corso' ? (g.turn === me ? '👉 Tocca a te!' : `Tocca a ${D.person(g.turn)?.username}`) : g.status === 'finita' ? (g.winner ? `🏆 Ha vinto ${D.person(g.winner).username}` : '🏁 Finita') : 'Chiusa';
     fill(box,
       D.h('div', { class: 'cc-head' }, D.h('b', {}, `${M.emoji} ${M.name}`), D.h('span', { class: 'muted small' }, tempoLabel(g.turn_secs))),
       D.h('div', { class: 'bg-card-avs' }, g.players.map((pid) => D.avatarEl(D.person(pid), 'sm'))),
       D.h('div', { class: 'cc-status' + ((g.status === 'in_corso' && g.turn === me) || must ? ' me' : '') }, stato),
       D.h('div', { class: 'row wrap', style: 'margin-top:8px;gap:6px' },
         must ? D.h('button', { class: 'btn small', onclick: async () => { const { error } = await D.sb.rpc('bg_respond', { p_game: id, p_accept: true }); if (error) D.toast(D.errMsg(error)); openBoard(id); } }, '✅ Gioco!') : null,
+        aperta && !dentro ? D.h('button', { class: 'btn small', onclick: async () => { const { error } = await D.sb.rpc('bg_entra', { p_game: id }); if (error) D.toast(D.errMsg(error)); openBoard(id); } }, '🙋 Entro!') : null,
         D.h('button', { class: 'btn small ghost', onclick: () => openBoard(id) }, g.status === 'in_corso' ? 'Apri la partita' : 'Guarda')));
   })();
   return box;
