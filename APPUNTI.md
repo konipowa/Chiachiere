@@ -44,3 +44,8 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - idee/kit3d.md — kit 3D (three.js + modelli Kenney Mini) e regole per i giochi 3D
 - idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app
+
+## ⚠️ Due sessioni pubblicano sullo stesso repo (15 dic 2026)
+Dal 13 al 15 dicembre due sessioni di Claude hanno pubblicato in parallelo: i push di una venivano rifiutati in silenzio
+(Astro nuovo, fix chat e Pollaio non erano online). Unite il 15/12 nella versione 201.
+Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubblica.sh ora si ferma da solo se trova lavoro nuovo online.

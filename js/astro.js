@@ -1,7 +1,9 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=201';
-import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=201';
+import { beep, noise, audio } from './retro/core.js?v=202';
+import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=202';
+import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=202';
+import { musicaBattaglia } from './astro-musica.js?v=202';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -70,7 +72,7 @@ function buildSprites() {
   SPR.P = pw('#ff9f1a', 'P'); SPR.S = pw('#2f9bff', 'S'); SPR.B = pw('#23c26b', 'B');
   // nebulose dello sfondo
   SPR.neb = ['#3a1a6a', '#0a3a6a', '#5a1440'].map((c) => make(400, 400, (x) => { const g = x.createRadialGradient(200, 200, 0, 200, 200, 200); g.addColorStop(0, c); g.addColorStop(1, 'rgba(0,0,0,0)'); x.globalAlpha = 0.55; x.fillStyle = g; x.fillRect(0, 0, 400, 400); }));
-  costruisci(SPR, make, S); // navi, nemici e boss nuovi
+  costruisci(SPR, make, S); costruisciMissioni(SPR, make, S); // navi, nemici, boss e oggetti delle missioni
   SPR.planet = make(220, 220, (x) => {
     const g = x.createRadialGradient(80, 70, 10, 110, 110, 100); g.addColorStop(0, '#9ad0ff'); g.addColorStop(0.6, '#3a5ab0'); g.addColorStop(1, '#0a1030');
     x.fillStyle = g; x.beginPath(); x.arc(110, 110, 100, 0, TAU); x.fill();
@@ -97,6 +99,7 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
   const NV = NAVI[config.nave] || NAVI.freccia, naveK = NAVI[config.nave] ? config.nave : 'freccia', ARMA = config.arma || 'blaster', MD = { cannoni: 0, cadenza: 0, scafo: 0, ricarica: 0, ...(config.mod || {}) };
   const AB = NV.abil ? ABIL[NV.abil] : null, abCarica = AB ? Math.round(AB.carica * (1 - 0.1 * MD.ricarica)) : 0;
   const DANNO = NV.danno * (1 + 0.1 * MD.cannoni), CAD = 1 - 0.08 * MD.cadenza;
+  const MIS = config.missione ? MISSIONE[config.missione] : null; // 🎖️ modalità storia
   const root = document.createElement('div');
   root.className = 'as-root';
   root.innerHTML = `<canvas></canvas>
@@ -104,9 +107,12 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     <div class="as-paused"><div class="as-card"><div class="as-big">⏸ PAUSA</div><button class="btn block as-resume" style="margin-top:14px">▶️ Riprendi</button></div></div>
     <button class="as-bomb" aria-label="Bomba">💥<span>2</span></button>
     ${AB ? `<button class="as-abil" aria-label="${AB.n}"><i></i><b>${AB.ico}</b><small>${AB.n}</small></button>` : ''}
+    <div class="as-obj"></div><div class="as-radio"></div><div class="as-brief"></div>
     <div class="as-over"></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
   const cv = root.querySelector('canvas'), ctx = cv.getContext('2d');
+  const mus = musicaBattaglia(); // 🔥 musica grintosa in partita (Kamy)
+  root.addEventListener('pointerdown', () => mus.vol(audio.on), { once: true });
   // col telefono in verticale il mondo di gioco viene ruotato: la nave sta in basso e i nemici arrivano dall'alto
   let W = 300, H = 420, scale = 1, offY = 0, dpr = 1, rot = false;
   function resize() {
@@ -123,18 +129,19 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
   let st, raf = 0, last = performance.now(), alive = true, paused = false;
   const stars = [0, 1, 2].map((l) => Array.from({ length: 50 + l * 30 }, () => ({ x: Math.random() * 2000, y: Math.random() * 420, s: Math.random() })));
   function newGame(rip = null) {
+    mus.pausa(false);
     st = { ab: { on: 0, cd: 0 }, beams: [], bolts: [], slowAcc: 0, bossKills: 0, laserT: 0, t: 0, score: 0, mult: 1, multT: 0, lives: NV.vite, bombs: 2, wave: 0, waveT: 0, spawnQ: [], ship: { x: 50, y: H / 2, vx: 0, vy: 0, inv: 120, shield: MD.scafo, lvl: 1, fire: 0, missile: 0 },
       shots: [], ebul: [], foes: [], parts: [], rings: [], pows: [], texts: [], shake: 0, boss: null, over: false, flash: 0, banner: null, bgX: 0, kills: 0, killsWave: 0, dead: 0 };
     if (rip) { // ↩️ partita ripresa: stessi punti e stessa difficoltà dell'ondata, si parte in pausa
       st.score = rip.score || 0; st.wave = Math.max(0, (rip.wave || 1) - 1); st.lives = rip.lives || 3; st.bombs = rip.bombs ?? 2; st.ship.lvl = rip.lvl || 3;
     }
-    nextWave();
+    if (MIS) { st.giaVisto = misVista; misVista = true; st.wave = MIS.onda; MIS.setup(api); briefing(); } else nextWave();
     root.querySelector('.as-over').classList.remove('on');
     updHud();
     if (rip) { root.querySelector('.as-paused .as-big').textContent = `↩️ RIPRESA · ONDATA ${st.wave}`; setPause(true); }
   }
   // salvataggio automatico a ogni ondata: se esci per sbaglio (tasto indietro, chiamata…) la riprendi da qui
-  function salva() { try { if (st && !st.over && st.wave > 1) localStorage.setItem('astro-salvata', JSON.stringify({ score: st.score, wave: st.wave, lives: st.lives, bombs: st.bombs, lvl: st.ship.lvl, t: Date.now() })); } catch {} }
+  function salva() { if (MIS) return; try { if (st && !st.over && st.wave > 1) localStorage.setItem('astro-salvata', JSON.stringify({ score: st.score, wave: st.wave, lives: st.lives, bombs: st.bombs, lvl: st.ship.lvl, t: Date.now() })); } catch {} }
   const banner = (t, sub = '', dur = 140) => (st.banner = { t, sub, life: dur, dur });
 
   /* ---------- ondate ---------- */
@@ -247,14 +254,14 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
       for (let i = 0; i < 6; i++) setTimeout(() => alive && explode(f.x + rnd(-60, 60), f.y + rnd(-50, 50), true), i * 150);
       st.pows.push({ k: 'P', x: f.x, y: f.y - 30, t: 0 }, { k: 'S', x: f.x, y: f.y + 30, t: 0 }, { k: 'B', x: f.x + 30, y: f.y, t: 0 });
       st.ebul = [];
-      setTimeout(() => alive && st && !st.over && nextWave(), 2500);
+      if (!MIS) setTimeout(() => alive && st && !st.over && nextWave(), 2500);
     }
     if (f.grp && --f.grp.left === 0) { st.pows.push({ k: Math.random() < 0.8 ? 'P' : 'S', x: f.x, y: f.y, t: 0 }); popText(f.x, f.y - 24, 'SQUADRIGLIA!', '#6dff9a'); }
     else if (f.drop) st.pows.push({ k: f.drop, x: f.x, y: f.y, t: 0 });
     else if (Math.random() < 0.03) { const r = Math.random(); st.pows.push({ k: r < 0.5 ? 'P' : r < 0.85 ? 'B' : 'S', x: f.x, y: f.y, t: 0 }); }
   }
   function enemyShot(x, y, ang, sp = 2.6, alt = false) { st.ebul.push({ x, y, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, alt }); }
-  const aim = (x, y) => Math.atan2(st.ship.y - y, st.ship.x - x);
+  const aim = (x, y) => { const b = st.bers || st.ship; return Math.atan2(b.y - y, b.x - x); };
 
   function hurtShip() {
     const s = st.ship;
@@ -274,6 +281,7 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
 
   /* ---------- aggiornamento ---------- */
   function update() {
+    if (st.briefing) { st.bgX += 0.6; return; }
     st.t++;
     const s = st.ship;
     st.bgX += 0.6;
@@ -302,7 +310,8 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     // ondate
     if (!lento) st.waveT++;
     while (st.spawnQ.length && st.spawnQ[0].at <= st.waveT) spawn(st.spawnQ.shift());
-    if (!st.spawnQ.length && !st.boss && !st.foes.length && st.wave % 5 !== 0 && !st.over) { st.score += 500 * st.wave; popText(W / 2, H / 2 + 40, `BONUS ONDATA +${500 * st.wave}`, '#6dff9a'); nextWave(); }
+    if (MIS) { if (st.fine) { st.spawnQ = []; st.ship.inv = Math.max(st.ship.inv, 30); if (++st.fine.t === 150) finale(); } else if (!st.over) MIS.update(api); }
+    else if (!st.spawnQ.length && !st.boss && !st.foes.length && st.wave % 5 !== 0 && !st.over) { st.score += 500 * st.wave; popText(W / 2, H / 2 + 40, `BONUS ONDATA +${500 * st.wave}`, '#6dff9a'); nextWave(); }
     // colpi
     for (const b of st.shots) {
       if (b.homing) { let tgt = null, bd = 1e9; for (const f of st.foes) { const d = Math.hypot(f.x - b.x, f.y - b.y); if (d < bd && f.x > b.x) { bd = d; tgt = f; } } if (tgt) { const a = Math.atan2(tgt.y - b.y, tgt.x - b.x); b.vx += Math.cos(a) * 0.6; b.vy += Math.sin(a) * 0.6; const v = Math.hypot(b.vx, b.vy); b.vx *= 7 / v; b.vy *= 7 / v; } if (st.t % 2) st.parts.push({ x: b.x, y: b.y, vx: 0, vy: 0, life: 12, max: 12, spr: SPR.spark, s: 0.4 }); }
@@ -442,6 +451,7 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     // potenziamenti
     for (const p of st.pows) { const sc = 1 + Math.sin(p.t * 0.15) * 0.08; ctx.drawImage(SPR[p.k], p.x - 22 * sc, p.y - 22 * sc, 44 * sc, 44 * sc); }
     // nemici
+    MIS?.draw?.(ctx, api);
     for (const f of st.foes) {
       const B = f.k === 'boss' ? f.bk : null, sp = SPR[B && B !== 'madre' ? B : f.k], w = sp.width / 3, h = sp.height / 3;
       if (B === 'kraken') { // tentacoli che ondeggiano
@@ -519,6 +529,8 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     if (AB) { const el = root.querySelector('.as-abil'), on = st.ab.on > 0; el.classList.toggle('attiva', on); el.classList.toggle('pronta', !on && st.ab.cd === 0); el.querySelector('i').style.height = `${on ? (st.ab.on / AB.dura) * 100 : (1 - st.ab.cd / abCarica) * 100}%`; el.querySelector('small').textContent = on ? `${Math.ceil(st.ab.on / 60)} s` : st.ab.cd ? `${Math.ceil(st.ab.cd / 60)} s` : AB.n; }
   }
   function gameOver() {
+    mus.pausa(true);
+    if (MIS) { if (!st.fine) st.fine = { vinto: false, testo: 'La tua nave è stata abbattuta…', t: 150 }; return finale(); }
     const rec = st.score > best;
     if (rec) best = st.score;
     onEnd?.(st.score, rec, st.wave, { boss: st.bossKills, nemici: st.kills });
@@ -533,6 +545,45 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     el.querySelector('.as-quit').onclick = close;
   }
 
+  /* ---------- 🎖️ missioni: ologramma del capitano, radio, fine ---------- */
+  const scrivi = (el, testo, dopo) => { let i = 0; clearInterval(el._t); el.textContent = ''; el._t = setInterval(() => { el.textContent = testo.slice(0, ++i); if (i % 2 === 0) beep(1200 + Math.random() * 400, 0.015, 'square', 0.006); if (i >= testo.length) { clearInterval(el._t); dopo?.(); } }, 22); return () => { clearInterval(el._t); el.textContent = testo; dopo?.(); }; };
+  function briefing() {
+    st.briefing = true; const el = root.querySelector('.as-brief');
+    el.innerHTML = `<div class="ab-card"><div class="ab-capo">${CAPO}</div><div class="ab-raggio"></div><div class="ab-nome">CAPITANO BORA · in collegamento</div>
+      <div class="ab-tit">${MIS.ico} ${MIS.n}</div><div class="ab-testo"></div><div class="ab-pass"></div><button class="ab-ok">Avanti ▸</button></div>`;
+    el.classList.add('on'); snd.power();
+    const testo = el.querySelector('.ab-testo'), ok = el.querySelector('.ab-ok'), pass = el.querySelector('.ab-pass'); let i = 0, salta = null;
+    if (st.giaVisto) i = MIS.intro.length - 1; // rigiocando si salta il discorso
+    const riga = () => { pass.textContent = `${i + 1} / ${MIS.intro.length}`; ok.textContent = i === MIS.intro.length - 1 ? '🚀 Pronto!' : 'Avanti ▸'; salta = scrivi(testo, MIS.intro[i], () => (salta = null)); };
+    ok.onclick = () => { if (salta) return salta(); if (++i < MIS.intro.length) return riga(); el.classList.remove('on'); st.briefing = false; banner(MIS.n.toUpperCase(), 'missione iniziata', 140); radio('Buona fortuna, marinaio. Io ti guardo da qui.'); };
+    riga();
+  }
+  let radioT = 0, misVista = false;
+  function radio(testo) {
+    const el = root.querySelector('.as-radio'); if (el.dataset.t === testo && el.classList.contains('on')) return; el.dataset.t = testo; clearTimeout(radioT);
+    el.innerHTML = `<div class="ar-capo">${CAPO}</div><div class="ar-t"><b>Cap. Bora</b><span></span></div>`; el.classList.add('on');
+    scrivi(el.querySelector('span'), testo); beep(880, 0.08, 'sine', 0.03); beep(1320, 0.08, 'sine', 0.03, 0, 0.09);
+    radioT = setTimeout(() => el.classList.remove('on'), 2600 + testo.length * 40);
+  }
+  const hudObj = (t) => { const el = root.querySelector('.as-obj'); if (el.textContent !== t) el.textContent = t; };
+  function vinci(stelle, testo) { if (st.fine) return; st.fine = { vinto: true, stelle, testo, t: 0 }; st.ebul = []; banner('MISSIONE COMPIUTA!', '⭐'.repeat(stelle), 160); snd.power(); for (const f of st.foes) if (!f.dead && f.k !== 'boss') hitFoe(f, 999, f.x, f.y); }
+  function perdi(testo) { if (st.fine) return; st.fine = { vinto: false, testo, t: 0 }; banner('MISSIONE FALLITA', '', 160); snd.hurt(); const o = st.esc || st.staz; if (o) for (let i = 0; i < 5; i++) setTimeout(() => alive && explode(o.x + rnd(-30, 30), o.y + rnd(-20, 20), true), i * 160); }
+  async function finale() {
+    mus.pausa(true);
+    if (st.fine.mostrato) return; st.fine.mostrato = true;
+    const f = st.fine, el = root.querySelector('.as-over'); root.querySelector('.as-obj').textContent = ''; root.querySelector('.as-radio').classList.remove('on');
+    el.innerHTML = `<div class="as-card ab-fine"><div class="ab-capo mini">${CAPO}</div><div class="as-big">${f.vinto ? '🎖️ MISSIONE COMPIUTA' : '📡 MISSIONE FALLITA'}</div>
+      ${f.vinto ? `<div class="ab-stelle">${[1, 2, 3].map((i) => `<i class="${i <= f.stelle ? 'on' : ''}" style="animation-delay:${i * 0.25}s">★</i>`).join('')}</div>` : ''}
+      <div class="as-stats">${f.testo}</div><div class="ab-premio">${f.vinto ? '⏳ Il capitano conta i crediti…' : ''}</div>
+      <button class="btn block as-again">${f.vinto ? '🔁 Rigioca' : '🚀 Riprova'}</button><button class="btn plain block as-quit" style="margin-top:6px;color:#cfe">🛠️ Torna all'hangar</button></div>`;
+    el.classList.add('on');
+    el.querySelector('.as-again').onclick = () => newGame(); el.querySelector('.as-quit').onclick = close;
+    if (f.vinto) { let r = null; try { r = await config.onMissione?.(MIS.id, f.stelle); } catch {} const p = el.querySelector('.ab-premio'); if (!p) return;
+      p.innerHTML = r?.premio ? `⭐ +${r.premio.toLocaleString('it-IT')} astrocrediti${r.primo ? ' · <b>prima volta!</b>' : ''}${r.sblocca ? `<br>🔓 Nuova missione: ${MISSIONE[r.sblocca]?.ico || ''} ${MISSIONE[r.sblocca]?.n || r.sblocca}` : ''}` : r ? 'Missione già fatta: niente premio in più questa volta.' : ''; }
+  }
+  const api = { get st() { return st; }, get W() { return W; }, get H() { return H; }, SPR, snd, banner: (...a) => banner(...a), popText: (...a) => popText(...a), burst: (...a) => burst(...a), explode: (...a) => explode(...a),
+    enemyShot: (...a) => enemyShot(...a), hitFoe: (...a) => hitFoe(...a), radio, hud: hudObj, vinci, perdi };
+
   /* ---------- comandi: trascina il dito ---------- */
   let drag = null;
   const keys = new Set();
@@ -546,14 +597,15 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
   root.querySelector('.as-bomb').addEventListener('pointerdown', (e) => { e.stopPropagation(); useBomb(); });
   root.querySelector('.as-abil')?.addEventListener('pointerdown', (e) => { e.stopPropagation(); usaAbil(); });
   const pauseEl = root.querySelector('.as-paused');
-  const setPause = (v) => { paused = v; pauseEl.classList.toggle('on', v); if (!v) { last = performance.now(); pauseEl.querySelector('.as-big').textContent = '⏸ PAUSA'; } else salva(); };
+  const setPause = (v) => { paused = v; mus.pausa(v); pauseEl.classList.toggle('on', v); if (!v) { last = performance.now(); pauseEl.querySelector('.as-big').textContent = '⏸ PAUSA'; } else salva(); };
   root.querySelector('.as-pause').addEventListener('click', () => { if (st && !st.over) setPause(!paused); });
   root.querySelector('.as-resume').addEventListener('click', () => setPause(false));
   root.querySelector('.as-x').onclick = () => close();
-  root.querySelector('.as-snd').onclick = (e) => { audio.on = !audio.on; localStorage.setItem('retro-audio', audio.on ? '1' : '0'); e.target.textContent = audio.on ? '🔊' : '🔇'; };
+  root.querySelector('.as-snd').onclick = (e) => { audio.on = !audio.on; localStorage.setItem('retro-audio', audio.on ? '1' : '0'); e.target.textContent = audio.on ? '🔊' : '🔇'; mus.vol(audio.on); };
   const vis = () => { if (document.hidden) setPause(true); };
   document.addEventListener('visibilitychange', vis);
   function close() {
+    mus.stop();
     alive = false; cancelAnimationFrame(raf);
     removeEventListener('resize', resize); removeEventListener('keydown', kd); removeEventListener('keyup', ku); document.removeEventListener('visibilitychange', vis);
     root.remove(); document.body.style.overflow = ''; onClose?.();
@@ -567,6 +619,6 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     raf = requestAnimationFrame(loop);
   }
   newGame(ripresa);
-  root.__dbg = () => st;
+  root.__dbg = () => st; root.__upd = (n) => { for (let i = 0; i < n && !st.over; i++) update(); };
   raf = requestAnimationFrame(loop);
 }

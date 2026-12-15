@@ -1,50 +1,25 @@
 // 🛠️ Hangar di Astro Assalto: il menu prima di decollare. Scegli la nave e l'arma, compri modifiche con gli ⭐ astrocrediti
 // (si guadagnano giocando; le 🪙 monete del Borgo, valuta comune, si cambiano in astrocrediti),
 // con una musichetta tranquilla in sottofondo. Acquisti e prezzi li decide il server (astro_mio / astro_compra / astro_equip).
-import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=201';
-import { naveSprite } from './astro.js?v=201';
-import { audio } from './retro/core.js?v=201';
-
-/* ---------- 🎵 musica chill: accordi lenti, arpeggio morbido, basso ---------- */
-function musicaChill() {
-  let AC; try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return { stop() {}, vol() {} }; }
-  const master = AC.createGain(); master.gain.value = 0; const lp = AC.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1500; lp.Q.value = 0.4;
-  // un'eco leggera dà l'aria "spaziale"
-  const eco = AC.createDelay(1); eco.delayTime.value = 0.43; const ecoG = AC.createGain(); ecoG.gain.value = 0.28;
-  lp.connect(master); lp.connect(eco); eco.connect(ecoG); ecoG.connect(eco); ecoG.connect(master); master.connect(AC.destination);
-  const F = (m) => 440 * Math.pow(2, (m - 69) / 12);
-  const ACC = [[53, 57, 60, 64], [52, 55, 59, 62], [50, 53, 57, 60], [48, 52, 55, 59]]; // Fmaj7 · Em7 · Dm7 · Cmaj7
-  const nota = (m, t, d, v, tipo, att = 0.02) => { const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.value = F(m); g.gain.setValueAtTime(0.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.setValueAtTime(v, t + d * 0.6); g.gain.exponentialRampToValueAtTime(0.0001, t + d); o.connect(g).connect(lp); o.start(t); o.stop(t + d + 0.05); };
-  const BATT = 60 / 72; let bar = 0, prossimo = 0, timer = null, vivo = true;
-  const giro = () => {
-    if (!vivo) return;
-    if (AC.state === 'suspended') AC.resume();
-    const t0 = Math.max(AC.currentTime + 0.05, prossimo), a = ACC[bar % 4];
-    for (const m of a) nota(m, t0, BATT * 4.2, 0.045, 'sine', 0.9);                // tappeto
-    nota(a[0] - 12, t0, BATT * 3.6, 0.09, 'triangle', 0.05);                        // basso
-    const ord = bar % 2 ? [3, 2, 1, 2, 0, 1, 2, 3] : [0, 1, 2, 3, 2, 1, 3, 2];
-    ord.forEach((i, k) => { if (k === 3 && bar % 4 === 1) return; nota(a[i] + 12, t0 + k * BATT / 2, BATT * 1.1, 0.05, 'triangle'); });
-    if (bar % 4 === 3) nota(a[3] + 24, t0 + BATT * 3, BATT * 2, 0.03, 'sine', 0.2);  // una nota alta ogni tanto
-    bar++; prossimo = t0 + BATT * 4; timer = setTimeout(giro, (prossimo - AC.currentTime - 0.3) * 1000);
-  };
-  const vol = (on) => master.gain.linearRampToValueAtTime(on ? 0.9 : 0, AC.currentTime + 0.6);
-  giro(); vol(audio.on);
-  return { vol, stop() { vivo = false; clearTimeout(timer); try { master.gain.linearRampToValueAtTime(0, AC.currentTime + 0.4); setTimeout(() => AC.close(), 600); } catch {} } };
-}
+import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=202';
+import { MISSIONI, CAPO } from './astro-missioni.js?v=202';
+import { naveSprite } from './astro.js?v=202';
+import { audio } from './retro/core.js?v=202';
+import { musicaMenu } from './astro-musica.js?v=202';
 
 export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
   const { data: mio, error } = await sb.rpc('astro_mio');
   if (error || !mio) { toast?.(errMsg ? errMsg(error) : 'Hangar non raggiungibile'); return onGioca({ nave: 'freccia', arma: 'blaster', mod: {} }); }
-  let H = mio, scheda = 'navi', vista = H.nave; // vista = la nave che sto guardando (anche non comprata)
+  let H = mio, scheda = 'missioni', vista = H.nave; // vista = la nave che sto guardando (anche non comprata)
   const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; for (const x of k.flat()) if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(x)); return e; };
   const root = el('div', 'ah-root');
   const cv = el('canvas', 'ah-cv'); const monete = el('b'), bCambio = el('button', 'ah-cambio', '🪙→⭐'); const bMus = el('button', 'ah-ic', audio.on ? '🔊' : '🔇'), bX = el('button', 'ah-ic', '✕');
   const nome = el('div', 'ah-nome'), descr = el('div', 'ah-descr'), stat = el('div', 'ah-stat'), lista = el('div', 'ah-lista');
-  const tabs = el('div', 'ah-tabs', [['navi', '🚀 Navi'], ['armi', '🔫 Armi'], ['mod', '🛠️ Modifiche']].map(([k, t]) => { const b = el('button', '', t); b.dataset.k = k; b.onclick = () => { scheda = k; disegna(); }; return b; }));
+  const tabs = el('div', 'ah-tabs', [['missioni', '🎖️ Missioni'], ['navi', '🚀 Navi'], ['armi', '🔫 Armi'], ['mod', '🛠️ Pezzi']].map(([k, t]) => { const b = el('button', '', t); b.dataset.k = k; b.onclick = () => { scheda = k; disegna(); }; return b; }));
   const bVia = el('button', 'ah-via', '🚀 DECOLLA');
   root.append(el('div', 'ah-top', bX, el('div', 'ah-tit', 'HANGAR'), el('div', 'ah-mon', '⭐ ', monete), bCambio, bMus), el('div', 'ah-scena', cv, nome, descr), stat, tabs, lista, bVia);
   document.body.append(root); document.body.style.overflow = 'hidden'; requestAnimationFrame(() => root.classList.add('on'));
-  const mus = musicaChill();
+  const mus = musicaMenu(); // 🎶 allegra e orecchiabile (Kamy)
   // la musica parte davvero al primo tocco (i telefoni la bloccano prima)
   const primo = () => { root.removeEventListener('pointerdown', primo); mus.vol(audio.on); }; root.addEventListener('pointerdown', primo);
   bMus.onclick = () => { audio.on = !audio.on; localStorage.setItem('retro-audio', audio.on ? '1' : '0'); bMus.textContent = audio.on ? '🔊' : '🔇'; mus.vol(audio.on); };
@@ -56,11 +31,11 @@ export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
   // 💱 cambio: le monete del Borgo (valuta comune) diventano astrocrediti
   bCambio.onclick = () => {
     const per = H.listino.per_moneta, box = el('div', 'ah-pop'), chiudiPop = () => box.remove();
-    const scelta = (m) => { const b = el('button', 'ah-b compra', `${m.toLocaleString('it-IT')} 🪙 → ${(m * per).toLocaleString('it-IT')} ⭐`); if (H.monete < m) { b.classList.add('povero'); b.disabled = true; }
-      b.onclick = async () => { const { data, error: e } = await sb.rpc('astro_cambia', { p_monete: m }); if (e) return toast?.(errMsg(e), 3500); H = data; chiudiPop(); disegna(); toast?.(`💱 Cambiate: +${(m * per).toLocaleString('it-IT')} ⭐`, 2500); }; return b; };
-    const importi = [100, 500, 1000, 2500].filter((m) => m <= Math.max(H.monete, 100));
-    box.append(el('div', 'ah-pop-c', el('b', '', '💱 Cambio valuta'), el('p', '', `Le monete del Borgo valgono in tutti i giochi. Qui 1 🪙 = ${per} ⭐ astrocrediti.`), el('p', 'ah-hai', `Hai ${H.monete.toLocaleString('it-IT')} 🪙 e ${H.crediti.toLocaleString('it-IT')} ⭐`),
-      ...importi.map(scelta), H.monete > 0 && !importi.includes(H.monete) ? scelta(H.monete) : null, (() => { const b = el('button', 'ah-b', 'Chiudi'); b.onclick = chiudiPop; return b; })()));
+    const scelta = (m) => { const b = el('button', 'ah-b compra', `${m.toLocaleString('it-IT')} 🪙 → ${Math.floor(m * per).toLocaleString('it-IT')} ⭐`); if (H.monete < m) { b.classList.add('povero'); b.disabled = true; }
+      b.onclick = async () => { const { data, error: e } = await sb.rpc('astro_cambia', { p_monete: m }); if (e) return toast?.(errMsg(e), 3500); H = data; chiudiPop(); disegna(); toast?.(`💱 Cambiate: +${Math.floor(m * per).toLocaleString('it-IT')} ⭐`, 2500); }; return b; };
+    const importi = [1000, 5000, 10000, 25000].filter((m) => m <= Math.max(H.monete, 1000));
+    box.append(el('div', 'ah-pop-c', el('b', '', '💱 Cambio valuta'), el('p', '', per < 1 ? `Le monete del Borgo valgono in tutti i giochi. Qui ${Math.round(1 / per)} 🪙 = 1 ⭐ astrocredito.` : `Le monete del Borgo valgono in tutti i giochi. Qui 1 🪙 = ${per} ⭐ astrocrediti.`), el('p', 'ah-hai', `Hai ${H.monete.toLocaleString('it-IT')} 🪙 e ${H.crediti.toLocaleString('it-IT')} ⭐`),
+      ...importi.map(scelta), H.monete >= 10 && !importi.includes(H.monete - H.monete % 10) ? scelta(H.monete - H.monete % 10) : null, (() => { const b = el('button', 'ah-b', 'Chiudi'); b.onclick = chiudiPop; return b; })()));
     box.onclick = (e) => { if (e.target === box) chiudiPop(); }; root.append(box);
   };
 
@@ -95,10 +70,21 @@ export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
     monete.textContent = H.crediti.toLocaleString('it-IT');
     const N = NAVI[vista], A = N.abil ? ABIL[N.abil] : null, m = H.mod || {};
     nome.textContent = `${N.n}${H.nave === vista ? ' · in uso' : ''}`; nome.style.color = N.col;
-    descr.replaceChildren(el('span', '', N.desc), A ? el('div', 'ah-abil', el('b', '', `${A.ico} ${A.n}: `), A.desc) : null);
+    descr.replaceChildren(...[el('span', '', N.desc), A ? el('div', 'ah-abil', el('b', '', `${A.ico} ${A.n}: `), A.desc) : null].filter(Boolean));
     stat.replaceChildren(barra('Danno', N.danno * (1 + 0.1 * (m.cannoni || 0)), 2, `×${(N.danno * (1 + 0.1 * (m.cannoni || 0))).toFixed(2)}`), barra('Robustezza', N.vite + (m.scafo || 0), 8, `${N.vite} vite${m.scafo ? ` + ${m.scafo} 🛡️` : ''}`), barra('Velocità', N.vel, 1.4, `×${N.vel.toFixed(2)}`));
     for (const b of tabs.children) b.classList.toggle('on', b.dataset.k === scheda);
     const L = H.listino, carte = [];
+    if (scheda === 'missioni') {
+      const fatte = H.missioni || {};
+      carte.push(el('div', 'ah-capo', (() => { const d = el('div', 'ah-capo-f'); d.innerHTML = CAPO; return d; })(), el('div', '', el('b', '', 'Capitano Bora'), el('small', '', Object.keys(fatte).length >= MISSIONI.length ? 'Capitolo 1 finito! Altre missioni in arrivo, marinaio.' : 'Ho un lavoro per te, marinaio. Scegli la missione.'))));
+      MISSIONI.forEach((m, i) => {
+        const aperta = i === 0 || fatte[MISSIONI[i - 1].id] != null, st = fatte[m.id] || 0;
+        const b = el('button', 'ah-b' + (aperta ? ' parti' : ''), aperta ? (st ? '🔁 Rigioca' : '▶ Parti') : '🔒 Bloccata'); b.disabled = !aperta;
+        b.onclick = () => { const cfg = { nave: H.nave, arma: H.arma, mod: H.mod || {}, missione: m.id }; chiudi(() => onGioca(cfg)); };
+        carte.push(el('div', 'ah-carta larga ah-mis' + (aperta ? '' : ' chiusa') + (st ? ' fatta' : ''), el('span', 'ah-ico', aperta ? m.ico : '🔒'), el('b', '', `${i + 1}. ${m.n}`),
+          el('div', 'ah-stelle', [1, 2, 3].map((k) => el('i', k <= st ? 'on' : '', '★'))), el('small', '', m.desc), el('em', 'ah-premio', st ? `fatta · rigiocando ⭐ ${Math.round(m.premio * 0.15)}+` : `premio ⭐ ${m.premio}`), b));
+      });
+    }
     if (scheda === 'navi') for (const [k, n] of Object.entries(NAVI)) {
       const mia = H.navi.includes(k), img = el('canvas', 'ah-mini'); img.width = 128; img.height = 88; img.getContext('2d').drawImage(naveSprite(k), 0, 0, 128, 88);
       const c = el('div', 'ah-carta' + (vista === k ? ' vista' : '') + (H.nave === k ? ' uso' : ''), img, el('b', '', n.n), el('small', '', `${n.vite} vite · danno ×${n.danno}`),
@@ -116,7 +102,7 @@ export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
         pr == null ? el('span', 'ah-b inuso', 'Al massimo') : prezzoBtn(pr, () => compra('mod:' + k, pr, `${d.n} livello ${lv + 1}`))));
     }
     lista.replaceChildren(...carte);
-    bVia.textContent = `🚀 DECOLLA con ${NAVI[H.nave].n} + ${ARMI[H.arma].n}`;
+    bVia.textContent = scheda === 'missioni' ? `♾️ Modalità libera · ${NAVI[H.nave].n} + ${ARMI[H.arma].n}` : `🚀 DECOLLA con ${NAVI[H.nave].n} + ${ARMI[H.arma].n}`;
   }
   disegna();
   return { chiudi };
