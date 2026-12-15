@@ -3488,3 +3488,70 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .cp-lista { min-height: 120px; flex: 1 1 auto; }
 /* la finestra resta grande come prima: le faccine sotto si prendono il loro spazio in più */
 .cp-pannello { max-height: min(calc(62vh + 50px), calc(100vh - 90px)); }
+
+/* 🧭 Giro guidato (js/tour.js): buio attorno, buco acceso, nuvoletta con la spiegazione */
+.tour { position: fixed; inset: 0; z-index: 20000; pointer-events: none; }
+.tour-buio { position: fixed; background: rgba(20, 10, 3, .72); pointer-events: auto; transition: all .25s ease; }
+.tour-anello { position: fixed; border-radius: 16px; box-shadow: 0 0 0 3px #fff, 0 0 0 7px var(--brand), 0 0 26px 8px rgba(255, 122, 89, .7);
+  pointer-events: none; transition: all .25s ease; animation: tour-pulsa 1.4s ease-in-out infinite; }
+.tour.blocca-buco .tour-anello { pointer-events: auto; }
+@keyframes tour-pulsa { 50% { box-shadow: 0 0 0 3px #fff, 0 0 0 9px var(--brand), 0 0 34px 12px rgba(255, 122, 89, .8); } }
+.tour-nuvola { position: fixed; width: min(330px, calc(100vw - 24px)); background: #fff; color: var(--ink); border-radius: 20px;
+  padding: 14px 16px 12px; box-shadow: 0 10px 30px rgba(0, 0, 0, .3); pointer-events: auto; transition: top .25s ease, left .25s ease; }
+.tour-nuvola[data-freccia]::after { content: ''; position: absolute; left: var(--fx, 50%); width: 16px; height: 16px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+.tour-nuvola[data-freccia="su"]::after { top: -7px; }
+.tour-nuvola[data-freccia="giu"]::after { bottom: -7px; }
+.tour-nuvola[data-freccia=""]::after { display: none; }
+.tour-conta { font-size: .78rem; color: var(--soft); font-weight: 700; }
+.tour-testo { margin: 4px 0 12px; font-size: 1.05rem; line-height: 1.4; }
+.tour-riga { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
+.tour-salta { background: none; border: none; color: var(--soft); padding: 8px 4px; cursor: pointer; }
+.tour-avanti { background: var(--brand); color: #fff; border: none; border-radius: 999px; padding: 9px 18px; font-weight: 700; cursor: pointer; }
+.tour-dito { font-weight: 700; color: var(--brand-dark); animation: tour-dito 1s ease-in-out infinite; }
+@keyframes tour-dito { 50% { transform: translateY(-3px); } }
+
+/* 👆 Entra con impronta o Face ID */
+.btn.impronta { background: #2b2118; color: #fff; }
+.impronta-riga { display: flex; align-items: center; gap: 10px; padding: 8px 0; border-top: 1px solid var(--line); }
+.impronta-riga:first-of-type { border-top: none; }
+.oppure { display: flex; align-items: center; gap: 10px; color: var(--soft); font-size: .85rem; margin: 14px 0; }
+.oppure::before, .oppure::after { content: ''; flex: 1; height: 1px; background: var(--line); }
+/* 👁️ Pollaio: modalità daltonici (disegni sulle carte, simbolo e motivo sul tetto) */
+.pl-dal { display: inline-flex; align-items: center; gap: 6px; vertical-align: middle; background: #fff; border: 1.5px solid var(--line); border-radius: 999px;
+  padding: 2px 4px 2px 10px; font: inherit; font-size: .78rem; font-weight: 700; color: var(--soft); cursor: pointer; box-shadow: 0 1px 3px rgba(0,0,0,.08); transition: all .2s; }
+.pl-dal-sw { position: relative; width: 30px; height: 18px; border-radius: 9px; background: #e3d6c9; transition: background .2s; }
+.pl-dal-sw i { position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; box-shadow: 0 1px 2px rgba(0,0,0,.3); transition: left .2s; }
+.pl-dal.on { border-color: var(--brand); color: var(--brand-dark); background: var(--brand-soft); }
+.pl-dal.on .pl-dal-sw { background: var(--brand); } .pl-dal.on .pl-dal-sw i { left: 14px; }
+.pl-carta { position: relative; }
+.pl-carta[class*=" pat"]::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: .35; }
+.pl-carta.pat0::after { background: radial-gradient(#fff 2.2px, transparent 2.8px) 0 0 / 10px 10px; }
+.pl-carta.pat1::after { background: repeating-linear-gradient(0deg, #fff 0 3px, transparent 3px 9px); }
+.pl-carta.pat2::after { background: repeating-linear-gradient(45deg, #fff 0 3px, transparent 3px 10px); }
+.pl-carta.pat3::after { background: conic-gradient(#fff 25%, transparent 0 50%, #fff 0 75%, transparent 0) 0 0 / 12px 12px; }
+.pl-carta.pat4::after { background: repeating-linear-gradient(45deg, #fff 0 1.5px, transparent 1.5px 8px), repeating-linear-gradient(-45deg, #fff 0 1.5px, transparent 1.5px 8px); }
+.pl-carta > * { position: relative; z-index: 1; }
+
+/* 👤 Profilo a scatole */
+.prof-testa { margin-bottom: 14px; }
+.sez { background: var(--card); border-radius: var(--radius); margin-bottom: 10px; box-shadow: 0 2px 10px rgba(80, 40, 10, .06); overflow: hidden; scroll-margin-top: 70px; }
+.sez-testa { width: 100%; display: flex; align-items: center; gap: 12px; padding: 14px 16px; background: none; border: none; text-align: left; cursor: pointer; }
+.sez-ico { font-size: 1.6rem; width: 40px; height: 40px; border-radius: 12px; background: var(--brand-soft); display: grid; place-items: center; flex: 0 0 auto; }
+.sez-tit { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.sez-tit b { font-size: 1.05rem; } .sez-tit small { color: var(--soft); font-size: .8rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.sez-freccia { font-size: 1.6rem; color: var(--soft); transition: transform .2s; line-height: 1; }
+.sez.aperta .sez-freccia { transform: rotate(90deg); color: var(--brand); }
+.sez-corpo { display: none; padding: 0 14px 12px; }
+.sez.aperta .sez-corpo { display: block; animation: fade .2s; }
+.sez-corpo > .card { box-shadow: none; margin: 0; padding: 14px 2px; border-radius: 0; border-top: 1px solid var(--line); background: transparent; }
+/* interruttore generico */
+.sw-riga { width: 100%; display: flex; align-items: center; gap: 12px; background: none; border: none; padding: 0; cursor: pointer; }
+.switch { position: relative; width: 46px; height: 28px; border-radius: 14px; background: #e3d6c9; transition: background .2s; flex: 0 0 auto; }
+.switch i { position: absolute; top: 3px; left: 3px; width: 22px; height: 22px; border-radius: 50%; background: #fff; box-shadow: 0 1px 3px rgba(0,0,0,.3); transition: left .2s; }
+.switch.on { background: var(--brand); } .switch.on i { left: 21px; }
+/* 👁️ daltonici: Parola con arancione (giusta) e azzurro (c'è), come l'alto contrasto di Wordle; Riflessi blu/giallo con simboli */
+.dal .tile.g, .dal .key.g { background: #f5793a; border-color: #f5793a; color: #fff; }
+.dal .tile.y, .dal .key.y { background: #85c0f9; border-color: #85c0f9; color: #fff; }
+.reflex-pad.dal { font-size: 1.7rem; line-height: 1.25; }
+.reflex-pad.dal.wait { background: #2f4a7a; }
+.reflex-pad.dal.go { background: #ffc21a; color: #2b2118; font-size: 2.2rem; }

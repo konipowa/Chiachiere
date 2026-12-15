@@ -27,6 +27,10 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - Nei menu `openSheet`: se una promessa si risolve dentro un bottone, chiama ok() PRIMA di closeSheet().
 
 ## Pezzi riusabili
+- 🎲 Gioco del giorno: ogni gioco DA SOLO con classifica (livelli o punteggio) deve chiamare `ggSegna('id', punteggio)` (senza punteggio = livelli).
+  Il server (gioco_giorno_segna) lo mette da solo nella lista `gioco_giorno_giochi` quando l'hanno giocato 3 persone diverse, dal giorno dopo.
+  Per toglierne uno: si sposta `attivo_dal` lontano nel futuro (non cancellare). I giochi da tavolo e le sfide di oggi NON vanno nel giro.
+- 👁️ Modalità daltonici: `localStorage 'daltonici' === '1'` (interruttore nel Profilo → Impostazioni). Già in Pollaio, Riflessi, Parola.
 - Dadi (js/pezzi.js): `forseLancio(ui, stato.tiro, valori, {chi})` mostra il lancio grande una volta per tiro;
   quando si tira metti `n.tiro = (s.tiro||0)+1; n.chi = me`. Per due squadre: `lancioDadi(null, {gruppi, testo})`.
   Scuoti per tirare: `scuotiPer(bottone, funzione)` + scritta "📳 …oppure scuoti il telefono".

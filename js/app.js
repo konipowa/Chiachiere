@@ -18,6 +18,7 @@ import { initChatPartita, attaccaChat } from './chatpartita.js?v=200';
 import { momentoChatCard, initMomento, openMomento, caricaMomento, cardMomento, statoMuro } from './momento.js?v=200';
 import { initRuota, openRuota } from './ruota.js?v=200';
 import { initCalendario, openCalendario, openEvent, eventChatCard, refreshCalendario, nextEvent } from './calendario.js?v=200';
+import { tour, tourAperto } from './tour.js?v=200';
 
 /* ============ CONFIG ============ */
 const VERSIONE = '200';
@@ -29,7 +30,8 @@ const COLORS = ['#ff7a59','#ffb347','#7bc67e','#4fb3d9','#8e7cc3','#e86fa0','#5d
 const REACTIONS = ['❤️','😂','😮','😢','🔥','👏'];
 
 const sb = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, {
-  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false },
+  // 👆 passkey (impronta / Face ID): in Supabase è ancora "sperimentale", va accesa qui e nel pannello (Authentication → Passkeys)
+  auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: false, experimental: { passkey: true } },
 });
 
 // iPhone ignora user-scalable=no: blocco a mano il pizzico sulla pagina
@@ -475,6 +477,101 @@ function recuperoCard() {
   })();
   return box;
 }
+/* ============ 👆 IMPRONTA / FACE ID (passkey) ============ */
+// la passkey si salva nel portachiavi del telefono (Google o iCloud): si entra con un tocco, senza nome e password.
+// Attenzione: è legata all'indirizzo del sito (konipowa.github.io). Se un giorno si cambia dominio, vanno rifatte.
+// 🔒 SPENTA finché Kamy non accende le passkey nel pannello di Supabase: poi metti true e pubblica
+const IMPRONTA_ACCESA = false;
+const improntaPossibile = () => IMPRONTA_ACCESA && !!(window.PublicKeyCredential && navigator.credentials?.get && navigator.credentials?.create);
+const codiceErr = (e) => e?.code || e?.error_code || '';
+const annullata = (e) => /NotAllowed|AbortError|abort|cancel|annull/i.test(`${e?.name || ''} ${e?.message || ''} ${e?.code || ''}`);
+async function entraConImpronta(btn, err) {
+  if (err) err.textContent = '';
+  const testo = btn.textContent; btn.disabled = true; btn.textContent = 'Un attimo…';
+  try {
+    const { data, error } = await sb.auth.signInWithPasskey();
+    if (error) throw error;
+    S.user = data.user; localStorage.setItem('impronta', '1');
+    await afterLogin();
+    if (S.me?.username) localStorage.setItem('ultimoNome', S.me.username);
+  } catch (e) {
+    btn.disabled = false; btn.textContent = testo;
+    if (annullata(e)) return;
+    const c = codiceErr(e);
+    const msg = c === 'passkey_disabled' ? 'L\'accesso con impronta arriva a breve: per ora entra con nome e password 🙏'
+      : c === 'webauthn_credential_not_found' ? 'Questa impronta non è collegata a nessun profilo. Entra con nome e password e attivala dal Profilo.'
+      : 'Non è andata: entra con nome e password, poi riprova dal Profilo.';
+    if (err) err.textContent = msg; else toast(msg, 5000);
+  }
+}
+async function attivaImpronta() {
+  const { error } = await sb.auth.registerPasskey();
+  if (error) {
+    if (annullata(error)) return false;
+    const c = codiceErr(error);
+    toast(c === 'webauthn_credential_exists' ? 'L\'impronta di questo telefono è già attiva 👍' : c === 'passkey_disabled' ? 'L\'impronta arriva a breve 🙏' : 'Non è andata, riprova tra poco', 4000);
+    return c === 'webauthn_credential_exists';
+  }
+  localStorage.setItem('impronta', '1');
+  toast('👆 Fatto! La prossima volta entri con un tocco', 4000);
+  return true;
+}
+function improntaCard() {
+  const box = h('div', { class: 'card' });
+  if (!improntaPossibile()) return '';
+  const disegna = async () => {
+    const { data, error } = await sb.auth.passkey.list();
+    if (error) { box.remove(); return; } // non ancora accesa sul server (o vecchio telefono): non la mostriamo
+    const head = (sub) => h('div', { class: 'row', style: 'gap:10px;align-items:flex-start' }, h('span', { style: 'font-size:1.8rem' }, '👆'),
+      h('div', { style: 'flex:1' }, h('h2', { style: 'margin:0' }, 'Entra con impronta o Face ID'), h('div', { class: 'muted small' }, sub)));
+    const attiva = (lbl, cls = 'btn block') => h('button', { class: cls, style: 'margin-top:10px', onclick: async (ev) => { ev.currentTarget.disabled = true; await attivaImpronta(); disegna(); } }, lbl);
+    if (!data?.length) return box.replaceChildren(head('Così non devi più scrivere nome e password: entri con un tocco.'), attiva('Attiva su questo telefono'));
+    box.replaceChildren(head('Attiva ✓ Entri con un tocco anche dopo che esci.'),
+      h('div', { style: 'margin-top:8px' }, data.map((pk) => h('div', { class: 'impronta-riga' }, h('span', {}, '🔑'),
+        h('div', { style: 'flex:1;min-width:0' }, h('b', {}, pk.friendly_name || 'Passkey'), h('div', { class: 'muted small' }, 'dal ' + new Date(pk.created_at).toLocaleDateString('it-IT', { day: 'numeric', month: 'long' }))),
+        h('button', { class: 'linkbtn small', onclick: async () => {
+          if (!(await askConfirm('Togliere questa impronta?', 'Su quel telefono dovrai entrare di nuovo con nome e password.', 'Sì, togli'))) return;
+          const { error: e2 } = await sb.auth.passkey.delete({ passkeyId: pk.id }); if (e2) return toast('Non è andata, riprova'); disegna();
+        } }, 'Togli')))),
+      attiva('➕ Aggiungi un altro telefono', 'btn ghost block'));
+  };
+  box.append(h('div', { class: 'muted small' }, '👆 …')); disegna();
+  return box;
+}
+// proposta una volta sola: dopo il giro guidato (nuovi) o al primo ingresso dopo l'aggiornamento (chi c'è già)
+async function forseOffriImpronta() {
+  if (!improntaPossibile() || localStorage.getItem('improntaChiesta') || localStorage.getItem('impronta')) return;
+  const { data, error } = await sb.auth.passkey.list();
+  if (error) return; // non ancora accesa
+  if (data?.length) { localStorage.setItem('improntaChiesta', '1'); return; }
+  whenNoSheet(() => {
+    if (tourAperto()) return;
+    localStorage.setItem('improntaChiesta', '1');
+    openSheet(h('div', { class: 'center' }, h('div', { style: 'font-size:3rem' }, '👆'),
+      h('h2', { style: 'margin:6px 0' }, 'Entra con un tocco'),
+      h('p', { class: 'muted' }, 'La prossima volta entri con l\'impronta o con Face ID, senza scrivere nome e password.'),
+      h('button', { class: 'btn block', onclick: async () => { if (await attivaImpronta()) closeSheet(); } }, 'Attiva'),
+      h('button', { class: 'btn plain block', style: 'margin-top:8px', onclick: closeSheet }, 'Più tardi (dal Profilo)')));
+  });
+}
+
+/* ============ 🧭 GIRO GUIDATO per chi è nuovo ============ */
+function avviaTour(dopo) {
+  localStorage.removeItem('tourDaFare');
+  S.tab = 'muro'; render(); window.scrollTo(0, 0);
+  tour([
+    { dove: '[data-tab=muro]', testo: 'Ciao! Ti mostro dove sono le cose. 🌀 Questo è il Muro: le novità della tua cerchia.' },
+    { dove: '[data-tab=chat]', testo: '💬 La Chat: qui scrivi agli amici della tua cerchia.' },
+    { dove: '[data-tab=giochi]', testo: '🧩 In Extra ci sono tutti i giochi e le utilità.', premi: true },
+    { dove: '#tf-gem', testo: '💎 Le tue gemme: le vinci giocando. Toccale per aprire il negozio.' },
+    { dove: '.tf-bubble', testo: '👥 Qui cambi cerchia, o ne crei una nuova per il tuo gruppo.' },
+    { dove: '[data-tab=profilo]', testo: improntaPossibile() ? '👤 Nel Profilo inviti gli amici (+50 💎 per ognuno) e attivi l\'impronta.' : '👤 Nel Profilo inviti gli amici: +50 💎 per ognuno che entra!' },
+  ], { fine: () => setTimeout(dopo || forseOffriImpronta, 1200) });
+}
+function dopoIngresso() {
+  if (localStorage.getItem('tourDaFare')) whenNoSheet(() => { if (!tourAperto()) avviaTour(); });
+  else forseOffriImpronta();
+}
 async function renderAuth(mode) {
   setTimeout(() => window.Carica?.pronto(), 0);
   const invite = localStorage.getItem('invito');
@@ -526,6 +623,7 @@ async function renderAuth(mode) {
         } else S.user = data.user;
         localStorage.setItem('ultimoNome', n);
         localStorage.setItem('mostraInstall', '1');
+        localStorage.setItem('tourDaFare', '1'); localStorage.setItem('giroProfilo', '1');
       } else {
         const { data, error } = await sb.auth.signInWithPassword({ email: emailFor(n), password: p });
         if (error) throw error;
@@ -543,6 +641,9 @@ async function renderAuth(mode) {
     avatarRow, err, go, dimenticata,
   );
   if (mode === 'login') name.value = localStorage.getItem('ultimoNome') || '';
+  const conImpronta = mode === 'login' && improntaPossibile() ? h('div', {},
+    h('button', { class: 'btn impronta block', type: 'button', onclick: (ev) => entraConImpronta(ev.currentTarget, err) }, '👆 Entra con impronta o Face ID'),
+    h('div', { class: 'oppure' }, 'oppure con nome e password')) : null;
 
   $app.replaceChildren(h('div', { class: 'page no-nav' },
     h('div', { class: 'center', style: 'margin:24px 0 18px' },
@@ -553,6 +654,7 @@ async function renderAuth(mode) {
         : h('p', { class: 'muted' }, 'Il social per i tuoi amici, con i giochi dentro.')),
     pollBox,
     isStandalone() ? null : h('button', { class: 'btn ghost block', style: 'margin-bottom:14px', onclick: () => showInstall(true) }, '📲 Installa l\'app sul telefono'),
+    conImpronta,
     form,
     h('p', { class: 'center' }, mode === 'new' ? 'Hai già un account? ' : 'Prima volta qui? ',
       h('button', { class: 'linkbtn', onclick: () => renderAuth(mode === 'new' ? 'login' : 'new') }, mode === 'new' ? 'Accedi' : 'Crea il tuo profilo')),
@@ -604,6 +706,7 @@ async function afterLogin() {
     return maybeShowInstall();
   }
   syncPush();
+  setTimeout(dopoIngresso, 6000);
   setTimeout(checkGifts, 900);
   setTimeout(forseMomento, 3000);
   setTimeout(forseLotteria, 5000);
@@ -822,7 +925,7 @@ function render() {
     content);
   document.querySelector('.topfix')?.remove(); document.querySelector('.cmenu')?.remove();
   const nav = h('nav', { class: 'nav' }, h('div', { class: 'nav-inner' }, TABS.map(([id, ico, lbl]) =>
-    h('button', { class: S.tab === id ? 'on' : '', onclick: () => { S.tab = id; if (id === 'chat') markRead(); render(); window.scrollTo(0, 0); } },
+    h('button', { class: S.tab === id ? 'on' : '', 'data-tab': id, onclick: () => { S.tab = id; if (id === 'chat') markRead(); if (id === 'giochi') { S.extraView = 'giochi'; S.gameCat = 'home'; S.gameQ = ''; } render(); window.scrollTo(0, 0); } },
       h('span', { class: 'ico' }, temaIco(id, ico)), lbl,
       badgeCount(id) ? h('span', { class: 'badge' }, badgeCount(id) > 9 ? '9+' : badgeCount(id)) : null))));
   $app.replaceChildren(picker, page, nav);
@@ -1498,8 +1601,8 @@ function allGames(G) {
       ['navale', '🚢', 'linear-gradient(135deg,#cfe8f7,#1f5a8a)', 'Battaglia navale', 'Schiera la flotta di nascosto e spara!', ['tavolo']],
       ['dama', '⚪', 'linear-gradient(135deg,#f5efe0,#8a5a3a)', 'Dama', 'La dama all\'italiana, con presa obbligatoria.', ['tavolo']],
       ['forza', '🔴', 'linear-gradient(135deg,#ffe0e0,#2f6fd8)', 'Quattro in fila', 'Fai cadere i gettoni: vince chi ne allinea 4.', ['tavolo']],
-      ['pollaio', '🐔', 'linear-gradient(135deg,#fff3c0,#d9534f)', 'Pollaio de Trieste', 'Manda il tuo pennuto a mangiare: da solo prendi tutto, in tanti si tratta o si fa il duello col dado. Occhio alla volpe!', ['tavolo', 'societa']],
-    ].map(([k, ico, bg, name, desc, cat]) => G(k, name, ico, bg, desc, cat, ['solo', 'multi'], () => openLobby(k), { badge: () => myBoardTurns(k) })),
+      ['pollaio', '🐔', 'linear-gradient(135deg,#fff3c0,#d9534f)', 'Pollaio de Trieste', 'Manda il tuo pennuto a mangiare: da solo prendi tutto, in tanti si tratta o si fa il duello col dado. Occhio alla volpe! Idea di sauro.', ['tavolo', 'societa'], { nuovo: '2026-12-13T23:00:00+01:00' }],
+    ].map(([k, ico, bg, name, desc, cat, x = {}]) => G(k, name, ico, bg, desc, cat, ['solo', 'multi'], () => openLobby(k), { badge: () => myBoardTurns(k), ...x })),
     G('carcarso', 'CarCarso', '🧩', 'linear-gradient(135deg,#a8d672,#c8553a)', 'Il gioco delle tessere alla triestina: costruite il Carso con borghi, strade, osmize e vigneti, e piazzate i vostri muli. Da 2 a 5, anche contro il computer.', ['tavolo', 'societa'], ['solo', 'multi'], () => openLobby('carcarso'), { badge: () => myBoardTurns('carcarso'), nuovo: '2026-12-06T18:00:00+01:00' }),
     G('tombola', 'Tombola', '🎱', 'radial-gradient(circle at 30% 25%,#e8463a,#8a1220)', 'La tombola di casa, in diretta con la cerchia: prendi fino a 3 cartelle, il bot estrae e legge la smorfia, ambo, terno, quaterna, cinquina e tombola si vincono in gemme.', ['societa', 'tavolo'], ['multi'], () => openTombola(), { author: 'Giugiu💜', nuovo: '2026-12-06T17:00:00+01:00', dalle: '2026-12-06T17:00:00+01:00' }),
     G('castei', 'Bora sui Castei', '🏰', 'linear-gradient(135deg,#6ec6ff,#4fbf4f 60%,#c48a55)', 'San Giusto contro Muja: costruisci il tuo castello, mettici dentro 4 eroi triestini e sbriciola quello avversario a colpi di barili, gabbiani, ancore e raffiche di bora! Idea di michelangelo.', ['arcade'], ['solo'], () => openCastei(), { author: 'michelangelo', nuovo: '2026-12-08T20:30:00+01:00' }),
@@ -1520,7 +1623,7 @@ const MISSIONI = {
   gioco_giorno: ['🎲', 'Gioca al gioco del giorno', () => { S.tab = 'giochi'; S.extraView = 'giochi'; S.gameCat = 'home'; render(); }],
   utilita: ['🧰', 'Prova un\'utilità', () => { S.tab = 'giochi'; S.extraView = 'utilita'; render(); }],
   skin: ['🎨', 'Prova gratis una skin', () => openNegozio('skin')],
-  invita: ['👋', 'Manda il link d\'invito a un amico', () => { S.tab = 'profilo'; render(); setTimeout(() => document.querySelector('.inv-social')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); }],
+  invita: ['👋', 'Manda il link d\'invito a un amico', () => apriSezione('cerchia', '.inv-social')],
   proposta: ['📮', 'Manda un\'idea o una proposta', () => openProposte()],
   cerchia: ['🏠', 'Crea una cerchia nuova', () => { S.tab = 'amici'; render(); }],
 };
@@ -2333,7 +2436,7 @@ const APRI = {
   negozio: () => { S.tab = 'profilo'; render(); setTimeout(() => openNegozio(), 300); },
   buoni: () => { S.tab = 'profilo'; render(); setTimeout(() => openBuoni(), 300); },
   inviti: () => { S.tab = 'profilo'; render(); setTimeout(() => openInviti(), 300); },
-  armadio: () => { S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('armadio')?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 250); },
+  armadio: () => apriSezione('aspetto', '#armadio'),
 };
 function runAction(act) {
   if (!act) return;
@@ -2805,12 +2908,12 @@ async function provaSkin(sk) {
   const g = gameCatalog().find((x) => x.id === sk.gioco); if (g) setTimeout(() => playGame(g), 300);
 }
 function gameParola() {
-  const olv = skinAttiva('parola') === 'olivetti';
+  const olv = skinAttiva('parola') === 'olivetti', dal = !olv && daltoniciOn(); // 👁️ daltonici: arancione e azzurro al posto di verde e giallo (l'Olivetti usa già cerchi e sottolineature)
   let battuta = -1; // indice dell'ultima lettera battuta (per l'animazione del martelletto)
   const day = todayRome(), sol = wordOfDay(day), key = `parola-${day}-${S.me.id}`;
   let guesses = JSON.parse(localStorage.getItem(key) || '[]'), cur = '';
   const won = () => guesses.includes(sol), over = () => won() || guesses.length >= 6;
-  const boardEl = h('div', { class: 'board' }), kbEl = h('div', { class: 'kb' }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
+  const boardEl = h('div', { class: 'board' + (dal ? ' dal' : '') }), kbEl = h('div', { class: 'kb' + (dal ? ' dal' : '') }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
   function draw() {
     boardEl.replaceChildren(...Array.from({ length: 6 }, (_, r) => {
       const g = guesses[r], ev = g ? evaluate(g, sol) : null, txt = g || (r === guesses.length ? cur : '');
@@ -2824,7 +2927,7 @@ function gameParola() {
     if (over()) {
       kbEl.style.display = 'none';
       const n = won() ? guesses.length : 7;
-      const grid = guesses.map((g) => evaluate(g, sol).map((v) => ({ g: '🟩', y: '🟨', x: '⬜' })[v]).join('')).join('\n');
+      const grid = guesses.map((g) => evaluate(g, sol).map((v) => (dal ? { g: '🟧', y: '🟦', x: '⬜' } : { g: '🟩', y: '🟨', x: '⬜' })[v]).join('')).join('\n');
       if (olv && !foglioMostrato) { foglioMostrato = true; setTimeout(() => foglioFinale(n), 900); }
       msg.replaceChildren(h('div', {}, won() ? `Bravo! L'hai trovata in ${n} ${n === 1 ? 'tentativo' : 'tentativi'} 🎉` : `Peccato! La parola era: ${sol.toUpperCase()}`),
         h('button', { class: 'btn ghost', style: 'margin-top:10px', onclick: async () => {
@@ -2860,7 +2963,7 @@ function gameParola() {
     olv ? h('button', { class: 'btn plain olv-audio', 'aria-label': 'Suono', onclick: (e) => { e.currentTarget.textContent = olvSuono.toggle() ? '🔊' : '🔇'; olvSuono.tasto(); } }, olvSuono.on() ? '🔊' : '🔇') : null,
     h('button', { class: 'btn plain', onclick: closeSheet }, '✕')),
   olv ? h('p', { class: 'muted small olv-leg' }, h('span', { class: 'lg g' }, 'A'), ' giusta · ', h('span', { class: 'lg y' }, 'A'), ' c\'è, altro posto · ', h('span', { class: 'lg x' }, 'A'), ' non c\'è')
-    : h('p', { class: 'muted small' }, '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
+    : h('p', { class: 'muted small' }, dal ? '🟧 lettera giusta al posto giusto · 🟦 c\'è ma in un altro posto · ⬜ non c\'è' : '🟩 lettera giusta al posto giusto · 🟨 c\'è ma in un altro posto · ⬜ non c\'è'),
   olv ? h('div', { class: 'olv-macchina' }, h('div', { class: 'olv-rullo' }, h('i'), h('i')), h('div', { class: 'olv-carta' + (guesses.length || over() ? '' : ' entra') }, boardEl), h('div', { class: 'olv-corpo' }, h('span', {}, 'olivetti'), h('small', {}, 'Lettera 22'))) : boardEl, msg, kbEl,
   h('button', { class: 'btn ghost block', style: 'margin-top:14px', onclick: () => { closeSheet(); setTimeout(() => openParolaInfinita(), 250); } }, '♾️ Parola infinita')), () => { document.removeEventListener('keydown', onKey); if (S.tab === 'giochi') render(); });
 }
@@ -2876,11 +2979,12 @@ async function gameRiflessi() {
     return;
   }
   const ROUNDS = 5; let times = [], state = 'idle', t0 = 0, timer = null;
-  const pad = h('div', { class: 'reflex-pad' }), info = h('p', { class: 'center muted' });
-  const set = (cls, txt) => { pad.className = 'reflex-pad ' + cls; pad.textContent = txt; };
+  // 👁️ daltonici: niente rosso/verde ma blu scuro con ✋ e giallo acceso con ⚡ (si capisce anche dalla forma)
+  const dal = daltoniciOn(), pad = h('div', { class: 'reflex-pad' + (dal ? ' dal' : '') }), info = h('p', { class: 'center muted' });
+  const set = (cls, txt) => { pad.className = 'reflex-pad ' + cls + (dal ? ' dal' : ''); pad.textContent = txt; };
   function next() {
-    state = 'wait'; set('wait', 'Aspetta il verde…');
-    timer = setTimeout(() => { state = 'go'; t0 = performance.now(); set('go', 'TOCCA!'); }, 1200 + Math.random() * 2500);
+    state = 'wait'; set('wait', dal ? '✋\nAspetta…' : 'Aspetta il verde…'); pad.style.whiteSpace = 'pre-line';
+    timer = setTimeout(() => { state = 'go'; t0 = performance.now(); set('go', dal ? '👆\nTOCCA!' : 'TOCCA!'); }, 1200 + Math.random() * 2500);
   }
   function finish() {
     const avg = Math.round(times.reduce((a, b) => a + b, 0) / times.length);
@@ -3095,7 +3199,7 @@ function trofeiParty(nuovi) {
     frNew ? h('div', { style: 'margin:10px 0' }, h('div', { class: 'row', style: 'justify-content:center;gap:12px' }, avatarEl({ ...S.me, look: { ...(S.me.look || {}), frame: frNew } }, 'big'),
       h('div', { style: 'text-align:left' }, h('b', {}, 'Nuova cornice!'), h('div', { class: 'muted small' }, FRAMES[frNew].name))),
       h('button', { class: 'btn block', style: 'margin-top:10px', onclick: () => wear({ frame: frNew }) }, '🖼️ Mettila')) : null,
-    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { wrap.remove(); S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('trofei')?.scrollIntoView({ behavior: 'smooth' }), 250); } }, '🏆 Vedi la bacheca')));
+    h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: () => { wrap.remove(); S.profSez = 'trofei'; S.tab = 'profilo'; render(); setTimeout(() => document.getElementById('trofei')?.scrollIntoView({ behavior: 'smooth' }), 250); } }, '🏆 Vedi la bacheca')));
   document.body.append(wrap); navigator.vibrate?.([20, 60, 20, 60, 40]);
   for (let i = 0; i < 30; i++) { const e = h('span', { class: 'bo-fly' }, ['🎉', '✨', '🏆', '⭐', '🎊'][i % 5]); e.style.left = innerWidth / 2 + 'px'; e.style.top = innerHeight * 0.45 + 'px'; e.style.zIndex = 10000; e.style.setProperty('--dx', (Math.random() - 0.5) * 340 + 'px'); e.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); e.style.animationDelay = i * 25 + 'ms'; document.body.append(e); setTimeout(() => e.remove(), 1700); }
 }
@@ -3140,8 +3244,51 @@ function trofeiCards() {
   return [trofei, camp, armadio];
 }
 
+// 👤 Profilo a scatole: in cima chi sei e il tasto per invitare; sotto le scatole che si aprono una alla volta
+function sezione(id, ico, titolo, sotto, ...corpo) {
+  const aperta = S.profSez === id;
+  const box = h('div', { class: 'sez' + (aperta ? ' aperta' : ''), id: 'sez-' + id },
+    h('button', { class: 'sez-testa', 'aria-expanded': aperta ? 'true' : 'false', onclick: () => {
+      S.profSez = S.profSez === id ? null : id; try { localStorage.setItem('profSez', S.profSez || ''); } catch {}
+      document.querySelectorAll('.sez').forEach((x) => { const on = x.id === 'sez-' + S.profSez; x.classList.toggle('aperta', on); x.querySelector('.sez-testa').setAttribute('aria-expanded', on ? 'true' : 'false'); });
+      if (S.profSez) setTimeout(() => document.getElementById('sez-' + S.profSez)?.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+    } }, h('span', { class: 'sez-ico' }, ico), h('span', { class: 'sez-tit' }, h('b', {}, titolo), h('small', {}, sotto)), h('span', { class: 'sez-freccia' }, '›')),
+    h('div', { class: 'sez-corpo' }, ...corpo));
+  return box;
+}
+const apriSezione = (id, sel) => { S.profSez = id; S.tab = 'profilo'; render(); if (sel) setTimeout(() => document.querySelector(sel)?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 300); };
+// 👁️ un solo interruttore per tutti i giochi che hanno i simboli al posto dei soli colori
+const daltoniciOn = () => { try { return localStorage.getItem('daltonici') === '1'; } catch { return false; } };
+function daltoniciCard() {
+  const on = daltoniciOn();
+  return h('div', { class: 'card' }, h('button', { class: 'sw-riga', 'aria-pressed': on ? 'true' : 'false', onclick: (ev) => {
+    const ora = !daltoniciOn(); try { localStorage.setItem('daltonici', ora ? '1' : '0'); } catch {}
+    ev.currentTarget.setAttribute('aria-pressed', ora ? 'true' : 'false'); ev.currentTarget.querySelector('.switch').classList.toggle('on', ora);
+    toast(ora ? '👁️ Modalità daltonici accesa' : 'Modalità daltonici spenta'); } },
+    h('span', { style: 'font-size:1.6rem' }, '👁️'), h('span', { style: 'flex:1;text-align:left' }, h('b', {}, 'Modalità daltonici'), h('div', { class: 'muted small' }, 'Colori facili da distinguere, simboli e disegni. Per ora in Pollaio, Riflessi e Parola.')),
+    h('span', { class: 'switch' + (on ? ' on' : '') }, h('i'))));
+}
+// 🧭 il Profilo è cambiato: mini giro per chi lo usava già (una volta sola)
+let giroProfiloAspetta = false;
+function forseGiroProfilo() {
+  try { if (giroProfiloAspetta || localStorage.getItem('giroProfilo') || localStorage.getItem('tourDaFare')) return; } catch { return; }
+  giroProfiloAspetta = true;
+  // aspetta che non ci siano fogli aperti; se si esce dal Profilo prima, si riprova la prossima volta
+  const prova = (n) => setTimeout(() => {
+    if (S.tab !== 'profilo') { giroProfiloAspetta = false; return; }
+    if ((document.getElementById('overlay') || tourAperto()) && n < 30) return prova(n + 1);
+    giroProfiloAspetta = false; if (document.getElementById('overlay') || tourAperto()) return;
+    try { localStorage.setItem('giroProfilo', '1'); } catch {}
+    tour([
+      { dove: '.prof-testa', testo: '✨ Il Profilo è cambiato! In cima trovi te e il tasto per invitare gli amici.' },
+      { dove: '#sez-cerchia .sez-testa', testo: '📦 Il resto è in scatole: tocca un titolo per aprirla, ritoccalo per chiuderla.' },
+      { dove: '#sez-impostazioni .sez-testa', testo: '⚙️ Qui ci sono notifiche, password, modalità daltonici e le altre impostazioni.' },
+    ]); }, 900);
+  prova(0);
+}
 function tabProfilo(root) {
   const c = circle();
+  if (S.profSez === undefined) { try { S.profSez = localStorage.getItem('profSez') || null; } catch { S.profSez = null; } }
   let av = S.me.avatar, col = S.me.color;
   const prev = avatarEl(S.me, 'big');
   const save = h('button', { class: 'btn block', style: 'margin-top:14px;display:none', onclick: async () => {
@@ -3151,15 +3298,11 @@ function tabProfilo(root) {
   } }, 'Salva');
   const refresh = () => { if (!S.me.look?.fx) prev.firstChild.textContent = av; prev.style.background = col; save.style.display = ''; };
   const link = inviteLink(c.invite_code);
+  const [trofei, campioni, armadio] = trofeiCards();
   root.append(
-    h('div', { class: 'card' }, h('div', { class: 'row' }, prev, h('div', {}, S.me.title ? h('span', { class: ptCls(S.me.title), style: 'font-size:.75rem' }, S.me.title) : null, h('h2', { style: 'margin:0' }, S.me.username), h('div', { class: 'muted small' }, 'Questo è il tuo nome per accedere'), h('button', { class: 'btn small ghost', style: 'margin-top:6px', onclick: cambiaNome }, '✏️ Cambia nome'))),
-      h('label', { style: 'margin-top:16px' }, 'Faccina'),
-      h('div', { class: 'emoji-grid' }, AVATARS.map((a) => { const b = h('button', { class: a === av ? 'on' : '', onclick: () => { av = a; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); refresh(); } }, a); return b; })),
-      h('label', { style: 'margin-top:14px' }, 'Colore'),
-      h('div', { class: 'colors' }, COLORS.map((x) => { const b = h('button', { class: x === col ? 'on' : '', style: `background:${x}`, 'aria-label': 'colore', onclick: () => { col = x; b.parentNode.querySelectorAll('button').forEach((y) => y.classList.remove('on')); b.classList.add('on'); refresh(); } }); return b; })),
-      save),
-    uscita('compleanni') ? compleannoCard() : '',
-    recuperoCard(),
+    h('div', { class: 'card prof-testa' }, h('div', { class: 'row' }, prev, h('div', {}, S.me.title ? h('span', { class: ptCls(S.me.title), style: 'font-size:.75rem' }, S.me.title) : null, h('h2', { style: 'margin:0' }, S.me.username), h('div', { class: 'muted small' }, 'Questo è il tuo nome per accedere'), h('button', { class: 'btn small ghost', style: 'margin-top:6px', onclick: cambiaNome }, '✏️ Cambia nome'))),
+      h('button', { class: 'btn block', style: 'margin-top:14px', onclick: () => apriSezione('cerchia', '.inv-social') }, '🎁 Invita un amico · +50 💎')),
+    sezione('cerchia', '👥', c.name, `${S.members.size} ${S.members.size === 1 ? 'persona' : 'persone'} · invita, chi c'è, altre cerchie`,
     h('div', { class: 'card' }, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, `👥 ${c.name}`), c.owner === S.me.id ? h('button', { class: 'btn small ghost', onclick: () => rinominaCerchia(c) }, '✏️ Rinomina') : null),
       h('p', { class: 'muted' }, 'Manda questo link ai tuoi amici: lo aprono, scelgono nome e password, e sono dentro.'),
       h('div', { class: 'invito-premio' }, h('span', {}, '🎁'), h('div', {}, h('b', {}, '+50 💎 per ogni amico'), h('small', {}, 'che si iscrive per la prima volta col tuo link'))),
@@ -3180,17 +3323,28 @@ function tabProfilo(root) {
         if (error) return toast(errMsg(error));
         toast('Sei uscito dalla cerchia'); afterCircleGone();
       } }, '🚪 Esci dalla cerchia')),
-    gemmeCard(),
-    ...trofeiCards(),
-    notifCard(),
-    h('div', { class: 'card stack' },
-      h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'),
-      !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
-      h('button', { class: 'btn ghost block', onclick: cambiaPassword }, '🔑 Cambia password'),
-      h('button', { class: 'btn ghost block', onclick: () => apriParere({ sb, S, h }) }, '🐦 Dì la tua al Cocàl (idee e problemi)'),
-      h('p', { class: 'center credit' }, `Chiacchiere · versione ${VERSIONE}`),
-      h('button', { class: 'btn plain block', onclick: async () => { if (await askConfirm('👋 Vuoi uscire?', 'Per rientrare ti serviranno il tuo nome e la password.', 'Sì, esci')) { await unsubscribePush(); sb.auth.signOut(); } } }, 'Esci')),
+      h('div', { class: 'card' }, h('button', { class: 'btn ghost block', onclick: () => openSheet(h('div', {}, h('div', { class: 'row' }, h('h2', { style: 'margin:0;flex:1' }, 'Altre cerchie'), h('button', { class: 'btn plain', onclick: closeSheet }, '✕')), circleForms())) }, '➕ Crea o entra in un\'altra cerchia'))),
+    sezione('aspetto', '🎨', 'Il tuo aspetto', 'Faccina, colore, cornici ed effetti',
+      h('div', { class: 'card' }, h('label', {}, 'Faccina'),
+        h('div', { class: 'emoji-grid' }, AVATARS.map((a) => { const b = h('button', { class: a === av ? 'on' : '', onclick: () => { av = a; b.parentNode.querySelectorAll('button').forEach((x) => x.classList.remove('on')); b.classList.add('on'); refresh(); } }, a); return b; })),
+        h('label', { style: 'margin-top:14px' }, 'Colore'),
+        h('div', { class: 'colors' }, COLORS.map((x) => { const b = h('button', { class: x === col ? 'on' : '', style: `background:${x}`, 'aria-label': 'colore', onclick: () => { col = x; b.parentNode.querySelectorAll('button').forEach((y) => y.classList.remove('on')); b.classList.add('on'); refresh(); } }); return b; })),
+        save),
+      armadio),
+    sezione('trofei', '🏆', 'Gemme e trofei', `${S.gemme?.saldo ?? 0} 💎 · trofei e campioni della settimana`, gemmeCard(), trofei, campioni),
+    sezione('impostazioni', '⚙️', 'Impostazioni', 'Notifiche, password, daltonici, compleanno…',
+      notifCard(), daltoniciCard(), improntaCard(), recuperoCard(), uscita('compleanni') ? compleannoCard() : '',
+      h('div', { class: 'card stack' },
+        !isStandalone() ? h('button', { class: 'btn ghost block', onclick: () => showInstall(true) }, '📲 Metti l\'app nella schermata Home') : null,
+        h('button', { class: 'btn ghost block', onclick: cambiaPassword }, '🔑 Cambia password'))),
+    sezione('aiuto', '💬', 'Aiuto e idee', 'Rivedi il giro dell\'app, scrivi al Cocàl',
+      h('div', { class: 'card stack' },
+        h('button', { class: 'btn ghost block', onclick: () => { S.tab = 'muro'; render(); setTimeout(() => avviaTour(), 600); } }, '🧭 Rivedi il giro dell\'app'),
+        h('button', { class: 'btn ghost block', onclick: () => apriParere({ sb, S, h }) }, '🐦 Dì la tua al Cocàl (idee e problemi)'))),
+    h('p', { class: 'center credit', style: 'margin-top:18px' }, `Chiacchiere · versione ${VERSIONE}`),
+    h('button', { class: 'btn plain block', onclick: async () => { if (await askConfirm('👋 Vuoi uscire?', 'Per rientrare ti serviranno il tuo nome e la password.', 'Sì, esci')) { await unsubscribePush(); sb.auth.signOut(); } } }, 'Esci'),
   );
+  forseGiroProfilo();
 }
 
 // bottone "tieni premuto": si riempie in 2,5 secondi, se lasci prima non succede niente
@@ -3687,7 +3841,7 @@ function ggSegna(game, valore = 1) {
   sb.rpc('gioco_giorno_segna', { p_game: game, p_valore: valore }).then(({ data }) => {
     if (data == null) return; S.ggCache = null;
     const g = gameCatalog().find((x) => x.id === game || x.prog === game);
-    toast(game === 'grotta' || game === 'astro' || game === 'blocchi' || game === 'palline' ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
+    toast((S.ggCache?.d?.game === game ? S.ggCache.d.tipo === 'record' : valore > 1 || ['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(game)) ? `🎲 Gioco del giorno: il tuo migliore di oggi è ${Number(data).toLocaleString('it-IT')}` : `🎲 Gioco del giorno: ${data} ${data === 1 ? 'livello' : 'livelli'} oggi!`, 2600);
   }).catch(() => {});
 }
 async function ggStato() { if (S.ggCache && Date.now() - S.ggCache.t < 30e3) return S.ggCache.d; const { data } = await sb.rpc('gioco_giorno_stato'); if (data) S.ggCache = { t: Date.now(), d: data }; return data; }
@@ -3716,7 +3870,7 @@ async function ggPodioIeri() {
   const k = 'gg-podio-' + ieri.day; try { if (localStorage.getItem(k)) return; } catch {}
   if (document.body.style.overflow === 'hidden' || document.querySelector('.overlay, .shop2, .chess-root')) return setTimeout(ggPodioIeri, 20000);
   try { localStorage.setItem(k, '1'); } catch {}
-  const g = ggGioco(ieri.game), tipo = ['grotta', 'astro', 'blocchi', 'palline'].includes(ieri.game) ? 'record' : 'livelli', P = ieri.podio;
+  const g = ggGioco(ieri.game), tipo = ieri.tipo || (['grotta', 'astro', 'blocchi', 'palline', 'grotte', 'ponzi'].includes(ieri.game) ? 'record' : 'livelli'), P = ieri.podio;
   const posto = (i, cls) => P[i] ? h('div', { class: 'gg-p ' + cls }, avatarEl({ id: P[i].user_id, username: P[i].username, avatar: P[i].avatar, color: P[i].color }, 'big'), h('b', {}, P[i].username), h('small', {}, ggUnita(tipo, P[i].valore)), h('div', { class: 'gg-gradino' }, GG_PREMI[i][0])) : h('div', { class: 'gg-p ' + cls });
   const ioVinto = P.findIndex((r) => r.user_id === S.me.id);
   openSheet(h('div', { class: 'center gg-pod-sheet' }, h('div', { class: 'gg-tag' }, '🎲 PODIO DI IERI'), h('h2', { style: 'margin:6px 0 2px' }, `${g?.ico || '🎮'} ${g?.name || ieri.game}`),

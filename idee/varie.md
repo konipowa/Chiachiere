@@ -32,3 +32,12 @@
 - 📸 Momento: ora è un'opzione della cerchia (circles.momento, spento di base). Impostazioni cerchia per il capocerchia: Momento on/off, cambia capocerchia.
 - 🐔 Pollaio de Trieste (13 dic 2026, chiesto da sauro): variante di Hick Hack (Stefan Dorra) con nome/disegni nostri. Modulo tavolo js/pollaio.js:
   amici online + contro il computer + passa telefono. Scelta segreta a turno, trattativa (propone la carta più alta), duello carta+dado, volpe.
+
+## Accesso più facile (13 dic 2026, deciso con Kamy) — ramo `accesso-facile`
+- 👆 Passkey (impronta / Face ID) con Supabase (sperimentale). Legata a konipowa.github.io: se si cambia dominio, vanno rifatte.
+  Kamy deve accenderla nel pannello: Authentication → Passkeys (RP ID konipowa.github.io, origine https://konipowa.github.io).
+- 🧭 Giro guidato per i nuovi (js/tour.js, 6 passi, "Salta"). Da riusare per "Ecco cosa è cambiato" quando si rifanno i menu (più avanti).
+- 🧩 Toccando Extra si torna sempre alla home dei giochi.
+- Più avanti: login con Google (gratis). Apple solo se serve (99 €/anno). Molti "spariti" erano amici convinti da Kamy, non un problema dell'app.
+- 👁️ Pollaio: modalità daltonici (idea di Antonio Z, gruppo Serate giochi, 13 dic 2026): simbolo e motivo sul tetto e sulle carte. Chiave localStorage 'daltonici'. DA FARE: estenderla agli altri giochi coi colori. Antonio Z = ZioTibia nell'app: regalo mandato il 14 dic 2026, nome nelle regole del Pollaio.
+- 👤 Profilo a scatole (14 dic 2026, idea di Kamy): in cima nome + Invita; scatole Cerchia, Aspetto, Gemme e trofei, Impostazioni, Aiuto. Mini giro 'Il Profilo è cambiato' una volta per chi c'era già. Interruttore unico 'Modalità daltonici' in Impostazioni (chiave 'daltonici'). Prossimi per i daltonici: Riflessi, Parola, Travasi, Founder, Svitati.

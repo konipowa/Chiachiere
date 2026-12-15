@@ -45,7 +45,7 @@ export async function openParolaInfinita(n = Number(localStorage.getItem('parola
   if (!st.sol || st.done) { st.done = false; fresh(); }
   let cur = '';
   const won = () => st.guesses.includes(st.sol), over = () => won() || st.guesses.length >= 6;
-  const head = h('div', { class: 'pi-head' }), boardEl = h('div', { class: 'board pi-board', style: `--n:${n}` }), kbEl = h('div', { class: 'kb' }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
+  const head = h('div', { class: 'pi-head' }), dal = (() => { try { return localStorage.getItem('daltonici') === '1'; } catch { return false; } })(), boardEl = h('div', { class: 'board pi-board' + (dal ? ' dal' : ''), style: `--n:${n}` }), kbEl = h('div', { class: 'kb' + (dal ? ' dal' : '') }), msg = h('div', { class: 'center', style: 'min-height:28px;font-weight:700' });
   function draw() {
     head.replaceChildren(h('span', { class: 'pi-streak' }, '🔥 ', h('b', {}, st.streak), ' di fila'), h('span', { class: 'muted small' }, `record ${st.best}`),
       h('div', { class: 'pi-len' }, [5, 6].map((k) => h('button', { class: 'chip' + (k === n ? ' on' : ''), onclick: () => { if (k !== n) { D.closeSheet(); setTimeout(() => openParolaInfinita(k), 250); } } }, `${k} lettere`))));
