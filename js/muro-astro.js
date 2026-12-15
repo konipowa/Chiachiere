@@ -25,7 +25,7 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const ctx = cv.getContext('2d');
   let navi = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1;
   const stelle = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.2 + Math.random() * 0.8 }));
-  import('./astro.js?v=202').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
+  import('./astro.js?v=203').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
 
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const P = ([x, y]) => [W / 2 + x * H * 0.36, H * 0.5 + y * H * 0.36]; // dalla lettera allo schermo
@@ -73,5 +73,32 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const io = new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 });
   io.observe(el);
   cv.addEventListener('click', parti); // toccala per rivederla
+  return el;
+}
+
+// 🧳 card «Tesserato aggiornato»: un passaporto che si riempie di timbri, uno per tappa
+export function cardTesseratoAggiornato({ h, shell, D, TAPPE }) {
+  const g = D.gameCatalog().find((x) => x.id === 'mahjong');
+  const timbri = TAPPE.map((T, i) => { const s = h('div', { class: 'mt-timbro' }, h('span', {}, T.ico), h('small', {}, T.nome.toUpperCase())); s.style.setProperty('--r', ((i * 37) % 30) - 15 + 'deg'); s.style.animationDelay = 0.4 + i * 0.28 + 's'; return s; });
+  const pass = h('div', { class: 'mt-pass' }, h('div', { class: 'mt-pass-t' }, '🛂 PASSAPORTO DEL VIAGGIATORE'), h('div', { class: 'mt-griglia' }, timbri));
+  const el = shell('quiz', 'agg:tesserato-viaggio', pass,
+    h('div', { class: 'mc-novita' }, '🛠️ AGGIORNATO'),
+    h('h1', {}, '🀄 Tesserato: il Viaggio'),
+    h('p', { class: 'mc-sub' }, '10 tappe da Barcola a Opicina, tavoli a forma di Trieste, timbri, premi e tessere colorate'),
+    h('small', { class: 'mc-dim' }, 'Se eri già avanti, ti aspetta il pacco del viaggiatore 📦'),
+    g ? h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.playGame(g) }, '🧳 Parti') : null);
+  el.style.background = 'radial-gradient(circle at 50% 30%, #3fae86, #145a43 60%, #0b3a2b)'; el.classList.add('sc-tesserato');
+  // i timbri ripartono ogni volta che la card torna a schermo
+  // 🀄 una tessera che salta da una casella all'altra e «timbra» il passaporto
+  const tess = h('div', { class: 'mt-tessera' }, '🀄'); pass.append(tess);
+  const salti = () => {
+    const pr = pass.getBoundingClientRect(); if (!pr.width) return;
+    const punti = timbri.map((t) => { const r = t.getBoundingClientRect(); return [r.left - pr.left + r.width / 2, r.top - pr.top + r.height / 2]; });
+    const fr = []; punti.forEach(([x, y], i) => { const o = (0.4 + i * 0.28) / 3.6; fr.push({ transform: `translate(${x}px,${y - 34}px) rotate(-10deg)`, offset: Math.max(0, o - 0.03) }, { transform: `translate(${x}px,${y - 6}px) scale(1.15,.85)`, offset: o }, { transform: `translate(${x}px,${y - 30}px) rotate(8deg)`, offset: Math.min(1, o + 0.02) }); });
+    fr.push({ transform: `translate(${pr.width / 2}px,-40px) scale(1.4) rotate(360deg)`, opacity: 0, offset: 1 });
+    fr.unshift({ transform: `translate(-30px,-40px)`, opacity: 1, offset: 0 });
+    tess.animate(fr, { duration: 3600, easing: 'linear', fill: 'forwards' });
+  };
+  new IntersectionObserver((v) => { if (!v[0].isIntersecting) return; timbri.forEach((s, i) => { s.style.animation = 'none'; void s.offsetWidth; s.style.animation = ''; s.style.animationDelay = 0.4 + i * 0.28 + 's'; }); requestAnimationFrame(salti); }, { threshold: 0.5 }).observe(el);
   return el;
 }

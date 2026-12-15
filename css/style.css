@@ -1595,13 +1595,13 @@ body.con-tema .topfix { background: rgba(255,255,255,.55); }
 .mj-prog span { position: relative; display: block; text-align: center; font-size: .72rem; font-weight: 800; line-height: 22px; text-shadow: 0 1px 2px rgba(0,0,0,.5); }
 .mj-wrap { position: relative; flex: 1; display: grid; place-items: center; min-height: 0; }
 .mj-board { position: absolute; left: 50%; top: 50%; transform-origin: center; }
-.mj-t { position: absolute; width: 42px; height: 56px; border-radius: 7px; background: linear-gradient(160deg, #fffdf6, #f3ead6 70%, #e9dcc0); box-shadow: inset 0 0 0 1px rgba(160,130,80,.35), 2px 2px 0 #d8c7a2, 4px 4px 0 #2b8f6b, 5px 6px 6px rgba(0,0,0,.35); cursor: pointer; transition: transform .15s, filter .2s; }
+.mj-t { position: absolute; width: 42px; height: 56px; border-radius: 7px; background: linear-gradient(160deg, #fffdf6, #f3ead6 70%, #e9dcc0); box-shadow: inset 0 0 0 1px rgba(160,130,80,.35), 2px 2px 0 #d8c7a2, 4px 4px 0 var(--mj-dorso, #2b8f6b), 5px 6px 6px rgba(0,0,0,.35); cursor: pointer; transition: transform .15s, filter .2s; }
 .mj-t svg { position: absolute; inset: 4px 3px; width: calc(100% - 6px); height: calc(100% - 8px); }
 .mj-t.blocked { filter: brightness(.78) saturate(.75); }
-.mj-t.sel { transform: translateY(-6px); box-shadow: inset 0 0 0 2px #ffb627, 0 0 0 3px rgba(255,210,63,.85), 2px 2px 0 #d8c7a2, 4px 4px 0 #2b8f6b, 6px 12px 14px rgba(0,0,0,.4); filter: none; }
+.mj-t.sel { transform: translateY(-6px); box-shadow: inset 0 0 0 2px #ffb627, 0 0 0 3px rgba(255,210,63,.85), 2px 2px 0 #d8c7a2, 4px 4px 0 var(--mj-dorso, #2b8f6b), 6px 12px 14px rgba(0,0,0,.4); filter: none; }
 .mj-t.gone { visibility: hidden; pointer-events: none; }
 .mj-t.nope { animation: mc-shake .35s; }
-.mj-t.hint { animation: mj-hint 1.6s ease-in-out 2; } @keyframes mj-hint { 50% { transform: translateY(-5px); box-shadow: inset 0 0 0 2px #4fd1ff, 0 0 0 4px rgba(79,209,255,.75), 0 0 22px rgba(79,209,255,.8), 4px 4px 0 #2b8f6b; filter: none; } }
+.mj-t.hint { animation: mj-hint 1.6s ease-in-out 2; } @keyframes mj-hint { 50% { transform: translateY(-5px); box-shadow: inset 0 0 0 2px #4fd1ff, 0 0 0 4px rgba(79,209,255,.75), 0 0 22px rgba(79,209,255,.8), 4px 4px 0 var(--mj-dorso, #2b8f6b); filter: none; } }
 .mj-t.shuf { animation: mj-shuf .5s; } @keyframes mj-shuf { 50% { transform: rotateY(90deg) scale(.9); } }
 .mj-t.back { animation: ff-pop .3s cubic-bezier(.2,1.6,.4,1); }
 .mj-ghost { pointer-events: none; }
@@ -3594,3 +3594,50 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .ma-su { top: 0; transform: translateY(-120%); } .ma-giu { bottom: 0; transform: translateY(120%); color: #ffe58a; text-shadow: 0 0 12px #ff9f3f, 0 0 28px #ff4f6b; }
 .ma-scritta.on { opacity: 1; transform: none; } .ma-giu.on { transition-delay: .18s; }
 .sc-astro .mc-novita { color: #7fe6ff; } .ma-testo { color: #dff6ff; font-size: 1rem; }
+
+/* 🧳 Tesserato — Il Viaggio */
+.mv-root { position: fixed; inset: 0; z-index: 80; display: flex; flex-direction: column; background: var(--mv-bg); color: #fff; padding: calc(6px + var(--safe-t)) 12px calc(10px + var(--safe-b)); opacity: 0; transition: opacity .22s; font-family: system-ui, sans-serif; }
+.mv-root.on { opacity: 1; }
+.mv-root::before { content: ''; position: absolute; inset: 0; background: repeating-linear-gradient(45deg, rgba(255,255,255,.03) 0 2px, transparent 2px 7px); pointer-events: none; }
+.mv-testa { position: relative; display: flex; align-items: center; gap: 10px; }
+.mv-x { width: 42px; height: 42px; border: 0; border-radius: 14px; background: rgba(0,0,0,.25); color: #fff; font-size: 1rem; }
+.mv-tit { display: flex; flex-direction: column; } .mv-tit b { font-size: 1.3rem; } .mv-tit small { opacity: .85; font-weight: 700; }
+.mv-scroll { position: relative; flex: 1; overflow-y: auto; margin: 8px -4px; padding: 6px 4px 20px; }
+.mv-strada { position: relative; display: flex; flex-direction: column; gap: 16px; padding: 6px 0; }
+.mv-strada::before { content: ''; position: absolute; left: 50%; top: 20px; bottom: 20px; border-left: 4px dashed rgba(255,255,255,.45); }
+.mv-tappa { position: relative; width: 82%; display: flex; gap: 10px; align-items: center; padding: 10px 12px; border-radius: 18px; background: rgba(255,255,255,.94); color: #23302a; box-shadow: 0 6px 16px rgba(0,0,0,.25); }
+.mv-tappa.dx { align-self: flex-end; } .mv-tappa.sx { align-self: flex-start; }
+.mv-tappa.chiusa { background: rgba(255,255,255,.55); color: #4a5550; }
+.mv-tappa.qui { box-shadow: 0 0 0 3px #ffd23f, 0 0 24px rgba(255,210,63,.7); animation: mv-qui 1.8s ease-in-out infinite; } @keyframes mv-qui { 50% { transform: translateY(-3px); } }
+.mv-pin { position: relative; flex-shrink: 0; width: 52px; height: 52px; border-radius: 50%; display: grid; place-items: center; font-size: 28px; background: var(--c); box-shadow: inset 0 -3px 0 rgba(0,0,0,.2); }
+.mv-pin i { position: absolute; right: -4px; bottom: -4px; width: 22px; height: 22px; border-radius: 50%; background: #23302a; color: #fff; font: 900 12px/22px system-ui; font-style: normal; text-align: center; }
+.mv-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 2px; } .mv-info b { font-size: 1.02rem; } .mv-info small { font-size: .74rem; opacity: .75; }
+.mv-info em { font-style: normal; font-weight: 800; font-size: .78rem; color: #145a43; }
+.mv-barra { height: 7px; border-radius: 9px; background: rgba(0,0,0,.12); overflow: hidden; margin-top: 2px; } .mv-barra i { display: block; height: 100%; background: linear-gradient(90deg, #ffd23f, #ff9f43); border-radius: 9px; }
+.mv-timbro { position: absolute; right: -8px; top: -12px; width: 62px; height: 62px; border-radius: 50%; border: 3px double #c0392b; color: #c0392b; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-14deg); background: rgba(255,240,235,.9); box-shadow: 0 2px 6px rgba(0,0,0,.2); }
+.mv-timbro span { font-size: 22px; line-height: 1; filter: sepia(1) saturate(4) hue-rotate(-40deg); } .mv-timbro small { font: 900 6.5px/1.1 system-ui; letter-spacing: .5px; text-align: center; max-width: 54px; }
+.mv-timbro.mini { position: relative; right: auto; top: auto; animation: mv-stamp .45s backwards cubic-bezier(.2,1.6,.4,1); } @keyframes mv-stamp { from { transform: scale(2.4) rotate(-30deg); opacity: 0; } }
+.mv-dorsi { margin-top: 18px; padding: 12px; border-radius: 18px; background: rgba(0,0,0,.25); }
+.mv-dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(78px, 1fr)); gap: 8px; margin-top: 8px; }
+.mv-d { border: 2px solid transparent; border-radius: 12px; background: rgba(255,255,255,.12); color: #fff; padding: 6px 4px; display: flex; flex-direction: column; align-items: center; gap: 4px; font: inherit; }
+.mv-d.on { border-color: #ffd23f; background: rgba(255,210,63,.2); } .mv-d.no { opacity: .45; }
+.mv-d i { width: 28px; height: 36px; border-radius: 5px; background: linear-gradient(160deg, #fffdf6, #e9dcc0); box-shadow: 2px 2px 0 #d8c7a2, 4px 4px 0 var(--d); }
+.mv-d small { font-size: .66rem; font-weight: 700; line-height: 1.15; text-align: center; }
+.mv-oltre { margin-top: 14px; text-align: center; font-weight: 800; background: rgba(0,0,0,.25); border-radius: 14px; padding: 10px; }
+.mv-go { position: relative; border: 0; border-radius: 16px; padding: 15px; font: 900 1.02rem system-ui; color: #3a2400; background: linear-gradient(180deg, #ffe58a, #e9a91a); box-shadow: 0 6px 18px rgba(0,0,0,.3); }
+.mv-pop { position: absolute; inset: 0; z-index: 5; display: grid; place-items: center; background: rgba(0,0,0,.55); backdrop-filter: blur(3px); animation: fadein .3s; }
+.mv-pop-c { width: min(340px, 88vw); background: #fffaf0; color: #3a2a1a; border-radius: 24px; padding: 18px; text-align: center; display: flex; flex-direction: column; gap: 8px; animation: tr-pop .5s cubic-bezier(.2,1.6,.4,1); }
+.mv-pop-c h2 { margin: 0; } .mv-pop-c p { margin: 0; color: #6b5a44; }
+.mv-pop-ico { font-size: 50px; } .mv-pop-t { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 6px 0; }
+.mv-pop-p { font: 900 1.15rem system-ui; color: #b8862b; }
+.mj-timbro { width: 84px; height: 84px; margin: 8px auto 0; border-radius: 50%; border: 4px double #c0392b; color: #c0392b; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(-12deg); animation: mv-stamp .5s .3s backwards cubic-bezier(.2,1.6,.4,1); }
+.mj-timbro span { font-size: 30px; filter: sepia(1) saturate(4) hue-rotate(-40deg); } .mj-timbro small { font: 900 8px system-ui; text-align: center; }
+.mv-tappa.fatta .mv-info { padding-right: 46px; } .mv-strada { padding-top: 14px; }
+/* 🧳 Muro — Tesserato aggiornato */
+.mt-pass { width: min(100%, 330px); padding: 12px; border-radius: 14px; background: #f7f0dc; box-shadow: 0 10px 24px rgba(0,0,0,.35), inset 0 0 0 2px #d9c79a; transform: rotate(-2deg); }
+.mt-pass-t { font: 900 11px system-ui; letter-spacing: 1.5px; color: #8a6a2a; text-shadow: none; margin-bottom: 8px; }
+.mt-griglia { display: grid; grid-template-columns: repeat(5, 1fr); gap: 6px; }
+.mt-timbro { aspect-ratio: 1; border-radius: 50%; border: 3px double #c0392b; color: #c0392b; display: flex; flex-direction: column; align-items: center; justify-content: center; transform: rotate(var(--r)); text-shadow: none; animation: mt-stamp .4s backwards cubic-bezier(.2,1.6,.4,1); }
+.mt-timbro span { font-size: 20px; line-height: 1; filter: sepia(1) saturate(4) hue-rotate(-40deg); } .mt-timbro small { font: 900 5.5px/1.1 system-ui; text-align: center; max-width: 90%; }
+@keyframes mt-stamp { from { transform: scale(2.6) rotate(calc(var(--r) - 30deg)); opacity: 0; } }
+.mt-pass { position: relative; } .mt-tessera { position: absolute; left: -16px; top: -18px; font-size: 30px; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); z-index: 2; text-shadow: none; }

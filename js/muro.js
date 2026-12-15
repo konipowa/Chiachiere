@@ -1,10 +1,11 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=202';
-import { cardAstroAggiornato } from './muro-astro.js?v=202';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=202';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=202';
+import { CHI } from './muro-dati.js?v=203';
+import { cardAstroAggiornato, cardTesseratoAggiornato } from './muro-astro.js?v=203';
+import { TAPPE } from './mahjong-viaggio.js?v=203';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=203';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=203';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -86,7 +87,8 @@ export async function openMuro(root) {
   // ✨ giochi nuovi: escono per primi finché non li hai visti
   const novita = D.gameCatalog().filter((g) => g.nuovo && Date.now() - new Date(g.nuovo) < 21 * 864e5 && !visti.has(`novita:${g.id}`)).map((g) => ({ w: 999, k: `novita:${g.id}`, make: () => cardNovita(g) }));
   // 🛠️ giochi aggiornati: come le novità, in cima per 14 giorni finché non li hai visti
-  const AGG = [{ k: 'agg:astro-missioni', da: '2026-12-15', make: () => cardAstroAggiornato({ h, shell, D }) }];
+  const AGG = [{ k: 'agg:astro-missioni', da: '2026-12-15', make: () => cardAstroAggiornato({ h, shell, D }) },
+    { k: 'agg:tesserato-viaggio', da: '2026-12-15', make: () => cardTesseratoAggiornato({ h, shell, D, TAPPE }) }];
   AGG.filter((a) => Date.now() - new Date(a.da) < 14 * 864e5 && !visti.has(a.k)).forEach((a) => novita.unshift({ w: 999, k: a.k, make: a.make }));
   // alterna i tipi: un giro prende il migliore di ogni tipo, così non escono tre campioni di fila
   const byType = new Map(); real.forEach((r) => { const t = r.k.split(':')[0]; if (!byType.has(t)) byType.set(t, []); byType.get(t).push(r); });

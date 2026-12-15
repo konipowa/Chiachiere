@@ -3,6 +3,8 @@
 // Ogni partita è costruita al contrario (togliendo coppie libere) quindi si può SEMPRE finire.
 // Fiori e stagioni si accoppiano tra loro anche se il disegno è diverso.
 
+import { TAPPE, tappaDi, dorsoCol } from './mahjong-viaggio.js?v=203';
+
 // ───────── disposizioni (strati dal basso; ogni strato: righe, spostamento in tessere) ─────────
 const LAYOUTS = [
   { name: 'Il Molo', layers: [
@@ -172,7 +174,29 @@ function livelloNuovo(L) {
   }
   return { lay: { name: scelta.nome + (P.sfida ? ' · 🔥 Sfida' : P.relax ? ' · 😌 Relax' : '') }, pos: scelta.pos, P, R };
 }
+// ───────── 🧳 il Viaggio: livelli 1-100 a forma della tappa ─────────
+// Dentro ogni tappa: il 5° è «rilassante», il 10° è il finale (più strati, coppie più lontane).
+function livelloTappa(L) {
+  const { t, k } = tappaDi(L), T = TAPPE[t - 1], R = rng('viaggio-' + L), finale = k === 10, relax = k === 5;
+  let strati = 2 + Math.floor((t - 1) / 3) + (k >= 7 ? 1 : 0); if (relax) strati = Math.max(2, strati - 1); if (finale) strati++;
+  const base = []; T.forma.forEach((riga, y) => [...riga].forEach((c, x) => { if (c === 'X') base.push([x, y]); }));
+  // qualche buco diverso per ogni livello, così i 10 tavoli della tappa non sono uguali (mai nel primo e nel finale)
+  const buchi = k === 1 || finale ? 0 : 0.04 + (k % 3) * 0.02;
+  const celle = base.filter(() => R() >= buchi);
+  const P = { tipi: Math.min(34, 14 + Math.floor(L / 3) + (finale ? 4 : 0)), vicino: Math.max(0.15, 0.8 - L * 0.006 - (finale ? 0.12 : relax ? -0.1 : 0)) };
+  // gli strati sopra: a turno tengo le tessere che hanno vicini a destra e sinistra, poi sopra e sotto (così anche le forme sottili salgono)
+  const erodi = (cur, z) => { const st = new Set(cur.map(([x, y]) => x + ',' + y)); return cur.filter(([x, y]) => (z % 2 ? st.has(x - 1 + ',' + y) && st.has(x + 1 + ',' + y) : st.has(x + ',' + (y - 1)) && st.has(x + ',' + (y + 1)))); };
+  const tetto = 56 + 8 * (t - 1) + (finale ? 14 : relax ? -12 : 0); // più o meno quante tessere al massimo
+  const pos = (m, st) => { const out = celle.map(([x, y]) => ({ x, y, z: 0 })); let cur = celle; for (let z = 1; z < st && cur.length && out.length < tetto; z++) { cur = m && z === st - 1 && cur.length > 8 ? sopra(cur) : erodi(cur, z); cur.forEach(([x, y]) => out.push({ x, y, z })); } if (out.length % 2) { const top = out.reduce((mm, p, i) => (p.z >= out[mm].z ? i : mm), 0); out.splice(top, 1); } return out; };
+  return { lay: { name: `${T.ico} ${T.nome} · ${finale ? '🔥 finale di tappa' : relax ? `${k}/10 · 😌 relax` : `${k}/10`}`, tappa: t, k, finale }, pos: pos(k % 2 === 0, strati), P, R };
+}
 export function preparaLivello(L) {
+  if (tappaDi(L)) {
+    const { lay, pos, P, R } = livelloTappa(L);
+    let t = deal(pos, makePairs(pos.length / 2, R, P.tipi), R, P.vicino);
+    for (let k = 0; !t && k < 6; k++) { const R2 = rng('viaggio-' + L + '-' + k); t = deal(pos, makePairs(pos.length / 2, R2, P.tipi), R2, P.vicino); }
+    return { lay, tiles: t };
+  }
   if (L <= ULTIMO_VECCHIO) { const lay = LAYOUTS[(L - 1) % LAYOUTS.length], R = rng('mahjong-' + L), pos = positions(lay); return { lay, tiles: deal(pos, makePairs(pos.length / 2, R), R) }; }
   const { lay, pos, P, R } = livelloNuovo(L);
   let t = deal(pos, makePairs(pos.length / 2, R, P.tipi), R, P.vicino);
@@ -184,15 +208,17 @@ export { deal, isFree, makePairs, positions, LAYOUTS };
 const fmt = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 
 // ───────── il gioco ─────────
-export function startMahjong({ level, onWin, onClose, skin = null }) {
+export function startMahjong({ level, onWin, onClose, skin = null, dorso = 'classico' }) {
   const SAVE = 'mahjong-partita', root = document.createElement('div'); root.className = 'mj-root';
   document.body.append(root); document.body.style.overflow = 'hidden';
+  root.style.setProperty('--mj-dorso', dorsoCol(dorso));
   let L, lay, tiles, sel = null, hist, secs, timer, shuffles, hints, won = false, combo = 0, lastMatch = 0, scale = 1;
   const TW = 44, TH = 58, DZ = 5; // misure di una tessera e spessore di uno strato
   let PC = null; // skin «Porcellana e Sakura»
 
   function setup(lvl, fresh) {
     L = lvl; const PL = preparaLivello(L); lay = PL.lay;
+    root.style.background = !PC && lay.tappa ? TAPPE[lay.tappa - 1].bg : ''; // 🧳 lo sfondo della tappa
     let sv = null; try { sv = JSON.parse(localStorage.getItem(SAVE)); } catch {}
     if (!fresh && sv && sv.L === L && sv.tiles) { tiles = sv.tiles; secs = sv.secs; shuffles = sv.shuffles; hints = sv.hints; }
     else { tiles = PL.tiles.map((t, i) => ({ ...t, id: i, gone: false })); secs = 0; shuffles = 3; hints = 0; }
@@ -204,7 +230,7 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
   const match = (a, b) => a !== b && a.m === b.m;
 
   function build() {
-    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>${PC ? '🏺 Porcellana' : 'Tesserato'}</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
+    root.innerHTML = `<div class="mj-hud"><button class="mj-b mj-x">✕</button><div class="mj-title"><b>${PC ? '🏺 Porcellana' : lay.tappa ? `🧳 Tappa ${lay.tappa}` : 'Tesserato'}</b><small>Livello ${L} · ${lay.name}</small></div><div class="mj-time">⏱ ${fmt(secs)}</div></div>
       <div class="mj-prog"><i></i><span></span></div><div class="mj-wrap"><div class="mj-board"></div></div><div class="mj-combo"></div>
       <div class="mj-tools"><button class="mj-tool mj-undo">↩️ Annulla</button><button class="mj-tool mj-hint">💡 Aiuto</button><button class="mj-tool mj-shuf">🔀 Mescola <em></em></button></div>`;
     root.querySelector('.mj-x').onclick = close; root.querySelector('.mj-undo').onclick = undo; root.querySelector('.mj-hint').onclick = hint; root.querySelector('.mj-shuf').onclick = () => reshuffle(false);
@@ -292,11 +318,11 @@ export function startMahjong({ level, onWin, onClose, skin = null }) {
     onWin?.(L, secs);
     setTimeout(() => {
       const p = document.createElement('div'); p.className = 'mj-over';
-      p.innerHTML = `<div class="mj-card"><div class="mj-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>${PC ? 'Che eleganza! 🌸' : 'Tavolo pulito!'}</h2><p>Livello ${L} · ${lay.name}<br>finito in ${fmt(secs)}${hints ? ` con ${hints} aiut${hints === 1 ? 'o' : 'i'}` : ' senza aiuti'}</p><button class="btn block mj-next">▶ Livello ${L + 1}</button><button class="btn plain block mj-out">Esci</button></div>`;
-      root.append(p); p.querySelector('.mj-next').onclick = () => { p.remove(); setup(L + 1, true); }; p.querySelector('.mj-out').onclick = close;
+      p.innerHTML = `<div class="mj-card"><div class="mj-stars">${'⭐'.repeat(stars)}${'☆'.repeat(3 - stars)}</div><h2>${PC ? 'Che eleganza! 🌸' : 'Tavolo pulito!'}</h2><p>Livello ${L} · ${lay.name}<br>finito in ${fmt(secs)}${hints ? ` con ${hints} aiut${hints === 1 ? 'o' : 'i'}` : ' senza aiuti'}</p>${lay.finale ? `<div class="mj-timbro"><span>${TAPPE[lay.tappa - 1].ico}</span><small>${TAPPE[lay.tappa - 1].nome.toUpperCase()}</small></div><p><b>Tappa completata!</b> Il timbro e il premio ti aspettano sulla mappa.</p><button class="btn block mj-out">🗺️ Ritira il timbro</button>` : `<button class="btn block mj-next">▶ Livello ${L + 1}</button><button class="btn plain block mj-out">🗺️ Mappa</button>`}</div>`;
+      root.append(p); if (p.querySelector('.mj-next')) p.querySelector('.mj-next').onclick = () => { p.remove(); setup(L + 1, true); }; p.querySelector('.mj-out').onclick = close;
     }, 900);
   }
   function close() { PC?.chiudi(); clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=202').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
+  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=203').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
   window.__mj = { get tiles() { return tiles; }, freePairs, tap: (t) => tap(t) }; // per i test automatici
 }
