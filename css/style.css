@@ -3666,3 +3666,12 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .msl { display: flex; flex-direction: column; gap: 8px; width: 100%; text-align: left; }
 .msl-p { display: flex; gap: 8px; align-items: center; background: rgba(255,255,255,.18); border-radius: 12px; padding: 6px 9px; font-weight: 700; font-size: .84rem; }
 .msl-p i { flex-shrink: 0; width: 28px; height: 28px; border-radius: 50%; background: #fff; color: #e8543f; font: 900 15px/28px system-ui; font-style: normal; text-align: center; }
+/* 🚢 Blocchi — skin «Porto de Trieste» */
+.bk-root.bk-porto { background: #13243f; }
+.bk-root.bk-porto::before { display: none; }
+.bk-porto .bk-hud { background: linear-gradient(180deg, #1c1430, #2b1d4a); border-bottom: 3px solid #f2c230; box-shadow: 0 3px 0 #1c1c22; }
+.bk-porto .bk-b { background: #2b2b33; border: 2px solid #f2c230; border-radius: 8px; }
+.bk-porto .bk-score small, .bk-porto .bk-best small { color: #f2c230; opacity: 1; font-family: ui-monospace, monospace; }
+.bk-porto .bk-score b { font-family: ui-monospace, 'Courier New', monospace; color: #ffe9a8; text-shadow: 0 0 10px rgba(255,180,60,.6); }
+.bk-porto .bk-combo { background: repeating-linear-gradient(-45deg, #f2c230 0 12px, #1c1c22 12px 24px); color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; border: 2px solid #1c1c22; }
+.bk-porto .bk-card { background: linear-gradient(180deg, #fdf6e8, #efe2c8); color: #2b1d1a; border: 4px solid #c8442f; }
