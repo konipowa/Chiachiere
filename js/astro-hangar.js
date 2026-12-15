@@ -1,9 +1,9 @@
 // 🛠️ Hangar di Astro Assalto: il menu prima di decollare. Scegli la nave e l'arma, compri modifiche con gli ⭐ astrocrediti
 // (si guadagnano giocando; le 🪙 monete del Borgo, valuta comune, si cambiano in astrocrediti),
 // con una musichetta tranquilla in sottofondo. Acquisti e prezzi li decide il server (astro_mio / astro_compra / astro_equip).
-import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=200';
-import { naveSprite } from './astro.js?v=200';
-import { audio } from './retro/core.js?v=200';
+import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=201';
+import { naveSprite } from './astro.js?v=201';
+import { audio } from './retro/core.js?v=201';
 
 /* ---------- 🎵 musica chill: accordi lenti, arpeggio morbido, basso ---------- */
 function musicaChill() {
