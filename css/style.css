@@ -3675,3 +3675,13 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .bk-porto .bk-score b { font-family: ui-monospace, 'Courier New', monospace; color: #ffe9a8; text-shadow: 0 0 10px rgba(255,180,60,.6); }
 .bk-porto .bk-combo { background: repeating-linear-gradient(-45deg, #f2c230 0 12px, #1c1c22 12px 24px); color: #fff; text-shadow: 0 2px 0 #000, 0 0 6px #000; border: 2px solid #1c1c22; }
 .bk-porto .bk-card { background: linear-gradient(180deg, #fdf6e8, #efe2c8); color: #2b1d1a; border: 4px solid #c8442f; }
+/* ⚗️ Travasi — skin «Bottega dell'alchimista» */
+.tv-root.tv-alc { background: radial-gradient(ellipse at 50% 40%, #3a2a1f, #16100c 75%) !important; color: #f3e2bd; font-family: Georgia, 'Times New Roman', serif; }
+.tv-alc .tv-stage { max-width: none; border-radius: 16px; overflow: hidden; box-shadow: inset 0 0 40px rgba(0,0,0,.7); }
+.tv-alc .tv-title b { font-family: 'Old Standard TT', Georgia, serif; color: #ffd98a; text-shadow: 0 0 12px rgba(255,170,60,.5); font-size: 1.1rem; }
+.tv-alc .tv-b, .tv-alc .tv-mosse { background: linear-gradient(180deg, #5a3f28, #3a2716); border: 1px solid #b8893c; color: #f3e2bd; }
+.tv-alc .tv-tool { background: linear-gradient(180deg, #5a3f28, #3a2716); border: 1px solid #b8893c; color: #f3e2bd; font-family: Georgia, serif; }
+.tv-alc .tv-tool:disabled { opacity: .45; }
+.tv-alc ~ .tv-over .tv-card, .tv-alc .tv-card { background: linear-gradient(180deg, #f6e9c8, #e8d3a2); color: #3a2416; border: 3px solid #8a5a2b; font-family: Georgia, serif; }
+.tv-alc .tv-card p { color: #5a3d22; }
+.tv-alc::after { display: none; }

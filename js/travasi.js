@@ -94,16 +94,34 @@ function livello(P, d, A, lo, hi) { // profondità h tale che l'area con p·d >=
   for (let k = 0; k < 22; k++) { const m = (lo + hi) / 2; if (area(taglia(P, d, m)) > A) lo = m; else hi = m; } return (lo + hi) / 2;
 }
 
-export function startTravasi({ level, onWin, onClose }) {
+// ✨ suono della magia quando un'ampolla si chiude (skin «Bottega dell'alchimista»)
+function sMagia() { const a = ac(); if (!a) return; const t = a.currentTime;
+  [1568, 2093, 2637, 3136, 3951].forEach((f, k) => { const o = a.createOscillator(), v = a.createGain(), t2 = t + 0.15 + k * 0.045; o.type = 'sine'; o.frequency.setValueAtTime(f, t2); o.frequency.exponentialRampToValueAtTime(f * 1.02, t2 + 0.4); v.gain.setValueAtTime(0.0001, t2); v.gain.exponentialRampToValueAtTime(0.05, t2 + 0.01); v.gain.exponentialRampToValueAtTime(0.0001, t2 + 0.6); o.connect(v).connect(a.destination); o.start(t2); o.stop(t2 + 0.65); }); }
+// 🧪 la forma dell'ampolla: collo stretto, spalle arrotondate, pancia larga col fondo tondo
+function puntiAmpolla(W, H, inset = 0) {
+  const n = W * 0.2 - inset * 0.5, b = W / 2 - inset, top = -4 + inset, yN = H * 0.13, yS = H * 0.3, rc = W * 0.3, P = [];
+  P.push([-n, top], [-n, yN]);
+  for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t; P.push([u * u * -n + 2 * u * t * -b + t * t * -b, u * u * yN + 2 * u * t * yN + t * t * yS]); }
+  P.push([-b, H - inset - rc]);
+  for (let k = 1; k <= 8; k++) { const a = Math.PI + (k / 8) * (Math.PI / 2); P.push([-b + rc + Math.cos(a) * rc, H - inset - rc - Math.sin(a) * rc]); }
+  for (let k = 0; k <= 8; k++) { const a = Math.PI * 1.5 + (k / 8) * (Math.PI / 2); P.push([b - rc + Math.cos(a) * rc, H - inset - rc - Math.sin(a) * rc]); }
+  P.push([b, yS]);
+  for (let k = 1; k <= 8; k++) { const t = k / 8, u = 1 - t; P.push([u * u * b + 2 * u * t * b + t * t * n, u * u * yS + 2 * u * t * yN + t * t * yN]); }
+  P.push([n, top]);
+  return P;
+}
+
+export function startTravasi({ level, onWin, onClose, skin = null }) {
+  const ALC = skin === 'alchimista'; // 🧪 skin «Bottega dell'alchimista»
   let L = level, T, Hd, sel = -1, hist, moves, undos, extra, won, busy = false, visite = new Map(), consiglio = null, attesa = 0;
-  const root = document.createElement('div'); root.className = 'tv-root';
+  const root = document.createElement('div'); root.className = 'tv-root' + (ALC ? ' tv-alc' : '');
   document.body.append(root); document.body.style.overflow = 'hidden';
   const SAVE = 'travasi-partita';
   const hud = el('div', 'tv-hud'), tools = el('div', 'tv-tools'), wrap = el('div', 'tv-stage'), cv = document.createElement('canvas'); wrap.append(cv);
   root.append(hud, wrap, tools);
   const ctx = cv.getContext('2d');
   // stato visivo di ogni provetta
-  let V = [], W = 50, H = 170, CAPH = 0, POLY = [], AREA_U = 0, scintilleP = [], gocce = [], getto = null, alive = true, festa = 0;
+  let V = [], W = 50, H = 170, CAPH = 0, POLY = [], AREA_U = 0, scintilleP = [], gocce = [], getto = null, alive = true, festa = 0, fumi = [], muro = null;
 
   function setup(lv, fresh) {
     L = lv; const g = genera(L);
@@ -117,7 +135,7 @@ export function startTravasi({ level, onWin, onClose }) {
   function rifaiV() { V = T.map((t, i) => ({ lift: 0, liftT: 0, rot: 0, ox: 0, oy: 0, shake: 0, wob: 0, vol: t.map(() => 1), bolle: [], chiusa: done(t) && t.length ? 1 : 0, glow: 0, salto: 0 })); }
   function draw() {
     const daFare = T.reduce((n, t) => n + t.length, 0) / CAP - T.filter((t) => t.length && done(t)).length;
-    hud.replaceChildren(btn('tv-b', '✕', close), el('div', 'tv-title', [el('b', '', 'Travasi'), el('small', '', `Livello ${L} · ${daFare} ${daFare === 1 ? 'colore' : 'colori'} da sistemare`)]),
+    hud.replaceChildren(btn('tv-b', '✕', close), el('div', 'tv-title', [el('b', '', ALC ? '⚗️ Alchimista' : 'Travasi'), el('small', '', `Livello ${L} · ${daFare} ${daFare === 1 ? 'colore' : 'colori'} da sistemare`)]),
       btn('tv-b', suonoOn() ? '🔊' : '🔇', function () { try { localStorage.setItem('tv-suono', suonoOn() ? '0' : '1'); } catch {} this.textContent = suonoOn() ? '🔊' : '🔇'; if (suonoOn()) tin(); }), el('div', 'tv-mosse', `${moves} mosse`));
     tools.replaceChildren(btn('tv-tool' + (consiglio === 'annulla' ? ' pulsa' : ''), `↩️ Annulla (${undos})`, undo, !hist.length || !undos), btn('tv-tool' + (consiglio === 'extra' ? ' pulsa' : ''), extra ? '✅ Provetta extra' : '🧪 +1 provetta', addTube, extra), btn('tv-tool' + (consiglio === 'ricomincia' ? ' pulsa' : ''), '🔄 Ricomincia', () => { setup(L, true); save(); }), btn('tv-tool', '❔', regole));
   }
@@ -127,7 +145,7 @@ export function startTravasi({ level, onWin, onClose }) {
     const r = wrap.getBoundingClientRect(); dpr = Math.min(2.5, devicePixelRatio || 1); CW = r.width; CHh = r.height;
     cv.width = CW * dpr; cv.height = CHh * dpr; cv.style.width = CW + 'px'; cv.style.height = CHh + 'px';
     const n = T.length, per = n <= 6 ? n : Math.ceil(n / 2), nr = Math.ceil(n / per);
-    W = Math.min(58, (CW - 16) / per - 12, (CHh / nr - 70) / 3.5); H = W * 3.5;
+    const kH = ALC ? 3 : 3.5; W = Math.min(ALC ? 66 : 58, (CW - 16) / per - 12, (CHh / nr - 70) / kH); H = W * kH;
     const gap = (CW - per * W) / (per + 1), rowH = CHh / nr;
     pos = []; righe = [];
     for (let i = 0; i < n; i++) { const rr = Math.floor(i / per), inRow = rr === nr - 1 ? n - rr * per : per, g2 = (CW - inRow * W) / (inRow + 1), c = i - rr * per;
@@ -138,11 +156,12 @@ export function startTravasi({ level, onWin, onClose }) {
     for (let k = 0; k <= 14; k++) { const a = (k / 14) * Math.PI; P.push([r0 * Math.cos(a), H - 3 - r0 + r0 * Math.sin(a)]); }
     P.push([-r0, 2]); POLY = P.slice(0, -1).reverse().reverse();
     CAPH = H * 0.8; // il liquido pieno arriva fino al 20% dalla bocca
+    if (ALC) { POLY = puntiAmpolla(W, H, 3); CAPH = H * 0.66; muro = null; } // nell'ampolla il liquido arriva alle spalle
     AREA_U = area(taglia(POLY, [0, 1], H - CAPH)) / CAP;
   }
   const ro = new ResizeObserver(() => { layout(); }); ro.observe(wrap);
 
-  function pathProvetta(c, inset = 0) { const r0 = W / 2 - inset; c.beginPath(); c.moveTo(-r0, -4 + inset); c.lineTo(-r0, H - r0 - inset); c.arc(0, H - r0 - inset, r0, Math.PI, 0, true); c.lineTo(r0, -4 + inset); }
+  function pathProvetta(c, inset = 0) { if (ALC) { const P = puntiAmpolla(W, H, inset); c.beginPath(); P.forEach(([x, y], j) => (j ? c.lineTo(x, y) : c.moveTo(x, y))); return; } const r0 = W / 2 - inset; c.beginPath(); c.moveTo(-r0, -4 + inset); c.lineTo(-r0, H - r0 - inset); c.arc(0, H - r0 - inset, r0, Math.PI, 0, true); c.lineTo(r0, -4 + inset); }
   function disegnaLiquido(i, v, wob) {
     const t = T[i], d = [Math.sin(v.rot + wob), Math.cos(v.rot + wob)];
     // volumi animati per strato
@@ -184,25 +203,35 @@ export function startTravasi({ level, onWin, onClose }) {
     // vetro davanti: bordo, riflessi, bocca
     pathProvetta(ctx); ctx.lineWidth = 2.4; ctx.strokeStyle = i === sel ? 'rgba(255,255,255,.95)' : 'rgba(255,255,255,.55)'; if (i === sel) { ctx.shadowColor = 'rgba(255,255,255,.8)'; ctx.shadowBlur = 14; } ctx.stroke(); ctx.shadowBlur = 0;
     const lr = ctx.createLinearGradient(0, 0, 0, H); lr.addColorStop(0, 'rgba(255,255,255,.55)'); lr.addColorStop(1, 'rgba(255,255,255,0)');
+    if (ALC) { // riflessi curvi sulla pancia e bordino del collo
+      ctx.fillStyle = 'rgba(255,255,255,.4)'; ctx.beginPath(); ctx.ellipse(-W * 0.26, H * 0.55, W * 0.06, H * 0.2, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,255,255,.15)'; ctx.beginPath(); ctx.ellipse(W * 0.27, H * 0.62, W * 0.035, H * 0.14, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = 'rgba(255,240,200,.8)'; ctx.beginPath(); ctx.roundRect(-W * 0.27, -8, W * 0.54, 7, 3); ctx.fill();
+      // etichetta di pergamena con un segno alchemico
+      const sg = ['☿', '♁', '🜁', '🜂', '🜃', '🜄', '♄', '♃'][i % 8]; ctx.fillStyle = 'rgba(240,222,180,.85)'; ctx.beginPath(); ctx.roundRect(-W * 0.24, H * 0.74, W * 0.48, H * 0.11, 3); ctx.fill();
+      ctx.fillStyle = '#5a3a1a'; ctx.font = `700 ${W * 0.22}px serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.fillText(sg, 0, H * 0.797);
+    } else {
     ctx.fillStyle = lr; ctx.beginPath(); ctx.roundRect(-W * 0.3, H * 0.08, W * 0.11, H * 0.72, 99); ctx.fill();
     ctx.fillStyle = 'rgba(255,255,255,.18)'; ctx.beginPath(); ctx.roundRect(W * 0.2, H * 0.12, W * 0.06, H * 0.5, 99); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(-W / 2 - 4, -8, W + 8, 7, 4); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.75)'; ctx.beginPath(); ctx.roundRect(-W / 2 - 4, -8, W + 8, 7, 4); ctx.fill(); }
     // tappo di sughero e luce quando è finita
     if (v.chiusa) { const k = Math.min(1, v.chiusa); v.chiusa = Math.min(1, v.chiusa + 0.06); const cy = -30 * (1 - k) * (1 - k) - 16;
-      const gt = ctx.createLinearGradient(0, cy, 0, cy + 18); gt.addColorStop(0, '#e2ad73'); gt.addColorStop(1, '#9d6a3a'); ctx.fillStyle = gt; ctx.beginPath(); ctx.roundRect(-W * 0.36, cy, W * 0.72, 18, [6, 6, 3, 3]); ctx.fill();
-      ctx.fillStyle = 'rgba(90,50,20,.35)'; for (let q = 0; q < 5; q++) { ctx.beginPath(); ctx.arc(-W * 0.22 + q * W * 0.11, cy + 6 + (q % 2) * 5, 1.4, 0, 7); ctx.fill(); }
+      const gt = ctx.createLinearGradient(0, cy, 0, cy + 18); gt.addColorStop(0, '#e2ad73'); gt.addColorStop(1, '#9d6a3a'); const tw2 = ALC ? 0.24 : 0.36; ctx.fillStyle = gt; ctx.beginPath(); ctx.roundRect(-W * tw2, cy, W * tw2 * 2, 18, [6, 6, 3, 3]); ctx.fill();
+      ctx.fillStyle = 'rgba(90,50,20,.35)'; for (let q = 0; q < (ALC ? 3 : 5); q++) { ctx.beginPath(); ctx.arc((ALC ? -W * 0.12 : -W * 0.22) + q * W * 0.11, cy + 6 + (q % 2) * 5, 1.4, 0, 7); ctx.fill(); }
       if (v.glow > 0) { ctx.globalAlpha = v.glow; pathProvetta(ctx); ctx.strokeStyle = '#fff6a8'; ctx.lineWidth = 4; ctx.shadowColor = '#ffe066'; ctx.shadowBlur = 24; ctx.stroke(); ctx.globalAlpha = 1; ctx.shadowBlur = 0; v.glow -= 0.015; } }
     ctx.restore();
   }
-  function bocca(i) { const v = V[i], p = pos[i], lato = Math.sign(v.rot) || 1; const lx = lato * (W / 2 + 2), ly = -6; return [p.x + v.ox + lx * Math.cos(v.rot) - ly * Math.sin(v.rot), p.y + v.oy + v.lift + lx * Math.sin(v.rot) + ly * Math.cos(v.rot)]; }
+  function bocca(i) { const v = V[i], p = pos[i], lato = Math.sign(v.rot) || 1; const lx = lato * (ALC ? W * 0.22 : W / 2 + 2), ly = -6; return [p.x + v.ox + lx * Math.cos(v.rot) - ly * Math.sin(v.rot), p.y + v.oy + v.lift + lx * Math.sin(v.rot) + ly * Math.cos(v.rot)]; }
   function frame(now) {
     if (!alive) return; requestAnimationFrame(frame);
     if (!pos.length) return;
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0); ctx.clearRect(0, 0, CW, CHh);
+    if (ALC) sfondoAlchimista(now);
     // mensole
     righe.forEach((y) => { const g = ctx.createLinearGradient(0, y, 0, y + 16); g.addColorStop(0, '#c4935f'); g.addColorStop(0.35, '#9c6c3f'); g.addColorStop(1, '#6b4526'); ctx.fillStyle = g; ctx.beginPath(); ctx.roundRect(8, y, CW - 16, 14, 5); ctx.fill();
       ctx.fillStyle = 'rgba(0,0,0,.25)'; ctx.fillRect(14, y + 14, CW - 28, 6); ctx.fillStyle = 'rgba(255,255,255,.25)'; ctx.fillRect(12, y + 1, CW - 24, 2);
       ctx.strokeStyle = 'rgba(80,45,20,.25)'; ctx.lineWidth = 1; for (let x = 30; x < CW - 20; x += 57) { ctx.beginPath(); ctx.moveTo(x, y + 4); ctx.bezierCurveTo(x + 15, y + 7, x + 25, y + 3, x + 40, y + 8); ctx.stroke(); } });
+    if (ALC) candele(now);
     // prima le provette ferme, poi quella che versa (sopra)
     const ord = T.map((_, i) => i).sort((a, b) => (V[a].rot ? 1 : 0) - (V[b].rot ? 1 : 0)); ord.forEach((i) => disegnaProvetta(i, now));
     // getto di liquido
@@ -211,7 +240,38 @@ export function startTravasi({ level, onWin, onClose }) {
         ctx.strokeStyle = 'rgba(255,255,255,.4)'; ctx.lineWidth = w * 0.3; ctx.stroke();
         if (Math.random() < 0.6) gocce.push({ x: p.x + (Math.random() - 0.5) * 6, y: ty, vx: (Math.random() - 0.5) * 2.4, vy: -1.5 - Math.random() * 2, c: g.col, l: 1 }); } }
     gocce = gocce.filter((d) => (d.l -= 0.05) > 0); gocce.forEach((d) => { d.x += d.vx; d.y += d.vy; d.vy += 0.25; ctx.fillStyle = d.c; ctx.globalAlpha = d.l; ctx.beginPath(); ctx.arc(d.x, d.y, 2.2, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
+    if (ALC) fumiDisegna(now);
     scintilleP = scintilleP.filter((s) => (s.l -= 0.02) > 0); scintilleP.forEach((s) => { s.x += s.vx; s.y += s.vy; s.vy += 0.05; ctx.globalAlpha = s.l; ctx.fillStyle = s.c; ctx.save(); ctx.translate(s.x, s.y); ctx.rotate(s.l * 6); ctx.beginPath(); for (let k = 0; k < 5; k++) { const a = (k / 5) * 6.283, a2 = a + 0.628; ctx.lineTo(Math.cos(a) * s.r, Math.sin(a) * s.r); ctx.lineTo(Math.cos(a2) * s.r * 0.45, Math.sin(a2) * s.r * 0.45); } ctx.fill(); ctx.restore(); }); ctx.globalAlpha = 1;
+  }
+  // 🕯️ la bottega: muro di pietra (disegnato una volta), candele che tremolano, fumi colorati dalle ampolle aperte
+  function sfondoAlchimista() {
+    if (!muro) {
+      muro = document.createElement('canvas'); muro.width = CW * dpr; muro.height = CHh * dpr; const m = muro.getContext('2d'); m.scale(dpr, dpr);
+      const g = m.createLinearGradient(0, 0, 0, CHh); g.addColorStop(0, '#2a1f1a'); g.addColorStop(1, '#16100c'); m.fillStyle = g; m.fillRect(0, 0, CW, CHh);
+      const bh = 26; for (let y = 0, r = 0; y < CHh; y += bh, r++) for (let x = (r % 2) * -24; x < CW; x += 48) {
+        const t = 0.8 + ((x * 7 + y * 13) % 17) / 60; m.fillStyle = `rgba(${90 * t | 0},${72 * t | 0},${60 * t | 0},.55)`; m.beginPath(); m.roundRect(x + 2, y + 2, 44, bh - 4, 4); m.fill();
+        m.fillStyle = 'rgba(255,255,255,.04)'; m.fillRect(x + 4, y + 3, 40, 2); }
+      // ragnatela in un angolo
+      m.strokeStyle = 'rgba(230,230,230,.18)'; m.lineWidth = 0.8; for (let k = 0; k < 6; k++) { m.beginPath(); m.moveTo(CW, 0); m.lineTo(CW - Math.cos(k * 0.3) * 70, Math.sin(k * 0.3) * 70); m.stroke(); }
+      for (let rr2 = 15; rr2 < 70; rr2 += 14) { m.beginPath(); for (let k = 0; k < 6; k++) { const x = CW - Math.cos(k * 0.3) * rr2, y = Math.sin(k * 0.3) * rr2; k ? m.lineTo(x, y) : m.moveTo(x, y); } m.stroke(); }
+    }
+    ctx.drawImage(muro, 0, 0, CW, CHh);
+  }
+  function candele(now) {
+    righe.forEach((y, r) => [16, CW - 16].forEach((x, j) => {
+      const fl = 1 + Math.sin(now / 90 + r * 2 + j) * 0.08 + Math.sin(now / 37 + j) * 0.05, cx = x, cy = y - 26;
+      const gl = ctx.createRadialGradient(cx, cy - 8, 2, cx, cy - 8, 90 * fl); gl.addColorStop(0, 'rgba(255,190,90,.32)'); gl.addColorStop(1, 'rgba(255,150,60,0)');
+      ctx.globalCompositeOperation = 'lighter'; ctx.fillStyle = gl; ctx.fillRect(cx - 100, cy - 110, 200, 200); ctx.globalCompositeOperation = 'source-over';
+      ctx.fillStyle = '#efe3c6'; ctx.beginPath(); ctx.roundRect(cx - 5, cy, 10, 26, 2); ctx.fill(); ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(cx + 2, cy, 3, 26);
+      ctx.fillStyle = '#efe3c6'; ctx.beginPath(); ctx.ellipse(cx - 3, cy + 6, 2, 5, 0, 0, 7); ctx.fill(); // colatura di cera
+      ctx.save(); ctx.translate(cx, cy - 2); ctx.scale(1, fl); const fg = ctx.createRadialGradient(0, -6, 1, 0, -6, 9); fg.addColorStop(0, '#fffbe0'); fg.addColorStop(0.4, '#ffd36b'); fg.addColorStop(1, 'rgba(255,120,40,0)');
+      ctx.fillStyle = fg; ctx.beginPath(); ctx.moveTo(0, -16); ctx.quadraticCurveTo(6, -6, 0, 0); ctx.quadraticCurveTo(-6, -6, 0, -16); ctx.fill(); ctx.restore();
+    }));
+  }
+  function fumiDisegna(now) {
+    T.forEach((t, i) => { if (!t.length || done(t) || V[i].rot || Math.random() > 0.05) return; const p = pos[i];
+      fumi.push({ x: p.x + (Math.random() - 0.5) * W * 0.2, y: p.y + V[i].lift - 6, r: 3, a: 0.28, c: PAL[top(t)], vx: (Math.random() - 0.5) * 0.3, f: Math.random() * 6 }); });
+    fumi = fumi.filter((f) => (f.a -= 0.0035) > 0); fumi.forEach((f) => { f.y -= 0.45; f.r += 0.12; f.x += f.vx + Math.sin(now / 400 + f.f) * 0.2; ctx.globalAlpha = f.a; ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, f.r, 0, 7); ctx.fill(); }); ctx.globalAlpha = 1;
   }
   requestAnimationFrame(frame);
   const scurisci = (hex, k) => { const n = parseInt(hex.slice(1), 16); return `rgb(${((n >> 16) & 255) * k | 0},${((n >> 8) & 255) * k | 0},${(n & 255) * k | 0})`; };
@@ -250,7 +310,7 @@ export function startTravasi({ level, onWin, onClose }) {
     getto.on = 0; getto = null; vb.wob = 0.12;
     await tween(300, (k) => { va.ox = tx * (1 - k); va.oy = ty * (1 - k); va.rot = ang * (1 - k); va.wob = 0.1 * Math.sin(k * Math.PI); });
     va.ox = va.oy = va.rot = 0; va.wob = 0.08; busy = false; draw(); save();
-    if (done(T[b]) && T[b].length) { vb.chiusa = 0.001; vb.glow = 1; vb.salto = 1; stelle(b, 22); setTimeout(sTappo, 120); navigator.vibrate?.([10, 30, 20]); }
+    if (done(T[b]) && T[b].length) { vb.chiusa = 0.001; vb.glow = 1; vb.salto = 1; stelle(b, 22, ALC ? PAL[T[b][0]] : undefined); if (ALC) { stelle(b, 14); for (let q = 0; q < 10; q++) fumi.push({ x: pos[b].x + (Math.random() - 0.5) * W, y: pos[b].y - 10, r: 5 + Math.random() * 6, a: 0.45, c: PAL[T[b][0]], vx: (Math.random() - 0.5) * 1.2, f: q }); setTimeout(sMagia, 120); } setTimeout(sTappo, 120); navigator.vibrate?.([10, 30, 20]); }
     if (T.every(done)) vinto(); else if (!mosseDisponibili()) bloccato(); else controllaVicolo();
   }
   function mosseDisponibili() { for (let i = 0; i < T.length; i++) for (let j = 0; j < T.length; j++) if (i !== j && canPour(T[i], T[j]) && !(done(T[i]))) return true; return false; }
@@ -297,7 +357,7 @@ export function startTravasi({ level, onWin, onClose }) {
     const usati = 5 - undos, stars = extra ? 1 : usati > 2 ? 2 : 3;
     setTimeout(() => {
       sVittoria(); V.forEach((v, k) => setTimeout(() => { v.salto = 1; v.glow = 0.8; stelle(k, 8, PAL[T[k][0]] || '#fff'); }, k * 70));
-      for (let k = 0; k < 24; k++) { const s = el('span', 'bo-fly', ['🧪', '✨', '⭐', '🎉'][k % 4]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.45 + 'px'; s.style.zIndex = 100; s.style.setProperty('--dx', (Math.random() - 0.5) * 360 + 'px'); s.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); s.style.animationDelay = k * 25 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1700); }
+      for (let k = 0; k < 24; k++) { const s = el('span', 'bo-fly', (ALC ? ['⚗️', '✨', '🔮', '⭐'] : ['🧪', '✨', '⭐', '🎉'])[k % 4]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.45 + 'px'; s.style.zIndex = 100; s.style.setProperty('--dx', (Math.random() - 0.5) * 360 + 'px'); s.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); s.style.animationDelay = k * 25 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1700); }
     }, 500);
     setTimeout(() => {
       const p = el('div', 'tv-over', [el('div', 'tv-card', [el('div', 'tv-stars', '⭐'.repeat(stars) + '☆'.repeat(3 - stars)), el('h2', '', `Livello ${L} completato!`), el('p', '', `${moves} mosse${extra ? ', con la provetta extra' : ''}.`),
