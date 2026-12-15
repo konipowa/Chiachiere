@@ -3641,3 +3641,4 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .mt-timbro span { font-size: 20px; line-height: 1; filter: sepia(1) saturate(4) hue-rotate(-40deg); } .mt-timbro small { font: 900 5.5px/1.1 system-ui; text-align: center; max-width: 90%; }
 @keyframes mt-stamp { from { transform: scale(2.6) rotate(calc(var(--r) - 30deg)); opacity: 0; } }
 .mt-pass { position: relative; } .mt-tessera { position: absolute; left: -16px; top: -18px; font-size: 30px; pointer-events: none; filter: drop-shadow(0 4px 4px rgba(0,0,0,.35)); z-index: 2; text-shadow: none; }
+.mt-su { color: #fffaf0; text-shadow: 0 0 12px #3fd0a0, 0 0 26px #0b5a3a; } .mt-giu { color: #ffe58a; text-shadow: 0 0 12px #ff9f3f, 0 0 26px #c0392b; }
