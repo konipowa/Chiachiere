@@ -1,11 +1,11 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=205';
-import { cardAstroAggiornato, cardTesseratoAggiornato } from './muro-astro.js?v=205';
-import { TAPPE, DORSI } from './mahjong-viaggio.js?v=205';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=205';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=205';
+import { CHI } from './muro-dati.js?v=206';
+import { cardAstroAggiornato, cardTesseratoAggiornato } from './muro-astro.js?v=206';
+import { TAPPE, DORSI } from './mahjong-viaggio.js?v=206';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=206';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=206';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -64,7 +64,9 @@ export async function openMuro(root) {
     sb.from('muro_react').select('card,user_id').eq('circle_id', circle).limit(3000).then((r) => r.data || []),
     Promise.resolve(D.notizie?.()).catch(() => []).then((x) => x || []),
     // 📣 sfide aperte pubblicate nel Muro: prima di tutto, in ordine di pubblicazione
-    sb.from('board_games').select('id,kind,created_by,players,max_players,min_players,invito_scade,state,created_at').eq('circle_id', circle).eq('status', 'invito').eq('aperta', true).eq('nel_muro', true).order('created_at').then((r) => r.data || []),
+    Promise.all([sb.from('board_games').select('id,kind,created_by,players,max_players,min_players,invito_scade,state,created_at').eq('circle_id', circle).eq('status', 'invito').eq('aperta', true).eq('nel_muro', true).then((r) => r.data || []),
+      sb.from('chess_games').select('*').eq('circle_id', circle).eq('status', 'invito').eq('aperta', true).eq('nel_muro', true).then((r) => (r.data || []).map(daScacchi))])
+      .then(([a, b]) => [...a, ...b].sort((x, y) => new Date(x.created_at) - new Date(y.created_at))),
   ]);
   const real = [];
   let scrignoAperto = false, scrignoMesso = false;
@@ -386,7 +388,7 @@ export async function openMuro(root) {
     return shell('gioco', 'agg:stanze-libere', h('div', { class: 'mc-novita' }, '📣 STANZE LIBERE'),
       h('h1', {}, 'Giocate in compagnia!'),
       h('div', { class: 'msl' }, passo(1, 'Apri un gioco da tavolo (Extra → Giochi da tavolo)'), passo(2, '«Nuova partita» → «📣 Libera in chat»'), passo(3, 'La sfida va in chat e qui nel Muro: entra chi vuole'), passo(4, '⏱️ Tempo per turno e 🗳️ voto per buttare fuori chi blocca')),
-      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=205').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=206').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
   }
   // ☀️ benvenuto: la prima volta al giorno, in cima, cosa c'è di nuovo
   function cardBenvenuto() {
@@ -417,6 +419,8 @@ export async function openMuro(root) {
     el.style.background = 'radial-gradient(circle at 50% 35%, #ffe58a, #e9a91a 45%, #7a4a00)'; el.classList.add('sc-scrigno');
     return el;
   }
+  // ♟️ le sfide a scacchi aperte hanno un'altra tabella: le trasformo nella stessa forma
+  function daScacchi(c) { return { ...c, scacchi: true, players: [...(c.white || []), ...(c.black || [])], max_players: 2, state: { _nome: '♟️ Scacchi' } }; }
   // 📣 sfida aperta: chi passa di qui può entrare nella partita
   const tempoA = (t) => { const ms = new Date(t) - Date.now(); if (ms <= 0) return 'adesso'; const m = Math.floor(ms / 60000); return m >= 60 ? `${Math.floor(m / 60)} h` : m >= 1 ? `${m} min` : `${Math.ceil(ms / 1000)} s`; };
   function cardSfida(b) {
@@ -431,15 +435,17 @@ export async function openMuro(root) {
         h('p', { class: 'mc-sub' }, g.created_by === me ? 'La tua sfida è nel Muro di tutta la cerchia!' : `${P(g.created_by).username} cerca avversari: ci stai?`),
         h('div', { class: 'ms-avs' }, g.players.map((id) => D.avatarEl({ ...P(id), id }, '')), Array.from({ length: Math.max(0, (g.max_players || g.players.length + 1) - g.players.length) }, () => h('span', { class: 'ms-posto' }, '?'))),
         h('small', { class: 'mc-dim ms-tempo', 'data-scade': g.invito_scade || '' }, `${g.players.length}/${g.max_players || '∞'} giocatori${g.invito_scade ? ` · si parte tra ${tempoA(g.invito_scade)}` : ''}`),
-        dentro ? h('button', { class: 'btn mc-btn', onclick: () => import('./tavolo.js?v=205').then((m) => m.openBoard(g.id)) }, g.created_by === me ? '🎲 Apri la stanza' : '✅ Sei dentro: apri') :
-        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await import('./tavolo.js?v=205').then((m) => m.entraStanza(g.id)); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
+        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=206').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=206').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
+        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=206').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=206').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
     };
     disegna(b); el._sfida = disegna;
     return el;
   }
   const togliSfida = (id) => { const el = wall.querySelector(`[data-k="sfida:${id}"]`); if (!el) return; el.classList.add('ms-via'); setTimeout(() => el.remove(), 450); };
-  const sfideCh = sb.channel('muro-sfide-' + circle + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'board_games', filter: `circle_id=eq.${circle}` }, (p) => {
-    const b = p.new; if (!b?.id) return;
+  const sfideCh = sb.channel('muro-sfide-' + circle + Math.random()).on('postgres_changes', { event: '*', schema: 'public', table: 'board_games', filter: `circle_id=eq.${circle}` }, (p) => sfidaCambiata(p.new))
+    .on('postgres_changes', { event: '*', schema: 'public', table: 'chess_games', filter: `circle_id=eq.${circle}` }, (p) => p.new?.id && sfidaCambiata(daScacchi(p.new))).subscribe();
+  function sfidaCambiata(b) {
+    if (!b?.id) return;
     const el = wall.querySelector(`[data-k="sfida:${b.id}"]`);
     if (b.status !== 'invito' || !b.nel_muro) return togliSfida(b.id);
     if (el) return el._sfida?.(b);
@@ -447,7 +453,7 @@ export async function openMuro(root) {
     const nuova = cardSfida(b), qui = wall.querySelector('.mc.live');
     let dopo = qui; while (dopo?.nextElementSibling?.dataset?.k?.startsWith('sfida:')) dopo = dopo.nextElementSibling;
     wall.insertBefore(nuova, dopo ? dopo.nextElementSibling : wall.firstChild); io.observe(nuova); loadReact([`sfida:${b.id}`]);
-  }).subscribe();
+  }
   const sfideT = setInterval(() => wall.querySelectorAll('.ms-tempo[data-scade]').forEach((e) => { if (e.dataset.scade) e.textContent = e.textContent.replace(/si parte tra .*/, `si parte tra ${tempoA(e.dataset.scade)}`); }), 1000);
 
   // ───── montaggio e scroll infinito

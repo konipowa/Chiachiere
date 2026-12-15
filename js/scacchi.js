@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=205';
+import { cercaAmici } from './cercamici.js?v=206';
 // ♟️ Scacchi di Chiacchiere: sfide 1 contro 1 o a squadre (una mossa a testa), tifosi, tempi.
 // Le regole le controlla chess.js; il server controlla turni, orologi e risultato.
 import { Chess } from './vendor/chess.js';
@@ -24,7 +24,7 @@ const tempoLabel = (g) => (g.base_secs ? `${Math.round(g.base_secs / 60)}+${g.in
 
 /* ---------------- utilità ---------------- */
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter(Boolean));
-const names = (ids) => ids.map((id) => D.person(id).username).join(' + ');
+const names = (ids) => (ids.length ? ids.map((id) => D.person(id).username).join(' + ') : '🙋 posto libero');
 const sideOf = (g, uid) => (g.white.includes(uid) ? 'w' : g.black.includes(uid) ? 'b' : null);
 const plyOf = (g) => g.moves.length;
 const toMove = (g) => (plyOf(g) % 2 === 0 ? 'w' : 'b');
@@ -49,6 +49,7 @@ const fmtClock = (ms) => {
   return s >= 60 ? `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}` : `0:${String(s).padStart(2, '0')}`;
 };
 function statusText(g, me) {
+  if (g.status === 'invito' && g.aperta) return `📣 Sfida aperta: aspetta un avversario${g.invito_scade ? ` (fino alle ${new Date(g.invito_scade).toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' })})` : ''}`;
   if (g.status === 'invito') {
     const missing = [...g.white, ...g.black].filter((u) => !g.accepted.includes(u));
     return `In attesa di ${names(missing)}`;
@@ -159,6 +160,8 @@ const fenAt = (hist, ply) => (ply ? hist[ply - 1].after : hist[0]?.before || new
 
 /* ---------------- card in chat ---------------- */
 const liveCards = new Map(); // gameId -> Set(elementi)
+// 🙋 entrare in una sfida aperta (dalla chat o dal Muro)
+export async function entraScacchi(id) { const { error } = await D.sb.rpc('chess_entra', { p_game: id }); if (error) { D.toast(D.errMsg(error)); return false; } D.toast('Si gioca! ♟️'); openChessGame(id); return true; }
 export function chessChatCard(gameId) {
   const box = D.h('div', { class: 'chess-card', 'data-chess': gameId }, D.h('p', { class: 'muted small' }, '♟️ Carico la partita…'));
   if (!liveCards.has(gameId)) liveCards.set(gameId, new Set());
@@ -187,6 +190,7 @@ async function fillCard(box, gameId) {
         g.moves.length ? D.h('div', { class: 'muted small' }, `${Math.ceil(g.moves.length / 2)}ª mossa${last ? ' · ' + last.san : ''}`) : null,
         tifoW + tifoB ? D.h('div', { class: 'small' }, `📣 ⚪${tifoW} · ⚫${tifoB}`) : null)),
     D.h('div', { class: 'row wrap', style: 'margin-top:8px;gap:6px' },
+      g.status === 'invito' && g.aperta && !side ? D.h('button', { class: 'btn small', onclick: () => entraScacchi(g.id) }, '🙋 Entro!') : null,
       iMustAnswer ? D.h('button', { class: 'btn small', onclick: async () => {
         const { error } = await D.sb.rpc('chess_respond', { p_game: g.id, p_accept: true });
         if (error) return D.toast(D.errMsg(error));
@@ -292,6 +296,7 @@ export async function openChessGame(gameId) {
           D.h('div', { class: 'row', style: 'justify-content:center;margin-top:8px' },
             D.h('button', { class: 'btn small', onclick: async () => { await D.sb.rpc('chess_draw', { p_game: gameId, p_action: 'accetto' }); reload(); } }, 'Accetto'),
             D.h('button', { class: 'btn small plain', onclick: async () => { await D.sb.rpc('chess_draw', { p_game: gameId, p_action: 'rifiuto' }); reload(); } }, 'No, continuiamo'))) : null,
+        g.status === 'invito' && g.aperta && !side ? D.h('button', { class: 'btn block', style: 'margin:8px 0', onclick: () => entraScacchi(gameId) }, '🙋 Entro e gioco!') : null,
         iMustAnswer ? D.h('div', { class: 'row', style: 'justify-content:center;margin:8px 0' },
           D.h('button', { class: 'btn', onclick: async () => { const { error } = await D.sb.rpc('chess_respond', { p_game: gameId, p_accept: true }); if (error) D.toast(D.errMsg(error)); reload(); } }, '✅ Accetto la sfida'),
           D.h('button', { class: 'btn plain', onclick: async () => { await D.sb.rpc('chess_respond', { p_game: gameId, p_accept: false }); closeView(); } }, 'Rifiuto')) : null,
@@ -500,7 +505,7 @@ export function newChallenge() {
   const me = D.S.me.id;
   const others = [...D.S.members.values()].filter((p) => p.id !== me); let picker = null;
   if (!others.length) return D.toast('Nella cerchia non c\'è ancora nessuno da sfidare: invita qualcuno! 📤', 3500);
-  let mode = '1v1', opp = null, color = 'random', tempo = TEMPI[2];
+  let mode = '1v1', opp = null, color = 'random', tempo = TEMPI[2], scade = 60, muro = true;
   const teams = { w: [me], b: [] };
   const err = D.h('div', { class: 'error' });
   const body = D.h('div');
@@ -510,7 +515,12 @@ export function newChallenge() {
     fill(body,
       D.h('div', { class: 'seg', style: 'margin-bottom:12px' },
         D.h('button', { class: mode === '1v1' ? 'on' : '', onclick: () => { mode = '1v1'; draw(); } }, '👤 1 contro 1'),
-        D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre')),
+        D.h('button', { class: mode === 'team' ? 'on' : '', onclick: () => { mode = 'team'; draw(); } }, '👥 A squadre'),
+        D.h('button', { class: mode === 'libera' ? 'on' : '', onclick: () => { mode = 'libera'; draw(); } }, '📣 Libera')),
+      mode === 'libera' ? D.h('div', { class: 'field' }, D.h('p', { class: 'muted small', style: 'margin:0 0 6px' }, 'La sfida va in chat: il primo che tocca «🙋 Entro!» gioca contro di te.'),
+        D.h('label', { class: 'bg-check' }, D.h('input', { type: 'checkbox', checked: muro, onchange: (e) => { muro = e.target.checked; } }), ' 📣 Mettila anche nel Muro, in cima per tutta la cerchia'),
+        D.h('label', { style: 'margin-top:8px' }, '⏳ Quanto resta aperta'),
+        D.h('div', { class: 'row wrap', style: 'gap:6px' }, [[15, '15 min'], [60, '1 ora'], [720, '12 ore'], [null, 'Senza limite']].map(([v, l]) => chip(l, scade === v, () => { scade = v; draw(); })))) :
       mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Chi sfidi?'),
         (picker ||= cercaAmici({ h: D.h, persone: others, stato: (id) => ({ on: opp === id }), tocca: (id) => { opp = id; draw(); }, extra: () => [chip('📨 Invita chi non c\'è', false, () => D.inviteOutside('scacchi', '♟️ Scacchi'))] })).el)
       : D.h('div', { class: 'field' }, D.h('label', {}, 'Forma le squadre'),
@@ -526,17 +536,22 @@ export function newChallenge() {
               draw();
             });
           }))),
-      mode === '1v1' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Con che colore giochi?'),
+      mode !== 'team' ? D.h('div', { class: 'field' }, D.h('label', {}, 'Con che colore giochi?'),
         D.h('div', { class: 'row wrap', style: 'gap:6px' }, [['w', '⚪ Bianco'], ['b', '⚫ Nero'], ['random', '🎲 A caso']].map(([k, l]) => chip(l, color === k, () => { color = k; draw(); })))) : null,
       D.h('div', { class: 'field' }, D.h('label', {}, 'Tempo'),
         D.h('select', { class: 'bg-select', style: 'max-width:100%', onchange: (e) => { tempo = TEMPI[+e.target.value]; draw(); } }, TEMPI.map((t, i) => D.h('option', { value: i, selected: tempo.id === t.id }, t.label))),
         D.h('p', { class: 'muted small', style: 'margin:6px 0 0' }, tempo.base ? `${tempo.base / 60} minuti a testa${tempo.inc ? ` + ${tempo.inc} secondi a mossa` : ''}.` : 'Nessun orologio: ognuno muove quando può, anche il giorno dopo.')),
       err,
-      D.h('button', { class: 'btn block', onclick: send }, '⚔️ Lancia la sfida'));
+      D.h('button', { class: 'btn block', onclick: send }, mode === 'libera' ? '📣 Apri la sfida' : '⚔️ Lancia la sfida'));
   }
   async function send() {
     err.textContent = '';
     let white, black;
+    if (mode === 'libera') {
+      const { data, error } = await D.sb.rpc('chess_crea_aperta', { p_circle: D.S.circleId, p_base: tempo.base, p_inc: tempo.inc, p_colore: color === 'w' ? 'bianco' : color === 'b' ? 'nero' : 'caso', p_scade_min: scade, p_muro: muro });
+      if (error) return (err.textContent = D.errMsg(error));
+      D.closeSheet(); D.toast('Sfida aperta! È in chat ♟️'); return openChessGame(data);
+    }
     if (mode === '1v1') {
       if (!opp) return (err.textContent = 'Scegli chi sfidare.');
       const meWhite = color === 'w' || (color === 'random' && Math.random() < 0.5);
