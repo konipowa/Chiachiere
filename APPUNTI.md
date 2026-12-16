@@ -5,7 +5,7 @@ Le idee per i singoli giochi sono nella cartella `idee/`, una scheda per gioco.
 In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 
 ## Regole con Kamy (le più importanti)
-- Scrivi SEMPRE in italiano, frasi brevi e semplici: Kamy è dislessico e l'inglese non lo legge.
+- Scrivi SEMPRE in italiano, frasi brevi e semplici: niente inglese.
 - Prima di pubblicare un grosso lavoro grafico, mandagli le foto (screenshot) e aspetta l'ok.
 - Chi propone un'idea che entra nell'app riceve un regalo (tabella `gifts`) e il nome nel gioco.
 - Non mandare notifiche a tutti se Kamy non lo chiede.
