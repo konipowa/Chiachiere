@@ -52,6 +52,29 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - Acqua: da rete oppure da tanica (solo alcuni clienti).
 - Sacco dei fondi.
 
+## Minigioco: pulire il mixer intasato (come si fa davvero)
+Come lo fa Kamy (17 dic 2026):
+1. Sblocchi il mixer e lo tiri fuori.
+2. Se è quello blu: sviti la rotellina verde sotto, fai fare "clack", lo tiri fuori.
+3. Stacchi il tubo.
+4. Apri il mixer: è componibile, fatto a pezzi.
+5. NON bagnare la parte con le polveri. Con l'acqua pulisci l'interno del mixer.
+6. Togli il pezzo e lo butti nella spazzatura (da chiarire con Kamy quale pezzo).
+7. Rimonti e riattacchi, facendo attenzione a riattaccare il tubo.
+
+Pezzi del mixer secondo il manuale Necta Colibrì (manualslib):
+imbuto della polvere, cassetto raccogli-polvere, imbuto dell'acqua, convogliatore, girante (la rotellina che gira).
+Per togliere la girante si blocca il disco sull'albero con un dito.
+I pezzi della polvere vanno rimessi ben asciutti. Dopo il rimontaggio si fa il lavaggio mixer a sportello chiuso.
+
+Come diventa gioco:
+- I pezzi si smontano in ordine, uno alla volta, trascinandoli sul banco.
+- Ogni pezzo ha il suo modo: girare la rotellina, tirare, staccare il tubo.
+- Pezzi bagnati che non andavano bagnati = polvere impastata alla visita dopo.
+- Prova di memoria: rimontare tutto nell'ordine giusto. Se dimentichi il tubo,
+  alla prova la bevanda esce nel vano e non nel bicchiere (sporco + secondi persi).
+- Alla fine: chiavetta inserita → lavaggio mixer → bevanda di prova per controllare.
+
 ## Guasti (lista di Kamy)
 Ogni guasto è una scheda di dati: sintomo visibile, prove che lo rivelano, soluzione, difficoltà.
 Così aggiungere un guasto è facile (anche quelli mandati dai colleghi dalla posta → firmati col loro nome).
