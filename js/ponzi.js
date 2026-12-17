@@ -29,8 +29,26 @@ const GUARDIANI = {
   cantina: [['bottiglia', 'h', 90, 104, 40, 200, 0.7], ['bora', 'v', 170, 20, 16, 96, 0.5]], bunker: [['granzo', 'h', 120, 104, 20, 236, 0.9], ['bora', 'v', 60, 20, 16, 90, 0.6], ['gabbiano', 'h', 140, 20, 60, 220, 0.7]],
   osmiza: [['bottiglia', 'h', 60, 104, 20, 140, 0.6], ['granzo', 'h', 200, 104, 150, 236, 0.5]],
 };
-const pos = {}; for (const [k, s] of Object.entries(STANZE)) pos[s.pos.join(',')] = k;
-const vicina = (k, dx, dy) => { const [x, y] = STANZE[k].pos; return pos[`${x + dx},${y + dy}`]; };
+// 🏠 Ponzi Custom: il gioco legge una «casa» (stanze, colori, guardiani, partenza). Senza casa usa quella di Sauro.
+export const COLORI = Object.values(PAL);
+export const TIPI_GUARDIANI = Object.keys(GUARD);
+export { GUARD, SAURO, SPR, T as TILE };
+export const CASA_SAURO = { nome: 'La casa di Sauro', stanze: Object.fromEntries(Object.entries(STANZE).map(([k, s]) => [k, { ...s, pal: PAL[k], g: GUARDIANI[k] || [] }])), start: { k: 'letto', x: 40, y: 104 } };
+// disegna una stanza su un contesto (serve anche all'editor e alle anteprime)
+export function disegnaStanza(c, st, frame = 0, presi = null) {
+  const [col1, col2] = st.pal || COLORI[0];
+  st.rows.forEach((row, r) => [...row].forEach((ch, k) => {
+    const x = k * T, y = r * T;
+    if (ch === '#') { c.fillStyle = col2; c.fillRect(x, y, 8, 8); c.fillStyle = col1; c.fillRect(x, y, 8, 1); c.fillRect(x, y + 4, 8, 1); c.fillRect(x + (r % 2 ? 4 : 0), y, 1, 4); c.fillRect(x + (r % 2 ? 0 : 4), y + 4, 1, 4); }
+    else if (ch === '-') { c.fillStyle = col1; c.fillRect(x, y, 8, 2); c.fillStyle = col2; c.fillRect(x, y + 2, 8, 2); }
+    else if (ch === '<' || ch === '>') { c.fillStyle = '#ddd'; c.fillRect(x, y, 8, 3); c.fillStyle = '#555'; const o = (frame >> 2) % 4; c.fillRect(x + ((ch === '>' ? o : 3 - o) * 2), y, 2, 3); }
+    else if (ch === '/' || ch === '\\') { c.fillStyle = col1; for (let i = 0; i < 8; i += 2) c.fillRect(x + (ch === '/' ? 6 - i : i), y + i + 1, 2, 2); }
+    else if (ch === 'X') { c.fillStyle = frame % 20 < 10 ? '#ff3030' : '#ffb000'; for (let i = 0; i < 4; i++) c.fillRect(x + i * 2, y + 4 - (i % 2) * 3, 2, 4 + (i % 2) * 3); }
+    else if (ch === '*' && !presi?.(r, k)) { const cc = ['#fff', '#ffd23f', '#4cd1ff', '#ff6ad5'][(frame >> 3) % 4]; c.fillStyle = cc; c.fillRect(x + 3, y + 1, 2, 6); c.fillRect(x + 1, y + 3, 6, 2); }
+    else if (ch === 'B') { c.fillStyle = '#fff'; c.fillRect(x, y + 2, 8, 6); c.fillStyle = '#c56bff'; c.fillRect(x, y + 5, 8, 3); }
+  }));
+}
+export const COLORE_GUARDIANO = (tipo) => ['#ff6a5c', '#7dffcf', '#ffd23f', '#fff'][TIPI_GUARDIANI.indexOf(tipo)] || '#fff';
 
 // 🎹 «Per Elisa» (Beethoven, 1810): pianoforte sintetizzato
 let AC = null;
@@ -94,13 +112,16 @@ function suonaRomanza(stop) {
 }
 const bip = (f, d = 0.05, v = 0.05, tipo = 'square') => { const a = ac(); if (!a) return; const o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.value = f; g.gain.setValueAtTime(v, a.currentTime); g.gain.exponentialRampToValueAtTime(0.0001, a.currentTime + d); o.connect(g).connect(a.destination); o.start(); o.stop(a.currentTime + d + 0.02); };
 
-export function startPonzi({ best = 0, onEnd, onClose }) {
-  const root = document.createElement('div'); root.className = 'pnz-root';
+export function startPonzi({ best = 0, onEnd, onClose, casa = null, prova = false, extra = null }) {
+  const CASA = casa || CASA_SAURO, STZ = CASA.stanze, custom = !!casa;
+  const pos = {}; for (const [k, s] of Object.entries(STZ)) pos[s.pos.join(',')] = k;
+  const vicina = (k, dx, dy) => { const [x, y] = STZ[k].pos; return pos[`${x + dx},${y + dy}`]; };
+  const root = document.createElement('div'); root.className = 'pnz-root pnz-titolo';
   const cv = document.createElement('canvas'); cv.width = W; cv.height = HR + HUD; const c = cv.getContext('2d');
   const tasto = (cls, txt) => { const b = document.createElement('button'); b.className = 'pnz-t ' + cls; b.textContent = txt; return b; };
   const bSx = tasto('sx', '◀'), bDx = tasto('dx', '▶'), bSu = tasto('su', 'SALTA'), bX = tasto('x topo-x', '✕'), bMus = tasto('mus', '🎵');
   const pad = document.createElement('div'); pad.className = 'pnz-pad'; pad.append(bSx, bDx, bSu);
-  root.append(bX, bMus, cv, pad); document.body.append(root);
+  root.append(bX, bMus, cv, pad); if (extra) root.append(extra); document.body.append(root);
   // input
   const tasti = { sx: false, dx: false, su: false };
   const tieni = (b, k) => { const on = (e) => { e.preventDefault(); tasti[k] = true; b.classList.add('on'); ac(); }, off = (e) => { e.preventDefault(); tasti[k] = false; b.classList.remove('on'); };
@@ -116,18 +137,19 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
 
   // stato del gioco
   let stanza, P, vite, presi, guard, ingresso, frame = 0, morto = 0, msg = '', tMsg = 0, ora = 0, tot = 0, finito = false;
-  for (const s of Object.values(STANZE)) tot += s.rows.join('').split('*').length - 1;
-  const tile = (r, col) => (r < 0 || r > 15 || col < 0 || col > 31) ? ' ' : STANZE[stanza].rows[r][col];
+  for (const s of Object.values(STZ)) tot += s.rows.join('').split('*').length - 1;
+  const tile = (r, col) => (r < 0 || r > 15 || col < 0 || col > 31) ? ' ' : STZ[stanza].rows[r][col];
   const preso = (r, col) => presi.has(`${stanza}:${r}:${col}`);
   function entra(k, x, y, extra = {}) {
     stanza = k; P = { ...P, x, y, ...extra };
-    guard = (GUARDIANI[k] || []).map(([tipo, dir, gx, gy, a, b, v]) => ({ tipo, dir, x: gx, y: gy, a, b, v, s: 1 }));
+    guard = (STZ[k].g || []).map(([tipo, dir, gx, gy, a, b, v]) => ({ tipo, dir, x: gx, y: gy, a, b, v, s: 1 }));
     ingresso = { k, P: { ...P } };
   }
   function nuova() {
     vite = 7; presi = new Set(); ora = 0; finito = false;
     P = { x: 40, y: 104, vy: 0, a: false, jd: 0, dir: 1, f0: 104, passo: 0, blocco: true };
-    entra('letto', 40, 104); fase = 'gioco'; avviaMusica(); msg = 'Raccogli tutto e torna a dormir!'; tMsg = 200;
+    const st = CASA.start; P.x = st.x; P.y = st.y; P.f0 = st.y;
+    entra(st.k, st.x, st.y); fase = 'gioco'; avviaMusica(); msg = custom ? `${CASA.nome}${CASA.autore ? ' · di ' + CASA.autore : ''}` : 'Raccogli tutto e torna a dormir!'; tMsg = 200;
   }
   // superficie di una scala sotto il punto (px, piedi)
   function scala(px, piedi) {
@@ -209,10 +231,10 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
     if (tMsg) tMsg--; if (P.inv) P.inv--;
   }
   function fineGioco(vinto) {
-    fase = 'fine'; finito = vinto;
+    fase = 'fine'; finito = vinto; root.classList.toggle('pnz-titolo', true);
     const punti = presi.size * 100 + (vinto ? 2000 + Math.max(0, vite) * 300 + Math.max(0, 1800 - ora) : 0);
     if (punti > best) best = punti;
-    onEnd?.(punti, { vinto, oggetti: presi.size, tot });
+    onEnd?.(punti, { vinto, oggetti: presi.size, tot, custom });
     msg = vinto ? `Sauro dormi contento! ${punti} punti` : `Fine! ${presi.size} oggetti su ${tot} · ${punti} punti`; avviaMusica();
   }
   // disegno
@@ -220,22 +242,12 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
   function disegna() {
     c.fillStyle = '#000'; c.fillRect(0, 0, W, HR + HUD);
     if (fase === 'titolo') return titolo();
-    const [col1, col2] = PAL[stanza];
-    STANZE[stanza].rows.forEach((row, r) => [...row].forEach((ch, k) => {
-      const x = k * T, y = r * T;
-      if (ch === '#') { c.fillStyle = col2; c.fillRect(x, y, 8, 8); c.fillStyle = col1; c.fillRect(x, y, 8, 1); c.fillRect(x, y + 4, 8, 1); c.fillRect(x + (r % 2 ? 4 : 0), y, 1, 4); c.fillRect(x + (r % 2 ? 0 : 4), y + 4, 1, 4); }
-      else if (ch === '-') { c.fillStyle = col1; c.fillRect(x, y, 8, 2); c.fillStyle = col2; c.fillRect(x, y + 2, 8, 2); }
-      else if (ch === '<' || ch === '>') { c.fillStyle = '#ddd'; c.fillRect(x, y, 8, 3); c.fillStyle = '#555'; const o = (frame >> 2) % 4; c.fillRect(x + ((ch === '>' ? o : 3 - o) * 2), y, 2, 3); }
-      else if (ch === '/' || ch === '\\') { c.fillStyle = col1; for (let i = 0; i < 8; i += 2) c.fillRect(x + (ch === '/' ? 6 - i : i), y + i + 1, 2, 2); }
-      else if (ch === 'X') { c.fillStyle = frame % 20 < 10 ? '#ff3030' : '#ffb000'; for (let i = 0; i < 4; i++) c.fillRect(x + i * 2, y + 4 - (i % 2) * 3, 2, 4 + (i % 2) * 3); }
-      else if (ch === '*' && !preso(r, k)) { const cc = ['#fff', '#ffd23f', '#4cd1ff', '#ff6ad5'][(frame >> 3) % 4]; c.fillStyle = cc; c.fillRect(x + 3, y + 1, 2, 6); c.fillRect(x + 1, y + 3, 6, 2); }
-      else if (ch === 'B') { c.fillStyle = '#fff'; c.fillRect(x, y + 2, 8, 6); c.fillStyle = '#c56bff'; c.fillRect(x, y + 5, 8, 3); }
-    }));
-    for (const g of guard) sprite(GUARD[g.tipo][(frame >> 3) % 2], g.x, g.y, ['#ff6a5c', '#7dffcf', '#ffd23f', '#fff'][Object.keys(GUARD).indexOf(g.tipo)], g.s < 0);
+    disegnaStanza(c, STZ[stanza], frame, preso);
+    for (const g of guard) sprite(GUARD[g.tipo][(frame >> 3) % 2], g.x, g.y, COLORE_GUARDIANO(g.tipo), g.s < 0);
     if ((!morto || frame % 6 < 3) && (!P.inv || frame % 8 < 5)) sprite(SAURO[P.a ? 0 : (P.passo >> 3) % 2], P.x, P.y, morto ? '#f33' : '#7dff8a', P.dir < 0);
     // barra in basso
     c.fillStyle = '#111'; c.fillRect(0, HR, W, HUD);
-    c.fillStyle = '#ffd23f'; c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillText(STANZE[stanza].n.toUpperCase(), W / 2, HR + 10);
+    c.fillStyle = '#ffd23f'; c.font = 'bold 9px monospace'; c.textAlign = 'center'; c.fillText((STZ[stanza].n || '').toUpperCase(), W / 2, HR + 10);
     c.textAlign = 'left'; c.fillStyle = '#fff'; c.font = '8px monospace';
     c.fillText(`Oggetti ${presi.size}/${tot}`, 4, HR + 22);
     const h = 7 + Math.floor(ora / 60), m = ora % 60; c.textAlign = 'right'; c.fillText(`${h}:${String(m).padStart(2, '0')}`, W - 4, HR + 22);
@@ -246,12 +258,19 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
   function titolo() {
     c.textAlign = 'center';
     const cols = ['#ff3030', '#ffd23f', '#4cd964', '#4cd1ff', '#c56bff'];
+    if (custom) { // titolo di una casa fatta da un giocatore
+      c.font = 'bold 13px monospace'; c.fillStyle = cols[(frame >> 4) % 5]; c.fillText(CASA.nome.toUpperCase().slice(0, 30), W / 2, 34);
+      c.fillStyle = '#aaa'; c.font = '8px monospace'; c.fillText(prova ? 'PROVA DELLA TUA CASA' : CASA.autore ? 'una casa di ' + CASA.autore : 'Ponzi Custom', W / 2, 48);
+      sprite(SAURO[(frame >> 4) % 2], W / 2 - 4, 58, '#7dff8a');
+      c.fillStyle = '#fff'; [`${Object.keys(STZ).length} ${Object.keys(STZ).length === 1 ? 'stanza' : 'stanze'} · ${tot} ${tot === 1 ? 'oggetto' : 'oggetti'}`, prova ? 'Finiscila per poterla pubblicare!' : 'Raccogli tutto e torna nel letto.'].forEach((t, i) => c.fillText(t, W / 2, 92 + i * 11));
+    } else {
     c.font = 'bold 22px monospace'; 'PONZI DA SAURO'.split('').forEach((ch, i) => { c.fillStyle = cols[(i + (frame >> 3)) % 5]; c.fillText(ch, W / 2 - 91 + i * 14, 40); });
     sprite(SAURO[(frame >> 4) % 2], W / 2 - 4, 54, '#7dff8a');
     c.fillStyle = '#fff'; c.font = '8px monospace';
     ['Raccogli tutti gli oggetti della casa', 'e torna nel letto prima di dormir.', 'Occhio ai guardiani e alle cadute!'].forEach((t, i) => c.fillText(t, W / 2, 90 + i * 11));
+    }
     c.fillStyle = frame % 40 < 25 ? '#ffd23f' : '#000'; c.font = 'bold 10px monospace'; c.fillText('TOCCA SALTA PER INIZIARE', W / 2, 136);
-    c.fillStyle = '#888'; c.font = '7px monospace'; c.fillText(`Record: ${best} · Musica: Per Elisa e Giochi proibiti`, W / 2, 156);
+    c.fillStyle = '#888'; c.font = '7px monospace'; c.fillText(custom ? 'Musica: Per Elisa e Giochi proibiti' : `Record: ${best} · Musica: Per Elisa e Giochi proibiti`, W / 2, 156);
   }
   function fine() {
     c.fillStyle = 'rgba(0,0,0,.75)'; c.fillRect(0, 30, W, 70); c.textAlign = 'center';
@@ -264,7 +283,7 @@ export function startPonzi({ best = 0, onEnd, onClose }) {
     raf = requestAnimationFrame(loop);
     acc += Math.min(100, t - prima); prima = t;
     while (acc >= 1000 / 60) { acc -= 1000 / 60;
-      if (fase === 'gioco') passo(); else { frame++; if (tasti.su && !suPrima) nuova(); }
+      if (fase === 'gioco') passo(); else { frame++; if (tasti.su && !suPrima) { nuova(); root.classList.remove('pnz-titolo'); } }
       suPrima = tasti.su; }
     disegna();
   }

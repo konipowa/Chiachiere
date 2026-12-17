@@ -57,3 +57,13 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - Si possono fare più slot nello stesso giorno, ma chi ha già vinto quel giorno non viene riestratto.
 - skin_estrai esclude da sola chi ha già vinto una slot oggi; non si escludono i vincitori dei giorni prima.
 - Chiamarla sempre coi nomi: skin_estrai(p_skin => ..., p_nome => ..., p_ico => ..., p_n => 3, p_prova => false, p_escludi => '{}'::text[]).
+
+## 🛠️ Ponzi Custom (DLC 1500 💎, pack:ponzi-custom)
+- Editor in js/ponzi-editor.js; le case private stanno nel localStorage (`pz-case-<user id>`) + backup su file.
+- Per pubblicare bisogna finire la casa (prova vinta con lo stesso contenuto: `impronta`).
+- Le case inviate finiscono nella tabella `ponzi_proposte` (stato 'attesa', max 3 per utente).
+- Quando Kamy dice «controlla le case»: leggi le proposte, controlla nomi/scritte e che si possa giocare,
+  scrivi `giochi/ponzi-case/<id>.json` ({stanze, start}) e aggiungi a `giochi/ponzi-case/indice.json`
+  {id, nome, autore, stanze, oggetti, data}; poi metti stato 'pubblicata' (o 'rifiutata' con nota) e
+  svuota `casa` (update set casa='{}') così non pesa sul server. Poi pubblica.
+- Giocare le Case della comunità è gratis per tutti; conteggio in `ponzi_giocate` (rpc ponzi_conteggi).
