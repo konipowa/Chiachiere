@@ -3842,3 +3842,63 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .tc-giu { font-size: clamp(14px, 5vw, 20px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #e0457f, 0 4px 10px rgba(200,40,110,.4); }
 .sc-candy .mc-sub { color: #7a1f48; }
 .sc-candy .gt-btns .btn.plain { color: #c2185b; background: rgba(255,255,255,.7); }
+/* 🎧 Audiolibri — scuro, pulsanti grandi, comodo al buio */
+.al-root { position: fixed; inset: 0; z-index: 85; background: radial-gradient(circle at 50% 0%, #241a44, #0d0b1a 55%, #07060d); color: #eee8ff; overflow-y: auto; padding: max(12px, env(safe-area-inset-top)) 16px max(24px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 12px; font-family: system-ui, -apple-system, sans-serif; }
+.al-top { display: flex; align-items: center; gap: 10px; }
+.al-top > b { flex: 1; text-align: center; font-size: 1.15rem; color: #ffd98a; }
+.al-top > span { width: 44px; flex-shrink: 0; }
+.al-titlib { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 1rem !important; }
+.al-tondo { width: 44px; height: 44px; flex-shrink: 0; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 1.1rem; }
+.al-sub { margin: 0; text-align: center; color: #b9b0d6; font-size: .92rem; line-height: 1.4; }
+.al-nota { text-align: center; color: #8f86ad; font-size: .8rem; line-height: 1.35; }
+.al-carica { align-self: center; border: 0; border-radius: 999px; padding: 16px 30px; font: 800 1.1rem system-ui, sans-serif; color: #1a1030; background: linear-gradient(135deg, #ffd98a, #ff9f6b); box-shadow: 0 8px 24px rgba(255,160,100,.3); }
+.al-lista { display: flex; flex-direction: column; gap: 10px; }
+.al-libro { display: flex; gap: 14px; align-items: center; text-align: left; background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.08); border-radius: 20px; padding: 12px; color: inherit; }
+.al-libro.attivo { border-color: #ffd98a; }
+.al-cop { width: 64px; height: 84px; flex-shrink: 0; border-radius: 12px; background: linear-gradient(135deg, #5b3fa8, #1e2b66); display: grid; place-items: center; font-size: 2rem; box-shadow: 0 6px 16px rgba(0,0,0,.4); }
+.al-cop.grande { width: 100px; height: 130px; font-size: 3rem; align-self: center; }
+.al-info { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.al-info b { font-size: 1rem; color: #fff; }
+.al-info small { color: #a99fcb; font-size: .8rem; }
+.al-barra { height: 6px; border-radius: 6px; background: rgba(255,255,255,.1); overflow: hidden; }
+.al-barra i { display: block; height: 100%; background: linear-gradient(90deg, #ffd98a, #ff9f6b); border-radius: 6px; transition: width .3s; }
+.al-barra.grande { height: 12px; width: 100%; }
+.al-vuoto { text-align: center; color: #7f779c; padding: 24px; }
+.al-errore { background: rgba(255,90,90,.12); border: 1px solid rgba(255,90,90,.4); color: #ffb3b3; border-radius: 16px; padding: 12px; text-align: center; font-weight: 600; }
+.al-import { display: flex; flex-direction: column; gap: 12px; align-items: center; text-align: center; padding: 30px 10px; }
+.al-firma { text-align: center; color: #5f5880; font-size: .72rem; margin-top: auto; padding-top: 8px; }
+.al-player { background: rgba(255,255,255,.05); border: 1px solid rgba(255,255,255,.07); border-radius: 26px; padding: 18px 14px 16px; display: flex; flex-direction: column; gap: 6px; text-align: center; }
+.al-num { color: #8f86ad; font-size: .78rem; font-weight: 700; letter-spacing: .5px; text-transform: uppercase; }
+.al-parte { color: #ffd98a; font-size: .9rem; font-weight: 700; }
+.al-sez { color: #fff; font-size: 1.25rem; font-weight: 800; line-height: 1.25; min-height: 2.5em; }
+.al-tempo { margin-top: 6px; }
+.al-cursore { width: 100%; accent-color: #ffd98a; height: 28px; }
+.al-tt { display: flex; justify-content: space-between; color: #a99fcb; font-size: .8rem; font-variant-numeric: tabular-nums; }
+.al-com { display: flex; align-items: center; justify-content: space-between; gap: 6px; margin: 6px 0; }
+.al-b { width: 56px; height: 56px; border-radius: 50%; border: 0; background: rgba(255,255,255,.1); color: #fff; font-size: 1.35rem; display: flex; flex-direction: column; align-items: center; justify-content: center; line-height: 1; }
+.al-b small { font-size: .62rem; font-weight: 800; margin-top: -2px; }
+.al-b:active, .al-tondo:active, .al-chip:active { transform: scale(.94); }
+.al-play { width: 84px; height: 84px; border-radius: 50%; border: 0; font-size: 2.1rem; color: #1a1030; background: linear-gradient(135deg, #ffd98a, #ff9f6b); box-shadow: 0 10px 28px rgba(255,160,100,.35); padding-left: 6px; }
+.al-play.pausa { padding-left: 0; }
+.al-chips { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+.al-chip { border: 1px solid rgba(255,255,255,.15); background: rgba(255,255,255,.06); color: #fff; border-radius: 999px; padding: 10px 16px; font: 700 .9rem system-ui, sans-serif; font-variant-numeric: tabular-nums; }
+.al-chip.on { border-color: #ffd98a; color: #ffd98a; }
+.al-indice { display: flex; flex-direction: column; gap: 4px; }
+.al-titparte { color: #ffd98a; font-weight: 800; font-size: .85rem; margin: 12px 4px 2px; }
+.al-voce { display: flex; align-items: center; gap: 10px; text-align: left; border: 0; background: rgba(255,255,255,.04); color: #ddd6f5; border-radius: 14px; padding: 12px; font-size: .95rem; }
+.al-voce .al-segno { width: 30px; height: 30px; flex-shrink: 0; border-radius: 50%; background: rgba(255,255,255,.08); display: grid; place-items: center; font-size: .75rem; font-weight: 800; color: #a99fcb; }
+.al-voce .al-vtit { flex: 1; }
+.al-voce small { color: #8f86ad; font-variant-numeric: tabular-nums; }
+.al-voce.fatta .al-segno { background: #2f6b4a; color: #b8ffd4; }
+.al-voce.fatta .al-vtit { color: #a7c9b5; }
+.al-voce.qui { background: rgba(255,217,138,.14); color: #fff; }
+.al-voce.qui .al-segno { background: #ffd98a; color: #1a1030; }
+.al-foglio { position: fixed; inset: 0; z-index: 90; background: rgba(0,0,0,.6); display: flex; align-items: flex-end; justify-content: center; }
+.al-box { width: min(100%, 520px); background: #1b1630; border-radius: 26px 26px 0 0; padding: 20px 16px max(20px, env(safe-area-inset-bottom)); display: flex; flex-direction: column; gap: 10px; text-align: center; color: #eee8ff; }
+.al-box > small { color: #a99fcb; }
+.al-opz { border: 0; border-radius: 16px; padding: 16px; background: rgba(255,255,255,.08); color: #fff; font: 700 1rem system-ui, sans-serif; }
+.al-opz.spegni { background: rgba(255,90,90,.18); color: #ffb3b3; }
+.al-testo { max-height: 80vh; overflow-y: auto; text-align: left; position: relative; padding-top: 56px; }
+.al-testo h3 { color: #ffd98a; margin: 8px 0 4px; font-size: 1.05rem; }
+.al-testo p { margin: 0 0 10px; line-height: 1.55; font-size: 1.02rem; color: #e6e0fa; }
+.al-testo .chiudi { position: absolute; top: 10px; right: 10px; }

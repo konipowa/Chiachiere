@@ -1,7 +1,7 @@
 // 🚢 Blocchi — skin «Porto de Trieste» (Kamy, 15 dic 2026)
 // I pezzi sono container, la griglia è il molo. Quando fai una riga o una colonna la gru scende, aggancia i container
 // e li porta via verso la nave. Con la combo suona la sirena della nave; ogni tanto passano i gabbiani.
-import { beep, noise } from './retro/core.js?v=215';
+import { beep, noise } from './retro/core.js?v=216';
 
 const TAU = Math.PI * 2;
 // colori dei container (stesso ordine dei colori di Blocchi) + il 9° «ruggine» per la fine partita
