@@ -19,7 +19,14 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - Sotto i bottoni: vano di ritiro del bicchiere, con vetro scuro fumé.
 - A destra: striscia grigio chiaro con fessura monete, piccolo display, ritorno resto.
 - In basso: mobiletto grigio liscio.
-- Manca ancora la foto a sportello aperto (per i contenitori dentro).
+- Modello vero: Necta Colibrì (C4ES). Nel gioco niente marchio Necta.
+- Dentro (da foto trovate online, da far confermare a Kamy):
+  - a sinistra il gruppo caffè color sabbia, con il braccio;
+  - al centro un cilindro nero con tubi (forse la caldaia);
+  - in alto i contenitori bianchi con le etichette;
+  - sotto una griglia di metallo forata e il vano tondo del bicchiere;
+  - in un'altra foto: fila di contenitori bianchi dei solubili con i beccucci e i mixer blu sotto;
+  - dietro una pannello: la scheda elettronica (per i guasti seri).
 
 ## Il giro (una partita = una giornata)
 1. **Magazzino**: carichi il furgone. Lo spazio è limitato (a caselle).
