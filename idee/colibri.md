@@ -28,6 +28,7 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
   - in un'altra foto: fila di contenitori bianchi dei solubili con i beccucci e i mixer blu sotto, senza cappuccio;
   - Kamy: il cilindro nero e i pezzi blu sono tutti e due mixer: il nero ha il cappuccio chiuso, i blu sono senza cappuccio.
     Nel gioco: per pulire il mixer intasato si toglie il cappuccio, si lava e si rimette (un pezzo del minigioco).
+  - Kamy: i tubi attaccati sotto il mixer portano la bevanda, dopo il mixer, fino all'ugello (dove esce nel bicchiere).
   - dietro una pannello: la scheda elettronica (per i guasti seri).
 
 ## Il giro (una partita = una giornata)
