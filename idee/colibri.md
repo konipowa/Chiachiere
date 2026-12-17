@@ -22,10 +22,10 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - Modello vero: Necta Colibrì (C4ES). Nel gioco niente marchio Necta.
 - Dentro (da foto trovate online, da far confermare a Kamy):
   - a sinistra il gruppo caffè color sabbia, con il braccio;
-  - al centro un cilindro nero con tubi (forse la caldaia);
+  - al centro un cilindro nero con tubi: è il **mixer** (confermato da Kamy);
   - in alto i contenitori bianchi con le etichette;
   - sotto una griglia di metallo forata e il vano tondo del bicchiere;
-  - in un'altra foto: fila di contenitori bianchi dei solubili con i beccucci e i mixer blu sotto;
+  - in un'altra foto: fila di contenitori bianchi dei solubili con i beccucci e pezzi blu sotto (da chiedere a Kamy cosa sono);
   - dietro una pannello: la scheda elettronica (per i guasti seri).
 
 ## Il giro (una partita = una giornata)
