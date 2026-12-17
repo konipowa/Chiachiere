@@ -25,7 +25,7 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const ctx = cv.getContext('2d');
   let navi = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1;
   const stelle = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.2 + Math.random() * 0.8 }));
-  import('./astro.js?v=214').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
+  import('./astro.js?v=215').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
 
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const P = ([x, y]) => [W / 2 + x * H * 0.36, H * 0.5 + y * H * 0.36]; // dalla lettera allo schermo
@@ -164,7 +164,7 @@ export function cardGrottaTimavo({ h, shell, D }) {
   el.querySelector('.mc-parts')?.remove();
 
   const ctx = cv.getContext('2d'); let W = 0, H = 0, R = 1, raf = 0, t0 = 0, SP = null, bolle = [], gocce = [];
-  import('./grotta.js?v=214').then(async (m) => { const { spr } = await import('./retro/core.js?v=214'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
+  import('./grotta.js?v=215').then(async (m) => { const { spr } = await import('./retro/core.js?v=215'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const PROTEO = 2.2, LAMPO = 0.5;
   function pix(rows, pal, x, y, s, flip) { const c = SP.spr(rows, pal); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); ctx.restore(); }
@@ -202,6 +202,103 @@ export function cardGrottaTimavo({ h, shell, D }) {
     raf = requestAnimationFrame(frame);
   }
   const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; bolle = []; su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
+  new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
+  cv.addEventListener('click', parti);
+  return el;
+}
+
+// 🛠️ Ponzi Custom: una stanza di Ponzi si costruisce da sola, mattone dopo mattone, poi entra Sauro e raccoglie gli oggetti
+export function cardPonziCustom({ h, shell, D }) {
+  const g = D.gameCatalog().find((x) => x.id === 'ponzi');
+  const cv = h('canvas', { class: 'ma-cv pc-cv' });
+  const su = h('div', { class: 'ma-scritta ma-su pc-su' }, 'PONZI'), giu = h('div', { class: 'ma-scritta ma-giu pc-giu' }, 'CUSTOM');
+  const el = shell('quiz', 'agg:ponzi-custom', h('div', { class: 'ma-palco' }, cv, su, giu),
+    h('div', { class: 'mc-novita' }, '🛠️ PACCHETTO NUOVO'),
+    h('p', { class: 'mc-sub' }, 'Costruisci la tua casa per Sauro: fino a 100 stanze, guardiani, nastri, scale. Finiscila e pubblicala col tuo nome!'),
+    h('small', { class: 'mc-dim' }, '🏠 Le Case della comunità si giocano gratis'),
+    h('div', { class: 'gt-btns' },
+      g ? h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.playGame(g) }, '🏠 Gioca') : null,
+      h('button', { class: 'btn plain mc-btn', onclick: () => D.openNegozio('pack') }, '🛠️ Pacchetto')));
+  el.style.background = 'radial-gradient(circle at 50% 30%, #2a1a4a, #0c0a18 60%, #000)'; el.classList.add('sc-ponzi');
+  el.querySelector('.mc-parts')?.remove();
+  const ctx = cv.getContext('2d'), off = document.createElement('canvas'); off.width = 256; off.height = 128; const oc = off.getContext('2d');
+  let P = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1, ordine = [];
+  import('./ponzi.js?v=215').then((m) => {
+    P = m; const st = m.CASA_SAURO.stanze.salon;
+    ordine = []; st.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ' ') ordine.push([r, c, ch]); }));
+    ordine.sort((a, b) => (b[0] - a[0]) || (a[1] - b[1])); // dal pavimento in su
+  });
+  const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
+  const sprite = (m, x, y, col, flip) => { oc.fillStyle = col; m.forEach((row, r) => row.forEach((on, i) => { if (on) oc.fillRect(x + (flip ? 7 - i : i), y + r, 1, 1); })); };
+  function frame(now) {
+    if (!cv.isConnected) return; if (!W) misura(); if (!t0) t0 = now; const t = (now - t0) / 1000;
+    ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, cv.width, cv.height);
+    if (P) {
+      const st = P.CASA_SAURO.stanze.salon, quanti = Math.min(ordine.length, Math.floor(t * 45)), visti = new Set(ordine.slice(0, quanti).map(([r, c]) => r * 32 + c));
+      const parz = { ...st, rows: st.rows.map((row, r) => [...row].map((ch, c) => (visti.has(r * 32 + c) ? ch : ' ')).join('')) };
+      oc.fillStyle = '#000'; oc.fillRect(0, 0, 256, 128);
+      oc.fillStyle = 'rgba(255,255,255,.05)'; if (quanti < ordine.length) { for (let x = 0; x < 32; x++) oc.fillRect(x * 8, 0, 1, 128); for (let y = 0; y < 16; y++) oc.fillRect(0, y * 8, 256, 1); }
+      const fr = Math.floor(t * 60), tB = ordine.length / 45;
+      P.disegnaStanza(oc, parz, fr, (r, c) => t > tB && (c * 8 < 20 + (t - tB) * 40));
+      if (quanti < ordine.length) { const [r, c] = ordine[quanti]; oc.strokeStyle = '#ffd23f'; oc.lineWidth = 1; oc.strokeRect(c * 8 + 0.5, r * 8 + 0.5, 7, 7); }
+      else { // entra Sauro e corre sul pavimento raccogliendo
+        const x = Math.min(240, 8 + (t - tB) * 40);
+        for (const [tipo, dir, gx, gy, a, b, v] of st.g || []) { const k = (t * 60 * v) % (2 * (b - a)), p = a + (k < b - a ? k : 2 * (b - a) - k); sprite(P.GUARD[tipo][fr >> 3 & 1], dir === 'h' ? p : gx, dir === 'h' ? gy : p, P.COLORE_GUARDIANO(tipo)); }
+        sprite(P.SAURO[(fr >> 3) % 2], x, 104, '#7dff8a', false);
+      }
+      const s = Math.min(W / 256, H / 128) * 0.96, dw = 256 * s, dh = 128 * s;
+      ctx.imageSmoothingEnabled = false; ctx.setTransform(R, 0, 0, R, 0, 0); ctx.drawImage(off, (W - dw) / 2, (H - dh) / 2, dw, dh);
+      ctx.strokeStyle = '#333'; ctx.lineWidth = 2; ctx.strokeRect((W - dw) / 2, (H - dh) / 2, dw, dh);
+      const pronta = t > tB + 0.4; su.classList.toggle('on', pronta); giu.classList.toggle('on', pronta);
+      if (t > tB + 7) t0 = now;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
+  new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
+  cv.addEventListener('click', parti);
+  return el;
+}
+
+// 🍬 Topolini Golosi, skin Candy: un'anguria di caramella e una fila di topolini che la mordono uno dopo l'altro
+export function cardTopoliniCandy({ h, shell, D }) {
+  const g = D.gameCatalog().find((x) => x.id === 'topolini');
+  const cv = h('canvas', { class: 'ma-cv' });
+  const su = h('div', { class: 'ma-scritta ma-su tc-su' }, 'CANDY'), giu = h('div', { class: 'ma-scritta ma-giu tc-giu' }, 'TOPOLINI GOLOSI');
+  const el = shell('quiz', 'agg:topolini-candy', h('div', { class: 'ma-palco' }, cv, su, giu),
+    h('div', { class: 'mc-novita' }, '🍬 SKIN NUOVA'),
+    h('p', { class: 'mc-sub' }, 'I disegni diventano caramelle gommose, coi dettagli veri. I topolini danno un morso e tornano a casa con le guance piene!'),
+    h('div', { class: 'gt-btns' },
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.provaSkin({ gioco: 'topolini', id: 'candy', nome: 'Candy' }) }, '🍬 Provala gratis'),
+      g ? h('button', { class: 'btn plain mc-btn', onclick: () => D.openNegozio('skin') }, '🛍️ Negozio') : null));
+  el.style.background = 'radial-gradient(circle at 50% 20%, #fff0f7, #ffc7dd 60%, #ff9cc4)'; el.classList.add('sc-candy');
+  el.querySelector('.mc-parts')?.remove();
+  const ctx = cv.getContext('2d'); let T = null, C = null, colori = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1, cell = 0, ox = 0, oy = 0, G = null, G0 = null, cc = null, figura = null, morsi = [], prossimo = 0;
+  Promise.all([import('./topolini.js?v=215'), import('./topolini-candy.js?v=215'), import('./livelli-topolini.js?v=215')]).then(([t, c, l]) => {
+    T = t; C = c; const lv = 12 + l.MOSAICI.percorso.findIndex((m) => m.n === 'Anguria'), d = t.designBase(lv), m = l.MOSAICI.percorso[lv - 12];
+    G0 = d.grid; colori = d.colors; const [f, N, x0, y0] = m.s; const im = new Image(); im.onload = () => { cc = null; }; im.src = `img/tw/${f}.svg`; figura = { el: im, N, x0, y0, forza: 0.28 };
+  });
+  const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; cc = null; };
+  function esposto() { const out = []; const HH = G.length, WW = G[0].length; for (let y = 0; y < HH; y++) for (let x = 0; x < WW; x++) if (G[y][x] >= 0 && (y === HH - 1 || G[y + 1][x] < 0 || x === 0 || G[y][x - 1] < 0 || x === WW - 1 || G[y][x + 1] < 0)) out.push([x, y]); return out; }
+  function frame(now) {
+    if (!cv.isConnected) return; if (!W) misura(); if (!t0) { t0 = now; G = G0?.map((r) => r.slice()); morsi = []; prossimo = 1.2; cc = null; } const t = (now - t0) / 1000;
+    ctx.setTransform(R, 0, 0, R, 0, 0); ctx.clearRect(0, 0, W, H);
+    if (T && G) {
+      const HH = G.length, WW = G[0].length; cell = Math.floor(Math.min((W * 0.8) / WW, (H * 0.62) / HH)); ox = (W - cell * WW) / 2; oy = H * 0.2;
+      if (!cc) cc = C.caramella(G, G0, colori, WW, HH, cell, figura);
+      // un morso ogni tanto: il topolino corre su, morde, torna giù con le guance piene
+      if (t > prossimo && t < 5.5) { const e = esposto().filter(([x, y]) => y > HH * 0.45); if (e.length) { const [x, y] = e[Math.floor(Math.random() * e.length)]; morsi.push({ x, y, t, col: colori[G[y][x]] }); G[y][x] = -1; cc.mangiato(x, y); } prossimo = t + 0.28; }
+      ctx.save(); ctx.shadowColor = 'rgba(120,40,80,.3)'; ctx.shadowBlur = cell; ctx.shadowOffsetY = cell * 0.3; ctx.drawImage(cc.can, ox - cc.M, oy - cc.M, cc.can.width, cc.can.height); ctx.restore();
+      const sz = Math.max(24, cell * 2.4), baseY = H - 10;
+      for (const m of morsi) { const a = t - m.t, tx = ox + (m.x + 0.5) * cell, ty = oy + (m.y + 1) * cell + sz * 0.3;
+        if (a > 1.6) continue; const k = a < 0.25 ? 1 - a / 0.25 : (a - 0.25) / 1.35, y = ty + (baseY - ty) * k, hop = a > 1.3 ? Math.sin((a - 1.3) / 0.3 * Math.PI) * sz * 0.6 : 0;
+        T.drawMouse(ctx, tx, y - hop, sz, m.col, t, false, a > 0.25 ? m.col : null); }
+      const pronta = t > 2.2; su.classList.toggle('on', pronta); giu.classList.toggle('on', pronta);
+      if (t > 8) t0 = 0;
+    }
+    raf = requestAnimationFrame(frame);
+  }
+  const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
   new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
   cv.addEventListener('click', parti);
   return el;

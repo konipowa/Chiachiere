@@ -3835,3 +3835,10 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .pze-col { width: 30px; height: 30px; border-radius: 8px; border: 2px solid transparent; }
 .pze-col.on { border-color: #fff; }
 .pze-costr { align-self: center; }
+.pc-su { font-family: 'Press Start 2P', monospace; font-size: clamp(22px, 8vw, 34px); color: #ffd23f; text-shadow: 0 0 10px #ff6ad5, 0 4px 0 #000; }
+.pc-giu { font-family: 'Press Start 2P', monospace; font-size: clamp(16px, 6vw, 26px); color: #7dff8a; text-shadow: 0 0 10px #4cd1ff, 0 4px 0 #000; }
+.sc-ponzi .gt-btns .btn.plain { color: #ffd23f; }
+.tc-su { font-size: clamp(30px, 11vw, 46px); font-weight: 900; color: #ff4f9a; text-shadow: 0 3px 0 #fff, 0 6px 14px rgba(200,40,110,.45); letter-spacing: 2px; }
+.tc-giu { font-size: clamp(14px, 5vw, 20px); font-weight: 900; color: #fff; text-shadow: 0 2px 0 #e0457f, 0 4px 10px rgba(200,40,110,.4); }
+.sc-candy .mc-sub { color: #7a1f48; }
+.sc-candy .gt-btns .btn.plain { color: #c2185b; background: rgba(255,255,255,.7); }
