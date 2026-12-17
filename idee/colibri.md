@@ -97,7 +97,7 @@ Proposte di Claude:
 ## Snack come DLC + soldi (Kamy, 17 dic)
 - Macchine snack come DLC da comprare con le gemme (dà più possibilità di guadagno nel gestionale).
 - Kamy vuole i soldi dei giochi collegati: regola già scelta per Chiacchiere = ogni gioco ha la sua valuta
-  con un cambio verso le monete del Borgo. Da decidere: "chicchi" con cambio, oppure direttamente le monete del Borgo.
+  con un cambio verso le monete del Borgo. DECISO (Kamy, 08:54): si guadagnano i **chicchi**, cambiabili in monete del Borgo.
 
 ## Aprire la macchina (Kamy, 17 dic 2026, 08:36)
 - Le chiavi sono tutte su un mazzo: si apre nell'ordine che vuoi. Di solito: sotto, sopra, chiavetta, zucchero (aletta).
@@ -225,13 +225,12 @@ Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì �
 - Eventi che cambiano i consumi (ferie in ufficio, caldo, fiera vicino): avviso il giorno prima.
 
 ## Legame con Chiacchiere
-- Valuta propria (idea: "chicchi"), con cambio verso le monete del Borgo.
+- Valuta: i **chicchi** (deciso da Kamy), con cambio verso le monete del Borgo.
 - Giro del giorno: stessi clienti e stessi guasti per tutti → classifica tra colleghi (`ggSegna`).
 - Guasti veri proposti dai colleghi → firmati col loro nome + pacco regalo.
 
 ## Da decidere
 - Grafica: Colibrì vista di fronte, molto dettagliata; mappa del giro in isometrico?
-- Nome della valuta.
 - Nomi delle macchine grandi e delle macchine snack.
 
 ## Stato del lavoro (17 dic 2026)
