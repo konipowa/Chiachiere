@@ -85,6 +85,20 @@ Proposte di Claude:
 - Altri indizi oltre all'omino: bigliettini attaccati alla macchina, la collega dell'ufficio che ne parla.
 - Taccuino del caricatore come miglioria da comprare: segna da solo le richieste. Senza taccuino conti sulla memoria.
 
+## Da correggere col disegno (Kamy, 08:49)
+- L'aletta con zucchero e palette occupa TUTTO lo spazio del portellone di sopra; i dispenser hanno la stessa misura.
+- Misure giuste: Kamy manda le foto di una Colibrì vera (forse oggi nel giro).
+
+## Foto delle macchine del giro (Kamy, 17 dic)
+- Kamy manda foto (chiusa, aperta, dispenser) e il nome di ogni macchina che ha nel giro.
+- Le note vanno in idee/colibri-macchine.md, una sezione per macchina.
+- Le foto NON vanno nel repo (è pubblico e potrebbero far riconoscere i clienti): restano in chat, nel repo solo le descrizioni.
+
+## Snack come DLC + soldi (Kamy, 17 dic)
+- Macchine snack come DLC da comprare con le gemme (dà più possibilità di guadagno nel gestionale).
+- Kamy vuole i soldi dei giochi collegati: regola già scelta per Chiacchiere = ogni gioco ha la sua valuta
+  con un cambio verso le monete del Borgo. Da decidere: "chicchi" con cambio, oppure direttamente le monete del Borgo.
+
 ## Aprire la macchina (Kamy, 17 dic 2026, 08:36)
 - Le chiavi sono tutte su un mazzo: si apre nell'ordine che vuoi. Di solito: sotto, sopra, chiavetta, zucchero (aletta).
 - Finto 3D: si trascina col dito e la macchina gira, così si vede lo zucchero di lato quando serve. FATTO nella prova.
