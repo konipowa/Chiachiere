@@ -21,7 +21,12 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - In basso: mobiletto grigio liscio.
 - Kamy: lo sportello si apre in DUE pezzi: sopra (fino al cassetto) e sotto, a parte.
 - Kamy: la colonna dei bicchieri è tonda, con un coperchio di plastica.
-- Kamy: lo zucchero sta sullo sportello di sopra (dalla parte di dentro).
+- Kamy (17 dic, 08:19) — com'è dentro, a strati (da confermare il disegno):
+  - davanti c'è un dispenser di zucchero e palette che si apre a parte;
+  - il portello con la colonna dei bicchieri si apre verso DESTRA;
+  - le palette sono davanti e si aprono verso SINISTRA; dietro c'è lo zucchero, che si vede di lato;
+  - sopra va la chiavetta; poi si vedono i mixer (due o tre) e i contenitori delle altre polveri.
+- Il tè al limone ha un suo mixer a parte: NON si intasa ma si INCROSTA (guasto diverso dal mixer intasato).
 - Modello vero: Necta Colibrì (C4ES). Nel gioco niente marchio Necta.
 - Dentro (da foto trovate online, da far confermare a Kamy):
   - a sinistra il gruppo caffè color sabbia, con il braccio;
@@ -162,6 +167,7 @@ Ogni guasto è una scheda di dati: sintomo visibile, prove che lo rivelano, solu
 Così aggiungere un guasto è facile (anche quelli mandati dai colleghi dalla posta → firmati col loro nome).
 
 Di tutti i giorni (li sistemi tu):
+- Mixer del tè incrostato → (Kamy) il mixer del tè non si intasa, si incrosta. Come si pulisce: da chiedere a Kamy.
 - Mixer intasato → bevanda acquosa o a grumi. Prova mixer: gira ma non scende bene. Smonti e lavi.
 - Vuoto caffè → scritta sul display, contenitore basso. Ricarichi.
 - Vuoto bicchieri → la bevanda va nello scarico. Ricarichi la colonna.
