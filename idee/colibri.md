@@ -19,6 +19,9 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - Sotto i bottoni: vano di ritiro del bicchiere, con vetro scuro fumé.
 - A destra: striscia grigio chiaro con fessura monete, piccolo display, ritorno resto.
 - In basso: mobiletto grigio liscio.
+- Kamy: lo sportello si apre in DUE pezzi: sopra (fino al cassetto) e sotto, a parte.
+- Kamy: la colonna dei bicchieri è tonda, con un coperchio di plastica.
+- Kamy: lo zucchero sta sullo sportello di sopra (dalla parte di dentro).
 - Modello vero: Necta Colibrì (C4ES). Nel gioco niente marchio Necta.
 - Dentro (da foto trovate online, da far confermare a Kamy):
   - a sinistra il gruppo caffè color sabbia, con il braccio;
@@ -204,7 +207,7 @@ Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì �
 ## Stato del lavoro (17 dic 2026)
 Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.js):
 - js/colibri.js → `startColibri({ onClose })`: la Colibrì disegnata in SVG, chiusa e aperta.
-  Sportello che si apre in 3D (cardine a sinistra), retro dello sportello, chiavetta gialla in alto che dà corrente
+  Sportello in due pezzi che si aprono in 3D (cardine a sinistra), zucchero dietro quello di sopra, colonna bicchieri tonda, retro dello sportello, chiavetta gialla in alto che dà corrente
   (luce interna + led verde), pezzi toccabili che dicono il loro nome.
 - prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
