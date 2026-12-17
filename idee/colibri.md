@@ -51,12 +51,14 @@ Aggiornamenti dopo:
 ## Tempo e incasso (Kamy, 17 dic 2026)
 - Il tempo è TOTALE su tutto il giro, non per macchina: decidi tu dove spenderlo.
   Es. il cliente che consuma tanto lo fai tutto, quello che lavora poco lo trascuri.
-- Ogni 11 giri l'incasso è OBBLIGATORIO: il gioco te lo dice chiaro ("devi fare l'incasso").
-  Toglie un po' di tempo e prendi i soldi dal cassetto.
+- Incasso: ogni POSTO ha il suo conto alla rovescia di 11 giorni (Kamy, corretto il 17 dic).
+  Se fai l'incasso in un posto, il suo conto riparte da 11. Se lo salti, quel posto scende (10, 9, ...).
+  Quando arriva a zero è OBBLIGATORIO: il gioco te lo dice chiaro ("devi fare l'incasso").
+  Toglie un po' di tempo e prendi i soldi dal cassetto. Sulla scheda del cliente si vedono i giorni rimasti.
 
 ## Polveri secondarie e richieste dei clienti (Kamy)
 - Colibrì: caffè, latte, cioccolato, tè al limone. Nessuna polvere libera.
-- Macchine più grandi (tipo Canto, Fast 400 → nel gioco con nomi nostri) hanno una polvere in più a scelta tua.
+- Macchine più grandi (tipo Canto Caldo, Fast 400, macchina Illy: tutte reali → nel gioco nomi modificati un po', che fanno capire quale macchina è, ma senza marchi) hanno una polvere in più a scelta tua.
 - In ditta ci sono polveri secondarie: ginseng, decaffeinato, ecc.
 - Ogni tanto appare un cliente che chiede: "io preferirei il decaffeinato".
   - Se lo ignori non succede niente subito.
