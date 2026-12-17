@@ -31,6 +31,37 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
   - Kamy: i tubi attaccati sotto il mixer portano la bevanda, dopo il mixer, fino all'ugello (dove esce nel bicchiere).
   - dietro una pannello: la scheda elettronica (per i guasti seri).
 
+## REGOLA D'ORO (Kamy, 17 dic 2026): niente è obbligatorio
+- Il gioco NON è punitivo: puoi saltare qualsiasi cosa. Puoi anche aprire la macchina, chiuderla e andartene.
+- Ma quello che salti lo ritrovi la volta dopo **moltiplicato per 2**, in base ai consumi del cliente:
+  cliente che consuma poco → mezzo secchio, va ancora bene; cliente che consuma tanto → secchio sporco, muffa, guai.
+- Le conseguenze: macchina vuota, segnalazioni, chiamate dei clienti che "ti rompono le balle".
+
+## Ordine dei lavori a ogni macchina (Kamy)
+1. Inserisci la chiavetta (sempre, tranne se c'è un guasto e devi chiamare il tecnico).
+2. Accendi la macchina.
+3. Carichi le polveri.
+4. Fai la pulizia.
+5. Fai l'incasso (se serve).
+6. Chiudi.
+
+## La parte bassa della Colibrì (Kamy)
+La Colibrì è alta: oltre alla parte sopra c'è il **cassetto sotto**.
+- **Cassetto / cesto dell'acqua**: va tolto, aperto e pulito dentro. È forato sotto.
+  Se lo dimentichi → la volta dopo lo trovi con le muffe.
+- **Secchio** sotto il cassetto: va svuotato nel bagno e pulito col pennello.
+  Se lo dimentichi → la volta dopo muffe (e più è pieno, peggio è).
+- **Cestino dei fondi di caffè**: va cambiato il sacco. Se lo dimentichi → sborda e sporca tutto.
+- **Incasso**: puoi farlo o no. Se la cassetta si riempie troppo → trovi le monetine sparse dentro la macchina.
+
+## Distrazioni durante il lavoro (Kamy)
+- In alto possono arrivare le chiamate dei clienti (es. quello dove hai lavorato male 2 volte prima).
+- Altre cose che ti distraggono mentre il timer corre.
+- Può apparire un omino / un cliente che ti chiede se gli offri un caffè (scelta: offri o no).
+
+## Tecnici
+- Se c'è un guasto serio si chiama il tecnico. Come lavorano i tecnici è DA STUDIARE con Kamy (lui non lo sa ancora).
+
 ## Il giro (una partita = una giornata)
 1. **Magazzino**: carichi il furgone. Lo spazio è limitato (a caselle).
    Calcoli le dosi guardando lo storico dei consumi di ogni cliente.
