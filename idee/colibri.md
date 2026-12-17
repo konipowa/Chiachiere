@@ -55,6 +55,9 @@ Aggiornamenti dopo:
   Se fai l'incasso in un posto, il suo conto riparte da 11. Se lo salti, quel posto scende (10, 9, ...).
   Quando arriva a zero è OBBLIGATORIO: il gioco te lo dice chiaro ("devi fare l'incasso").
   Toglie un po' di tempo e prendi i soldi dal cassetto. Sulla scheda del cliente si vedono i giorni rimasti.
+  Kamy: decidere QUANDO fare gli incassi e IN QUALI POSTI è parte del gioco (gestione).
+  Proposta: al magazzino, prima di partire, un'agenda degli incassi con i posti in scadenza
+  (verde = tanti giorni, giallo = pochi, rosso = da fare oggi) per pianificare il giro.
 
 ## Polveri secondarie e richieste dei clienti (Kamy)
 - Colibrì: caffè, latte, cioccolato, tè al limone. Nessuna polvere libera.
