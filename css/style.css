@@ -3738,3 +3738,32 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 @keyframes ca-zolla { 0% { transform: rotate(var(--a)) translateY(0) scale(1); } 60% { transform: rotate(var(--a)) translateY(calc(var(--cs) * -.85 * var(--d))) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--cs) * -.6 * var(--d))) scale(.6); opacity: 0; } }
 .ff-carso .ff-spark { text-shadow: 0 0 6px #ffd23f; font-size: calc(var(--cs) * .32); }
 .ff-carso .ff-anello { border-color: #ffd23f; }
+/* 🔧 Viti — skin «Officina del nonno» */
+.vt-root.vt-off { background: linear-gradient(180deg, #3a2a1e 0%, #2a1d14 55%, #6b4a2e 55.2%, #8a6240 56%, #6b4a2e 100%); font-family: Georgia, serif; }
+.vt-off::before { opacity: .5; background-image: repeating-linear-gradient(90deg, rgba(0,0,0,.12) 0 2px, transparent 2px 90px), repeating-linear-gradient(0deg, rgba(255,255,255,.03) 0 1px, transparent 1px 5px); }
+.vt-off .vt-b, .vt-off .vt-time, .vt-off .vt-tool { background: linear-gradient(180deg, #6b7076, #44484d); color: #f3ede2; border: 2px solid #2b2e31; box-shadow: inset 0 1px 0 rgba(255,255,255,.25), 0 3px 0 #1c1e20; }
+.vt-off .vt-title b { color: #ffd98a; text-shadow: 0 2px 0 #000; } .vt-off .vt-title small { color: #e0cfae; }
+/* scatole = barattoli di latta con l'etichetta del colore */
+.vt-off .vt-box { border-radius: 8px; background: linear-gradient(90deg, #8d9297, #d9dde0 30%, #f2f4f5 42%, #a9aeb3 70%, #7d8287); box-shadow: inset 0 0 0 2px rgba(0,0,0,.25), 0 4px 0 #3a3e42, 0 8px 14px rgba(0,0,0,.4); }
+.vt-off .vt-box::before { left: -3px; right: -3px; top: -5px; height: 9px; border-radius: 4px; background: linear-gradient(180deg, #e8ebee, #8d9297); }
+.vt-off .vt-box::after { content: ''; position: absolute; left: 0; right: 0; top: 30%; height: 40%; background: linear-gradient(180deg, var(--c), var(--d)); opacity: .9; z-index: 0; }
+.vt-off .vt-slot { position: relative; z-index: 1; background: rgba(0,0,0,.45); }
+.vt-off .vt-box.vuota { background: rgba(255,255,255,.06); } .vt-off .vt-box.vuota::after { display: none; }
+/* cassetta degli attrezzi di legno */
+.vt-off .vt-buf { background: linear-gradient(180deg, #b8823f, #8a5a26); border: 3px solid #5a3a16; box-shadow: inset 0 2px 0 rgba(255,255,255,.25), 0 4px 0 #3a2410, 0 8px 16px rgba(0,0,0,.4); }
+/* il pannello forato dell'officina e la lampada che dondola */
+.vt-palco { position: relative; display: flex; flex-direction: column; align-items: center; }
+.vt-off .vt-board { background: radial-gradient(ellipse at 50% 10%, rgba(255,220,150,.35), transparent 60%), linear-gradient(180deg, #8a6a4a, #6e5034); border: 6px solid #4a3220; border-radius: 10px; box-shadow: inset 0 0 30px rgba(0,0,0,.45), 0 10px 24px rgba(0,0,0,.5); }
+.vt-off .vt-pin { fill: rgba(30,18,8,.65); }
+.vt-off .vt-pl { stroke: rgba(0,0,0,.45); stroke-width: .05; fill-opacity: 1; }
+.vt-off .vt-graffio { stroke: rgba(255,255,255,.35); stroke-width: .02; fill: none; stroke-linecap: round; }
+.vt-off .vt-rivetto { fill: #c9ccce; stroke: rgba(0,0,0,.4); stroke-width: .015; }
+.vt-off .vt-foro { fill: #1c140c; }
+.vt-lampada { position: absolute; top: 14px; left: 50%; width: 0; height: 0; z-index: 3; pointer-events: none; transform-origin: 0 -16px; animation: vt-dondola 3.6s ease-in-out infinite; }
+@keyframes vt-dondola { 0%, 100% { transform: rotate(-4deg); } 50% { transform: rotate(4deg); } }
+.vt-filo { position: absolute; left: -1px; top: -16px; width: 2px; height: 18px; background: #1c1c1c; }
+.vt-paralume { position: absolute; left: -22px; top: 0; width: 44px; height: 22px; border-radius: 22px 22px 4px 4px; background: linear-gradient(180deg, #3f6f5a, #24443a); box-shadow: inset 0 -3px 0 rgba(0,0,0,.4); }
+.vt-luce { position: absolute; left: -120px; top: 18px; width: 240px; height: 260px; background: radial-gradient(ellipse at 50% 0%, rgba(255,226,150,.35), rgba(255,226,150,0) 70%); clip-path: polygon(42% 0, 58% 0, 100% 100%, 0 100%); }
+.vt-off .vt-card { background: linear-gradient(180deg, #f3ede2, #e2d6bf); border: 3px solid #4a3220; }
+.vt-vespa { position: fixed; bottom: 18%; left: -80px; font-size: 64px; z-index: 110; pointer-events: none; animation: vt-vespa 2.4s cubic-bezier(.5,0,.6,1) forwards; transform: scaleX(-1); }
+@keyframes vt-vespa { 20% { transform: scaleX(-1) translateY(-6px) rotate(-4deg); } to { left: calc(100% + 80px); transform: scaleX(-1); } }

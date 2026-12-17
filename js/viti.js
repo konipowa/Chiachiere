@@ -86,9 +86,27 @@ function coperta(plates, alive, pid, s) {
   return false;
 }
 
-export function startViti({ level, onWin, onClose }) {
+// 🛵 skin «Officina del nonno»: colori delle lamiere della Vespa e suoni d'officina
+const VESPA = ['#9fd8c8', '#e8d9b0', '#c8443a', '#7fb0d8', '#6f8f5a', '#d9a441', '#9aa0a6', '#e8834a'];
+let AC = null;
+const ac = () => { try { AC = AC || new (window.AudioContext || window.webkitAudioContext)(); if (AC.state === 'suspended') AC.resume(); return AC; } catch { return null; } };
+function tono(f, dur, vol, tipo = 'sine', dt = 0, f2 = null) { const a = ac(); if (!a) return; const t = a.currentTime + dt, o = a.createOscillator(), g = a.createGain(); o.type = tipo; o.frequency.setValueAtTime(f, t); if (f2) o.frequency.exponentialRampToValueAtTime(f2, t + dur);
+  g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(vol, t + 0.008); g.gain.exponentialRampToValueAtTime(0.0001, t + dur); o.connect(g).connect(a.destination); o.start(t); o.stop(t + dur + 0.02); }
+const OFF_SUONI = {
+  svita() { for (let k = 0; k < 4; k++) tono(900 + k * 140, 0.05, 0.025, 'square', k * 0.045, 1200 + k * 160); }, // il cacciavite che cigola
+  latta() { [2400, 3150, 1880].forEach((f, k) => tono(f, 0.35 - k * 0.08, 0.04, 'triangle', 0.02 * k)); },     // vite che cade nel barattolo
+  clang() { [180, 260, 410, 655].forEach((f, k) => tono(f, 0.7, 0.05 - k * 0.008, 'triangle', 0, f * 0.97)); },  // lamiera che cade
+  vespa() { const a = ac(); if (!a) return; const t = a.currentTime, o = a.createOscillator(), l = a.createOscillator(), lg = a.createGain(), g = a.createGain(), f = a.createBiquadFilter();
+    o.type = 'sawtooth'; o.frequency.setValueAtTime(55, t); o.frequency.linearRampToValueAtTime(140, t + 0.8); o.frequency.linearRampToValueAtTime(90, t + 1.3); o.frequency.linearRampToValueAtTime(170, t + 2);
+    l.frequency.value = 28; lg.gain.value = 12; l.connect(lg).connect(o.frequency); f.type = 'lowpass'; f.frequency.value = 900;
+    g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.06, t + 0.1); g.gain.setValueAtTime(0.06, t + 1.8); g.gain.exponentialRampToValueAtTime(0.0001, t + 2.4);
+    o.connect(f).connect(g).connect(a.destination); o.start(t); l.start(t); o.stop(t + 2.5); l.stop(t + 2.5); },
+};
+
+export function startViti({ level, onWin, onClose, skin = null }) {
+  const OFF = skin === 'officina'; // 🔧 skin «Officina del nonno»
   let L = level, G, alive, boxes, qi, buf, extra, secs, timer, won, lost, busy = 0;
-  const root = document.createElement('div'); root.className = 'vt-root';
+  const root = document.createElement('div'); root.className = 'vt-root' + (OFF ? ' vt-off' : '');
   document.body.append(root); document.body.style.overflow = 'hidden';
 
   function setup(lvl) {
@@ -102,9 +120,9 @@ export function startViti({ level, onWin, onClose }) {
   // ── disegno ──
   function draw() {
     root.replaceChildren(
-      el('div', 'vt-hud', [btn('vt-b', '✕', close), el('div', 'vt-title', [el('b', '', 'Svitati!'), el('small', '', `Livello ${L}`)]), el('div', 'vt-time', '⏱ ' + fmt(secs))]),
+      el('div', 'vt-hud', [btn('vt-b', '✕', close), el('div', 'vt-title', [el('b', '', OFF ? '🔧 Officina del nonno' : 'Svitati!'), el('small', '', `Livello ${L}`)]), el('div', 'vt-time', '⏱ ' + fmt(secs))]),
       el('div', 'vt-boxes', [...boxes.map((b, i) => boxEl(b, i)), el('div', 'vt-coda', [el('b', '', String(Math.max(0, G.boxes.length - qi))), el('small', '', 'in arrivo')])]),
-      bufEl(), boardEl(),
+      bufEl(), OFF ? el('div', 'vt-palco', [el('div', 'vt-lampada', [el('i', 'vt-filo'), el('i', 'vt-paralume'), el('i', 'vt-luce')]), boardEl()]) : boardEl(),
       el('div', 'vt-tools', [btn('vt-tool', extra ? '✅ Posto extra usato' : '➕ Posto extra', addExtra, extra), btn('vt-tool', '🔄 Ricomincia', () => setup(L))]),
     );
   }
@@ -131,16 +149,20 @@ export function startViti({ level, onWin, onClose }) {
     const mk = (t, a, p = svg) => { const e = document.createElementNS(ns, t); for (const k in a) e.setAttribute(k, a[k]); p.append(e); return e; };
     const defs = mk('defs', {});
     defs.innerHTML = `<radialGradient id="vtg" cx=".35" cy=".3" r=".8"><stop offset="0" stop-color="#fff" stop-opacity=".9"/><stop offset=".45" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      <pattern id="vtm" width=".12" height=".12" patternUnits="userSpaceOnUse" patternTransform="rotate(-8)"><rect width=".12" height=".12" fill="#fff" fill-opacity=".05"/><rect width=".12" height=".025" fill="#fff" fill-opacity=".14"/><rect y=".06" width=".12" height=".015" fill="#000" fill-opacity=".06"/></pattern>
       <linearGradient id="vtp" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".5" stop-color="#fff" stop-opacity=".08"/><stop offset="1" stop-color="#000" stop-opacity=".06"/></linearGradient>`;
     // forellini di fondo del pannello
     for (let x = Math.ceil(x0); x < x0 + vw; x++) for (let y = Math.ceil(y0); y < y0 + vh; y++) mk('circle', { cx: x, cy: y, r: 0.07, class: 'vt-pin' });
     for (const p of G.plates) {
       if (!alive.has(p.id)) continue;
-      const g = mk('g', { class: 'vt-plate', 'data-p': p.id });
+      const g0 = mk('g', { class: 'vt-plate', 'data-p': p.id }), g = mk('g', { class: 'vt-pend' }, g0); // g0 cade, g pendola
+      if (p.ang) g.setAttribute('transform', `rotate(${p.ang} ${p.piv.x} ${p.piv.y})`);
       const pad = 0.42, x = p.x - pad, y = p.y - pad, w = p.w + pad * 2, h = p.h + pad * 2;
       mk('rect', { x: x + 0.04, y: y + 0.1, width: w, height: h, rx: 0.42, class: 'vt-ombra' }, g);
-      mk('rect', { x, y, width: w, height: h, rx: 0.42, fill: p.tint, class: 'vt-pl' }, g);
-      mk('rect', { x, y, width: w, height: h, rx: 0.42, fill: 'url(#vtp)', class: 'vt-pl-luce' }, g);
+      mk('rect', { x, y, width: w, height: h, rx: 0.42, fill: OFF ? VESPA[p.id % VESPA.length] : p.tint, class: 'vt-pl' }, g);
+      if (OFF) { mk('rect', { x, y, width: w, height: h, rx: 0.42, fill: 'url(#vtm)', class: 'vt-pl-luce' }, g); // lamiera spazzolata, graffi e rivetti
+        for (let k = 0; k < 3; k++) mk('path', { d: `M${x + 0.3 + ((p.id * 7 + k * 13) % 10) / 10 * (w - 0.6)} ${y + 0.25 + k * 0.3} l${0.25 + k * 0.1} ${0.12 - k * 0.05}`, class: 'vt-graffio' }, g);
+        [[x + 0.18, y + 0.18], [x + w - 0.18, y + h - 0.18]].forEach(([cx, cy]) => mk('circle', { cx, cy, r: 0.05, class: 'vt-rivetto' }, g)); }
       for (const s of p.screws) {
         mk('circle', { cx: s.x, cy: s.y, r: 0.24, class: 'vt-foro' }, g);
         if (s.via) continue;
@@ -166,9 +188,12 @@ export function startViti({ level, onWin, onClose }) {
     const bi = boxes.findIndex((b) => b && b.c === s.c && b.n < 3);
     const dest = bi >= 0 ? { box: bi } : buf.length < BUF + (extra ? 1 : 0) ? { buf: buf.length } : null;
     if (!dest) { cassettaPiena(); return; }
-    s.via = true; v.style.pointerEvents = 'none'; navigator.vibrate?.(8);
+    s.via = true; v.style.pointerEvents = 'none'; navigator.vibrate?.(8); if (OFF) OFF_SUONI.svita();
     if (dest.box != null) boxes[bi].n++; else buf.push(s.c);
+    const rimaste = p.screws.filter((x) => !x.via);
+    if (OFF && rimaste.length === 1) pendola(p, rimaste[0]); else if (OFF && rimaste.length > 1) traballa(p);
     volo(v, s.c, dest, () => {
+      if (OFF) OFF_SUONI.latta();
       if (!p.screws.some((x) => !x.via)) cade(p); else ridisegna();
       dopo();
     });
@@ -191,7 +216,23 @@ export function startViti({ level, onWin, onClose }) {
       f.animate([{ transform: 'translate(0,0) rotate(0) scale(1)' }, { transform: `translate(${(t.left + t.width / 2 - r.left - sz / 2) / 2}px, ${Math.min(0, t.top - r.top) / 2 - 60}px) rotate(-360deg) scale(1.2)`, offset: 0.5 }, { transform: `translate(${t.left + t.width / 2 - r.left - sz / 2}px, ${t.top + t.height / 2 - r.top - sz / 2}px) rotate(-720deg) scale(${t.width / sz * 0.9})` }], { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)' }).onfinish = () => { f.remove(); busy--; done(); };
     }, 220);
   }
+  // 🕰️ la lamiera resta appesa a una vite sola: ruota intorno a lei e pendola finché si ferma un po' storta
+  function pendola(p, piv) {
+    const cx = p.x + p.w / 2, cy = p.y + p.h / 2, phi = Math.atan2(cy - piv.y, cx - piv.x), dist = Math.hypot(cx - piv.x, cy - piv.y);
+    let giu = (Math.PI / 2 - phi) * 180 / Math.PI; while (giu > 180) giu -= 360; while (giu < -180) giu += 360;
+    const fine = dist < 0.05 ? 0 : Math.max(-24, Math.min(24, giu * 0.32)), a0 = p.ang || 0; p.piv = piv; p.swing = (p.swing || 0) + 1; const mio = p.swing, t0 = performance.now();
+    const step = (t) => { if (p.swing !== mio || !alive.has(p.id)) return; const k = (t - t0) / 1000;
+      p.ang = fine - (fine - a0) * Math.exp(-k / 1.1) * Math.cos(k * 6.5);
+      root.querySelector(`.vt-plate[data-p="${p.id}"] .vt-pend`)?.setAttribute('transform', `rotate(${p.ang} ${piv.x} ${piv.y})`);
+      if (k < 4) requestAnimationFrame(step); };
+    requestAnimationFrame(step);
+  }
+  function traballa(p) { // tolta una vite ma ne restano altre: un piccolo scossone
+    const g = root.querySelector(`.vt-plate[data-p="${p.id}"] .vt-pend`); if (!g || p.ang) return; const t0 = performance.now(), cx = p.x + p.w / 2, cy = p.y + p.h / 2;
+    const step = (t) => { const k = (t - t0) / 1000; g.setAttribute('transform', `rotate(${Math.sin(k * 30) * 2.2 * Math.exp(-k * 7)} ${cx} ${cy})`); if (k < 0.6) requestAnimationFrame(step); else g.removeAttribute('transform'); }; requestAnimationFrame(step);
+  }
   function cade(p) {
+    if (OFF) setTimeout(() => OFF_SUONI.clang(), 350);
     alive.delete(p.id); const g = root.querySelector(`.vt-plate[data-p="${p.id}"]`);
     navigator.vibrate?.([10, 20, 10]);
     if (g) { g.classList.add('cade'); g.style.setProperty('--r', (p.id % 2 ? 1 : -1) * (14 + (p.id * 7) % 20) + 'deg'); setTimeout(() => g.remove(), 900); }
@@ -247,13 +288,13 @@ export function startViti({ level, onWin, onClose }) {
   }
   function addExtra() { if (extra) return; extra = true; draw(); navigator.vibrate?.(10); }
   function vinto() {
-    won = true; clearInterval(timer); navigator.vibrate?.([20, 50, 20, 50, 60]);
-    for (let k = 0; k < 26; k++) { const s = el('span', 'bo-fly', ['🔩', '✨', '⭐', '🎉', '🪛'][k % 5]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.5 + 'px'; s.style.zIndex = 100; s.style.setProperty('--dx', (Math.random() - 0.5) * 360 + 'px'); s.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); s.style.animationDelay = k * 25 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1700); }
+    won = true; clearInterval(timer); navigator.vibrate?.([20, 50, 20, 50, 60]); if (OFF) { OFF_SUONI.vespa(); const ve = el('div', 'vt-vespa', '🛵'); root.append(ve); setTimeout(() => ve.remove(), 2600); }
+    for (let k = 0; k < 26; k++) { const s = el('span', 'bo-fly', (OFF ? ['🔩', '🛵', '⚙️', '🪛', '✨'] : ['🔩', '✨', '⭐', '🎉', '🪛'])[k % 5]); s.style.left = innerWidth / 2 + 'px'; s.style.top = innerHeight * 0.5 + 'px'; s.style.zIndex = 100; s.style.setProperty('--dx', (Math.random() - 0.5) * 360 + 'px'); s.style.setProperty('--dy', -60 - Math.random() * 300 + 'px'); s.style.animationDelay = k * 25 + 'ms'; document.body.append(s); setTimeout(() => s.remove(), 1700); }
     const stars = extra ? 1 : secs <= 40 + L * 8 ? 3 : 2;
     onWin?.(L, secs);
     setTimeout(() => {
-      const p = el('div', 'vt-over', [el('div', 'vt-card', [el('div', 'vt-stars', '⭐'.repeat(stars) + '☆'.repeat(3 - stars)), el('h2', '', `Livello ${L} smontato!`),
-        el('div', 'vt-big', '🪛'), el('p', '', `Tutte le viti al loro posto in ${fmt(secs)}${extra ? ' (con il posto extra)' : ''}.`),
+      const p = el('div', 'vt-over', [el('div', 'vt-card', [el('div', 'vt-stars', '⭐'.repeat(stars) + '☆'.repeat(3 - stars)), el('h2', '', OFF ? `Vespa ${L} smontata!` : `Livello ${L} smontato!`),
+        el('div', 'vt-big', OFF ? '🛵' : '🪛'), el('p', '', `Tutte le viti al loro posto in ${fmt(secs)}${extra ? ' (con il posto extra)' : ''}.`),
         btn('btn block', `▶ Livello ${L + 1}`, () => { p.remove(); setup(L + 1); }), btn('btn plain block', 'Esci', close)])]);
       root.append(p);
     }, 900);
