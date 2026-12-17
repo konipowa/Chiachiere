@@ -37,6 +37,29 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
   cliente che consuma poco → mezzo secchio, va ancora bene; cliente che consuma tanto → secchio sporco, muffa, guai.
 - Le conseguenze: macchina vuota, segnalazioni, chiamate dei clienti che "ti rompono le balle".
 
+## Tempo e incasso (Kamy, 17 dic 2026)
+- Il tempo è TOTALE su tutto il giro, non per macchina: decidi tu dove spenderlo.
+  Es. il cliente che consuma tanto lo fai tutto, quello che lavora poco lo trascuri.
+- Ogni 11 giri l'incasso è OBBLIGATORIO: il gioco te lo dice chiaro ("devi fare l'incasso").
+  Toglie un po' di tempo e prendi i soldi dal cassetto.
+
+## Polveri secondarie e richieste dei clienti (Kamy)
+- Colibrì: caffè, latte, cioccolato, tè al limone. Nessuna polvere libera.
+- Macchine più grandi (tipo Canto, Fast 400 → nel gioco con nomi nostri) hanno una polvere in più a scelta tua.
+- In ditta ci sono polveri secondarie: ginseng, decaffeinato, ecc.
+- Ogni tanto appare un cliente che chiede: "io preferirei il decaffeinato".
+  - Se lo ignori non succede niente subito.
+  - Ma se nello stesso posto lo chiedono in 6-7 → l'incasso scende se non cambi.
+  - Se cambi perché te lo hanno chiesto tante volte → vai in guadagno.
+  - Se lo chiede una persona sola, e il posto consuma tanto e agli altri non piace → cambiando vai in perdita.
+- Il giocatore deve ricordarsi quante volte gliel'hanno chiesto, e dove.
+
+Proposte di Claude:
+- Dopo un cambio, al prossimo incasso il gioco mostra l'effetto (es. "+12% grazie al ginseng" o "-8%: il cioccolato mancava"),
+  così il giocatore impara e non sembra un calcolo nascosto.
+- Altri indizi oltre all'omino: bigliettini attaccati alla macchina, la collega dell'ufficio che ne parla.
+- Taccuino del caricatore come miglioria da comprare: segna da solo le richieste. Senza taccuino conti sulla memoria.
+
 ## Ordine dei lavori a ogni macchina (Kamy)
 1. Inserisci la chiavetta (sempre, tranne se c'è un guasto e devi chiamare il tecnico).
 2. Accendi la macchina.
@@ -68,7 +91,7 @@ La Colibrì è alta: oltre alla parte sopra c'è il **cassetto sotto**.
    Troppa merce = spazio sprecato. Poca merce = la finisci nel giro.
 2. **Il giro**: mappa con i clienti, l'ordine lo scegli tu.
    Se finisci la merce: torni al magazzino (perdi tempo) o lasci la macchina mezza vuota.
-3. **Ispezione arcade**: il timer parte quando apri lo sportello.
+3. **Ispezione arcade**: (AGGIORNATO: il tempo è totale sul giro, vedi "Tempo e incasso").
    Dentro il tempo = tutte le monete. Se sfori = meno monete.
    Bonus se fai tutto giusto al primo colpo, senza prove inutili.
 4. **Chiamate**: se un cliente resta a secco prima del tuo passaggio, ti chiama durante il giro.
