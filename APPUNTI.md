@@ -41,6 +41,7 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 ## Indice delle schede idee
 - idee/castei.md — Bora sui Castei (gioco 3D dei castelli)
 - idee/trivial.md — Trivial Trieste
+- idee/colibri.md — Colibrì Coffee Road (gestionale del caricatore di macchinette, ancora da fare)
 - idee/kit3d.md — kit 3D (three.js + modelli Kenney Mini) e regole per i giochi 3D
 - idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app

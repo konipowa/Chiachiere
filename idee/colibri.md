@@ -1,0 +1,84 @@
+# Colibrì Coffee Road — idee
+
+Gioco gestionale + arcade: sei un caricatore di macchinette del caffè, fai il giro dei clienti
+e devi capire cos'hanno le macchine. Kamy l'ha pensato il 17 dicembre 2026.
+Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve sembrare vero.
+
+## Scelte fisse di Kamy
+- Nome: **Colibrì Coffee Road**.
+- La macchina principale del gioco è la **Colibrì**.
+  Disegniamo la nostra Colibrì, ispirata a quella vera, ma senza loghi del produttore.
+  Kamy manda una foto come riferimento (anche a sportello aperto).
+- Una giornata di gioco dura **5-8 minuti** (giusto per il telefono in pausa).
+- Ritmo **arcade**: il tempo conta.
+
+## Aspetto della Colibrì (dalla foto di Kamy, 17 dic 2026)
+- Colonna alta e stretta, grigio scuro, angoli arrotondati.
+- In alto: pannello con 8 bottoni ovali argentati, in 2 colonne da 4.
+- Una fascia verticale grigio chiaro scende al centro del pannello.
+- Sotto i bottoni: vano di ritiro del bicchiere, con vetro scuro fumé.
+- A destra: striscia grigio chiaro con fessura monete, piccolo display, ritorno resto.
+- In basso: mobiletto grigio liscio.
+- Manca ancora la foto a sportello aperto (per i contenitori dentro).
+
+## Il giro (una partita = una giornata)
+1. **Magazzino**: carichi il furgone. Lo spazio è limitato (a caselle).
+   Calcoli le dosi guardando lo storico dei consumi di ogni cliente.
+   Troppa merce = spazio sprecato. Poca merce = la finisci nel giro.
+2. **Il giro**: mappa con i clienti, l'ordine lo scegli tu.
+   Se finisci la merce: torni al magazzino (perdi tempo) o lasci la macchina mezza vuota.
+3. **Ispezione arcade**: il timer parte quando apri lo sportello.
+   Dentro il tempo = tutte le monete. Se sfori = meno monete.
+   Bonus se fai tutto giusto al primo colpo, senza prove inutili.
+4. **Chiamate**: se un cliente resta a secco prima del tuo passaggio, ti chiama durante il giro.
+   Devi deviare e il cliente è meno contento. È la punizione per un calcolo sbagliato.
+5. **Crescita**: nuovi clienti, macchine snack, furgone più grande.
+   La Colibrì si può cambiare con macchine più grandi e capienti (stile FAS) → nomi inventati da noi.
+
+## La Colibrì: cosa ha dentro
+- Caffè in grani con macinino.
+- Solubili col mixer: latte in polvere, cioccolato, tè.
+- Bicchieri, palette, zucchero.
+- Acqua: da rete oppure da tanica (solo alcuni clienti).
+- Sacco dei fondi.
+
+## Guasti (lista di Kamy)
+Ogni guasto è una scheda di dati: sintomo visibile, prove che lo rivelano, soluzione, difficoltà.
+Così aggiungere un guasto è facile (anche quelli mandati dai colleghi dalla posta → firmati col loro nome).
+
+Di tutti i giorni (li sistemi tu):
+- Mixer intasato → bevanda acquosa o a grumi. Prova mixer: gira ma non scende bene. Smonti e lavi.
+- Vuoto caffè → scritta sul display, contenitore basso. Ricarichi.
+- Vuoto bicchieri → la bevanda va nello scarico. Ricarichi la colonna.
+- Paletta incastrata → prova erogazione: la paletta non scende. La sblocchi.
+- Vuoto acqua (tanica) → spia accesa. Cambi la tanica.
+- Sacco fondi pieno → fondi traboccati, vano sporco. Svuoti e pulisci.
+
+Seri (diagnosi giusta, poi il tecnico; più avanti si sbloccano le riparazioni):
+- Caldaia → tutto esce freddo / errore temperatura.
+- Componenti: pompa, elettrovalvole, motore del macinino.
+
+## Diagnosi con le bevande di prova
+Nel minuto fai una o due bevande di prova e ragioni:
+- Caffè liscio ok, cappuccino no → latte o mixer.
+- Cioccolata, tè e latte tutti male → mixer (lo usano tutti e tre).
+- Caffè acquoso, solubili ok → grani bassi o macinino.
+- Tutto freddo → caldaia → tecnico.
+- Non esce niente → acqua: tanica o pompa.
+
+Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì → alla visita dopo è tutto sporco.
+
+## Consumi e clienti
+- Ogni cliente ha i suoi gusti (ufficio = tanto caffè, scuola = tanta cioccolata).
+- Incassi ogni 30 giorni, pulizia profonda a calendario, contratti con prezzi diversi.
+- Eventi che cambiano i consumi (ferie in ufficio, caldo, fiera vicino): avviso il giorno prima.
+
+## Legame con Chiacchiere
+- Valuta propria (idea: "chicchi"), con cambio verso le monete del Borgo.
+- Giro del giorno: stessi clienti e stessi guasti per tutti → classifica tra colleghi (`ggSegna`).
+- Guasti veri proposti dai colleghi → firmati col loro nome + pacco regalo.
+
+## Da decidere
+- Grafica: Colibrì vista di fronte, molto dettagliata; mappa del giro in isometrico?
+- Nome della valuta.
+- Nomi delle macchine grandi e delle macchine snack.
