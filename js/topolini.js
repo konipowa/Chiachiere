@@ -2,7 +2,8 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=212';
+import { MOSAICI } from './livelli-topolini.js?v=213';
+import { caramella, piattino } from './topolini-candy.js?v=213';
 
 const SLOTS = 5;
 
@@ -38,6 +39,14 @@ const DESIGNS = [
 ];
 function rng(seed) { return () => { seed |= 0; seed = (seed + 0x6d2b79f5) | 0; let t = Math.imul(seed ^ (seed >>> 15), 1 | seed); t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t; return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
 
+// 🍬 per la skin Candy: quale disegno Twemoji sta sotto la griglia (file, lato, spostamento), se c'è
+function sorgente(level) {
+  if (level <= DESIGNS.length) return null;
+  const idx = level - DESIGNS.length - 1, P = MOSAICI.percorso.length, m = idx < P ? MOSAICI.percorso[idx] : MOSAICI.bonus[(idx - P) % MOSAICI.bonus.length];
+  if (!m.s) return null; let [f, N, x0, y0] = m.s;
+  if (level - LIV_DURI >= 2 && Math.max(m.w, m.h) <= 14) { N *= 2; x0 *= 2; y0 *= 2; } // i disegni piccoli nei livelli duri sono raddoppiati
+  return { f, N, x0, y0, forza: level > LIV_DURI ? 0.5 : 0.28 };
+}
 function designFor(level) { const d = designBase(level); return level > LIV_DURI ? indurisci(d, level) : d; }
 function designBase(level) {
   if (level <= DESIGNS.length) {
@@ -247,7 +256,7 @@ function drawBlock(ctx, x, y, s, col, scale = 1) {
   ctx.fillStyle = 'rgba(255,255,255,.45)';
   rr(ctx, x + o + w * 0.16, y + o + w * 0.12, w * 0.45, w * 0.18, w * 0.1); ctx.fill();
 }
-function drawMouse(ctx, x, y, s, col, t = 0, flip = false) {
+function drawMouse(ctx, x, y, s, col, t = 0, flip = false, guance = null) {
   ctx.save(); ctx.translate(x, y + Math.sin(t * 25) * s * 0.04); if (flip) ctx.scale(-1, 1);
   // coda
   ctx.strokeStyle = shade(col, -0.2); ctx.lineWidth = s * 0.07; ctx.lineCap = 'round';
@@ -266,7 +275,12 @@ function drawMouse(ctx, x, y, s, col, t = 0, flip = false) {
   ctx.fillStyle = '#fff'; ctx.beginPath(); ctx.arc(s * 0.24, -s * 0.07, s * 0.025, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#ff7fa8'; ctx.beginPath(); ctx.arc(s * 0.45, s * 0.04, s * 0.07, 0, Math.PI * 2); ctx.fill();
   // guance
-  ctx.fillStyle = 'rgba(255,140,180,.35)'; ctx.beginPath(); ctx.arc(s * 0.2, s * 0.12, s * 0.07, 0, Math.PI * 2); ctx.fill();
+  if (guance) { // 🍬 guanciotte piene di caramella
+    ctx.fillStyle = shade(col, 0.12); ctx.beginPath(); ctx.ellipse(s * 0.22, s * 0.16, s * 0.2, s * 0.17, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,140,180,.5)'; ctx.beginPath(); ctx.arc(s * 0.25, s * 0.17, s * 0.08, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = guance; ctx.beginPath(); ctx.arc(s * 0.44, s * 0.17, s * 0.09, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,.6)'; ctx.beginPath(); ctx.arc(s * 0.42, s * 0.14, s * 0.03, 0, Math.PI * 2); ctx.fill();
+  } else { ctx.fillStyle = 'rgba(255,140,180,.35)'; ctx.beginPath(); ctx.arc(s * 0.2, s * 0.12, s * 0.07, 0, Math.PI * 2); ctx.fill(); }
   ctx.restore();
 }
 function drawTank(ctx, cx, cy, w, col, n, opts = {}) {
@@ -302,7 +316,7 @@ let worker = null;
 function preparaDopo(lv) {
   if (livelloSalvato(lv)) return;
   try {
-    worker ??= new Worker(new URL('./topolini-worker.js?v=212', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./topolini-worker.js?v=213', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
     worker.postMessage(lv);
   } catch {}
@@ -311,10 +325,11 @@ function prendiLivello(lv) { const c = livelloSalvato(lv); if (c) return c; cons
 export { buildLevel, exposedSet, solvable, mangia };
 
 /* ---------------- PARTITA ---------------- */
-export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
+export function startTopolini({ level: startLevel = 1, onWin, onClose, skin = null }) {
+  const CANDY = skin === 'candy';
   let level = startLevel;
   const root = document.createElement('div');
-  root.className = 'topo-root';
+  root.className = 'topo-root' + (CANDY ? ' topo-candy' : '');
   root.innerHTML = `
     <div class="topo-top">
       <button class="topo-x" aria-label="Chiudi">✕</button>
@@ -324,7 +339,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     </div>
     <div class="topo-bar"><span></span></div>
     <div class="topo-stage"><canvas></canvas></div>
-    <div class="topo-credit">originale Chiacchiere · disegni da Twemoji (CC-BY 4.0)</div>
+    <div class="topo-credit">originale Chiacchiere${CANDY ? ' · skin Candy 🍬' : ''} · disegni da Twemoji (CC-BY 4.0)</div>
     <div class="topo-modal" hidden></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
   const canvas = root.querySelector('canvas'), ctx = canvas.getContext('2d');
@@ -333,7 +348,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
   root.querySelector('.topo-restart').onclick = () => load(level);
 
   let NS = SLOTS;
-  let G, HP, W, H, colors, lanes, slots, mice, particles, eating, exposed, totalBlocks, leftBlocks, cell, ox, oy, layout, running, over, stuckTimer, raf, last;
+  let G0, candy, figura, G, HP, W, H, colors, lanes, slots, mice, particles, eating, exposed, totalBlocks, leftBlocks, cell, ox, oy, layout, running, over, stuckTimer, raf, last;
   // la «mente» della partita: stessa regola del controllo dei livelli (mangia). I topolini poi eseguono il piano.
   let GL, HPL, attivi;
   function pianifica() { mangia(GL, HPL, attivi, W, (lt, i, bite) => { const sl = slots.find((x) => x && x.lt === lt); if (sl) for (let k = 0; k < bite; k++) sl.coda.push(i); }); }
@@ -342,7 +357,8 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     level = lv; modal.hidden = true; over = false; stuckTimer = 0;
     const L = prendiLivello(lv); NS = L.slots || SLOTS;
     setTimeout(() => preparaDopo(lv + 1), 1500);
-    G = L.grid.map((r) => r.slice()); HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
+    G = L.grid.map((r) => r.slice()); G0 = L.grid.map((r) => r.slice()); candy = null; figura = null;
+    if (CANDY) { const so = sorgente(lv); if (so) { const el = new Image(); el.onload = () => { if (figura === so) candy = null; }; el.src = `img/tw/${so.f}.svg`; so.el = el; figura = so; } } HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
     lanes = L.lanes.map((l) => l.map((t) => ({ ...t, left: t.count })));
     slots = Array(NS).fill(null); mice = []; particles = []; eating = new Map();
     GL = G.map((r) => r.slice()); HPL = HP.map((r) => r.slice()); attivi = [];
@@ -376,7 +392,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     const laneTop = slotY + slotW * 0.6 + 24;
     const laneW = cw / lanes.length;
     const tankW = Math.max(40, Math.min(84, laneW * 0.66, (ch - laneTop - 10) / (1.05 * 2.8)));
-    layout = { cw, ch, picH, slotY, slotW, laneTop, laneW, tankW };
+    layout = { cw, ch, picH, slotY, slotW, laneTop, laneW, tankW }; candy = null;
   }
   const slotX = (i) => layout.cw / 2 + (i - (NS - 1) / 2) * (layout.slotW + 10);
   const laneX = (i) => layout.laneW * (i + 0.5);
@@ -516,9 +532,9 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
             HP[y][x]--; leftBlocks--; m.carry = col;
             const n = (eating.get(m.target) || 1) - 1; if (n > 0) eating.set(m.target, n); else eating.delete(m.target);
             const gone = HP[y][x] <= 0;
-            if (gone) { G[y][x] = -1; exposed = exposedSet(G); }
+            if (gone) { G[y][x] = -1; exposed = exposedSet(G); candy?.mangiato(x, y); }
             const [px, py] = m.path[m.path.length - 1];
-            for (let k = 0; k < (gone ? 5 : 2); k++) particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120 - 30, life: 0.5, col, r: cell * (0.07 + Math.random() * 0.07) });
+            for (let k = 0; k < (gone ? (CANDY ? 8 : 5) : 2); k++) particles.push({ x: px, y: py, vx: (Math.random() - 0.5) * 120, vy: -Math.random() * 120 - 30, life: 0.5, col, r: cell * (0.07 + Math.random() * 0.07) });
           } else {
             m.phase = 'done';
             const s = slots[m.slot]; if (s) s.inFlight--;
@@ -547,8 +563,14 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     const { cw, ch, picH, slotY, slotW, tankW } = layout;
     ctx.clearRect(0, 0, cw, ch);
     // tavola del disegno
-    ctx.fillStyle = 'rgba(255,255,255,.55)'; rr(ctx, ox - 10, oy - 10, cell * W + 20, cell * H + 20, 24); ctx.fill();
+    if (CANDY) { // 🍬 la caramella intera, rifatta solo quando qualcuno dà un morso
+      piattino(ctx, ox - 12, oy - 12, cell * W + 24, cell * H + 24, now / 1000);
+      if (!candy) candy = caramella(G, G0, colors, W, H, cell, figura);
+      ctx.save(); ctx.shadowColor = 'rgba(120,40,80,.28)'; ctx.shadowBlur = cell * 0.6; ctx.shadowOffsetY = cell * 0.25; ctx.imageSmoothingQuality = 'high';
+      ctx.drawImage(candy.can, ox - candy.M, oy - candy.M, candy.can.width * candy.sp, candy.can.height * candy.sp); ctx.restore();
+    } else ctx.fillStyle = 'rgba(255,255,255,.55)', rr(ctx, ox - 10, oy - 10, cell * W + 20, cell * H + 20, 24), ctx.fill();
     for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      if (CANDY) { if (G[y][x] >= 0 && HP[y][x] > 1) { const bx = ox + x * cell, by = oy + y * cell; ctx.font = `800 ${Math.round(cell * (HP[y][x] > 9 ? 0.5 : 0.62))}px "Atkinson Hyperlegible", system-ui, sans-serif`; ctx.textAlign = 'center'; ctx.textBaseline = 'middle'; ctx.lineWidth = Math.max(2, cell * 0.12); ctx.strokeStyle = 'rgba(40,20,20,.75)'; ctx.fillStyle = '#fff'; ctx.strokeText(HP[y][x], bx + cell / 2, by + cell / 2 + 1); ctx.fillText(HP[y][x], bx + cell / 2, by + cell / 2 + 1); } continue; }
       const c = G[y][x];
       if (c < 0) { ctx.fillStyle = 'rgba(255,200,170,.18)'; rr(ctx, ox + x * cell + cell * 0.3, oy + y * cell + cell * 0.3, cell * 0.4, cell * 0.4, cell * 0.2); ctx.fill(); continue; }
       const i = y * W + x;
@@ -598,8 +620,11 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose }) {
     // topolini
     for (const m of mice) {
       const [x, y, dx] = posOnPath(m);
-      const sz = Math.max(13, Math.min(20, cell * 0.8));
-      if (m.phase === 'back' && m.carry) {
+      const sz = CANDY ? Math.max(16, Math.min(26, cell * 1.05)) : Math.max(13, Math.min(20, cell * 0.8));
+      if (CANDY && m.carry && (m.phase === 'back' || m.phase === 'eat')) { // guance piene e, in fondo, il salto nella tana
+        const rest = m.phase === 'back' ? m.lens.total - m.d : 99, hop = rest < sz * 2.2 ? Math.sin((1 - rest / (sz * 2.2)) * Math.PI) * sz * 0.9 : 0;
+        drawMouse(ctx, x, y - hop, sz * (m.phase === 'eat' ? 1 + Math.sin(m.wait * 50) * 0.07 : 1), colors[m.color], now / 1000 + m.slot, dx < 0, m.carry);
+      } else if (m.phase === 'back' && m.carry) {
         drawMouse(ctx, x, y, sz, colors[m.color], now / 1000 + m.slot, dx < 0);
         const b = sz * 0.42; drawBlock(ctx, x - b / 2 + (dx < 0 ? sz * 0.08 : -sz * 0.08), y - sz * 0.62, b, m.carry);
       } else drawMouse(ctx, x, y, sz * (m.phase === 'eat' ? 1 + Math.sin(m.wait * 40) * 0.06 : 1), colors[m.color], now / 1000 + m.slot, dx < 0);

@@ -25,7 +25,7 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const ctx = cv.getContext('2d');
   let navi = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1;
   const stelle = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.2 + Math.random() * 0.8 }));
-  import('./astro.js?v=212').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
+  import('./astro.js?v=213').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
 
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const P = ([x, y]) => [W / 2 + x * H * 0.36, H * 0.5 + y * H * 0.36]; // dalla lettera allo schermo
@@ -164,7 +164,7 @@ export function cardGrottaTimavo({ h, shell, D }) {
   el.querySelector('.mc-parts')?.remove();
 
   const ctx = cv.getContext('2d'); let W = 0, H = 0, R = 1, raf = 0, t0 = 0, SP = null, bolle = [], gocce = [];
-  import('./grotta.js?v=212').then(async (m) => { const { spr } = await import('./retro/core.js?v=212'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
+  import('./grotta.js?v=213').then(async (m) => { const { spr } = await import('./retro/core.js?v=213'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const PROTEO = 2.2, LAMPO = 0.5;
   function pix(rows, pal, x, y, s, flip) { const c = SP.spr(rows, pal); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); ctx.restore(); }
