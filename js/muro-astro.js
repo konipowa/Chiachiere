@@ -25,7 +25,7 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const ctx = cv.getContext('2d');
   let navi = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1;
   const stelle = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.2 + Math.random() * 0.8 }));
-  import('./astro.js?v=211').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
+  import('./astro.js?v=212').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
 
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const P = ([x, y]) => [W / 2 + x * H * 0.36, H * 0.5 + y * H * 0.36]; // dalla lettera allo schermo
@@ -142,6 +142,66 @@ export function cardTesseratoAggiornato({ h, shell, D, TAPPE, DORSI }) {
     raf = requestAnimationFrame(frame);
   }
   const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; scint = []; T.forEach((x) => (x.scoppiata = false)); su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
+  new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
+  cv.addEventListener('click', parti);
+  return el;
+}
+
+// 🌊 Grotta: pacchetto «Il Timavo». La grotta è al buio, nel fiume passa il Proteo gigante,
+// poi un lampo di Lanterna accende la Speleologa e il Palombaro nella sua bolla, e salgono le scritte.
+export function cardGrottaTimavo({ h, shell, D }) {
+  const g = D.gameCatalog().find((x) => x.id === 'grotta');
+  const cv = h('canvas', { class: 'ma-cv' });
+  const su = h('div', { class: 'ma-scritta ma-su gt-su' }, 'GROTTA'), giu = h('div', { class: 'ma-scritta ma-giu gt-giu' }, 'IL TIMAVO');
+  const el = shell('quiz', 'agg:grotta-timavo', h('div', { class: 'ma-palco' }, cv, su, giu),
+    h('div', { class: 'mc-novita' }, '🌊 PACCHETTO NUOVO'),
+    h('p', { class: 'mc-sub' }, '🔦 la Speleologa · 🫧 il Palombaro · 3 armi nuove · il fiume sotterraneo · 🦎 il Proteo gigante'),
+    h('small', { class: 'mc-dim' }, 'Nel negozio puoi provare la demo gratis'),
+    h('div', { class: 'gt-btns' },
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.openNegozio('pack') }, '🎮 Prova la demo'),
+      g ? h('button', { class: 'btn plain mc-btn', onclick: () => D.playGame(g) }, '🔫 Gioca') : null));
+  el.style.background = 'radial-gradient(circle at 50% 30%, #1f4a5c, #0c1e28 60%, #05090e)'; el.classList.add('sc-grotta');
+  el.querySelector('.mc-parts')?.remove();
+
+  const ctx = cv.getContext('2d'); let W = 0, H = 0, R = 1, raf = 0, t0 = 0, SP = null, bolle = [], gocce = [];
+  import('./grotta.js?v=212').then(async (m) => { const { spr } = await import('./retro/core.js?v=212'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
+  const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
+  const PROTEO = 2.2, LAMPO = 0.5;
+  function pix(rows, pal, x, y, s, flip) { const c = SP.spr(rows, pal); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); ctx.restore(); }
+  function frame(now) {
+    if (!cv.isConnected) return; if (!W) misura(); if (!t0) t0 = now; const t = (now - t0) / 1000;
+    ctx.setTransform(R, 0, 0, R, 0, 0); ctx.clearRect(0, 0, W, H);
+    const fy = H * 0.62, px = Math.max(3, Math.floor(Math.min(W, H) / 52));
+    // stalattiti
+    ctx.fillStyle = '#1a3a48'; for (let i = 0; i < 9; i++) { const x = (i + 0.5) * W / 9, l = H * (0.08 + ((i * 37) % 5) * 0.025); ctx.beginPath(); ctx.moveTo(x - W / 30, 0); ctx.lineTo(x + W / 30, 0); ctx.lineTo(x, l); ctx.fill(); }
+    if (Math.random() < 0.05) gocce.push({ x: (((Math.random() * 9) | 0) + 0.5) * W / 9, y: H * 0.12, v: 0 });
+    ctx.fillStyle = '#7fdcff'; gocce = gocce.filter((d) => (d.v += 0.25, d.y += d.v) < fy); for (const d of gocce) ctx.fillRect(d.x - 1, d.y, 2, 5);
+    // riva e fiume
+    ctx.fillStyle = '#26404c'; ctx.fillRect(0, fy - px * 2, W, px * 2);
+    const ga = ctx.createLinearGradient(0, fy, 0, H); ga.addColorStop(0, '#16506a'); ga.addColorStop(1, '#071a24'); ctx.fillStyle = ga; ctx.fillRect(0, fy, W, H - fy);
+    ctx.strokeStyle = 'rgba(127,220,255,.25)'; ctx.lineWidth = 2; for (let k = 0; k < 4; k++) { ctx.beginPath(); for (let x = 0; x <= W; x += 8) ctx.lineTo(x, fy + 14 + k * 18 + Math.sin(x * 0.04 + t * 2 + k) * 3); ctx.stroke(); }
+    if (SP) {
+      // 1) il Proteo gigante attraversa il fiume
+      const u = t / PROTEO; if (u < 1.4) pix(SP.pr.f[0], SP.pr.pal, -W * 0.3 + u * W * 1.1, fy + H * 0.2 + Math.sin(t * 5) * 3, px * 1.6, true);
+      // 2) il lampo della Lanterna
+      const tl = t - PROTEO; if (tl > 0 && tl < LAMPO + 0.6) { ctx.fillStyle = `rgba(255,250,210,${Math.max(0, 1 - tl / (LAMPO + 0.6))})`; ctx.fillRect(0, 0, W, H); }
+      // 3) i due personaggi sulla riva
+      if (tl > 0.15) {
+        const k = Math.min(1, (tl - 0.15) / 0.3), x1 = W * 0.33, x2 = W * 0.67, yy = fy - px * 2 + Math.sin(t * 3) * 1;
+        ctx.globalAlpha = k;
+        const lu = ctx.createRadialGradient(x1, yy - px * 10, 4, x1, yy - px * 10, W * 0.35); lu.addColorStop(0, 'rgba(255,240,160,.35)'); lu.addColorStop(1, 'rgba(255,240,160,0)'); ctx.fillStyle = lu; ctx.fillRect(0, 0, W, H);
+        pix(SP.sp.f[Math.floor(t * 3) % 2], SP.sp.pal, x1, yy, px, false);
+        pix(SP.pa.f[Math.floor(t * 3 + 1) % 2], SP.pa.pal, x2, yy, px, true);
+        ctx.strokeStyle = 'rgba(127,240,255,.8)'; ctx.fillStyle = 'rgba(127,240,255,.12)'; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x2, yy - px * 7, px * 10 + Math.sin(t * 4) * 2, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.globalAlpha = 1;
+        if (Math.random() < 0.15) bolle.push({ x: x2 + (Math.random() - 0.5) * px * 16, y: yy - px * 4, r: 2 + Math.random() * 4, v: 1 });
+      }
+    }
+    ctx.strokeStyle = 'rgba(200,245,255,.7)'; ctx.lineWidth = 1.5; bolle = bolle.filter((b) => (b.y -= 1.1, b.v -= 0.012) > 0); for (const b of bolle) { ctx.globalAlpha = b.v; ctx.beginPath(); ctx.arc(b.x + Math.sin(b.y * 0.1) * 3, b.y, b.r, 0, Math.PI * 2); ctx.stroke(); } ctx.globalAlpha = 1;
+    const pronta = t > PROTEO + 1.1; su.classList.toggle('on', pronta); giu.classList.toggle('on', pronta);
+    raf = requestAnimationFrame(frame);
+  }
+  const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; bolle = []; su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
   new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
   cv.addEventListener('click', parti);
   return el;

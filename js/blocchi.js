@@ -1,8 +1,8 @@
 // 🟦 Blocchi 8×8 — trascina i pezzi sulla griglia, completa righe e colonne per farle esplodere.
 // Combo se fai sparire linee di fila (hai 3 mosse per tenerla viva), bonus "Perfetto!" se svuoti la griglia.
 // La partita si salva a ogni mossa: se chiudi, riprendi da dove eri.
-import { beep, noise, audio } from './retro/core.js?v=211';
-import * as PT from './blocchi-porto.js?v=211'; // 🚢 skin «Porto de Trieste»
+import { beep, noise, audio } from './retro/core.js?v=212';
+import * as PT from './blocchi-porto.js?v=212'; // 🚢 skin «Porto de Trieste»
 
 const N = 8, SAVE = 'blocchi-partita';
 const COLORS = [ // [base, chiaro, scuro]
