@@ -1,0 +1,329 @@
+// ☕ Colibrì Coffee Road — gestionale del caricatore di macchinette (idea di Kamy, 17 dic 2026).
+// Scheda completa: idee/colibri.md
+//
+// DA FARE (prima versione, a pezzi):
+// [x] 1. La Colibrì disegnata bene: chiusa e aperta, sportello che si apre, chiavetta, pezzi toccabili.
+// [ ] 2. Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
+// [ ] 3. Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
+// [ ] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
+// [ ] 5. Magazzino + furgone + agenda incassi + giro con tempo totale.
+// [ ] 6. Regola d'oro: quello che salti lo ritrovi raddoppiato (in base ai consumi del cliente).
+// [ ] 7. Collegamento in app (scheda gioco, valuta, classifica tra colleghi, ggSegna).
+//
+// Per ora si prova da prova-colibri.html (non collegata all'app).
+
+const NS = 'http://www.w3.org/2000/svg';
+
+// ─── la Colibrì chiusa (lo sportello) ───
+const BOTTONI = [
+  ['Espresso', 'Ristretto'], ['Caffè lungo', 'Cappuccino'], ['Macchiato', 'Cioccolato'], ['Decaffeinato', 'Tè al limone'],
+];
+
+function sportelloSVG() {
+  const bott = BOTTONI.map((riga, r) => riga.map((nome, c) => {
+    const cx = c ? 226 : 94, cy = 150 + r * 72;
+    return `<g class="cb-bott" data-nome="${nome}">
+      <ellipse cx="${cx}" cy="${cy + 4}" rx="50" ry="21" fill="#2c2f33" opacity=".55"/>
+      <ellipse cx="${cx}" cy="${cy}" rx="49" ry="20" fill="url(#cbArg)" stroke="#8c9196" stroke-width="1.2"/>
+      <ellipse cx="${cx - 6}" cy="${cy - 7}" rx="34" ry="7" fill="#fff" opacity=".55"/>
+      <text x="${cx}" y="${cy + 4}" text-anchor="middle" font-size="10.5" font-weight="700" fill="#3a3f45" font-family="system-ui,sans-serif">${nome.toUpperCase()}</text>
+    </g>`;
+  }).join('')).join('');
+  return `<svg viewBox="0 0 400 1100" class="cb-svg" xmlns="${NS}">
+  <defs>
+    <linearGradient id="cbCorpo" x1="0" x2="1"><stop offset="0" stop-color="#3f4347"/><stop offset=".12" stop-color="#666b70"/><stop offset=".55" stop-color="#5b6065"/><stop offset=".92" stop-color="#474b50"/><stop offset="1" stop-color="#34373b"/></linearGradient>
+    <linearGradient id="cbFascia" x1="0" x2="1"><stop offset="0" stop-color="#8d9297"/><stop offset=".45" stop-color="#c9cdd1"/><stop offset="1" stop-color="#9da2a7"/></linearGradient>
+    <linearGradient id="cbStriscia" x1="0" x2="1"><stop offset="0" stop-color="#9ea3a8"/><stop offset=".4" stop-color="#d3d6d9"/><stop offset="1" stop-color="#aeb2b6"/></linearGradient>
+    <linearGradient id="cbArg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfcfd"/><stop offset=".55" stop-color="#d4d8dc"/><stop offset="1" stop-color="#a9aeb3"/></linearGradient>
+    <linearGradient id="cbFume" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10151b"/><stop offset=".6" stop-color="#26313b"/><stop offset="1" stop-color="#1a2129"/></linearGradient>
+    <linearGradient id="cbRifl" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".28"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient>
+    <radialGradient id="cbLcd" cx=".5" cy=".5" r=".7"><stop offset="0" stop-color="#9df5a8"/><stop offset="1" stop-color="#3fae5a"/></radialGradient>
+  </defs>
+  <!-- ombra a terra -->
+  <ellipse cx="190" cy="1078" rx="190" ry="16" fill="#000" opacity=".28"/>
+  <!-- striscia destra (monete) -->
+  <rect x="284" y="96" width="70" height="966" rx="14" fill="url(#cbStriscia)" stroke="#7d8287"/>
+  <!-- corpo -->
+  <path d="M30 96 Q30 52 76 50 L246 50 Q292 52 292 96 L292 1062 L30 1062 Z" fill="url(#cbCorpo)" stroke="#2a2d30" stroke-width="2"/>
+  <!-- cupola in alto -->
+  <path d="M120 50 Q160 14 200 50 Z" fill="#9aa0a5" opacity=".7"/>
+  <!-- fascia chiara al centro -->
+  <path d="M142 50 L180 50 L180 470 L142 470 Z" fill="url(#cbFascia)"/>
+  <path d="M136 46 Q161 24 186 46 L186 58 L136 58 Z" fill="#d5d8db"/>
+  <!-- marchio nostro -->
+  <g transform="translate(161 92)">
+    <path d="M-10 4 Q-2 -8 8 -4 Q2 0 4 6 Q-2 2 -10 4 Z M6 -4 L14 -7 L8 -2 Z" fill="#2f6d5a"/>
+  </g>
+  <text x="161" y="114" text-anchor="middle" font-size="9" font-weight="800" fill="#2f3438" font-family="system-ui,sans-serif" letter-spacing="1">COLIBRÌ</text>
+  ${bott}
+  <!-- vano ritiro bicchiere -->
+  <rect x="36" y="468" width="250" height="132" rx="10" fill="#2b2e32"/>
+  <rect x="50" y="482" width="222" height="100" rx="12" fill="url(#cbFume)" stroke="#0b0e11" stroke-width="2"/>
+  <g opacity=".5"><path d="M146 548 L176 548 L172 578 L150 578 Z" fill="#e8e2d6"/><ellipse cx="161" cy="548" rx="15" ry="3" fill="#6b4a33"/></g>
+  <path d="M52 484 L170 484 L100 580 L52 580 Z" fill="url(#cbRifl)"/>
+  <rect x="34" y="600" width="254" height="18" rx="6" fill="#6f7479"/>
+  <!-- mobiletto sotto -->
+  <rect x="36" y="618" width="250" height="440" rx="8" fill="url(#cbCorpo)" opacity=".85"/>
+  <line x1="40" y1="846" x2="282" y2="846" stroke="#2e3135" stroke-width="2" opacity=".6"/>
+  <line x1="40" y1="848" x2="282" y2="848" stroke="#7a7f84" stroke-width="1" opacity=".5"/>
+  <!-- serratura -->
+  <circle cx="270" cy="660" r="9" fill="#babfc4" stroke="#55595e"/><rect x="268" y="654" width="4" height="12" rx="2" fill="#4a4e52"/>
+  <!-- striscia: adesivo, monete, display -->
+  <rect x="294" y="128" width="50" height="92" rx="4" fill="#f4f4f2"/>
+  <rect x="300" y="136" width="38" height="5" fill="#c33"/><rect x="300" y="148" width="30" height="3" fill="#999"/><rect x="300" y="156" width="34" height="3" fill="#999"/><rect x="300" y="164" width="26" height="3" fill="#999"/>
+  <rect x="314" y="182" width="22" height="22" fill="#222"/><rect x="318" y="186" width="6" height="6" fill="#fff"/><rect x="327" y="195" width="5" height="5" fill="#fff"/>
+  <rect x="316" y="270" width="6" height="34" rx="3" fill="#15171a"/>
+  <rect x="298" y="318" width="42" height="26" rx="4" fill="#1e2226"/>
+  <rect class="cb-lcd" x="302" y="322" width="34" height="18" rx="2" fill="url(#cbLcd)"/>
+  <text class="cb-lcd-t" x="319" y="334" text-anchor="middle" font-size="7" font-weight="800" fill="#123" font-family="monospace">0,50</text>
+  <rect x="316" y="360" width="6" height="30" rx="3" fill="#15171a"/>
+  <circle cx="319" cy="410" r="8" fill="#c7cbcf" stroke="#6b7075"/>
+  <rect x="300" y="432" width="38" height="44" rx="6" fill="#26292d"/><rect x="304" y="452" width="30" height="20" rx="4" fill="#111"/>
+  <rect x="300" y="498" width="38" height="38" rx="3" fill="#f1f1ef"/><rect x="306" y="504" width="26" height="26" fill="#333"/>
+  <!-- piedini -->
+  <rect x="44" y="1060" width="40" height="12" rx="4" fill="#222"/><rect x="236" y="1060" width="40" height="12" rx="4" fill="#222"/>
+</svg>`;
+}
+
+// ─── il retro dello sportello (quello che si vede quando è aperto) ───
+function retroSVG() {
+  return `<svg viewBox="0 0 400 1100" class="cb-svg" xmlns="${NS}">
+  <defs><linearGradient id="crRet" x1="0" x2="1"><stop offset="0" stop-color="#4a4f55"/><stop offset=".5" stop-color="#5d6369"/><stop offset="1" stop-color="#3f444a"/></linearGradient></defs>
+  <path d="M30 96 Q30 52 76 50 L246 50 Q292 52 292 96 L292 1062 L30 1062 Z" fill="url(#crRet)" stroke="#25282b" stroke-width="2"/>
+  <rect x="284" y="96" width="70" height="966" rx="14" fill="#3e4348" stroke="#25282b"/>
+  <!-- scheda dei bottoni e cavi -->
+  <rect x="60" y="110" width="200" height="300" rx="10" fill="#33383d"/>
+  <rect x="80" y="140" width="160" height="110" rx="6" fill="#1f6e46"/>
+  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${92 + i * 24}" y="152" width="14" height="10" rx="2" fill="#111"/>`).join('')}
+  <path d="M100 250 C100 300 140 320 160 380 M200 250 C200 300 180 330 170 380" stroke="#c9a43a" stroke-width="3" fill="none"/>
+  <!-- rinforzi -->
+  ${[480, 620, 760, 900].map((y) => `<rect x="50" y="${y}" width="220" height="10" rx="5" fill="#2f3337" opacity=".7"/>`).join('')}
+  <!-- linguetta che spinge la chiavetta / serratura -->
+  <rect x="60" y="640" width="26" height="40" rx="5" fill="#babfc4" stroke="#55595e"/>
+  <rect x="300" y="250" width="40" height="150" rx="6" fill="#2b2f33"/>
+</svg>`;
+}
+
+// ─── la Colibrì aperta (l'interno) ───
+function chicchi() {
+  let s = ''; let seed = 7;
+  const r = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let i = 0; i < 70; i++) {
+    const x = 52 + r() * 80, y = 150 + r() * 118, a = r() * 180;
+    s += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="5" ry="3.4" fill="${r() > .5 ? '#5b3520' : '#6e4127'}" transform="rotate(${a.toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`;
+  }
+  return s;
+}
+function contenitore(x, nome, colore, livello) {
+  const top = 96, h = 196, fondo = top + h, alt = h * livello;
+  return `<g class="cb-pezzo" data-pezzo="Contenitore ${nome}">
+    <rect x="${x}" y="${top}" width="44" height="${h}" rx="6" fill="#e9edf0" opacity=".55" stroke="#c4cacf"/>
+    <rect x="${x + 3}" y="${fondo - alt}" width="38" height="${alt - 3}" rx="4" fill="${colore}"/>
+    <rect x="${x + 4}" y="${top + 4}" width="7" height="${h - 10}" rx="3" fill="#fff" opacity=".45"/>
+    <rect x="${x + 6}" y="${top + 16}" width="32" height="20" rx="3" fill="#fff"/>
+    <text x="${x + 22}" y="${top + 29}" text-anchor="middle" font-size="6" font-weight="800" fill="#333" font-family="system-ui,sans-serif">${nome.toUpperCase()}</text>
+    <path d="M${x + 14} ${fondo} L${x + 30} ${fondo} L${x + 26} ${fondo + 16} L${x + 18} ${fondo + 16} Z" fill="#dfe3e6" stroke="#aab0b5"/>
+  </g>`;
+}
+function fori(x, y, w, h) { let s = ''; for (let yy = y + 8; yy < y + h - 4; yy += 9) for (let xx = x + 8; xx < x + w - 4; xx += 10) s += `<circle cx="${xx}" cy="${yy}" r="2.2" fill="#2a2d30"/>`; return s; }
+
+function internoSVG() {
+  return `<svg viewBox="0 0 400 1100" class="cb-svg" xmlns="${NS}">
+  <defs>
+    <linearGradient id="ciMuro" x1="0" x2="1"><stop offset="0" stop-color="#1d2024"/><stop offset=".15" stop-color="#3a3f45"/><stop offset=".85" stop-color="#3a3f45"/><stop offset="1" stop-color="#1d2024"/></linearGradient>
+    <linearGradient id="ciGruppo" x1="0" x2="1"><stop offset="0" stop-color="#b69a74"/><stop offset=".5" stop-color="#dcc39d"/><stop offset="1" stop-color="#a88a63"/></linearGradient>
+    <linearGradient id="ciMixer" x1="0" x2="1"><stop offset="0" stop-color="#0c0d0f"/><stop offset=".4" stop-color="#3b3e43"/><stop offset="1" stop-color="#121315"/></linearGradient>
+    <linearGradient id="ciAcciaio" x1="0" x2="1"><stop offset="0" stop-color="#8e959b"/><stop offset=".5" stop-color="#e3e7ea"/><stop offset="1" stop-color="#8e959b"/></linearGradient>
+    <linearGradient id="ciSecchio" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#d7dde2" stop-opacity=".75"/><stop offset="1" stop-color="#aab3ba" stop-opacity=".85"/></linearGradient>
+    <linearGradient id="ciAcqua" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#8a6a4c"/><stop offset="1" stop-color="#4c3524"/></linearGradient>
+  </defs>
+  <ellipse cx="190" cy="1078" rx="190" ry="16" fill="#000" opacity=".28"/>
+  <!-- cassa -->
+  <path d="M30 96 Q30 52 76 50 L246 50 Q292 52 292 96 L292 1062 L30 1062 Z" fill="#2d3135" stroke="#1a1c1f" stroke-width="2"/>
+  <rect x="40" y="60" width="244" height="996" rx="6" fill="url(#ciMuro)"/>
+  <!-- striscia destra vista da dentro: gettoniera + cassetta monete -->
+  <rect x="284" y="96" width="70" height="966" rx="10" fill="#3b4045" stroke="#1d2024"/>
+  <g class="cb-pezzo" data-pezzo="Gettoniera">
+    <rect x="292" y="250" width="54" height="150" rx="6" fill="#4f565c"/><rect x="298" y="262" width="42" height="56" rx="3" fill="#2a8a4a"/>
+    <g fill="#c9a43a">${[0, 1, 2, 3].map((i) => `<rect x="${302 + i * 9}" y="270" width="5" height="40" rx="2"/>`).join('')}</g>
+    <rect x="300" y="330" width="38" height="60" rx="4" fill="#666d73"/>
+  </g>
+  <g class="cb-pezzo" data-pezzo="Cassetta delle monete (incasso)">
+    <rect x="292" y="880" width="54" height="120" rx="6" fill="#70777d" stroke="#2c3034"/>
+    <rect x="300" y="890" width="38" height="10" rx="3" fill="#2a2d30"/>
+    <circle cx="319" cy="960" r="8" fill="#c9cdd1" stroke="#555"/>
+  </g>
+  <!-- presa della chiavetta (gialla, in alto come nella foto) -->
+  <g class="cb-pezzo cb-presa" data-pezzo="Presa della chiavetta">
+    <rect x="150" y="62" width="40" height="22" rx="5" fill="#f2c218" stroke="#8a6c05"/>
+    <rect x="160" y="69" width="20" height="8" rx="2" fill="#5a4704"/>
+    <circle class="cb-led" cx="196" cy="73" r="5" fill="#c0392b"/>
+  </g>
+  <g class="cb-chiave" opacity="0">
+    <rect x="163" y="40" width="14" height="36" rx="3" fill="#f7d649" stroke="#8a6c05"/>
+    <circle cx="170" cy="36" r="11" fill="#e7c22e" stroke="#8a6c05"/><circle cx="170" cy="36" r="4" fill="#3a3f45"/>
+  </g>
+  <!-- contenitore dei chicchi + macinino -->
+  <g class="cb-pezzo" data-pezzo="Contenitore caffè in grani">
+    <path d="M46 96 L140 96 L132 280 L54 280 Z" fill="#e9edf0" opacity=".35" stroke="#c4cacf"/>
+    <clipPath id="ciClip"><path d="M48 140 L138 140 L131 278 L55 278 Z"/></clipPath>
+    <g clip-path="url(#ciClip)"><rect x="40" y="140" width="110" height="150" fill="#3a2115"/>${chicchi()}</g>
+    <path d="M52 100 L60 100 L58 276 L54 276 Z" fill="#fff" opacity=".35"/>
+    <rect x="62" y="108" width="62" height="18" rx="3" fill="#fff"/><text x="93" y="121" text-anchor="middle" font-size="8" font-weight="800" fill="#333" font-family="system-ui,sans-serif">CAFFÈ GRANI</text>
+  </g>
+  <g class="cb-pezzo" data-pezzo="Macinino">
+    <rect x="64" y="280" width="58" height="34" rx="6" fill="#55595e"/><rect x="72" y="288" width="42" height="18" rx="4" fill="#33363a"/>
+  </g>
+  <!-- solubili -->
+  ${contenitore(150, 'Latte', '#f1e8d6', .62)}
+  ${contenitore(196, 'Cioccolato', '#5b3a27', .45)}
+  ${contenitore(242, 'Tè limone', '#e0b04a', .7)}
+  <!-- gruppo caffè (color sabbia, col braccio) -->
+  <g class="cb-pezzo" data-pezzo="Gruppo caffè">
+    <path d="M58 320 L118 320 L124 360 L104 372 L112 470 L70 470 L60 372 L48 360 Z" fill="url(#ciGruppo)" stroke="#7d6646" stroke-width="1.5"/>
+    <rect x="70" y="336" width="34" height="12" rx="4" fill="#f2d14a" stroke="#8a6c05"/>
+    <path d="M84 380 L132 420 L126 430 L78 392 Z" fill="#9ea4a9" stroke="#5f656a"/>
+    <circle cx="84" cy="386" r="9" fill="#7d6646"/><circle cx="84" cy="386" r="4" fill="#d6bd96"/>
+    <rect x="66" y="452" width="50" height="16" rx="4" fill="#8d7352"/>
+  </g>
+  <!-- mixer nero col cappuccio (come nella foto) + tubi -->
+  <g class="cb-pezzo" data-pezzo="Mixer (col cappuccio)">
+    <path d="M190 320 L262 320 L256 334 L196 334 Z" fill="#cfd5d9" opacity=".8"/>
+    <rect x="196" y="334" width="62" height="96" rx="28" fill="url(#ciMixer)" stroke="#000"/>
+    <ellipse cx="227" cy="340" rx="30" ry="9" fill="#2c2f33"/>
+    <rect x="204" y="350" width="8" height="64" rx="4" fill="#fff" opacity=".15"/>
+    <rect x="214" y="428" width="26" height="18" rx="5" fill="#1a1b1d"/>
+  </g>
+  <g class="cb-pezzo" data-pezzo="Tubi della bevanda (dal mixer all'ugello)">
+    <path d="M222 444 C222 480 200 488 178 500" stroke="#6b2a1e" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M234 444 C236 488 206 498 184 506" stroke="#7a3326" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M110 466 C130 486 150 492 168 500" stroke="#5a3d2b" stroke-width="6" fill="none" stroke-linecap="round"/>
+  </g>
+  <g class="cb-pezzo" data-pezzo="Ugello">
+    <rect x="158" y="494" width="36" height="22" rx="6" fill="url(#ciAcciaio)" stroke="#5f656a"/>
+    <rect x="166" y="514" width="6" height="10" rx="2" fill="#7c8388"/><rect x="180" y="514" width="6" height="10" rx="2" fill="#7c8388"/>
+  </g>
+  <!-- vano bicchiere con griglia -->
+  <g class="cb-pezzo" data-pezzo="Vano del bicchiere">
+    <rect x="120" y="530" width="112" height="70" rx="8" fill="#16181b"/>
+    <rect x="128" y="572" width="96" height="22" rx="3" fill="url(#ciAcciaio)"/>${fori(128, 572, 96, 22)}
+    <path d="M162 540 L192 540 L188 570 L166 570 Z" fill="#f1ece2" opacity=".85"/>
+  </g>
+  <!-- colonna bicchieri e palette -->
+  <g class="cb-pezzo" data-pezzo="Colonna dei bicchieri">
+    <rect x="240" y="470" width="38" height="120" rx="6" fill="#e9edf0" opacity=".3" stroke="#aab0b5"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8].map((i) => `<path d="M244 ${478 + i * 12} L274 ${478 + i * 12} L270 ${488 + i * 12} L248 ${488 + i * 12} Z" fill="#f4f0e8" stroke="#c9c2b4" stroke-width=".8"/>`).join('')}
+  </g>
+  <g class="cb-pezzo" data-pezzo="Palette">
+    <rect x="50" y="490" width="12" height="100" rx="3" fill="#d9d2c4" opacity=".7"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="52" y="${496 + i * 15}" width="8" height="12" rx="1" fill="#f6efdf"/>`).join('')}
+  </g>
+  <!-- cassetto (cesto dell'acqua, forato) -->
+  <g class="cb-pezzo" data-pezzo="Cassetto (cesto dell'acqua, forato)">
+    <rect x="46" y="618" width="232" height="58" rx="8" fill="#5b6167" stroke="#2a2d30"/>
+    <rect x="54" y="626" width="216" height="40" rx="5" fill="#80878d"/>${fori(54, 626, 216, 40)}
+    <rect x="140" y="664" width="44" height="8" rx="4" fill="#33373b"/>
+  </g>
+  <!-- secchio -->
+  <g class="cb-pezzo" data-pezzo="Secchio (va svuotato in bagno)">
+    <path d="M150 720 L276 720 L268 1000 L158 1000 Z" fill="url(#ciSecchio)" stroke="#8d969d" stroke-width="2"/>
+    <path d="M153 870 L273 870 L268 998 L158 998 Z" fill="url(#ciAcqua)" opacity=".8"/>
+    <ellipse cx="213" cy="870" rx="60" ry="5" fill="#a07c5a" opacity=".7"/>
+    <path d="M156 724 L164 724 L166 996 L160 996 Z" fill="#fff" opacity=".35"/>
+    <path d="M168 720 Q213 690 258 720" stroke="#5f666c" stroke-width="4" fill="none"/>
+  </g>
+  <!-- cestino dei fondi col sacco -->
+  <g class="cb-pezzo" data-pezzo="Cestino dei fondi (sacco)">
+    <path d="M48 720 L142 720 L138 1000 L52 1000 Z" fill="#4a4f54" stroke="#25282b"/>
+    <path d="M44 714 Q60 740 70 718 Q90 744 104 716 Q124 742 146 714 L142 732 L48 732 Z" fill="#101113"/>
+    <path d="M54 860 L136 860 L135 996 L55 996 Z" fill="#2a1a10"/>
+    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9].map((i) => `<circle cx="${62 + (i % 5) * 16}" cy="${852 + (i > 4 ? 6 : 0)}" r="${5 + (i % 3)}" fill="#3a2516"/>`).join('')}
+  </g>
+  <rect x="40" y="1010" width="244" height="44" rx="6" fill="#26292d"/>
+  <!-- luce interna (si accende con la chiavetta) -->
+  <rect class="cb-luce" x="40" y="60" width="244" height="996" rx="6" fill="#fff6d8" opacity="0" style="mix-blend-mode:soft-light;pointer-events:none"/>
+  <rect class="cb-buio" x="40" y="60" width="244" height="996" rx="6" fill="#000" opacity=".28" style="pointer-events:none"/>
+</svg>`;
+}
+
+const CSS = `
+.cb-root{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;font-family:system-ui,sans-serif;color:#fff;
+  background:linear-gradient(#e9dfcf 0,#e3d6c2 58%,#b9a78e 58.2%,#cdbda4 100%);overflow:hidden;user-select:none;-webkit-user-select:none}
+.cb-root::before{content:'';position:absolute;left:0;right:0;top:58%;bottom:0;pointer-events:none;
+  background:repeating-linear-gradient(90deg,transparent 0 78px,rgba(90,70,50,.22) 78px 80px),repeating-linear-gradient(0deg,transparent 0 46px,rgba(90,70,50,.18) 46px 48px);
+  transform:perspective(500px) rotateX(48deg);transform-origin:top;opacity:.9}
+.cb-root::after{content:'';position:absolute;inset:0;pointer-events:none;background:radial-gradient(ellipse at 50% 35%,rgba(255,250,235,.5),transparent 60%)}
+.cb-hud{position:relative;z-index:3;display:flex;align-items:center;gap:10px;padding:max(10px,env(safe-area-inset-top)) 12px 10px;
+  background:linear-gradient(135deg,#2f6d5a,#1f3f36);box-shadow:0 4px 18px rgba(0,0,0,.25)}
+.cb-hud b{display:block;font-size:17px;letter-spacing:.3px}.cb-hud small{opacity:.8;font-size:12px}
+.cb-x{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
+.cb-scena{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0 4px;min-height:0}
+.cb-mac{position:relative;height:100%;aspect-ratio:400/1100;max-width:92vw;perspective:1400px}
+.cb-mac .cb-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
+.cb-porta{position:absolute;inset:0;transform-origin:7.5% 50%;transition:transform .9s cubic-bezier(.5,.05,.25,1);transform-style:preserve-3d;cursor:pointer}
+.cb-aperta .cb-porta{transform:rotateY(-112deg)}
+.cb-porta::after{content:'';position:absolute;inset:4% 25% 3% 7%;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);opacity:0;transition:opacity .9s}
+.cb-aperta .cb-porta::after{opacity:1}
+.cb-interno{position:absolute;inset:0}
+.cb-faccia{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
+.cb-retro{transform:rotateY(180deg)}
+.cb-pezzo{cursor:pointer;transition:filter .2s}
+.cb-pezzo.cb-sel{filter:drop-shadow(0 0 6px #ffe36b) drop-shadow(0 0 2px #fff)}
+.cb-presa{animation:cbPulsa 1.2s ease-in-out infinite}
+.cb-on .cb-presa{animation:none}
+@keyframes cbPulsa{50%{filter:drop-shadow(0 0 8px #ffd21f)}}
+.cb-chiave{transition:opacity .25s,transform .35s cubic-bezier(.3,1.6,.5,1)}
+.cb-on .cb-chiave{opacity:1}
+.cb-on .cb-led{fill:#2ecc71}
+.cb-luce,.cb-buio{transition:opacity .6s}
+.cb-on .cb-luce{opacity:.9}.cb-on .cb-buio{opacity:0}
+.cb-fum{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;background:rgba(20,30,28,.88);color:#fff;
+  padding:10px 16px;border-radius:16px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap;transition:opacity .25s}
+.cb-bar{position:relative;z-index:3;display:flex;gap:8px;justify-content:center;padding:8px 12px max(12px,env(safe-area-inset-bottom))}
+.cb-b{border:0;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3f8a72,#2f6d5a);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.cb-b.cb-sec{background:linear-gradient(135deg,#6b7177,#4b5056)}
+`;
+
+export function startColibri({ onClose } = {}) {
+  if (!document.getElementById('cb-css')) { const st = document.createElement('style'); st.id = 'cb-css'; st.textContent = CSS; document.head.append(st); }
+  const root = document.createElement('div'); root.className = 'cb-root';
+  root.innerHTML = `
+    <div class="cb-hud"><button class="cb-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Prova della macchina · tocca lo sportello</small></div></div>
+    <div class="cb-scena"><div class="cb-mac">
+      <div class="cb-interno">${internoSVG()}</div>
+      <div class="cb-porta"><div class="cb-faccia">${sportelloSVG()}</div><div class="cb-faccia cb-retro">${retroSVG()}</div></div>
+      <div class="cb-fum" style="opacity:0"></div>
+    </div></div>
+    <div class="cb-bar"><button class="cb-b cb-sec cb-chiudi" style="display:none">🚪 Chiudi sportello</button><button class="cb-b cb-azione">🔑 Apri lo sportello</button></div>`;
+  document.body.append(root); document.body.style.overflow = 'hidden';
+  const mac = root.querySelector('.cb-mac'), porta = root.querySelector('.cb-porta'), fum = root.querySelector('.cb-fum');
+  const azione = root.querySelector('.cb-azione'), chiudi = root.querySelector('.cb-chiudi'), sub = root.querySelector('.cb-hud small');
+  let aperta = false, corrente = false, tFum = 0;
+
+  const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
+  function dici(t) { fum.textContent = t; fum.style.opacity = 1; clearTimeout(tFum); tFum = setTimeout(() => (fum.style.opacity = 0), 2200); }
+  function aggiorna() {
+    mac.classList.toggle('cb-aperta', aperta); mac.classList.toggle('cb-on', corrente);
+    chiudi.style.display = aperta ? '' : 'none';
+    azione.style.display = aperta && corrente ? 'none' : '';
+    azione.textContent = !aperta ? '🔑 Apri lo sportello' : '🔌 Inserisci la chiavetta';
+    sub.textContent = !aperta ? 'Prova della macchina · tocca lo sportello' : corrente ? 'Corrente accesa · tocca i pezzi per vederne il nome' : 'Senza chiavetta la macchina non ha corrente';
+    const lcd = root.querySelector('.cb-lcd-t'); if (lcd) lcd.textContent = '0,50';
+  }
+  function apri() { if (aperta) return; aperta = true; vibra(20); aggiorna(); setTimeout(() => dici('Sportello aperto: niente corrente'), 700); }
+  function chiudiPorta() { aperta = false; corrente = false; vibra(20); aggiorna(); }
+  function chiavetta() { if (!aperta || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
+
+  porta.addEventListener('click', () => { if (!aperta) apri(); });
+  azione.onclick = () => (aperta ? chiavetta() : apri());
+  chiudi.onclick = chiudiPorta;
+  root.querySelector('.cb-interno').addEventListener('click', (e) => {
+    const p = e.target.closest('.cb-pezzo'); if (!p || !aperta) return;
+    root.querySelectorAll('.cb-sel').forEach((x) => x.classList.remove('cb-sel')); p.classList.add('cb-sel');
+    if (p.classList.contains('cb-presa')) return chiavetta();
+    dici(p.dataset.pezzo + (corrente ? '' : ' · prima la chiavetta!'));
+  });
+  root.querySelector('.cb-x').onclick = () => { root.remove(); document.body.style.overflow = ''; onClose?.(); };
+  aggiorna();
+  return { root, apri, chiavetta, chiudi: chiudiPorta };
+}

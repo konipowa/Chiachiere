@@ -200,3 +200,16 @@ Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì �
 - Grafica: Colibrì vista di fronte, molto dettagliata; mappa del giro in isometrico?
 - Nome della valuta.
 - Nomi delle macchine grandi e delle macchine snack.
+
+## Stato del lavoro (17 dic 2026)
+Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.js):
+- js/colibri.js → `startColibri({ onClose })`: la Colibrì disegnata in SVG, chiusa e aperta.
+  Sportello che si apre in 3D (cardine a sinistra), retro dello sportello, chiavetta gialla in alto che dà corrente
+  (luce interna + led verde), pezzi toccabili che dicono il loro nome.
+- prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`).
+- Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
+
+## Passaggio alla chat di Chiacchiere
+Il progetto è nato in una chat a parte. Tutto quello che serve è qui nel repo:
+questa scheda + js/colibri.js + prova-colibri.html. La chat di Chiacchiere riparte leggendo APPUNTI.md e questa scheda.
+Per metterlo in app: aggiungere `G('colibri', ...)` in js/app.js come gli altri giochi e una funzione `openColibri()`.

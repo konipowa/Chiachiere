@@ -1,0 +1,18 @@
+<!doctype html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Prova · Colibrì Coffee Road</title>
+<!-- Pagina di prova NON collegata all'app: serve a Kamy per vedere la Colibrì prima di metterla in Chiacchiere. -->
+</head>
+<body style="margin:0;background:#222">
+<script type="module">
+import { startColibri } from './js/colibri.js?v=1';
+const p = new URLSearchParams(location.search);
+const g = startColibri({ onClose: () => location.reload() });
+if (p.has('aperta')) g.apri();
+if (p.has('on')) setTimeout(() => g.chiavetta(), 1000);
+</script>
+</body>
+</html>
