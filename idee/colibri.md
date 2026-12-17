@@ -85,6 +85,15 @@ Proposte di Claude:
 - Altri indizi oltre all'omino: bigliettini attaccati alla macchina, la collega dell'ufficio che ne parla.
 - Taccuino del caricatore come miglioria da comprare: segna da solo le richieste. Senza taccuino conti sulla memoria.
 
+## Aprire la macchina (Kamy, 17 dic 2026, 08:36)
+- Le chiavi sono tutte su un mazzo: si apre nell'ordine che vuoi. Di solito: sotto, sopra, chiavetta, zucchero (aletta).
+- Finto 3D: si trascina col dito e la macchina gira, così si vede lo zucchero di lato quando serve. FATTO nella prova.
+- La cassetta delle monete (incasso) sta nella parte di sopra, a fianco del cassetto.
+- Macchina dimenticata aperta:
+  - di solito → al posto dopo ti arriva la segnalazione e devi tornare indietro (perdi tempo);
+  - ogni tanto, solo nei posti pubblici, se lasci aperta la parte di sopra → NESSUNA segnalazione,
+    ma la volta dopo trovi la macchina senza l'incasso: hai fatto una perdita.
+
 ## Ordine dei lavori a ogni macchina (Kamy)
 1. Inserisci la chiavetta (sempre, tranne se c'è un guasto e devi chiamare il tecnico).
 2. Accendi la macchina.
@@ -215,9 +224,10 @@ Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì �
 Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.js):
 - js/colibri.js → `startColibri({ onClose })`: la Colibrì disegnata in SVG, chiusa e aperta.
   Sportello in due pezzi che si aprono in 3D (cardine a sinistra), colonna bicchieri sul portellone, aletta con palette
-  che si apre a sinistra, dispenser zucchero dietro, due mixer (latte/cioccolato nero + tè blu), retro dello sportello, chiavetta gialla in alto che dà corrente
+  che si apre a sinistra, dispenser zucchero 3D dietro, due mixer (latte/cioccolato nero + tè blu),
+  apertura in qualsiasi ordine con i bottoni, macchina che gira trascinando col dito, retro dello sportello, chiavetta gialla in alto che dà corrente
   (luce interna + led verde), pezzi toccabili che dicono il loro nome.
-- prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`).
+- prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`, `&giro=30`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
 
 ## Passaggio alla chat di Chiacchiere

@@ -15,6 +15,7 @@ if (p.has('aperta')) g.apri('su');
 if (p.has('on')) setTimeout(() => g.chiavetta(), 1000);
 if (p.has('aletta')) setTimeout(() => g.apri('aletta'), 1300);
 if (p.has('sotto')) setTimeout(() => g.apri('giu'), 1600);
+if (p.has('giro')) setTimeout(() => g.gira(+p.get('giro')), 1900);
 </script>
 </body>
 </html>

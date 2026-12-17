@@ -4,6 +4,7 @@
 // DA FARE (prima versione, a pezzi):
 // [x] 1. La Colibrì disegnata bene: chiusa e aperta, sportello in due pezzi (sopra fino al cassetto + sotto), colonna bicchieri
 //        sul portellone, aletta con palette (si apre a sinistra) e zucchero dietro, chiavetta, due mixer, pezzi toccabili.
+//        Apertura in qualsiasi ordine (mazzo di chiavi) + finto 3D: trascini e la macchina gira (zucchero visto di lato).
 //        Da rifinire con le foto di Kamy.
 // [ ] 2. Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
 // [ ] 3. Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
@@ -176,10 +177,10 @@ function internoSVG() {
     <g fill="#c9a43a">${[0, 1, 2, 3].map((i) => `<rect x="${302 + i * 9}" y="270" width="5" height="40" rx="2"/>`).join('')}</g>
     <rect x="300" y="330" width="38" height="60" rx="4" fill="#666d73"/>
   </g>
-  <g class="cb-pezzo" data-pezzo="Cassetta delle monete (incasso)">
-    <rect x="292" y="880" width="54" height="120" rx="6" fill="#70777d" stroke="#2c3034"/>
-    <rect x="300" y="890" width="38" height="10" rx="3" fill="#2a2d30"/>
-    <circle cx="319" cy="960" r="8" fill="#c9cdd1" stroke="#555"/>
+  <g class="cb-pezzo" data-pezzo="Cassetta delle monete (incasso), sopra, a fianco del cassetto">
+    <rect x="292" y="470" width="54" height="138" rx="6" fill="#70777d" stroke="#2c3034"/>
+    <rect x="300" y="480" width="38" height="10" rx="3" fill="#2a2d30"/>
+    <circle cx="319" cy="560" r="8" fill="#c9cdd1" stroke="#555"/>
   </g>
   <!-- presa della chiavetta (gialla, in alto come nella foto) -->
   <g class="cb-pezzo cb-presa" data-pezzo="Presa della chiavetta">
@@ -246,15 +247,6 @@ function internoSVG() {
     <rect x="128" y="572" width="96" height="22" rx="3" fill="url(#ciAcciaio)"/>${fori(128, 572, 96, 22)}
     <path d="M162 540 L192 540 L188 570 L166 570 Z" fill="#f1ece2" opacity=".85"/>
   </g>
-  <!-- dispenser dello zucchero (si vede quando apri l'aletta) -->
-  <g class="cb-pezzo" data-pezzo="Dispenser dello zucchero">
-    <rect x="232" y="452" width="48" height="140" rx="8" fill="#e9edf0" opacity=".5" stroke="#aab0b5"/>
-    <rect x="236" y="500" width="40" height="88" rx="5" fill="#fbfaf6"/>
-    ${Array.from({ length: 24 }, (_, i) => `<circle cx="${240 + (i * 13) % 34}" cy="${506 + (i * 17) % 78}" r="1.2" fill="#e2dccd"/>`).join('')}
-    <rect x="238" y="462" width="36" height="16" rx="3" fill="#fff"/>
-    <text x="256" y="473" text-anchor="middle" font-size="6.5" font-weight="800" fill="#333" font-family="system-ui,sans-serif">ZUCCHERO</text>
-    <rect x="238" y="456" width="6" height="132" rx="3" fill="#fff" opacity=".45"/>
-  </g>
   <!-- cassetto (cesto dell'acqua, forato) -->
   <g class="cb-pezzo" data-pezzo="Cassetto (cesto dell'acqua, forato)">
     <rect x="46" y="618" width="232" height="58" rx="8" fill="#5b6167" stroke="#2a2d30"/>
@@ -294,15 +286,29 @@ const CSS = `
   background:linear-gradient(135deg,#2f6d5a,#1f3f36);box-shadow:0 4px 18px rgba(0,0,0,.25)}
 .cb-hud b{display:block;font-size:17px;letter-spacing:.3px}.cb-hud small{opacity:.8;font-size:12px}
 .cb-x{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
-.cb-scena{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0 4px;min-height:0}
-.cb-mac{position:relative;height:100%;aspect-ratio:400/1100;max-width:92vw;perspective:1400px}
+.cb-scena{position:relative;z-index:2;flex:1;display:flex;align-items:center;justify-content:center;padding:8px 0 4px;min-height:0;perspective:1500px;touch-action:pan-y}
+.cb-mac{position:relative;height:100%;aspect-ratio:400/1100;max-width:92vw;transform-style:preserve-3d;transform:rotateY(var(--giro,0deg));transition:transform .25s ease-out;--u:1px}
+.cb-mac.cb-trascino{transition:none}
+.cb-lato{position:absolute;width:calc(var(--u)*300);transform-origin:0 50%;transform:rotateY(90deg);border-radius:4px;
+  background:linear-gradient(90deg,#3c4045,#55595e 30%,#4a4e53 70%,#2f3236)}
+.cb-lato-sx{left:7.5%;top:4.6%;height:91.9%}.cb-lato-dx{left:88.5%;top:8.7%;height:87.8%;background:linear-gradient(90deg,#a6abb0,#c7cbcf 40%,#9ca1a6)}
+.cb-interno{transform:translateZ(calc(var(--u)*-70))}
+.cb-zuc{position:absolute;left:58%;top:41.1%;width:12%;height:12.7%;transform-style:preserve-3d;transform:translateZ(calc(var(--u)*-6));cursor:pointer}
+.cb-zuc>div{position:absolute;inset:0;border-radius:6px}
+.cb-zuc .zf{background:linear-gradient(180deg,rgba(233,237,240,.55) 0 32%,#fbfaf6 32% 100%);border:1.5px solid #aab0b5;box-shadow:inset 6px 0 0 rgba(255,255,255,.45)}
+.cb-zuc .zf b{position:absolute;left:8%;right:8%;top:7%;background:#fff;border-radius:3px;font:800 calc(var(--u)*6.5)/1.6 system-ui,sans-serif;color:#333;text-align:center}
+.cb-zuc .zl,.cb-zuc .zr{width:calc(var(--u)*64);transform-origin:0 50%;transform:rotateY(90deg);
+  background:linear-gradient(180deg,rgba(220,226,230,.65) 0 32%,#f4f1e8 32% 100%);border:1.5px solid #aab0b5}
+.cb-zuc .zr{left:100%;right:auto}
+.cb-zuc .zt{height:calc(var(--u)*64);transform-origin:50% 0;transform:rotateX(-90deg);background:#c9d0d5;border:1.5px solid #8f969c}
+.cb-zuc.cb-sel{filter:drop-shadow(0 0 6px #ffe36b)}
 .cb-mac .cb-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
 .cb-porta{position:absolute;inset:0;transform-origin:7.5% 50%;transition:transform .9s cubic-bezier(.5,.05,.25,1);transform-style:preserve-3d;cursor:pointer}
 .cb-porta.cb-su{inset:auto;left:0;right:0;top:0;height:56.18%}.cb-porta.cb-giu{inset:auto;left:0;right:0;bottom:0;height:43.82%}
 .cb-aperta-su .cb-su,.cb-aperta-giu .cb-giu{transform:rotateY(-112deg)}
 .cb-porta::after{content:'';position:absolute;inset:4% 25% 3% 7%;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);opacity:0;transition:opacity .9s}
 .cb-aperta-su .cb-su::after,.cb-aperta-giu .cb-giu::after{opacity:1}
-.cb-interno{position:absolute;inset:0}
+.cb-interno{position:absolute;inset:0;transform-style:preserve-3d}
 .cb-aletta{position:absolute;left:11%;top:28.2%;width:59%;height:27.3%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.05,.25,1);cursor:pointer}
 .cb-aletta-ap .cb-aletta{transform:rotateY(-118deg)}
 .cb-faccia{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
@@ -317,59 +323,90 @@ const CSS = `
 .cb-on .cb-led{fill:#2ecc71}
 .cb-luce,.cb-buio{transition:opacity .6s}
 .cb-on .cb-luce{opacity:.9}.cb-on .cb-buio{opacity:0}
-.cb-fum{position:absolute;left:50%;bottom:8px;transform:translateX(-50%);z-index:4;background:rgba(20,30,28,.88);color:#fff;
+.cb-fum{position:absolute;left:50%;bottom:14px;transform:translateX(-50%);z-index:4;background:rgba(20,30,28,.88);color:#fff;
   padding:10px 16px;border-radius:16px;font-size:15px;font-weight:600;box-shadow:0 6px 20px rgba(0,0,0,.3);white-space:nowrap;transition:opacity .25s}
-.cb-bar{position:relative;z-index:3;display:flex;gap:8px;justify-content:center;padding:8px 12px max(12px,env(safe-area-inset-bottom))}
+.cb-bar{position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 12px max(12px,env(safe-area-inset-bottom))}
 .cb-b{border:0;border-radius:14px;padding:11px 16px;font-size:15px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3f8a72,#2f6d5a);box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .cb-b.cb-sec{background:linear-gradient(135deg,#6b7177,#4b5056)}
+.cb-b{padding:10px 13px;font-size:14px}.cb-b.cb-fatto{background:linear-gradient(135deg,#b98b3e,#8a6426)}.cb-b:disabled{opacity:.4}
 `;
 
 export function startColibri({ onClose } = {}) {
   if (!document.getElementById('cb-css')) { const st = document.createElement('style'); st.id = 'cb-css'; st.textContent = CSS; document.head.append(st); }
   const root = document.createElement('div'); root.className = 'cb-root';
   root.innerHTML = `
-    <div class="cb-hud"><button class="cb-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Prova della macchina · tocca lo sportello</small></div></div>
+    <div class="cb-hud"><button class="cb-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small></small></div></div>
     <div class="cb-scena"><div class="cb-mac">
+      <div class="cb-lato cb-lato-sx"></div><div class="cb-lato cb-lato-dx"></div>
       <div class="cb-interno">${internoSVG()}</div>
+      <div class="cb-zuc" data-pezzo="Dispenser dello zucchero"><div class="zl"></div><div class="zr"></div><div class="zt"></div><div class="zf"><b>ZUCCHERO</b></div></div>
       <div class="cb-aletta"><div class="cb-faccia">${alettaSVG()}</div><div class="cb-faccia cb-retro" style="background:#7f878e;border-radius:6px"></div></div>
       <div class="cb-porta cb-su" data-p="su"><div class="cb-faccia">${sportelloSVG('0 0 400 618')}</div><div class="cb-faccia cb-retro">${retroSVG('0 0 400 618')}</div></div>
       <div class="cb-porta cb-giu" data-p="giu"><div class="cb-faccia">${sportelloSVG('0 618 400 482')}</div><div class="cb-faccia cb-retro">${retroSVG('0 618 400 482')}</div></div>
-      <div class="cb-fum" style="opacity:0"></div>
-    </div></div>
-    <div class="cb-bar"><button class="cb-b cb-sec cb-chiudi" style="display:none">🚪 Chiudi sportello</button><button class="cb-b cb-azione">🔑 Apri lo sportello</button></div>`;
+    </div><div class="cb-fum" style="opacity:0"></div></div>
+    <div class="cb-bar"></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
-  const mac = root.querySelector('.cb-mac'), fum = root.querySelector('.cb-fum');
-  const azione = root.querySelector('.cb-azione'), chiudi = root.querySelector('.cb-chiudi'), sub = root.querySelector('.cb-hud small');
-  // Kamy: lo sportello si apre in due pezzi: sopra (fino al cassetto) e sotto, a parte.
+  const mac = root.querySelector('.cb-mac'), scena = root.querySelector('.cb-scena'), fum = root.querySelector('.cb-fum');
+  const bar = root.querySelector('.cb-bar'), sub = root.querySelector('.cb-hud small');
+  // Kamy: le chiavi sono tutte su un mazzo, si apre nell'ordine che vuoi (di solito: sotto, sopra, chiavetta, zucchero).
+  // Lo sportello è in due pezzi: sopra (fino al cassetto) e sotto. L'aletta dello zucchero si apre verso sinistra.
   const ap = { su: false, giu: false, aletta: false };
-  let corrente = false, tFum = 0;
+  let corrente = false, tFum = 0, giro = 0;
   const aperta = () => ap.su || ap.giu;
 
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
   function dici(t) { fum.textContent = t; fum.style.opacity = 1; clearTimeout(tFum); tFum = setTimeout(() => (fum.style.opacity = 0), 2200); }
+  const unita = () => mac.style.setProperty('--u', mac.clientWidth / 400 + 'px');
+  new ResizeObserver(unita).observe(mac); unita();
+  const gira = (g) => { giro = Math.max(-42, Math.min(42, g)); mac.style.setProperty('--giro', giro + 'deg'); };
+
+  function bottone(testo, fatto, fn, ok = true) { const b = document.createElement('button'); b.className = 'cb-b' + (fatto ? ' cb-fatto' : ''); b.textContent = testo; b.disabled = !ok; b.onclick = fn; return b; }
   function aggiorna() {
     mac.classList.toggle('cb-aperta-su', ap.su); mac.classList.toggle('cb-aperta-giu', ap.giu); mac.classList.toggle('cb-aletta-ap', ap.aletta); mac.classList.toggle('cb-on', corrente);
-    chiudi.style.display = aperta() ? '' : 'none';
-    let a = null;
-    if (!ap.su) a = '🔑 Apri sopra'; else if (!corrente) a = '🔌 Inserisci la chiavetta'; else if (!ap.aletta) a = '⬅️ Apri l\'aletta'; else if (!ap.giu) a = '⬇️ Apri sotto';
-    azione.style.display = a ? '' : 'none'; if (a) azione.textContent = a;
-    sub.textContent = !aperta() ? 'Prova della macchina · tocca lo sportello' : !ap.su ? 'Aperto sotto: cassetto, secchio e fondi' : corrente ? 'Corrente accesa · tocca i pezzi per vederne il nome' : 'Senza chiavetta la macchina non ha corrente';
+    bar.replaceChildren(
+      bottone(ap.giu ? '⬇️ Chiudi sotto' : '⬇️ Apri sotto', ap.giu, () => cambia('giu')),
+      bottone(ap.su ? '⬆️ Chiudi sopra' : '⬆️ Apri sopra', ap.su, () => cambia('su')),
+      bottone(corrente ? '🔌 Togli chiavetta' : '🔌 Chiavetta', corrente, () => (corrente ? togliChiavetta() : chiavetta()), ap.su),
+      bottone(ap.aletta ? '🍬 Chiudi zucchero' : '🍬 Apri zucchero', ap.aletta, () => cambia('aletta'), ap.su),
+      ...(giro ? [bottone('⟲ Di fronte', false, () => gira(0))] : []),
+    );
+    sub.textContent = !aperta() ? 'Trascina per girare la macchina · tocca gli sportelli' : !ap.su ? 'Aperto sotto: cassetto, secchio e fondi' : corrente ? 'Corrente accesa · tocca i pezzi per il nome' : 'Senza chiavetta la macchina non ha corrente';
   }
-  function apri(quale = 'su') { if (ap[quale] || (quale === 'aletta' && !ap.su)) return; ap[quale] = true; vibra(20); aggiorna(); if (quale === 'su' && !corrente) setTimeout(() => dici('Sportello aperto: niente corrente'), 700); }
-  function chiudiPorta() { ap.su = ap.giu = ap.aletta = false; corrente = false; vibra(20); aggiorna(); }
+  function cambia(quale) {
+    if (quale === 'aletta' && !ap.su) return;
+    ap[quale] = !ap[quale];
+    if (quale === 'su' && !ap.su) { ap.aletta = false; corrente = false; } // chiudendo sopra si chiude l'aletta e si toglie la chiavetta
+    vibra(20); aggiorna();
+    if (quale === 'su' && ap.su && !corrente) setTimeout(() => dici('Sportello aperto: niente corrente'), 700);
+  }
+  function apri(quale = 'su') { if (!ap[quale]) cambia(quale); }
+  function chiudiTutto() { ap.su = ap.giu = ap.aletta = false; corrente = false; vibra(20); aggiorna(); }
   function chiavetta() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
+  function togliChiavetta() { corrente = false; vibra(15); aggiorna(); }
+
+  // finto 3D: trascini col dito e la macchina gira (per vedere lo zucchero di lato, i fianchi...)
+  let x0 = null, g0 = 0, trascinato = false;
+  scena.addEventListener('pointerdown', (e) => { x0 = e.clientX; g0 = giro; trascinato = false; });
+  scena.addEventListener('pointermove', (e) => {
+    if (x0 === null) return; const dx = e.clientX - x0;
+    if (!trascinato && Math.abs(dx) > 10) { trascinato = true; mac.classList.add('cb-trascino'); }
+    if (trascinato) gira(g0 + dx * 0.35);
+  });
+  const fine = () => { if (x0 === null) return; x0 = null; mac.classList.remove('cb-trascino'); if (trascinato) aggiorna(); };
+  scena.addEventListener('pointerup', fine); scena.addEventListener('pointercancel', fine);
+  scena.addEventListener('click', (e) => { if (trascinato) { e.stopPropagation(); e.preventDefault(); trascinato = false; } }, true);
 
   root.querySelectorAll('.cb-porta').forEach((d) => d.addEventListener('click', () => apri(d.dataset.p)));
-  azione.onclick = () => (!ap.su ? apri('su') : !corrente ? chiavetta() : !ap.aletta ? apri('aletta') : apri('giu'));
   root.querySelector('.cb-aletta').addEventListener('click', () => apri('aletta'));
-  chiudi.onclick = chiudiPorta;
+  const seleziona = (el) => { root.querySelectorAll('.cb-sel').forEach((x) => x.classList.remove('cb-sel')); el.classList.add('cb-sel'); };
+  root.querySelector('.cb-zuc').addEventListener('click', (e) => { const z = e.currentTarget; seleziona(z); dici(z.dataset.pezzo + (giro ? '' : ' · gira la macchina per vederlo di lato')); });
   root.querySelector('.cb-interno').addEventListener('click', (e) => {
     const p = e.target.closest('.cb-pezzo'); if (!p || !aperta()) return;
-    root.querySelectorAll('.cb-sel').forEach((x) => x.classList.remove('cb-sel')); p.classList.add('cb-sel');
+    seleziona(p);
     if (p.classList.contains('cb-presa')) return chiavetta();
     dici(p.dataset.pezzo + (corrente ? '' : ' · prima la chiavetta!'));
   });
   root.querySelector('.cb-x').onclick = () => { root.remove(); document.body.style.overflow = ''; onClose?.(); };
   aggiorna();
-  return { root, apri, chiavetta, chiudi: chiudiPorta };
+  return { root, apri, chiavetta, chiudi: chiudiTutto, gira };
 }
