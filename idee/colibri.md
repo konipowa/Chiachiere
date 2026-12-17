@@ -67,6 +67,15 @@ imbuto della polvere, cassetto raccogli-polvere, imbuto dell'acqua, convogliator
 Per togliere la girante si blocca il disco sull'albero con un dito.
 I pezzi della polvere vanno rimessi ben asciutti. Dopo il rimontaggio si fa il lavaggio mixer a sportello chiuso.
 
+Kamy, dettaglio del pezzo nero/marrone (17 dic 2026): è attaccato a un tubicino più grosso sotto.
+Va tirato su da quell'incastro e poi sfilato verso di te, perché sopra ci passa dentro il tubicino fino della polvere.
+Movimento: prima SU, poi VERSO DI TE.
+Kamy propone: far vedere l'immagine del mixer che si stacca, poi lo pulisci col pennellino.
+
+Gesti sul telefono (proposta di Claude):
+- Staccare: scorri il dito in su (si sgancia, "clack"), poi in giù verso di te (si sfila). Se sbagli ordine, resta incastrato.
+- Pulire: strofini col dito come un pennellino sopra le macchie di polvere, che spariscono piano (tipo gratta e vinci).
+
 Come diventa gioco:
 - I pezzi si smontano in ordine, uno alla volta, trascinandoli sul banco.
 - Ogni pezzo ha il suo modo: girare la rotellina, tirare, staccare il tubo.
