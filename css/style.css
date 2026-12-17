@@ -3685,3 +3685,56 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .tv-alc ~ .tv-over .tv-card, .tv-alc .tv-card { background: linear-gradient(180deg, #f6e9c8, #e8d3a2); color: #3a2416; border: 3px solid #8a5a2b; font-family: Georgia, serif; }
 .tv-alc .tv-card p { color: #5a3d22; }
 .tv-alc::after { display: none; }
+
+/* ⛏️ Friend Founder — skin «Caccia al tesoro sul Carso» */
+.ff-root.ff-carso { background: var(--paesaggio) center top / cover no-repeat, #6c8a44; }
+.ff-carso::before { display: none; }
+.ff-carso .ff-title b { color: #3a2412; text-shadow: 0 1px 0 rgba(255,255,255,.7); font-family: Georgia, serif; }
+.ff-carso .ff-title small { color: #5a3e2a; }
+.ff-carso .ff-b, .ff-carso .ff-time, .ff-carso .ff-tool { background: linear-gradient(180deg, #9a6a3e, #6b4426); color: #fff3d6; border: 2px solid #4a2e18; box-shadow: inset 0 1px 0 rgba(255,255,255,.3), 0 3px 0 #3a2412; text-shadow: 0 1px 0 rgba(0,0,0,.4); }
+.ff-carso .ff-tool:disabled { opacity: .5; }
+.ff-carso .ff-who { background: linear-gradient(180deg, #f8eccd, #ecd9ae); border: 2px solid #b8925a; box-shadow: 0 3px 0 #8a6a3a; }
+.ff-carso .ff-who-t b { color: #3a2412; }
+.ff-carso .ff-prog i { background: rgba(90,62,42,.2); } .ff-carso .ff-prog i.on { background: linear-gradient(90deg, #ffd23f, #e9a91a); box-shadow: 0 0 4px #ffd23f; }
+.ff-carso .ff-modo { background: rgba(74,46,24,.55); }
+.ff-carso .ff-modo-b { color: #f3e0bd; }
+.ff-carso .ff-modo-b.on { background: linear-gradient(180deg, #f8eccd, #e6cf9e); color: #3a2412; }
+.ff-carso .ff-card { background: linear-gradient(180deg, #f8eccd, #ecd9ae); border: 3px solid #8a6a3a; }
+.ff-carso .ff-card h2 { color: #3a2412; } .ff-carso .ff-card p { color: #5a3e2a; }
+
+/* il campo: terra scura sotto, muretto a secco tutto intorno */
+.ff-carso .ff-board { --mw: calc(var(--cs) * .12); background: #4a3220; border: 9px solid transparent; border-image: var(--muro) 12 round; padding: 0; box-shadow: 0 10px 24px rgba(0,0,0,.35); border-radius: 0; gap: 0; }
+.ff-carso .ff-c { background-color: var(--z); background-size: 64px 64px; border-radius: 0 !important;
+  box-shadow: inset 0 2px 0 rgba(255,255,255,.22), inset 0 calc(var(--cs) * -.07) 0 rgba(70,40,15,.45), inset 0 0 0 1px rgba(40,25,10,.22); transition: filter .3s; }
+.ff-carso .ff-c::before { content: ''; position: absolute; inset: 0; pointer-events: none; background: radial-gradient(ellipse at 40% 25%, rgba(255,255,230,.22), transparent 60%); }
+/* muretti a secco sui confini tra i campi: metà muro per casella, così combaciano */
+.ff-carso .ff-c::after { content: ''; position: absolute; inset: calc(var(--mw) * -.5); pointer-events: none; z-index: 2; border-style: solid; border-color: transparent;
+  border-width: calc(var(--bt) * var(--mw)) calc(var(--br) * var(--mw)) calc(var(--bb) * var(--mw)) calc(var(--bl) * var(--mw)); border-image: var(--muro) 12 round; filter: drop-shadow(0 2px 1px rgba(0,0,0,.35)); }
+.ff-carso .ff-c.auto { filter: saturate(.7) brightness(.8); }
+.ff-carso .ff-c.err::before { background: radial-gradient(circle, rgba(160,30,20,.35), rgba(160,30,20,.15)); }
+.ff-carso .ff-c.wrong { animation: none; }
+/* sasso (segno) */
+.ca-sasso { position: relative; z-index: 1; width: calc(var(--cs) * .38); height: calc(var(--cs) * .27); border-radius: 52% 48% 44% 46%; background: radial-gradient(circle at 34% 28%, #fbfaf4, #c9c4b6 50%, #8a8578); box-shadow: 0 calc(var(--cs) * .05) 2px rgba(0,0,0,.4); pointer-events: none; animation: ca-sasso .25s cubic-bezier(.3,1.6,.5,1); }
+@keyframes ca-sasso { from { transform: translateY(-60%) scale(1.3); opacity: 0; } }
+.ff-c.auto .ca-sasso { width: calc(var(--cs) * .26); height: calc(var(--cs) * .18); opacity: .75; }
+.ff-c.auto.sweep .ca-sasso { animation: ca-sasso .3s var(--d, 0ms) both; }
+.ff-xi.ca-sasso { --cs: 60px; width: 22px; height: 16px; }
+/* picchetto di legno col nastro rosso (il «forse» di Andrea) */
+.ca-picchetto { position: relative; z-index: 1; width: calc(var(--cs) * .1); height: calc(var(--cs) * .58); background: linear-gradient(90deg, #c9935a, #8a5a2e); clip-path: polygon(0 0, 100% 0, 100% 82%, 50% 100%, 0 82%); filter: drop-shadow(0 2px 1px rgba(0,0,0,.4)); pointer-events: none; transform-origin: 50% 100%; animation: ca-pianta .3s cubic-bezier(.3,1.6,.5,1); }
+.ca-picchetto::after { content: ''; position: absolute; left: 100%; top: 6%; width: calc(var(--cs) * .26); height: calc(var(--cs) * .16); background: linear-gradient(180deg, #ff4d3a, #c9241a); clip-path: polygon(0 0, 100% 30%, 70% 55%, 100% 100%, 0 80%); }
+.ff-c .ca-picchetto { clip-path: none; border-radius: 2px 2px 40% 40%; }
+@keyframes ca-pianta { from { transform: translateY(-50%) rotate(-12deg); opacity: 0; } }
+.ff-xi.ca-picchetto { --cs: 40px; width: 4px; height: 22px; clip-path: none; margin-right: 10px; }
+/* buca scavata con il tesoro (l'amico) dentro */
+.ca-buca { position: relative; z-index: 1; width: 86%; height: 86%; border-radius: 46% 50% 44% 48%; display: grid; place-items: center; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 55%, #2a1a0e 0 40%, #4a2e18 62%, #7a5232 78%, #9a6e42 88%, transparent 92%); box-shadow: inset 0 calc(var(--cs) * .08) calc(var(--cs) * .1) rgba(0,0,0,.6); animation: ca-scava .35s cubic-bezier(.3,1.5,.5,1); }
+@keyframes ca-scava { from { transform: scale(.2); } }
+.ca-buca .ff-face { width: 66% !important; height: 66% !important; position: relative; z-index: 1; box-shadow: 0 0 0 calc(var(--cs) * .045) #ffd23f, 0 0 calc(var(--cs) * .2) rgba(255,200,60,.8) !important; }
+.ca-forziere { position: absolute; inset: 14%; border-radius: 50%; background: radial-gradient(circle, rgba(255,220,90,.7), rgba(255,180,40,0) 70%); animation: ca-luce 1.6s ease-in-out infinite; }
+@keyframes ca-luce { 50% { opacity: .5; transform: scale(1.15); } }
+.ca-buca.vuota { width: 70%; height: 70%; }
+.ca-vipera { font-size: calc(var(--cs) * .62); line-height: 1; position: relative; z-index: 3; filter: drop-shadow(0 3px 3px rgba(0,0,0,.4)); }
+.ca-zolla { position: absolute; left: 50%; top: 50%; width: calc(var(--cs) * .13); height: calc(var(--cs) * .1); margin: calc(var(--cs) * -.05); border-radius: 40% 55% 45% 50%; background: radial-gradient(circle at 35% 30%, #8a5a32, #4a2e18); z-index: 4; pointer-events: none; animation: ca-zolla .7s ease-out forwards; }
+@keyframes ca-zolla { 0% { transform: rotate(var(--a)) translateY(0) scale(1); } 60% { transform: rotate(var(--a)) translateY(calc(var(--cs) * -.85 * var(--d))) scale(1); opacity: 1; } 100% { transform: rotate(var(--a)) translateY(calc(var(--cs) * -.6 * var(--d))) scale(.6); opacity: 0; } }
+.ff-carso .ff-spark { text-shadow: 0 0 6px #ffd23f; font-size: calc(var(--cs) * .32); }
+.ff-carso .ff-anello { border-color: #ffd23f; }
