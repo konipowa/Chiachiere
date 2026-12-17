@@ -31,6 +31,17 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
   - Kamy: i tubi attaccati sotto il mixer portano la bevanda, dopo il mixer, fino all'ugello (dove esce nel bicchiere).
   - dietro una pannello: la scheda elettronica (per i guasti seri).
 
+## A pezzi: prima versione e aggiornamenti (Kamy, 17 dic 2026)
+Prima versione (solo la Colibrì, fatta bene):
+- magazzino e furgone, giro di pochi clienti, tempo totale;
+- la Colibrì aperta: chiavetta, polveri, mixer, cassetto, secchio, fondi, incasso;
+- guasti di tutti i giorni + regola d'oro (salti = raddoppia la volta dopo);
+- classifica tra colleghi.
+Aggiornamenti dopo:
+- macchine più grandi (dispenser più grandi, più consumo, una polvere a scelta);
+- polveri secondarie e richieste dei clienti; taccuino del caricatore;
+- macchine snack; tecnici e guasti seri; distrazioni ed eventi.
+
 ## REGOLA D'ORO (Kamy, 17 dic 2026): niente è obbligatorio
 - Il gioco NON è punitivo: puoi saltare qualsiasi cosa. Puoi anche aprire la macchina, chiuderla e andartene.
 - Ma quello che salti lo ritrovi la volta dopo **moltiplicato per 2**, in base ai consumi del cliente:
