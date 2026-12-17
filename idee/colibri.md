@@ -65,6 +65,12 @@ Seri (diagnosi giusta, poi il tecnico; più avanti si sbloccano le riparazioni):
 - Caldaia → tutto esce freddo / errore temperatura.
 - Componenti: pompa, elettrovalvole, motore del macinino.
 
+## La chiavetta (Kamy, 17 dic 2026)
+- Con lo sportello aperto la macchina non ha corrente: va inserita la chiavetta per darle corrente.
+- Senza chiavetta non si fanno né i lavaggi né le prove (mixer, erogazione).
+- Nel gioco: è un gesto da fare davvero (tocchi la chiavetta e la infili). Se te ne dimentichi,
+  le prove non partono e perdi secondi. Chi fa il mestiere lo fa in automatico: è un bel dettaglio vero.
+
 ## Diagnosi con le bevande di prova
 Nel minuto fai una o due bevande di prova e ragioni:
 - Caffè liscio ok, cappuccino no → latte o mixer.
