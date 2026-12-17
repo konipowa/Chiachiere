@@ -52,6 +52,6 @@ Dal 13 al 15 dicembre due sessioni di Claude hanno pubblicato in parallelo: i pu
 Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubblica.sh ora si ferma da solo se trova lavoro nuovo online.
 
 ## 🎰 Slot dei regali — regole di Kamy (15 dic 2026)
-- Una sola estrazione di slot al giorno (mai due nello stesso giorno).
+- Si possono fare più slot nello stesso giorno, ma chi ha già vinto quel giorno non viene riestratto.
 - skin_estrai esclude da sola chi ha già vinto una slot oggi; non si escludono i vincitori dei giorni prima.
 - Chiamarla sempre coi nomi: skin_estrai(p_skin => ..., p_nome => ..., p_ico => ..., p_n => 3, p_prova => false, p_escludi => '{}'::text[]).

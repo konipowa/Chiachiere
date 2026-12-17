@@ -3767,3 +3767,19 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .vt-off .vt-card { background: linear-gradient(180deg, #f3ede2, #e2d6bf); border: 3px solid #4a3220; }
 .vt-vespa { position: fixed; bottom: 18%; left: -80px; font-size: 64px; z-index: 110; pointer-events: none; animation: vt-vespa 2.4s cubic-bezier(.5,0,.6,1) forwards; transform: scaleX(-1); }
 @keyframes vt-vespa { 20% { transform: scaleX(-1) translateY(-6px) rotate(-4deg); } to { left: calc(100% + 80px); transform: scaleX(-1); } }
+/* 🌊 Grotta: pacchetto «Il Timavo» */
+.gr-ov { overflow-y: auto; }
+.gr-char.chiuso { border-style: dashed; border-color: #3a6a7a; background: linear-gradient(135deg, #10202a, #1a1028); opacity: .9; }
+.gr-char.chiuso b { color: #7ff0ff; }
+.gr-lucch { width: 64px; height: 75px; flex-shrink: 0; display: grid !important; place-items: center; font-size: 30px; background: #12303a; border-radius: 4px; }
+.gr-ov { justify-content: safe center; }
+.sh-prev-pack { position: relative; overflow: hidden; background: linear-gradient(180deg, #10202a, #1a3a4a 60%, #0c1820); display: grid; place-items: center; }
+.sh-prev-pack .pk-acqua { position: absolute; inset: 55% 0 0; background: repeating-linear-gradient(90deg, rgba(127,220,255,.18) 0 18px, transparent 18px 36px); animation: pk-onda 3s linear infinite; }
+@keyframes pk-onda { to { background-position: 36px 0; } }
+.sh-prev-pack .pk-pg { position: absolute; bottom: 30%; font-size: 2.2rem; filter: drop-shadow(0 4px 8px rgba(0,0,0,.5)); animation: off-gal 3s ease-in-out infinite; }
+.sh-prev-pack .pk-pg.a { left: 22%; } .sh-prev-pack .pk-pg.b { right: 22%; animation-delay: -1.5s; }
+.sh-prev-pack .pk-tit { position: absolute; top: 14%; font-family: 'Press Start 2P', monospace; font-size: 11px; color: #7ff0ff; letter-spacing: 2px; text-shadow: 0 2px 0 #000; }
+.sh-prev-pack .pk-demo { position: absolute; bottom: 8%; font-size: 10px; font-weight: 800; color: #10202a; background: #ffd23f; border-radius: 99px; padding: 2px 8px; }
+.sh-prev.big.sh-prev-pack .pk-pg { font-size: 3.6rem; } .sh-prev.big.sh-prev-pack .pk-tit { font-size: 16px; }
+.sh-prev-pack:not(.big) .pk-tit { display: none; }
+.sh-tabs { grid-template-columns: repeat(6, 1fr); } .sh-tab { font-size: .72rem; padding-left: 0; padding-right: 0; }

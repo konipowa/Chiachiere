@@ -1,7 +1,7 @@
 // 🔫 Grotta dei Proiettili: roguelike sparatutto dall'alto in pixel art.
 // Piani generati a caso (stanze di combattimento, tesoro, negozio, boss), schivata con capriola,
 // 3 personaggi con abilità diverse, tante armi e oggetti. Si scende finché si sopravvive.
-import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=210';
+import { txt, spr, beep, noise, audio, loadFont } from './retro/core.js?v=211';
 
 const T = 16, RW = 15, RH = 11, TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a), ri = (a, b) => Math.floor(rnd(a, b + 1)), pick = (a) => a[Math.floor(Math.random() * a.length)];
@@ -24,7 +24,22 @@ const CHARS = {
     f: [['...........', '...sssss...', '..sssssss..', '..ssksskss.', '..sssssss..', '...bbbbb...', '..sbbbbbs..', 'sssaaaaasss', 'ss.aagaa.ss', 's..aaaaa..s', '...ppppp...', '...pp.pp...', '...pp.pp...', '..oo...oo..'],
       ['...........', '...sssss...', '..sssssss..', '..ssksskss.', '..sssssss..', '...bbbbb...', '..sbbbbbs..', 'sssaaaaasss', 'ss.aagaa.ss', 's..aaaaa..s', '...ppppp...', '..pp...pp..', '..pp....p..', '.oo.....oo.']] },
 };
+// 🌊 pacchetto «Il Timavo» (Kamy, 17 dic 2026): due personaggi, tre armi, il piano del fiume sotterraneo, il gambero cieco e il Proteo gigante
+Object.assign(CHARS, {
+  speleologa: { pack: true, name: 'La Speleologa', hp: 6, armor: 0, speed: 1.2, ability: 'Lanterna', abDesc: 'Un lampo di luce che stordisce i nemici vicini per 3 secondi', passive: 'Vede i tesori sulla mappa e porta più luce', cd: 600, ico: '🔦',
+    pal: { k: K, y: '#ffd23f', l: '#fff6a0', s: '#f2c49a', o: '#e8742a', d: '#8a3a10', p: '#5a3a28', b: '#2a1a10', h: '#6a3a1a' },
+    f: [['....yyyy....', '...yyyyly...', '..yyyyyyyy..', '...hsskss...', '...hsssss...', '....ssss....', '..ooooooo...', '.sodooodos..', '.sooooooos..', '..ooddooo...', '...ppppp....', '...pp.pp....', '...pp.pp....', '..bb...bb...'],
+      ['....yyyy....', '...yyyyly...', '..yyyyyyyy..', '...hsskss...', '...hsssss...', '....ssss....', '..ooooooo...', '.sodooodos..', '.sooooooos..', '..ooddooo...', '...ppppp....', '..pp...pp...', '..pp....p...', '.bb.....bb..']] },
+  palombaro: { pack: true, name: 'Il Palombaro', hp: 8, armor: 0, speed: 0.95, ability: 'Bolla', abDesc: 'Si chiude in una bolla che assorbe tutti i colpi per 5 secondi', passive: 'Un cuore in più, ma più lento', cd: 780, ico: '🫧',
+    pal: { k: K, c: '#c87a3a', C: '#8a4a1a', g: '#7ff0ff', w: '#e8f4ff', u: '#4a5a6a', U: '#33404c', y: '#ffd23f', b: '#2a2a2a' },
+    f: [['...cccccc...', '..cCggggCc..', '..cgwggggc..', '..cggkgkgc..', '..cCggggCc..', '...cccccc...', '..uuyuuyuu..', '.uuuuuuuuuu.', '.uUuuuuuuUu.', '..uuuuuuuu..', '...uuuuuu...', '...uu..uu...', '...uu..uu...', '..bbb..bbb..'],
+      ['...cccccc...', '..cCggggCc..', '..cgwggggc..', '..cggkgkgc..', '..cCggggCc..', '...cccccc...', '..uuyuuyuu..', '.uuuuuuuuuu.', '.uUuuuuuuUu.', '..uuuuuuuu..', '...uuuuuu...', '..uu....uu..', '..uu.....u..', '.bbb....bbb.']] },
+});
 const E = {
+  gambero: { hp: 10, sp: 0.5, r: 5, shoot: 0, pat: 'cieco', coin: 0.45, pack: true, pal: { w: '#f2e8e8', p: '#e8a8b4', k: K },
+    f: [['k.........k.', '.w.......w..', '..wwwppwwwp.', '.wpwwwwwwwpp', '..wwwppwwww.', '.w.w.w.w.w..'], ['k.........k.', '.w.......w..', '..wwwppwwwp.', '.wpwwwwwwwpp', '..wwwppwwww.', '..w.w.w.w.w.']] },
+  manichino: { hp: 40, sp: 0, r: 6, shoot: 0, pat: 'fermo', coin: 0, pal: { s: '#d8b060', d: '#a07830', k: K, r: '#c0392b' },
+    f: [['...ssss...', '..sskkss..', '..ssssss..', '...srrs...', 'dddssssddd', '...ssss...', '...ssss...', '....dd....', '....dd....', '...dddd...']] },
   granchio: { hp: 14, sp: 0.45, r: 6, shoot: 110, pat: 'spread3', coin: 0.5, pal: { r: '#e8503a', d: '#a02a1a', k: K, w: '#fff' },
     f: [['r..........r', 'rr........rr', '.r.w....w.r.', '..rkrrrrkr..', '.rrrrrrrrrr.', 'rrddrrrrddrr', '.r.r....r.r.', 'r..r....r..r'], ['.r........r.', 'rr........rr', 'r..w....w..r', '..rkrrrrkr..', '.rrrrrrrrrr.', 'rrddrrrrddrr', 'r..r....r..r', '..r......r..']] },
   pipistrello: { hp: 8, sp: 1.0, r: 5, shoot: 0, pat: 'dive', coin: 0.3, pal: { p: '#7a4ac0', d: '#4a2a80', r: '#ff5f7a' },
@@ -48,6 +63,9 @@ const BOSSES = [
   { id: 'guardiano', name: 'IL GUARDIANO', hp: 400, sp: 0.35, scale: 3, enemy: 'torretta', pal: { g: '#8a8a9a', d: '#5a5a6a', r: '#3fd0ff', k: K },
     f: [['...gggggg...', '..gggggggg..', '..grrggrrg..', '..gggggggg..', 'dgggggggggd.', 'gggddddddggg', 'gg.gggggg.gg', 'gg.gggggg.gg', '...gg..gg...', '..ddd..ddd..']] },
 ];
+const PROTEO = { id: 'proteo', name: 'IL PROTEO GIGANTE', hp: 380, sp: 0.4, scale: 3, enemy: 'gambero', pack: true, pal: { p: '#f6c8c0', d: '#d89088', r: '#ff4d6d', k: K },
+  f: [['r.r...............', '.rrppppppp........', 'rrpppppppppppp....', '.rppkpppppppppppp.', 'rrpppppppppppppppp', '.rrpppppppppppddd.', 'r.r.dd..dd..dd....', '....d...d...d.....']] };
+const FIUME = { name: 'IL FIUME SOTTERRANEO', floor: ['#1a2c3a', '#16263a'], wall: ['#2f5a6a', '#10202a'], pool: ['gambero', 'gambero', 'pipistrello', 'slime', 'fantasma'], acqua: true };
 const FLOORS = [
   { name: 'LA GROTTA', floor: ['#3a3048', '#342a40'], wall: ['#5a4a6a', '#2a2036'], pool: ['granchio', 'pipistrello', 'slime', 'bombetta'] },
   { name: 'LA MINIERA', floor: ['#4a3a2a', '#3e3022'], wall: ['#7a5a3a', '#3a2818'], pool: ['granchio', 'scheletro', 'torretta', 'bombetta', 'pipistrello'] },
@@ -63,6 +81,9 @@ const W8 = {
   balestra: { name: 'Balestra', clip: 1, max: 40, rate: 20, reload: 34, sp: 5.5, dmg: 24, pierce: true, col: '#e8d8b0', len: 9, bolt: true },
   stelle: { name: 'Cannone a stelle', clip: 16, max: 160, rate: 11, reload: 55, sp: 3, dmg: 5, homing: 0.12, col: '#ffe05a', len: 9, star: true },
   ventaglio: { name: 'Ventaglio', clip: 10, max: 100, rate: 22, reload: 60, sp: 3.5, dmg: 5, n: 3, spread: 0.26, col: '#6dff9a', len: 8 },
+  fiocina: { pack: true, name: 'Fiocina', clip: 3, max: 45, rate: 26, reload: 55, sp: 5.2, dmg: 16, pierce: true, harpoon: true, col: '#c8d8e8', len: 11 },
+  bora: { pack: true, name: 'Bora in bottiglia', clip: 14, max: 140, rate: 16, reload: 55, sp: 3.2, dmg: 2, n: 5, spread: 0.35, life: 24, wind: true, col: '#e8f8ff', len: 8 },
+  fionda: { pack: true, name: 'Fionda del Carso', clip: 6, max: 90, rate: 17, reload: 45, sp: 3.6, dmg: 8, bounce: 2, stone: true, col: '#b8b0a0', len: 7 },
 };
 const ITEMS = {
   polvere: { name: 'Polvere da sparo', desc: '+25% danni', ico: '💥' },
@@ -77,14 +98,16 @@ const ITEMS = {
 };
 const SPRC = {};
 const S = (key, rows, pal) => SPRC[key] || (SPRC[key] = spr(rows, pal));
+const GUN_PACK = { fiocina: ['c.........', 'cdddddddcc', 'dkd.....c.', '.k........'], bora: ['..ccc...', '.cwwwc..', 'dcwwwcdd', 'dkdcccc.', '.k......'], fionda: ['d...d', '.d.d.', '..d..', '..k..', '..k..'] };
 function gunSprite(id) {
   const w = W8[id], c = w.col;
+  if (GUN_PACK[id]) return S('gun-' + id, GUN_PACK[id], { d: '#6a4a2a', c, k: '#2a2a35', w: '#ffffff' });
   return S('gun-' + id, w.rocket ? ['.dddddddddd.', 'dccccccccccd', 'dkk.ddddd...', '.k.........'] : w.beam ? ['.dddddddd..', 'dddcccccccc', 'dkd.dddd...', '.k.........'] : w.n ? ['.dddddddd', 'dddddcccc', 'dkd......', '.k.......'] : w.bolt ? ['c.......c', '.ccccccc.', 'dddddddkk', 'c.......c'] : ['.ddddd.', 'dddddcc', 'dkd....', '.k.....'], { d: '#4a4a5a', c, k: '#2a2a35' });
 }
 
 /* ======================= SUONI ======================= */
 const sfx = {
-  shot: (id) => { const f = { pistola: 900, mitra: 1200, pompa: 300, laser: 1800, razzi: 200, bolle: 700, balestra: 500, stelle: 1400, ventaglio: 1000 }[id] || 900; if (id === 'pompa') noise(0.12, 0.05); beep(f, 0.05, id === 'laser' ? 'sawtooth' : 'square', 0.02, -f * 0.5); },
+  shot: (id) => { const f = { pistola: 900, mitra: 1200, pompa: 300, laser: 1800, razzi: 200, bolle: 700, balestra: 500, stelle: 1400, ventaglio: 1000, fiocina: 380, bora: 160, fionda: 620 }[id] || 900; if (id === 'bora') noise(0.18, 0.04); if (id === 'pompa') noise(0.12, 0.05); beep(f, 0.05, id === 'laser' ? 'sawtooth' : 'square', 0.02, -f * 0.5); },
   hit: () => beep(220, 0.04, 'square', 0.02, -80),
   kill: () => { noise(0.12, 0.05); beep(330, 0.08, 'square', 0.025, -200); },
   hurt: () => { noise(0.25, 0.1); beep(160, 0.3, 'sawtooth', 0.05, -100); },
@@ -147,7 +170,10 @@ function buildRoom(r) {
 }
 
 /* ======================= GIOCO ======================= */
-export async function startGrotta({ best = 0, onEnd, onClose }) {
+export async function startGrotta({ best = 0, onEnd, onClose, pacchetto = false, demo = false, onCompra = null }) {
+  const PACK = pacchetto || demo; // 🌊 con il pacchetto (o nella demo del negozio) ci sono i contenuti nuovi
+  const FL = PACK ? [...FLOORS, FIUME] : FLOORS, BS = PACK ? [...BOSSES, PROTEO] : BOSSES;
+  const armiOk = () => Object.keys(W8).filter((g) => PACK || !W8[g].pack);
   await loadFont();
   const root = document.createElement('div');
   root.className = 'gr-root';
@@ -180,14 +206,26 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     if (charId === 'pilota') G.p.guns.push(mkGun('mitra'));
     if (charId === 'fabbro') G.p.guns.push(mkGun('pompa'));
     if (charId === 'marinaio') G.p.guns.push(mkGun('bolle'));
+    if (charId === 'speleologa') G.p.guns.push(mkGun('fionda'));
+    if (charId === 'palombaro') G.p.guns.push(mkGun('fiocina'));
+    if (demo) { G.demo = true; ['fiocina', 'bora', 'fionda'].forEach((g) => { if (!G.p.guns.some((x) => x.id === g)) G.p.guns.push(mkGun(g)); }); G.p.gi = G.p.guns.findIndex((x) => x.id === (charId === 'speleologa' ? 'fionda' : 'fiocina')); return demoRoom(); }
     newFloor();
     hud();
   }
   function mkGun(id) { const w = W8[id]; return { id, clip: w.clip, ammo: w.max === Infinity ? Infinity : w.max, reload: 0 }; }
+  // 🎪 demo del negozio: una stanza sola, senza porte, con tre manichini da prendere a colpi; non si muore e non si fanno punti
+  function demoRoom() {
+    const r = { gx: 0, gy: 0, d: 0, type: 'start', doors: [false, false, false, false] };
+    r.tiles = buildRoom(r); r.cleared = true; r.visited = true; r.pickups = []; r.waves = 0;
+    G.floor = 1; G.theme = FIUME; G.map = { rooms: new Map([['0,0', r]]), list: [r], key: (x, y) => `${x},${y}`, level: 1 }; G.room = r; G.foes = [];
+    const p = G.p; p.x = ox + 7 * T + 8; p.y = oy + 7 * T + 8; G.demoT = 0;
+    G.msg = { t: 'DEMO', sub: 'prova le abilità e le armi nuove', life: 200 }; hud();
+  }
+  function bossDelPiano() { return BS[(G.floor - 1) % BS.length]; }
   function newFloor() {
     G.floor++;
     G.map = genFloor(G.floor);
-    G.theme = FLOORS[(G.floor - 1) % FLOORS.length];
+    G.theme = FL[(G.floor - 1) % FL.length];
     enterRoom(G.map.list[0], null);
     G.msg = { t: `PIANO ${G.floor}`, sub: G.theme.name, life: 150 };
   }
@@ -207,16 +245,16 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
       if (r.type === 'treasure') r.pickups.push({ k: 'chest', x: cx, y: cy, w: 'random' });
       if (r.type === 'shop') shopStock(r);
     }
-    if (!r.cleared) { r.wave = 0; r.spawnT = 40; if (r.type === 'boss') { r.spawnT = 90; G.msg = { t: BOSSES[(G.floor - 1) % 3].name, sub: 'il boss del piano', life: 120 }; sfx.boss(); } else sfx.door(); }
+    if (!r.cleared) { r.wave = 0; r.spawnT = 40; if (r.type === 'boss') { r.spawnT = 90; G.msg = { t: bossDelPiano().name, sub: 'il boss del piano', life: 120 }; sfx.boss(); } else sfx.door(); }
   }
   function shopStock(r) {
     const cx = ox + 7 * T + 8, y = oy + 4 * T + 8;
-    const goods = [{ k: 'heart', price: 12 }, { k: 'ammo', price: 15 }, { k: 'armor', price: 20 }, { k: 'item', it: pick(Object.keys(ITEMS)), price: 35 }, { k: 'gun', gun: pick(Object.keys(W8).filter((g) => g !== 'pistola')), price: 40 }];
+    const goods = [{ k: 'heart', price: 12 }, { k: 'ammo', price: 15 }, { k: 'armor', price: 20 }, { k: 'item', it: pick(Object.keys(ITEMS)), price: 35 }, { k: 'gun', gun: pick(armiOk().filter((g) => g !== 'pistola')), price: 40 }];
     goods.sort(() => Math.random() - 0.5).slice(0, 3).forEach((g, i) => r.pickups.push({ ...g, x: cx + (i - 1) * 40, y, shop: true, hold: 0 }));
   }
   function spawnWave(r) {
     const th = G.theme, n = r.type === 'boss' ? 0 : ri(3, 4 + Math.min(3, G.floor));
-    if (r.type === 'boss') { const B = BOSSES[(G.floor - 1) % 3], lvl = Math.floor((G.floor - 1) / 3); spawnFoe('boss', ox + 7 * T + 8, oy + 3 * T, B, lvl); return; }
+    if (r.type === 'boss') { const B = bossDelPiano(), lvl = Math.floor((G.floor - 1) / BS.length); spawnFoe('boss', ox + 7 * T + 8, oy + 3 * T, B, lvl); return; }
     for (let i = 0; i < n; i++) {
       let x, y, tries = 0;
       do { x = ri(2, RW - 3); y = ri(2, RH - 3); tries++; } while ((r.tiles[y][x] !== '.' || Math.hypot(ox + x * T + 8 - G.p.x, oy + y * T + 8 - G.p.y) < 70) && tries < 60);
@@ -265,6 +303,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
       G.bullets.push({ x: p.x + Math.cos(p.aim) * 10, y: p.y - 2 + Math.sin(p.aim) * 10, vx: Math.cos(a) * sp, vy: Math.sin(a) * sp, dmg: w.dmg * p.dmg, w, life: w.life || 120, bounce: (w.bounce || 0) + p.bounce, hits: new Set() });
     }
     sfx.shot(g.id); G.shake = Math.max(G.shake, w.rocket || n > 1 ? 2 : 0.6);
+    G.rumore = 50; G.rumoreX = p.x; G.rumoreY = p.y; // i ciechi del fiume sentono gli spari
     if (g.clip <= 0 && g.ammo !== 0) startReload();
   }
   function startReload() {
@@ -299,15 +338,21 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     }
     if (G.char === 'pilota') { G.slow = 240; }
     if (G.char === 'fabbro') { G.turrets.push({ x: p.x, y: p.y + 6, t: 480, fire: 0, aim: 0 }); }
+    if (G.char === 'speleologa') { // 🔦 lampo di luce: stordisce chi è vicino
+      G.lampo = 18; G.rings = [{ x: p.x, y: p.y, r: 4, l: 1, max: 100, luce: true }];
+      for (const f of G.foes) if (Math.hypot(f.x - p.x, f.y - p.y) < 100 + f.r) { f.stun = f.boss ? 70 : 180; burst(f.x, f.y - 8, 6, '#fff6a0', 1); }
+    }
+    if (G.char === 'palombaro') { p.bolla = 300; burst(p.x, p.y - 6, 18, '#7ff0ff', 1.6); } // 🫧 bolla che assorbe i colpi
   }
 
   /* ---------- nemici ---------- */
   function hurtFoe(f, dmg, silent) {
     if (f.dead || f.spawn > 0) return;
-    f.hp -= dmg; f.flash = 4;
+    f.hp -= dmg * (f.confuso > 0 ? 2 : 1); f.flash = 4;
     if (!silent) sfx.hit();
     if (f.hp > 0) return;
     f.dead = true; G.kills++; sfx.kill();
+    if (G.demo) { burst(f.x, f.y, 14, '#d8b060', 1.6); return; }
     burst(f.x, f.y, f.boss ? 60 : 14, f.boss ? '#ff6b8a' : '#ffffff', f.boss ? 3 : 1.6);
     const pts = f.boss ? 2000 : 10; G.score += pts;
     if (f.boss) {
@@ -339,8 +384,14 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     const p = G.p, d = Math.hypot(p.x - f.x, p.y - f.y), a = aimP(f);
     // spinte (onda d'urto)
     if (Math.abs(f.vx) + Math.abs(f.vy) > 0.05) { moveBody(f, f.vx * k, f.vy * k, f.r * 0.7, false, f.d?.ghost); f.vx *= 0.85; f.vy *= 0.85; }
+    if (f.stun > 0) { f.stun -= k; return; } // stordito dalla Lanterna
     if (f.boss) return bossAI(f, k, d, a);
     const D = f.d;
+    if (D.pat === 'fermo') return;
+    if (D.pat === 'cieco') { // 🦐 il gambero cieco non vede: corre verso dove ha sentito sparare, se no gira a caso
+      const ud = G.rumore > 0, ta = ud ? Math.atan2(G.rumoreY - f.y, G.rumoreX - f.x) : f.t * 0.02 + f.x;
+      const sp = ud ? D.sp * 2.4 : D.sp * 0.6; f.hitX = f.hitY = false; moveBody(f, Math.cos(ta) * sp * k, Math.sin(ta) * sp * k, f.r * 0.8); f.face = Math.cos(ta) < 0 ? -1 : 1; return;
+    }
     let mx = 0, my = 0;
     if (D.pat === 'dive') { // pipistrello: svolazza e si tuffa; dopo mezzo secondo addosso si ferma mezzo secondo
       if (f.rest > 0) { f.rest -= k; }
@@ -393,12 +444,26 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
       if (ph === 1 && f.t % 4 < k) { const sweep = Math.PI / 2 + Math.sin(f.t * 0.03) * 1.1; eShot(f.x, f.y + 10, sweep, 2.2, false, 1); }
       if (ph === 2 && f.t % Math.round(14 * fast) < k) eShot(ox + rnd(T * 1.5, (RW - 1.5) * T), oy + T, Math.PI / 2 + rnd(-0.1, 0.1), 1.3, true);
     }
+    if (B.id === 'proteo') { // 🦎 il Proteo è cieco: segue il rumore degli spari; se arriva e tu non ci sei, resta confuso e prende il doppio dei danni
+      if (f.confuso > 0) { f.confuso -= k; if (f.t % 30 < k) pop(f.x, f.y - 34, '?', '#7ff0ff'); }
+      else if (G.rumore > 0 && !f.caccia) { f.caccia = { x: G.rumoreX, y: G.rumoreY }; }
+      if (f.caccia && !(f.confuso > 0)) {
+        const ca = Math.atan2(f.caccia.y - f.y, f.caccia.x - f.x), cd = Math.hypot(f.caccia.x - f.x, f.caccia.y - f.y);
+        moveBody(f, Math.cos(ca) * 1.9 / fast * k, Math.sin(ca) * 1.9 / fast * k, 14);
+        if (cd < 10 || f.hitX || f.hitY) { f.caccia = null; for (let i = 0; i < 14; i++) eShot(f.x, f.y, (i / 14) * TAU, 1.1, true, 3); f.hitX = f.hitY = false;
+          if (Math.hypot(G.p.x - f.x, G.p.y - f.y) > 40) { f.confuso = 100; G.msg = { t: 'IL PROTEO È CONFUSO', sub: 'colpiscilo adesso!', life: 60 }; } }
+      } else if (!(f.confuso > 0)) { f.x += Math.cos(f.t * 0.01) * 0.3 * k; f.y += Math.sin(f.t * 0.013) * 0.2 * k; }
+      if (f.t % Math.round(150 * fast) < k) for (let i = -2; i <= 2; i++) eShot(f.x, f.y, a + i * 0.22, 1.3, false, 3);
+      if (hp < 0.5 && f.t % 320 < k) for (let i = 0; i < 2; i++) spawnFoe('gambero', f.x + rnd(-24, 24), f.y + 10);
+    }
     if (f.flash) f.flash--;
   }
 
   /* ---------- giocatore ---------- */
   function hurtPlayer() {
     const p = G.p;
+    if (G.demo) return;
+    if (p.bolla > 0) { if (G.t % 10 === 0) pop(p.x, p.y - 18, 'BOLLA!', '#7ff0ff'); return; }
     if (p.inv > 0 || (p.roll && p.roll > 4) || G.over) return;
     if (p.armor > 0) { p.armor--; pop(p.x, p.y - 16, 'CORAZZA!', '#7ff0ff'); }
     else p.hp--;
@@ -417,7 +482,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     if (it.k === 'item') { giveItem(it.it); return true; }
     if (it.k === 'chest') {
       sfx.power(); burst(it.x, it.y, 24, '#ffd23f', 2);
-      const own = p.guns.map((g) => g.id), newGuns = Object.keys(W8).filter((g) => !own.includes(g));
+      const own = p.guns.map((g) => g.id), newGuns = armiOk().filter((g) => !own.includes(g));
       if (newGuns.length && Math.random() < 0.55) giveGun(pick(newGuns)); else giveItem(pick(Object.keys(ITEMS)));
       return true;
     }
@@ -476,6 +541,11 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     }
     if (p.inv > 0) p.inv--;
     if (p.cd > 0) p.cd--;
+    if (p.bolla > 0) p.bolla--; if (G.rumore > 0) G.rumore--; if (G.lampo > 0) G.lampo--;
+    if (G.demo) { // tre manichini sempre in piedi, e le munizioni non finiscono
+      if (G.foes.length < 3 && ++G.demoT % 90 === 0) { const sp = [[4, 3], [10, 3], [7, 2]].find(([x, y]) => !G.foes.some((f) => Math.abs(f.x - (ox + x * T + 8)) < 8)); if (sp) spawnFoe('manichino', ox + sp[0] * T + 8, oy + sp[1] * T + 8); }
+      for (const gg of p.guns) if (gg.ammo !== Infinity) gg.ammo = W8[gg.id].max;
+    }
     if (p.fireT > 0) p.fireT--;
     const g = gun();
     if (g.reload > 0 && --g.reload === 0) finishReload(g);
@@ -500,6 +570,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     for (const b of G.bullets) {
       if (b.w.homing && G.foes.length) { let tg = null, bd = 1e9; for (const f of G.foes) { const dd = Math.hypot(f.x - b.x, f.y - b.y); if (dd < bd) { bd = dd; tg = f; } } if (tg) { const ta = Math.atan2(tg.y - b.y, tg.x - b.x), sp = Math.hypot(b.vx, b.vy); let ca = Math.atan2(b.vy, b.vx); ca += clamp(((ta - ca + Math.PI * 3) % TAU) - Math.PI, -b.w.homing, b.w.homing); b.vx = Math.cos(ca) * sp; b.vy = Math.sin(ca) * sp; } }
       if (b.w.bubble) { b.vx *= 0.995; b.vy *= 0.995; }
+      if (b.w.wind) { b.vx *= 0.96; b.vy *= 0.96; for (const e of G.ebul) if (!e.dead && Math.hypot(e.x - b.x, e.y - b.y) < 7) { e.dead = true; burst(e.x, e.y, 3, '#e8f8ff', 0.8); } }
       if (Number.isNaN(b.x + b.vx + b.y + b.vy)) { b.dead = true; continue; }
       const nx = b.x + b.vx, ny = b.y + b.vy;
       const c = tileAt(nx, ny);
@@ -515,7 +586,8 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
         if (Math.hypot(f.x - b.x, f.y - b.y) < f.r + 3) {
           if (b.w.rocket) { explodeAt(b.x, b.y, b.w.explode, false); b.dead = true; break; }
           hurtFoe(f, b.dmg); b.hits.add(f);
-          if (!f.boss) { f.vx += b.vx * 0.15; f.vy += b.vy * 0.15; }
+          if (!f.boss) { f.vx += b.vx * (b.w.wind ? 0.6 : 0.15); f.vy += b.vy * (b.w.wind ? 0.6 : 0.15); }
+          if (b.w.harpoon && !f.boss) { f.vx -= b.vx * 0.9; f.vy -= b.vy * 0.9; } // la fiocina tira il nemico verso di te
           if (!b.w.pierce) { b.dead = true; burst(b.x, b.y, 4, b.w.col, 1); break; }
         }
       }
@@ -540,6 +612,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
       b.x += b.vx * k; b.y += b.vy * k;
       if (solid(tileAt(b.x, b.y)) && tileAt(b.x, b.y) !== 'd') { b.dead = true; burst(b.x, b.y, 2, '#ff7aa8', 0.6); continue; }
       if (b.x < ox || b.y < oy || b.x > ox + RW * T || b.y > oy + RH * T) { b.dead = true; continue; }
+      if (p.bolla > 0 && Math.hypot(b.x - p.x, b.y - (p.y - 6)) < 13) { b.dead = true; burst(b.x, b.y, 3, '#7ff0ff', 0.8); continue; }
       if (Math.abs(b.x - p.x) < (b.big ? 5 : 3.5) && Math.abs(b.y - (p.y - 1)) < (b.big ? 5 : 3.5)) { b.dead = true; hurtPlayer(); }
     }
     G.ebul = G.ebul.filter((b) => !b.dead);
@@ -604,6 +677,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
         if (c === 'C') { ctx.fillStyle = 'rgba(0,0,0,.35)'; ctx.fillRect(px + 2, py + 12, 14, 3); ctx.fillStyle = '#8a5a2a'; ctx.fillRect(px + 2, py + 1, 12, 12); ctx.fillStyle = '#b8783a'; ctx.fillRect(px + 2, py + 1, 12, 3); ctx.fillStyle = '#5a3a1a'; ctx.fillRect(px + 2, py + 6, 12, 1); ctx.fillRect(px + 7, py + 1, 1, 12); }
       }
     }
+    if (th.acqua) { ctx.strokeStyle = 'rgba(127,220,255,.12)'; ctx.lineWidth = 1; for (let i = 0; i < 9; i++) { const yy = oy + 20 + i * 18 + Math.sin(G.t * 0.03 + i) * 2; ctx.beginPath(); for (let xx = ox + T; xx < ox + (RW - 1) * T; xx += 6) ctx.lineTo(xx, yy + Math.sin(xx * 0.1 + G.t * 0.05 + i) * 1.5); ctx.stroke(); } }
     // torce sui muri
     for (const tx of [3, 11]) { const px = ox + tx * T + 8, py = oy + 8, fl = 1 + Math.sin(G.t * 0.3 + tx) * 0.5; ctx.fillStyle = '#5a3a1a'; ctx.fillRect(px - 1, py, 2, 5); ctx.fillStyle = '#ffb13f'; ctx.fillRect(px - 2, py - 3 - fl, 4, 4); ctx.fillStyle = '#fff3a0'; ctx.fillRect(px - 1, py - 2 - fl, 2, 2); }
     // oggetti per terra
@@ -633,7 +707,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
       if (o.f) {
         const f = o.f;
         if (f.spawn > 0) { const k = f.spawn / 40; ctx.fillStyle = `rgba(255,80,120,${0.6 - k * 0.4})`; ctx.fillRect(f.x - 6 * (1 - k) - 1, f.y - 1, 12 * (1 - k) + 2, 2); if (G.t % 4 < 2) { ctx.fillStyle = '#ff7aa8'; ctx.fillRect(f.x - 1, f.y - 12 * k - 4, 2, 4); } continue; }
-        if (f.boss) { const B = f.B, s = S('boss-' + B.id, B.f[0], B.pal); shadow(f.x, f.y + 1, 30); drawSpr(s, f.x, f.y + 2, f.x > G.p.x, B.scale, f.flash > 0); continue; }
+        if (f.boss) { const B = f.B, s = S('boss-' + B.id, B.f[0], B.pal), ond = B.id === 'proteo' ? Math.sin(f.t * 0.12) * 2 : 0; shadow(f.x, f.y + 1, 30); drawSpr(s, f.x, f.y + 2 + ond, B.id === 'proteo' ? (f.caccia ? f.caccia.x : G.p.x) > f.x : f.x > G.p.x, B.scale, f.flash > 0); if (f.stun > 0 || f.confuso > 0) txt(ctx, f.confuso > 0 ? '?' : '*', f.x, f.y - 40, { a: 'center', size: 8, c: '#7ff0ff' }); continue; }
         const D = f.d, fi = Math.floor(f.t / 14) % D.f.length, fr = D.f[fi], s = S('e-' + f.type + fi, fr, D.pal);
         if (!D.ghost && f.type !== 'pipistrello') shadow(f.x, f.y + 1, s.width * (f.small ? 0.6 : 0.9));
         const fly = f.type === 'pipistrello' ? -6 + Math.sin(f.t * 0.2) * 2 : D.ghost ? -3 + Math.sin(f.t * 0.08) * 2 : 0;
@@ -641,6 +715,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
         ctx.globalAlpha = D.ghost ? 0.85 : 1;
         drawSpr(s, f.x, f.y + 2 + fly, f.face < 0, f.small ? 0.7 : 1, f.flash > 0);
         ctx.globalAlpha = 1;
+        if (f.stun > 0 && G.t % 20 < 14) txt(ctx, '*', f.x + Math.sin(G.t * 0.2) * 4, f.y - s.height - 8 + fly, { a: 'center', size: 6, c: '#fff6a0' });
         if (f.hp < f.max && !f.small) { ctx.fillStyle = '#000'; ctx.fillRect(f.x - 6, f.y - s.height - 3 + fly, 12, 2); ctx.fillStyle = '#ff4d6d'; ctx.fillRect(f.x - 6, f.y - s.height - 3 + fly, Math.max(0, 12 * f.hp / f.max), 2); }
       } else if (o.tu) {
         const tu = o.tu; shadow(tu.x, tu.y, 10); ctx.fillStyle = '#6a6a7a'; ctx.fillRect(tu.x - 4, tu.y - 8, 8, 8); ctx.fillStyle = '#ffd23f'; ctx.fillRect(tu.x - 2, tu.y - 6, 4, 3);
@@ -651,6 +726,9 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     // proiettili
     for (const b of G.bullets) {
       const w = b.w;
+      if (w.harpoon) { ctx.strokeStyle = 'rgba(232,220,190,.7)'; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(G.p.x, G.p.y - 6); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.strokeStyle = w.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x - b.vx * 1.6, b.y - b.vy * 1.6); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 1, b.y - 1, 2, 2); continue; }
+      if (w.wind) { ctx.fillStyle = `rgba(232,248,255,${Math.min(0.55, b.life / 30)})`; ctx.beginPath(); ctx.arc(b.x, b.y, 2 + (24 - b.life) * 0.18, 0, TAU); ctx.fill(); continue; }
+      if (w.stone) { ctx.fillStyle = '#6a6458'; ctx.fillRect(Math.round(b.x) - 2, Math.round(b.y) - 1, 4, 3); ctx.fillStyle = w.col; ctx.fillRect(Math.round(b.x) - 1, Math.round(b.y) - 2, 3, 3); continue; }
       if (w.beam) { ctx.strokeStyle = w.col; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(b.x - b.vx * 1.5, b.y - b.vy * 1.5); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 1, b.y - 1, 2, 2); }
       else if (w.bubble) { ctx.strokeStyle = w.col; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(b.x, b.y, 3, 0, TAU); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(b.x - 1, b.y - 2, 1, 1); }
       else if (w.rocket) { ctx.fillStyle = '#ffb13f'; ctx.fillRect(b.x - b.vx * 2 - 1, b.y - b.vy * 2 - 1, 3, 3); ctx.fillStyle = '#e8e8e8'; ctx.fillRect(b.x - 2, b.y - 2, 4, 4); ctx.fillStyle = '#ff4d3a'; ctx.fillRect(b.x - 1, b.y - 1, 2, 2); }
@@ -668,12 +746,14 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     }
     for (const q of G.parts) { ctx.fillStyle = q.c; ctx.globalAlpha = Math.min(1, q.l / 10); ctx.fillRect(Math.round(q.x), Math.round(q.y), 1 + (q.l > 18 ? 1 : 0), 1 + (q.l > 18 ? 1 : 0)); }
     ctx.globalAlpha = 1;
-    if (G.rings) for (const rg of G.rings) { ctx.strokeStyle = rg.boom ? `rgba(255,177,63,${rg.l})` : `rgba(127,240,255,${rg.l})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, TAU); ctx.stroke(); }
+    if (G.p.bolla > 0 && !G.over) { const bb = G.p.bolla, al = bb < 60 && bb % 10 < 5 ? 0.25 : 0.6; ctx.strokeStyle = `rgba(127,240,255,${al})`; ctx.fillStyle = `rgba(127,240,255,${al * 0.25})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(G.p.x, G.p.y - 6, 12 + Math.sin(G.t * 0.2) * 0.8, 0, TAU); ctx.fill(); ctx.stroke(); ctx.fillStyle = '#fff'; ctx.fillRect(G.p.x - 6, G.p.y - 13, 2, 2); }
+    if (G.rings) for (const rg of G.rings) { ctx.strokeStyle = rg.luce ? `rgba(255,246,160,${rg.l})` : rg.boom ? `rgba(255,177,63,${rg.l})` : `rgba(127,240,255,${rg.l})`; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(rg.x, rg.y, rg.r, 0, TAU); ctx.stroke(); }
     for (const t of G.texts) txt(ctx, t.t, t.x, t.y, { a: 'center', size: 5, c: t.c });
     // luce: buio intorno, illuminato vicino al giocatore
-    const lg = ctx.createRadialGradient(G.p.x, G.p.y, 20, G.p.x, G.p.y, 170);
+    const lu = G.char === 'speleologa' ? 1.45 : 1, lg = ctx.createRadialGradient(G.p.x, G.p.y, 20 * lu, G.p.x, G.p.y, 170 * lu);
     lg.addColorStop(0, 'rgba(0,0,0,0)'); lg.addColorStop(1, G.slow > 0 ? 'rgba(20,0,60,.55)' : 'rgba(0,0,0,.5)');
     ctx.fillStyle = lg; ctx.fillRect(ox, oy, RW * T, RH * T);
+    if (G.lampo > 0) { ctx.fillStyle = `rgba(255,250,210,${G.lampo / 30})`; ctx.fillRect(ox, oy, RW * T, RH * T); }
     ctx.setTransform(1, 0, 0, 1, 0, 0);
     drawHud();
     if (G.fade > 0) { ctx.fillStyle = `rgba(0,0,0,${G.fade / 14})`; ctx.fillRect(0, 0, W, H); }
@@ -714,13 +794,13 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     for (let i = 0; i < p.armor; i++) { const x = 6 + (p.max / 2) * 9 + i * 8; ctx.fillStyle = '#7ff0ff'; ctx.fillRect(x, 6, 6, 5); ctx.fillRect(x + 1, 11, 4, 1); }
     // conchiglie e punti
     ctx.fillStyle = '#ffd23f'; ctx.fillRect(6, 17, 4, 4); txt(ctx, G.coins, 13, 16, { size: 6, c: '#ffd23f' });
-    txt(ctx, String(G.score).padStart(6, '0'), W - 30, 5, { a: 'right', size: 6 });
+    txt(ctx, G.demo ? 'DEMO' : String(G.score).padStart(6, '0'), W - 30, 5, { a: 'right', size: 6, c: G.demo ? '#7ff0ff' : undefined });
     txt(ctx, `PIANO ${G.floor}`, W - 30, 15, { a: 'right', size: 5, c: '#b8a8d8' });
     // mini-mappa
     const mm = G.map.list, cell = 5, mx0 = W / 2 - 10;
     const gxs = mm.map((r) => r.gx), gys = mm.map((r) => r.gy), minx = Math.min(...gxs), miny = Math.min(...gys);
     for (const r of mm) {
-      const seen = r.visited || mm.some((o) => o.visited && Math.abs(o.gx - r.gx) + Math.abs(o.gy - r.gy) === 1);
+      const seen = r.visited || mm.some((o) => o.visited && Math.abs(o.gx - r.gx) + Math.abs(o.gy - r.gy) === 1) || (G.char === 'speleologa' && ['boss', 'treasure', 'shop'].includes(r.type));
       if (!seen) continue;
       const x = mx0 + (r.gx - minx) * (cell + 1), y = 4 + (r.gy - miny) * (cell + 1);
       ctx.fillStyle = r === G.room ? '#fff' : r.visited ? '#6a5a8a' : '#3a2e4a'; ctx.fillRect(x, y, cell, cell - 1);
@@ -733,7 +813,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     ctx.drawImage(gunSprite(g.id), ax + 2, ay + 2);
     txt(ctx, g.reload > 0 ? 'RICARICO...' : `${g.clip}/${g.ammo === Infinity ? '∞' : g.ammo}`.replace('∞', 'INF'), ax + 20, ay + 1, { size: 5, c: g.reload ? '#ff9ccf' : '#fff' });
     txt(ctx, w.name.toUpperCase(), ax + 20, ay + 9, { size: 4, c: '#b8a8d8' });
-    if (g.reload > 0) { ctx.fillStyle = '#ff9ccf'; ctx.fillRect(ax + 20, ay + 15, 60 * (1 - g.reload / (w.reload * (G.char === 'marinaio' ? 0.65 : 1))), 1); }
+    if (g.reload > 0 && G.char) { ctx.fillStyle = '#ff9ccf'; ctx.fillRect(ax + 20, ay + 15, 60 * (1 - g.reload / (w.reload * (G.char === 'marinaio' ? 0.65 : 1))), 1); }
     // boss
     const boss = G.foes.find((f) => f.boss && f.spawn <= 0);
     if (boss) { const bw = RW * T - 40; ctx.fillStyle = '#000'; ctx.fillRect(ox + 20, oy + RH * T - 10, bw, 5); ctx.fillStyle = '#ff3d7a'; ctx.fillRect(ox + 21, oy + RH * T - 9, (bw - 2) * (boss.hp / boss.max), 3); }
@@ -741,7 +821,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
   function hud() {
     if (!G) return;
     const p = G.p, ab = root.querySelector('.gr-ab');
-    ab.querySelector('span').textContent = { marinaio: '⚓', pilota: '⏱️', fabbro: '🔧' }[G.char];
+    ab.querySelector('span').textContent = G.C.ico || { marinaio: '⚓', pilota: '⏱️', fabbro: '🔧' }[G.char];
     ab.querySelector('i').style.height = `${(p.cd / p.cdMax) * 100}%`;
     ab.classList.toggle('ready', p.cd <= 0);
     root.querySelector('.gr-swap').style.display = p.guns.length > 1 ? '' : 'none';
@@ -750,22 +830,29 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
   /* ---------- schermate ---------- */
   function choose() {
     const ov = root.querySelector('.gr-ov');
-    ov.innerHTML = `<div class="gr-title"><b>GROTTA</b><span>DEI PROIETTILI</span><small>Scegli chi scende nella grotta</small></div><div class="gr-chars"></div>
-      <div class="gr-best">${best ? `RECORD ${best.toLocaleString('it-IT')}` : ''}</div>`;
+    ov.innerHTML = `<div class="gr-title"><b>GROTTA</b><span>${demo ? 'DEMO · IL TIMAVO' : 'DEI PROIETTILI'}</span><small>${demo ? 'Prova i due personaggi nuovi: niente punti, non si muore' : 'Scegli chi scende nella grotta'}</small></div><div class="gr-chars"></div>
+      <div class="gr-best">${demo ? '' : best ? `RECORD ${best.toLocaleString('it-IT')}` : ''}</div>`;
     const list = ov.querySelector('.gr-chars');
     for (const [id, C] of Object.entries(CHARS)) {
+      if (demo && !C.pack) continue;
+      if (C.pack && !PACK) { // 🔒 personaggio del pacchetto: si vede ma è chiuso
+        const b = document.createElement('button'); b.className = 'gr-char chiuso';
+        b.innerHTML = `<div class="gr-lucch">🔒</div><div><b>${C.name.toUpperCase()}</b><span>pacchetto «Il Timavo»</span><em>${C.ico} ${C.ability}: ${C.abDesc}</em><small>Tocca per vederlo nel negozio e provare la demo</small></div>`;
+        b.onclick = () => { if (onCompra) { close(); onCompra(); } };
+        list.append(b); continue;
+      }
       const c = document.createElement('canvas'); c.width = 24; c.height = 28; const x = c.getContext('2d'); x.imageSmoothingEnabled = false; x.drawImage(spr(C.f[0], C.pal), 6, 7);
       const b = document.createElement('button'); b.className = 'gr-char';
       b.append(c);
-      b.insertAdjacentHTML('beforeend', `<div><b>${C.name.toUpperCase()}</b><span>❤️ ${C.hp / 2}${C.armor ? ' 🛡️ ' + C.armor : ''} · ${C.speed > 1.2 ? 'veloce' : C.speed < 1.1 ? 'robusto' : 'equilibrato'}</span><em>${{ marinaio: '⚓', pilota: '⏱️', fabbro: '🔧' }[id]} ${C.ability}: ${C.abDesc}</em><small>${C.passive}</small></div>`);
+      b.insertAdjacentHTML('beforeend', `<div><b>${C.name.toUpperCase()}</b><span>❤️ ${C.hp / 2}${C.armor ? ' 🛡️ ' + C.armor : ''} · ${C.speed > 1.2 ? 'veloce' : C.speed < 1.1 ? 'robusto' : 'equilibrato'}</span><em>${C.ico || { marinaio: '⚓', pilota: '⏱️', fabbro: '🔧' }[id]} ${C.ability}: ${C.abDesc}</em><small>${C.passive}</small></div>`);
       b.onclick = () => { ov.classList.remove('on'); newRun(id); };
       list.append(b);
     }
     ov.classList.add('on');
   }
   function endRun() {
-    const rec = G.score > best; if (rec) best = G.score;
-    onEnd?.(G.score, rec, G.floor);
+    const rec = !G.demo && G.score > best; if (rec) best = G.score;
+    if (!G.demo) onEnd?.(G.score, rec, G.floor);
     const ov = root.querySelector('.gr-ov');
     ov.innerHTML = `<div class="gr-end"><div class="gr-big">${rec ? '🏆 NUOVO RECORD' : 'SEI CADUTO'}</div><div class="gr-pts">${G.score.toLocaleString('it-IT')}</div>
       <div class="gr-stats">piano ${G.floor} · ${G.kills} nemici · ${G.bosses} boss · ${G.p.guns.length} armi</div>
@@ -831,7 +918,7 @@ export async function startGrotta({ best = 0, onEnd, onClose }) {
     raf = requestAnimationFrame(loop);
   }
   root.__dbg = () => G;
-  root.__dbgApi = { giveGun: (id) => giveGun(id), giveItem: (id) => giveItem(id), clear: () => { G.foes.forEach((f) => (f.hp = 0, hurtFoe(f, 1, true))); }, goBoss: () => { const b = G.map.list.find((r) => r.type === 'boss'); enterRoom(b, null); } };
+  root.__dbgApi = { piano: (n) => { G.floor = n - 1; newFloor(); }, giveGun: (id) => giveGun(id), giveItem: (id) => giveItem(id), clear: () => { G.foes.forEach((f) => (f.hp = 0, hurtFoe(f, 1, true))); }, goBoss: () => { const b = G.map.list.find((r) => r.type === 'boss'); enterRoom(b, null); } };
   choose();
   raf = requestAnimationFrame(loop);
 }
