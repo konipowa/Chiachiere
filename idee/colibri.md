@@ -20,12 +20,13 @@ Kamy fa questo lavoro, e in Chiacchiere ci sono i suoi colleghi: il gioco deve s
 - A destra: striscia grigio chiaro con fessura monete, piccolo display, ritorno resto.
 - In basso: mobiletto grigio liscio.
 - Kamy: lo sportello si apre in DUE pezzi: sopra (fino al cassetto) e sotto, a parte.
-- Kamy: la colonna dei bicchieri è tonda, con un coperchio di plastica.
-- Kamy (17 dic, 08:19) — com'è dentro, a strati (da confermare il disegno):
-  - davanti c'è un dispenser di zucchero e palette che si apre a parte;
-  - il portello con la colonna dei bicchieri si apre verso DESTRA;
-  - le palette sono davanti e si aprono verso SINISTRA; dietro c'è lo zucchero, che si vede di lato;
-  - sopra va la chiavetta; poi si vedono i mixer (due o tre) e i contenitori delle altre polveri.
+- Kamy (17 dic, 08:29) — com'è dentro, in ordine (CORRETTO, vale questo):
+  1. apri il portellone principale; attaccata al portellone c'è la colonna dei bicchieri
+     (tonda, col coperchio), che va tirata leggermente in avanti con un "clack";
+  2. davanti all'interno c'è l'ALETTA con le palette; dietro si vede un pezzetto di zucchero;
+  3. l'aletta si apre verso SINISTRA: dietro c'è il dispenser dello zucchero e l'interno della macchina (come nella foto);
+  4. sopra va la chiavetta; si vedono i mixer e i contenitori delle polveri.
+  Kamy farà delle foto per rifinire.
 - Il tè al limone ha un suo mixer a parte: NON si intasa ma si INCROSTA (guasto diverso dal mixer intasato).
 - Modello vero: Necta Colibrì (C4ES). Nel gioco niente marchio Necta.
 - Dentro (da foto trovate online, da far confermare a Kamy):
@@ -213,9 +214,10 @@ Problemi che peggiorano se ignorati: es. sacco fondi quasi pieno lasciato lì �
 ## Stato del lavoro (17 dic 2026)
 Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.js):
 - js/colibri.js → `startColibri({ onClose })`: la Colibrì disegnata in SVG, chiusa e aperta.
-  Sportello in due pezzi che si aprono in 3D (cardine a sinistra), zucchero dietro quello di sopra, colonna bicchieri tonda, retro dello sportello, chiavetta gialla in alto che dà corrente
+  Sportello in due pezzi che si aprono in 3D (cardine a sinistra), colonna bicchieri sul portellone, aletta con palette
+  che si apre a sinistra, dispenser zucchero dietro, due mixer (latte/cioccolato nero + tè blu), retro dello sportello, chiavetta gialla in alto che dà corrente
   (luce interna + led verde), pezzi toccabili che dicono il loro nome.
-- prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`).
+- prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
 
 ## Passaggio alla chat di Chiacchiere

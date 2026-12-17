@@ -2,7 +2,9 @@
 // Scheda completa: idee/colibri.md
 //
 // DA FARE (prima versione, a pezzi):
-// [x] 1. La Colibrì disegnata bene: chiusa e aperta, sportello in due pezzi (sopra fino al cassetto + sotto), chiavetta, pezzi toccabili.
+// [x] 1. La Colibrì disegnata bene: chiusa e aperta, sportello in due pezzi (sopra fino al cassetto + sotto), colonna bicchieri
+//        sul portellone, aletta con palette (si apre a sinistra) e zucchero dietro, chiavetta, due mixer, pezzi toccabili.
+//        Da rifinire con le foto di Kamy.
 // [ ] 2. Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
 // [ ] 3. Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
 // [ ] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
@@ -92,25 +94,41 @@ function retroSVG(vb = '0 0 400 1100') {
   <path d="M30 96 Q30 52 76 50 L246 50 Q292 52 292 96 L292 1062 L30 1062 Z" fill="url(#crRet)" stroke="#25282b" stroke-width="2"/>
   <rect x="284" y="96" width="70" height="966" rx="14" fill="#3e4348" stroke="#25282b"/>
   <!-- scheda dei bottoni e cavi -->
-  <rect x="60" y="110" width="200" height="300" rx="10" fill="#33383d"/>
-  <rect x="80" y="140" width="160" height="110" rx="6" fill="#1f6e46"/>
-  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${92 + i * 24}" y="152" width="14" height="10" rx="2" fill="#111"/>`).join('')}
-  <path d="M100 250 C100 300 140 320 160 380 M200 250 C200 300 180 330 170 380" stroke="#c9a43a" stroke-width="3" fill="none"/>
-  <!-- zucchero: sta sullo sportello di sopra (Kamy) -->
-  <g class="cb-zucchero">
-    <rect x="96" y="428" width="128" height="160" rx="10" fill="#e9edf0" opacity=".45" stroke="#c4cacf"/>
-    <rect x="100" y="486" width="120" height="98" rx="7" fill="#fbfaf6"/>
-    ${Array.from({ length: 40 }, (_, i) => `<circle cx="${106 + (i * 37) % 110}" cy="${492 + (i * 23) % 86}" r="1.3" fill="#e6e1d4"/>`).join('')}
-    <rect x="104" y="434" width="7" height="148" rx="3" fill="#fff" opacity=".45"/>
-    <rect x="124" y="444" width="72" height="20" rx="3" fill="#fff"/>
-    <text x="160" y="458" text-anchor="middle" font-size="9" font-weight="800" fill="#333" font-family="system-ui,sans-serif">ZUCCHERO</text>
-    <path d="M150 588 L170 588 L166 604 L154 604 Z" fill="#dfe3e6" stroke="#aab0b5"/>
+  <rect x="60" y="100" width="200" height="160" rx="10" fill="#33383d"/>
+  <rect x="80" y="120" width="160" height="90" rx="6" fill="#1f6e46"/>
+  ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${92 + i * 24}" y="132" width="14" height="10" rx="2" fill="#111"/>`).join('')}
+  <path d="M220 210 C230 260 220 300 210 330" stroke="#c9a43a" stroke-width="3" fill="none"/>
+  <!-- colonna dei bicchieri: attaccata al portellone, si tira avanti con un clack (Kamy) -->
+  <g class="cb-colonna">
+    <rect x="110" y="300" width="70" height="300" rx="14" fill="#e9edf0" opacity=".25" stroke="#aab0b5"/>
+    ${Array.from({ length: 26 }, (_, i) => `<ellipse cx="145" cy="${318 + i * 10.8}" rx="30" ry="6" fill="#f4f0e8" stroke="#bdb5a6" stroke-width=".9"/>`).join('')}
+    <rect x="116" y="308" width="10" height="288" rx="5" fill="#fff" opacity=".45"/>
+    <ellipse cx="145" cy="300" rx="38" ry="11" fill="#9fd3e6" opacity=".8" stroke="#5f9fb6"/>
+    <ellipse cx="145" cy="296" rx="20" ry="4" fill="#fff" opacity=".6"/>
+    <rect x="133" y="282" width="24" height="12" rx="4" fill="#7fb8cc"/>
   </g>
   <!-- rinforzi -->
   ${[660, 760, 900].map((y) => `<rect x="50" y="${y}" width="220" height="10" rx="5" fill="#2f3337" opacity=".7"/>`).join('')}
   <!-- linguetta che spinge la chiavetta / serratura -->
   <rect x="60" y="640" width="26" height="40" rx="5" fill="#babfc4" stroke="#55595e"/>
   <rect x="300" y="250" width="40" height="150" rx="6" fill="#2b2f33"/>
+</svg>`;
+}
+
+// ─── l'aletta: davanti all'interno, con le palette e un pezzetto di zucchero dietro; si apre verso sinistra (Kamy) ───
+function alettaSVG() {
+  return `<svg viewBox="0 0 236 300" preserveAspectRatio="none" class="cb-svg" xmlns="${NS}">
+  <defs><linearGradient id="caPl" x1="0" x2="1"><stop offset="0" stop-color="#9aa2a9"/><stop offset=".5" stop-color="#c3c9ce"/><stop offset="1" stop-color="#a3aab0"/></linearGradient></defs>
+  <rect x="1" y="1" width="234" height="298" rx="10" fill="url(#caPl)" stroke="#5f666c" stroke-width="2"/>
+  <rect x="10" y="10" width="216" height="280" rx="8" fill="none" stroke="#fff" stroke-opacity=".35"/>
+  <rect x="176" y="40" width="44" height="120" rx="8" fill="#2b2f33" opacity=".55"/>
+  <rect x="180" y="96" width="36" height="60" rx="5" fill="#fbfaf6" opacity=".85"/>
+  <rect x="118" y="30" width="40" height="240" rx="8" fill="#e8e3d6" opacity=".75" stroke="#b9b1a1"/>
+  ${Array.from({ length: 15 }, (_, i) => `<rect x="124" y="${38 + i * 15}" width="28" height="11" rx="2" fill="#f7f1e3" stroke="#d2c9b5" stroke-width=".8"/>`).join('')}
+  <rect x="122" y="34" width="6" height="232" rx="3" fill="#fff" opacity=".5"/>
+  <text x="138" y="290" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f45" font-family="system-ui,sans-serif">PALETTE</text>
+  <rect x="210" y="200" width="12" height="60" rx="6" fill="#5f666c"/><rect x="213" y="206" width="5" height="48" rx="2.5" fill="#d9dde0"/>
+  <circle cx="20" cy="40" r="5" fill="#6b7278"/><circle cx="20" cy="260" r="5" fill="#6b7278"/>
 </svg>`;
 }
 
@@ -196,17 +214,26 @@ function internoSVG() {
     <circle cx="84" cy="386" r="9" fill="#7d6646"/><circle cx="84" cy="386" r="4" fill="#d6bd96"/>
     <rect x="66" y="452" width="50" height="16" rx="4" fill="#8d7352"/>
   </g>
-  <!-- mixer nero col cappuccio (come nella foto) + tubi -->
-  <g class="cb-pezzo" data-pezzo="Mixer (col cappuccio)">
-    <path d="M190 320 L262 320 L256 334 L196 334 Z" fill="#cfd5d9" opacity=".8"/>
-    <rect x="196" y="334" width="62" height="96" rx="28" fill="url(#ciMixer)" stroke="#000"/>
-    <ellipse cx="227" cy="340" rx="30" ry="9" fill="#2c2f33"/>
-    <rect x="204" y="350" width="8" height="64" rx="4" fill="#fff" opacity=".15"/>
-    <rect x="214" y="428" width="26" height="18" rx="5" fill="#1a1b1d"/>
+  <!-- mixer nero col cappuccio (latte e cioccolato) -->
+  <g class="cb-pezzo" data-pezzo="Mixer latte e cioccolato (col cappuccio)">
+    <path d="M160 320 L232 320 L226 334 L166 334 Z" fill="#cfd5d9" opacity=".8"/>
+    <rect x="166" y="334" width="60" height="92" rx="28" fill="url(#ciMixer)" stroke="#000"/>
+    <ellipse cx="196" cy="340" rx="29" ry="9" fill="#2c2f33"/>
+    <rect x="174" y="350" width="8" height="60" rx="4" fill="#fff" opacity=".15"/>
+    <rect x="184" y="424" width="24" height="16" rx="5" fill="#1a1b1d"/>
   </g>
-  <g class="cb-pezzo" data-pezzo="Tubi della bevanda (dal mixer all'ugello)">
-    <path d="M222 444 C222 480 200 488 178 500" stroke="#6b2a1e" stroke-width="7" fill="none" stroke-linecap="round"/>
-    <path d="M234 444 C236 488 206 498 184 506" stroke="#7a3326" stroke-width="7" fill="none" stroke-linecap="round"/>
+  <!-- mixer del tè, a parte (si incrosta) -->
+  <g class="cb-pezzo" data-pezzo="Mixer del tè (si incrosta)">
+    <path d="M240 320 L286 320 L282 332 L244 332 Z" fill="#cfd5d9" opacity=".8"/>
+    <rect x="244" y="332" width="38" height="72" rx="17" fill="#1f5fb0" stroke="#0d2c55"/>
+    <rect x="250" y="342" width="6" height="50" rx="3" fill="#fff" opacity=".2"/>
+    <circle cx="263" cy="408" r="8" fill="#3fae5a" stroke="#1d6a32"/>
+    <path d="M250 372 q6 -4 12 0 t12 0" stroke="#e8d9a8" stroke-width="2" fill="none" opacity=".6"/>
+  </g>
+  <g class="cb-pezzo" data-pezzo="Tubi della bevanda (dai mixer all'ugello)">
+    <path d="M192 438 C192 470 186 484 178 498" stroke="#6b2a1e" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M202 438 C204 474 196 488 186 502" stroke="#7a3326" stroke-width="7" fill="none" stroke-linecap="round"/>
+    <path d="M263 416 C262 470 220 490 190 506" stroke="#a5552c" stroke-width="6" fill="none" stroke-linecap="round"/>
     <path d="M110 466 C130 486 150 492 168 500" stroke="#5a3d2b" stroke-width="6" fill="none" stroke-linecap="round"/>
   </g>
   <g class="cb-pezzo" data-pezzo="Ugello">
@@ -219,19 +246,14 @@ function internoSVG() {
     <rect x="128" y="572" width="96" height="22" rx="3" fill="url(#ciAcciaio)"/>${fori(128, 572, 96, 22)}
     <path d="M162 540 L192 540 L188 570 L166 570 Z" fill="#f1ece2" opacity=".85"/>
   </g>
-  <!-- colonna bicchieri: tonda, col coperchio di plastica (Kamy) -->
-  <g class="cb-pezzo" data-pezzo="Colonna dei bicchieri (tonda, col coperchio)">
-    <rect x="240" y="452" width="40" height="150" rx="8" fill="#e9edf0" opacity=".22" stroke="#aab0b5"/>
-    ${[0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12].map((i) => `<ellipse cx="260" cy="${464 + i * 10.5}" rx="17" ry="4" fill="#f4f0e8" stroke="#bdb5a6" stroke-width=".9"/>`).join('')}
-    <rect x="243" y="458" width="34" height="140" fill="#f4f0e8" opacity=".35"/>
-    <rect x="245" y="456" width="6" height="142" rx="3" fill="#fff" opacity=".5"/>
-    <ellipse cx="260" cy="452" rx="22" ry="7" fill="#9fd3e6" opacity=".75" stroke="#5f9fb6"/>
-    <ellipse cx="260" cy="449" rx="12" ry="3" fill="#fff" opacity=".6"/>
-    <rect x="252" y="440" width="16" height="8" rx="3" fill="#7fb8cc"/>
-  </g>
-  <g class="cb-pezzo" data-pezzo="Palette">
-    <rect x="50" y="490" width="12" height="100" rx="3" fill="#d9d2c4" opacity=".7"/>
-    ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="52" y="${496 + i * 15}" width="8" height="12" rx="1" fill="#f6efdf"/>`).join('')}
+  <!-- dispenser dello zucchero (si vede quando apri l'aletta) -->
+  <g class="cb-pezzo" data-pezzo="Dispenser dello zucchero">
+    <rect x="232" y="452" width="48" height="140" rx="8" fill="#e9edf0" opacity=".5" stroke="#aab0b5"/>
+    <rect x="236" y="500" width="40" height="88" rx="5" fill="#fbfaf6"/>
+    ${Array.from({ length: 24 }, (_, i) => `<circle cx="${240 + (i * 13) % 34}" cy="${506 + (i * 17) % 78}" r="1.2" fill="#e2dccd"/>`).join('')}
+    <rect x="238" y="462" width="36" height="16" rx="3" fill="#fff"/>
+    <text x="256" y="473" text-anchor="middle" font-size="6.5" font-weight="800" fill="#333" font-family="system-ui,sans-serif">ZUCCHERO</text>
+    <rect x="238" y="456" width="6" height="132" rx="3" fill="#fff" opacity=".45"/>
   </g>
   <!-- cassetto (cesto dell'acqua, forato) -->
   <g class="cb-pezzo" data-pezzo="Cassetto (cesto dell'acqua, forato)">
@@ -281,6 +303,8 @@ const CSS = `
 .cb-porta::after{content:'';position:absolute;inset:4% 25% 3% 7%;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);opacity:0;transition:opacity .9s}
 .cb-aperta-su .cb-su::after,.cb-aperta-giu .cb-giu::after{opacity:1}
 .cb-interno{position:absolute;inset:0}
+.cb-aletta{position:absolute;left:11%;top:28.2%;width:59%;height:27.3%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.05,.25,1);cursor:pointer}
+.cb-aletta-ap .cb-aletta{transform:rotateY(-118deg)}
 .cb-faccia{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cb-retro{transform:rotateY(180deg)}
 .cb-pezzo{cursor:pointer;transition:filter .2s}
@@ -307,6 +331,7 @@ export function startColibri({ onClose } = {}) {
     <div class="cb-hud"><button class="cb-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Prova della macchina · tocca lo sportello</small></div></div>
     <div class="cb-scena"><div class="cb-mac">
       <div class="cb-interno">${internoSVG()}</div>
+      <div class="cb-aletta"><div class="cb-faccia">${alettaSVG()}</div><div class="cb-faccia cb-retro" style="background:#7f878e;border-radius:6px"></div></div>
       <div class="cb-porta cb-su" data-p="su"><div class="cb-faccia">${sportelloSVG('0 0 400 618')}</div><div class="cb-faccia cb-retro">${retroSVG('0 0 400 618')}</div></div>
       <div class="cb-porta cb-giu" data-p="giu"><div class="cb-faccia">${sportelloSVG('0 618 400 482')}</div><div class="cb-faccia cb-retro">${retroSVG('0 618 400 482')}</div></div>
       <div class="cb-fum" style="opacity:0"></div>
@@ -316,26 +341,27 @@ export function startColibri({ onClose } = {}) {
   const mac = root.querySelector('.cb-mac'), fum = root.querySelector('.cb-fum');
   const azione = root.querySelector('.cb-azione'), chiudi = root.querySelector('.cb-chiudi'), sub = root.querySelector('.cb-hud small');
   // Kamy: lo sportello si apre in due pezzi: sopra (fino al cassetto) e sotto, a parte.
-  const ap = { su: false, giu: false };
+  const ap = { su: false, giu: false, aletta: false };
   let corrente = false, tFum = 0;
   const aperta = () => ap.su || ap.giu;
 
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
   function dici(t) { fum.textContent = t; fum.style.opacity = 1; clearTimeout(tFum); tFum = setTimeout(() => (fum.style.opacity = 0), 2200); }
   function aggiorna() {
-    mac.classList.toggle('cb-aperta-su', ap.su); mac.classList.toggle('cb-aperta-giu', ap.giu); mac.classList.toggle('cb-on', corrente);
+    mac.classList.toggle('cb-aperta-su', ap.su); mac.classList.toggle('cb-aperta-giu', ap.giu); mac.classList.toggle('cb-aletta-ap', ap.aletta); mac.classList.toggle('cb-on', corrente);
     chiudi.style.display = aperta() ? '' : 'none';
     let a = null;
-    if (!ap.su) a = '🔑 Apri sopra'; else if (!corrente) a = '🔌 Inserisci la chiavetta'; else if (!ap.giu) a = '⬇️ Apri sotto';
+    if (!ap.su) a = '🔑 Apri sopra'; else if (!corrente) a = '🔌 Inserisci la chiavetta'; else if (!ap.aletta) a = '⬅️ Apri l\'aletta'; else if (!ap.giu) a = '⬇️ Apri sotto';
     azione.style.display = a ? '' : 'none'; if (a) azione.textContent = a;
     sub.textContent = !aperta() ? 'Prova della macchina · tocca lo sportello' : !ap.su ? 'Aperto sotto: cassetto, secchio e fondi' : corrente ? 'Corrente accesa · tocca i pezzi per vederne il nome' : 'Senza chiavetta la macchina non ha corrente';
   }
-  function apri(quale = 'su') { if (ap[quale]) return; ap[quale] = true; vibra(20); aggiorna(); if (quale === 'su' && !corrente) setTimeout(() => dici('Sportello aperto: niente corrente'), 700); }
-  function chiudiPorta() { ap.su = ap.giu = false; corrente = false; vibra(20); aggiorna(); }
+  function apri(quale = 'su') { if (ap[quale] || (quale === 'aletta' && !ap.su)) return; ap[quale] = true; vibra(20); aggiorna(); if (quale === 'su' && !corrente) setTimeout(() => dici('Sportello aperto: niente corrente'), 700); }
+  function chiudiPorta() { ap.su = ap.giu = ap.aletta = false; corrente = false; vibra(20); aggiorna(); }
   function chiavetta() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
 
   root.querySelectorAll('.cb-porta').forEach((d) => d.addEventListener('click', () => apri(d.dataset.p)));
-  azione.onclick = () => (!ap.su ? apri('su') : !corrente ? chiavetta() : apri('giu'));
+  azione.onclick = () => (!ap.su ? apri('su') : !corrente ? chiavetta() : !ap.aletta ? apri('aletta') : apri('giu'));
+  root.querySelector('.cb-aletta').addEventListener('click', () => apri('aletta'));
   chiudi.onclick = chiudiPorta;
   root.querySelector('.cb-interno').addEventListener('click', (e) => {
     const p = e.target.closest('.cb-pezzo'); if (!p || !aperta()) return;
