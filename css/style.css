@@ -3902,3 +3902,29 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .al-testo h3 { color: #ffd98a; margin: 8px 0 4px; font-size: 1.05rem; }
 .al-testo p { margin: 0 0 10px; line-height: 1.55; font-size: 1.02rem; color: #e6e0fa; }
 .al-testo .chiudi { position: absolute; top: 10px; right: 10px; }
+/* 📅 Calendario degli accessi (pop-up davanti al Muro) */
+.acc-fondo { position: fixed; inset: 0; z-index: 70; background: rgba(10,8,24,.55); backdrop-filter: blur(3px); display: flex; align-items: center; justify-content: center; padding: 16px; animation: acc-in .25s ease-out; }
+.acc-fondo.via { opacity: 0; transition: opacity .25s; }
+@keyframes acc-in { from { opacity: 0; } }
+.acc-box { position: relative; width: min(100%, 440px); max-height: 92vh; overflow-y: auto; background: linear-gradient(170deg, #fff7ec, #ffe9f3); border-radius: 26px; padding: 20px 14px 16px; box-shadow: 0 20px 60px rgba(0,0,0,.35); display: flex; flex-direction: column; gap: 10px; text-align: center; color: #3b2a40; animation: acc-su .35s cubic-bezier(.2,1.4,.4,1); }
+@keyframes acc-su { from { transform: translateY(30px) scale(.95); } }
+.acc-x { position: absolute; top: 10px; right: 10px; width: 38px; height: 38px; border-radius: 50%; border: 0; background: rgba(0,0,0,.07); font-size: 1rem; color: #3b2a40; }
+.acc-tit { font-size: 1.25rem; font-weight: 900; color: #e0457f; }
+.acc-sub { font-size: .9rem; color: #7a6070; margin-top: -6px; font-weight: 600; }
+.acc-serie { background: #fff; border-radius: 16px; padding: 8px 10px; display: flex; flex-direction: column; gap: 2px; box-shadow: 0 2px 8px rgba(224,69,127,.1); }
+.acc-serie b { color: #ff7a2f; } .acc-serie small { color: #8a7080; font-size: .78rem; }
+.acc-griglia { display: grid; grid-template-columns: repeat(6, 1fr); gap: 6px; }
+.acc-cella { background: #fff; border-radius: 12px; padding: 4px 2px 5px; display: flex; flex-direction: column; align-items: center; gap: 0; border: 2px solid transparent; box-shadow: 0 1px 4px rgba(0,0,0,.06); }
+.acc-cella small { font-size: .6rem; color: #a08a98; font-weight: 700; }
+.acc-cella .acc-ico { font-size: 1.15rem; line-height: 1.25; }
+.acc-cella b { font-size: .62rem; color: #6a5060; white-space: nowrap; }
+.acc-cella.speciale { background: #fff4d6; }
+.acc-cella.grande { background: linear-gradient(135deg, #ffe08a, #ffb3d1); grid-column: span 2; }
+.acc-cella.presa { background: #e6f7ec; opacity: .75; } .acc-cella.presa .acc-ico { color: #2e9d5b; font-weight: 900; }
+.acc-cella.oggi { border-color: #e0457f; box-shadow: 0 0 0 3px rgba(224,69,127,.18); animation: acc-pulsa 1.4s ease-in-out infinite; }
+@keyframes acc-pulsa { 50% { transform: scale(1.06); } }
+.acc-cella.appena { opacity: 1; border-color: #2e9d5b; }
+.acc-ritira { border: 0; border-radius: 999px; padding: 15px; font: 900 1.05rem system-ui, sans-serif; color: #fff; background: linear-gradient(135deg, #ff6aa2, #ff9a4d); box-shadow: 0 8px 20px rgba(255,106,162,.35); }
+.acc-ritira:disabled { opacity: .6; }
+.acc-fatto { font-weight: 800; color: #2e9d5b; padding: 8px; }
+.acc-nota { color: #9a8090; font-size: .74rem; }
