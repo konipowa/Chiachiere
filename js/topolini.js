@@ -2,8 +2,8 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=216';
-import { caramella, piattino } from './topolini-candy.js?v=216';
+import { MOSAICI } from './livelli-topolini.js?v=217';
+import { caramella, piattino } from './topolini-candy.js?v=217';
 
 const SLOTS = 5;
 
@@ -47,7 +47,44 @@ function sorgente(level) {
   if (level - LIV_DURI >= 2 && Math.max(m.w, m.h) <= 14) { N *= 2; x0 *= 2; y0 *= 2; } // i disegni piccoli nei livelli duri sono raddoppiati
   return { f, N, x0, y0, forza: level > LIV_DURI ? 0.5 : 0.28 };
 }
-function designFor(level) { const d = designBase(level); return level > LIV_DURI ? indurisci(d, level) : d; }
+function designFor(level) { const d = designBase(level), e = level > LIV_DURI ? indurisci(d, level) : d; return { ...e, colors0: e.colors, colors: separaColori(e.colors) }; }
+// 🎨 colori troppo simili (segnalato il 18 dic: i rosa non si distinguevano): li allontano finché sono ben diversi,
+// soprattutto in chiaro/scuro, senza cambiare il loro «tipo» di colore. Lavoro in Lab (distanza = come la vede l'occhio).
+const MIN_DE = 25;
+function hex2lab(h) {
+  const n = parseInt(h.slice(1), 16), f = (c) => { c /= 255; return c <= 0.04045 ? c / 12.92 : ((c + 0.055) / 1.055) ** 2.4; };
+  const r = f(n >> 16), g = f((n >> 8) & 255), b = f(n & 255);
+  const t = (v) => (v > 0.008856 ? Math.cbrt(v) : 7.787 * v + 16 / 116);
+  const X = t((r * 0.4124 + g * 0.3576 + b * 0.1805) / 0.95047), Y = t(r * 0.2126 + g * 0.7152 + b * 0.0722), Z = t((r * 0.0193 + g * 0.1192 + b * 0.9505) / 1.08883);
+  return [116 * Y - 16, 500 * (X - Y), 200 * (Y - Z)];
+}
+function lab2hex([L, A, B]) {
+  const y = (L + 16) / 116, x = A / 500 + y, z = y - B / 200, t = (v) => (v ** 3 > 0.008856 ? v ** 3 : (v - 16 / 116) / 7.787);
+  const X = t(x) * 0.95047, Y = t(y), Z = t(z) * 1.08883;
+  const g = (c) => { c = c <= 0.0031308 ? 12.92 * c : 1.055 * c ** (1 / 2.4) - 0.055; return Math.max(0, Math.min(255, Math.round(c * 255))); };
+  return '#' + [X * 3.2406 + Y * -1.5372 + Z * -0.4986, X * -0.9689 + Y * 1.8758 + Z * 0.0415, X * 0.0557 + Y * -0.204 + Z * 1.057].map((c) => g(c).toString(16).padStart(2, '0')).join('');
+}
+function separaColori(cols) {
+  const L = cols.map(hex2lab);
+  for (let giro = 0; giro < 40; giro++) {
+    let mosso = false;
+    for (let i = 0; i < L.length; i++) for (let j = i + 1; j < L.length; j++) {
+      const a = L[i], b = L[j], d = Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]); if (d >= MIN_DE) continue;
+      mosso = true; const k = (MIN_DE - d) / 2 + 0.5, su = a[0] >= b[0] ? a : b, giu = su === a ? b : a;
+      // prima allontano la luce (uno più chiaro, uno più scuro), poi, se sono già al limite, la saturazione
+      const spazioSu = 94 - su[0], spazioGiu = giu[0] - 12;
+      su[0] += Math.min(k, spazioSu); giu[0] -= Math.min(k, spazioGiu);
+      const resto = Math.max(0, k - spazioSu) + Math.max(0, k - spazioGiu);
+      if (resto > 0) {
+        const cs = Math.hypot(su[1], su[2]), cg = Math.hypot(giu[1], giu[2]), mag = cs >= cg ? su : giu, men = mag === su ? giu : su, cm = Math.max(cs, cg), cn = Math.min(cs, cg);
+        if (cm >= 12) { const f = (cm + resto / 2) / cm, g2 = cn > 0 ? Math.max(0, cn - resto / 2) / cn : 0; mag[1] *= f; mag[2] *= f; men[1] *= g2; men[2] *= g2; } // uno più acceso, uno più spento
+        else { mag[2] += resto / 2; men[2] -= resto / 2; } // grigi: uno un po' più caldo, uno un po' più freddo
+      }
+    }
+    if (!mosso) break;
+  }
+  return L.map(lab2hex);
+}
 function designBase(level) {
   if (level <= DESIGNS.length) {
     const d = DESIGNS[level - 1];
@@ -304,7 +341,7 @@ function drawTank(ctx, cx, cy, w, col, n, opts = {}) {
 
 /* ---------------- LIVELLI PRONTI ---------------- */
 // il livello dopo si prepara in un worker mentre giochi e resta salvato sul telefono
-const CACHE_V = 'topo-liv-v2-';
+const CACHE_V = 'topo-liv-v3-'; // v3: colori separati (18 dic)
 function livelloSalvato(lv) { try { const j = localStorage.getItem(CACHE_V + lv); return j ? JSON.parse(j) : null; } catch { return null; } }
 function salvaLivello(lv, L) {
   try {
@@ -316,7 +353,7 @@ let worker = null;
 function preparaDopo(lv) {
   if (livelloSalvato(lv)) return;
   try {
-    worker ??= new Worker(new URL('./topolini-worker.js?v=216', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./topolini-worker.js?v=217', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
     worker.postMessage(lv);
   } catch {}
@@ -358,7 +395,8 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose, skin = nu
     const L = prendiLivello(lv); NS = L.slots || SLOTS;
     setTimeout(() => preparaDopo(lv + 1), 1500);
     G = L.grid.map((r) => r.slice()); G0 = L.grid.map((r) => r.slice()); candy = null; figura = null;
-    if (CANDY) { const so = sorgente(lv); if (so) { const el = new Image(); el.onload = () => { if (figura === so) candy = null; }; el.src = `img/tw/${so.f}.svg`; so.el = el; figura = so; } } HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
+    if (CANDY) { const so = sorgente(lv); if (so) { const dd = designFor(lv), rgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16)); so.delta = dd.colors.map((c, i) => { const A = rgb(c), B = rgb(dd.colors0[i]); return A.map((v, k) => v - B[k]); }); // i colori separati si vedono anche sul disegno
+       const el = new Image(); el.onload = () => { if (figura === so) candy = null; }; el.src = `img/tw/${so.f}.svg`; so.el = el; figura = so; } } HP = L.hp.map((r) => r.slice()); H = G.length; W = G[0].length; colors = L.colors;
     lanes = L.lanes.map((l) => l.map((t) => ({ ...t, left: t.count })));
     slots = Array(NS).fill(null); mice = []; particles = []; eating = new Map();
     GL = G.map((r) => r.slice()); HPL = HP.map((r) => r.slice()); attivi = [];
@@ -684,3 +722,4 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose, skin = nu
   }
 }
 export { drawMouse, designBase };
+

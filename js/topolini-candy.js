@@ -87,7 +87,7 @@ export function caramella(G, G0, colors, W, H, cell, img = null) {
       const spec = Math.pow(Math.max(0, nx * -0.35 + ny * -0.45 + nz * 0.82), 28) * 0.85; // riflesso lucido
       const fondo = 1 - (1 - h0) * 0.25; // un po' più scuro sui bordi, come una gelatina
       let [r, g, bb] = cols[b]; const m2 = mix[k]; if (m2 < 1) { const c2 = cols[sec[k]]; r = r * m2 + c2[0] * (1 - m2); g = g * m2 + c2[1] * (1 - m2); bb = bb * m2 + c2[2] * (1 - m2); }
-      if (id && id[k * 4 + 3] > 30) { const f = img.forza, q = 1 - f; r = id[k * 4] * q + r * f; g = id[k * 4 + 1] * q + g * f; bb = id[k * 4 + 2] * q + bb * f; } // dettagli del disegno, con un velo del colore del topolino
+      if (id && id[k * 4 + 3] > 30) { const f = img.forza, q = 1 - f, dl = img.delta?.[b] || [0, 0, 0]; r = Math.max(0, Math.min(255, id[k * 4] + dl[0])) * q + r * f; g = Math.max(0, Math.min(255, id[k * 4 + 1] + dl[1])) * q + g * f; bb = Math.max(0, Math.min(255, id[k * 4 + 2] + dl[2])) * q + bb * f; } // dettagli del disegno, con un velo del colore del topolino
       const lum = (0.72 + 0.42 * dif) * fondo;
       d[k * 4] = Math.min(255, r * lum + 255 * spec); d[k * 4 + 1] = Math.min(255, g * lum + 255 * spec); d[k * 4 + 2] = Math.min(255, bb * lum + 255 * spec);
       d[k * 4 + 3] = 255 * a;
