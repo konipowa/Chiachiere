@@ -38,3 +38,25 @@ Idee per il gioco da queste foto:
 - Tanica nel vano laterale: per vederla bisogna girare la macchina (il finto 3D serve anche qui).
 - La master+slave: un solo pagamento, due macchine da caricare → più merce nel furgone.
 - Le foto contengono numeri e adesivi della ditta: non vanno nel repo (solo questa descrizione).
+
+## "Solista" (Kamy, 18 dic, 10 foto) — sembra la Colibrì vera del giro (DA CONFERMARE con Kamy)
+Etichetta interna del costruttore N&W (Necta). Combacia con tutto quello che Kamy ha descritto della Colibrì.
+- Fuori: nera, sottile e alta. Pannello con cornice cromata a "U" e una striscia luminosa blu al centro.
+  Display blu in alto ("Scegliere la bevanda / Zucchero" con pallini - +). Tasti ai due lati della striscia:
+  - zucchero / + zucchero, espresso, cappuccino, caffè lungo, cappuccino con cioccolato, caffè macchiato, cioccolata,
+  tè al limone, cioccolato con latte. A destra: fessure monete, tasto rosso resto, lettore chiavetta.
+  Sotto il pannello: vano bicchiere scuro. In basso un MOBILETTO separato (base) con una fessura verticale.
+- In cima, fuori: il contenitore dei grani (cupola con una parte trasparente coi chicchi; nel gioco senza marchio).
+  Il coperchio di sopra si alza e da lì si caricano i contenitori delle polveri.
+- Dentro (porta aperta):
+  - **colonna dei bicchieri attaccata al portellone**: grigia, a più tubi tondi col coperchio (carosello), si tira avanti;
+  - **aletta grigia a sinistra** con il dispenser delle palette (scatola trasparente); si apre verso sinistra e
+    **dietro/attaccato c'è il contenitore dello zucchero** (trasparente);
+  - **chiavetta gialla col cordino rosso** che si infila in una presa in alto al centro;
+  - **3 contenitori polveri**: tè al limone, cioccolato, latte (con beccucci bianchi);
+  - **mixer blu con l'anello verde** (la "rotellina verde" di Kamy) sotto i contenitori; sotto c'è una **vaschetta blu**
+    che raccoglie la polvere; il pezzo blu del mixer si sfila e dentro si vede la polvere impastata;
+  - un grosso pezzo blu dietro l'aletta (caldaia/serbatoio, da chiedere);
+  - griglia nera del vano bicchiere in basso.
+- Mobiletto sotto: **sacco dei fondi bianco**, **tanica dell'acqua col tappo rosso**, scorte di bicchieri.
+- Retro dello sportello: scheda elettronica, anello che tiene il bicchiere.
