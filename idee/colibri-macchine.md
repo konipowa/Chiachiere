@@ -39,8 +39,9 @@ Idee per il gioco da queste foto:
 - La master+slave: un solo pagamento, due macchine da caricare → più merce nel furgone.
 - Le foto contengono numeri e adesivi della ditta: non vanno nel repo (solo questa descrizione).
 
-## "Solista" (Kamy, 18 dic, 10 foto) — sembra la Colibrì vera del giro (DA CONFERMARE con Kamy)
-Etichetta interna del costruttore N&W (Necta). Combacia con tutto quello che Kamy ha descritto della Colibrì.
+## Solista (Kamy, 18 dic, 10 foto)
+Kamy: è la SOLISTA, NON la Colibrì (macchina diversa, per un aggiornamento). Costruttore N&W (Necta).
+Le foto della Colibrì vera arriveranno a parte.
 - Fuori: nera, sottile e alta. Pannello con cornice cromata a "U" e una striscia luminosa blu al centro.
   Display blu in alto ("Scegliere la bevanda / Zucchero" con pallini - +). Tasti ai due lati della striscia:
   - zucchero / + zucchero, espresso, cappuccino, caffè lungo, cappuccino con cioccolato, caffè macchiato, cioccolata,
