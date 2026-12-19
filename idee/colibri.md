@@ -243,6 +243,17 @@ Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.
 - prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`, `&giro=30`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
 
+## Colibrì in 3D VERO (19 dic 2026)
+Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3d.js con three.js (lib/three.module.min.js):
+- si gira trascinando il dito intorno alla macchina; tocchi i pezzi e dicono il nome;
+- sportello di sopra e di sotto con cardine a destra; carosello dei bicchieri sul retro; aletta con palette e zucchero dietro;
+- **disegno di Kamy**: a portellone aperto, per il CAFFÈ si gira mezza cupola (la metà trasparente si ribalta sull'altra);
+  per le POLVERI si alza tutto il coperchio di sopra insieme alla cupola;
+- dentro: macinino, gruppo caffè, 3 contenitori, mixer nero + mixer blu del tè, tubi, ugello, vano bicchiere, chiavetta gialla,
+  cassetto coi cerchi, secchio, cestino dei fondi.
+- Prova: prova-colibri.html?modo=3d (&su &giu &aletta &cupola &coperchio &on &giro=30 &subito).
+- La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
+
 ## Colibrì rifatta sulle foto vere (19 dic 2026)
 Kamy ha mandato 2 foto della Colibrì vera aperta (grigia). Cambiato nel disegno:
 - il portellone si apre verso DESTRA; sul retro c'è il **carosello dei bicchieri** (4 tubi grigi tondi);

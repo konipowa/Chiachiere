@@ -355,6 +355,9 @@ const CSS = `
 
 // La Colibrì chiusa, per le miniature (es. la visita nel giro).
 export function colibriChiusaSVG() { return sportelloSVG(); }
+// Per il 3D (js/colibri3d.js): il disegno del frontale e del retro, ritagliati sul pezzo che serve.
+export function frontaleSVG(vb) { return sportelloSVG(vb); }
+export function retroSportelloSVG(vb) { return retroSVG(vb); }
 
 export function startColibri({ onClose } = {}) {
   if (!document.getElementById('cb-css')) { const st = document.createElement('style'); st.id = 'cb-css'; st.textContent = CSS; document.head.append(st); }

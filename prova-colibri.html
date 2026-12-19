@@ -5,12 +5,19 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Prova · Colibrì Coffee Road</title>
 <!-- Pagina di prova NON collegata all'app: serve a Kamy per provare Colibrì Coffee Road prima di metterlo in Chiacchiere.
-     ?modo=giro → magazzino, furgone e giro · senza modo → la macchina (?aperta, &on, &aletta, &sotto, &giro=30) -->
+     ?modo=3d → la Colibrì in 3D (&su &giu &aletta &cupola &coperchio &on &giro=30) · ?modo=giro → magazzino, furgone e giro · senza modo → la macchina (?aperta, &on, &aletta, &sotto, &giro=30) -->
 </head>
 <body style="margin:0;background:#222">
 <script type="module">
 const p = new URLSearchParams(location.search);
-if (p.get('modo') === 'giro') {
+if (p.get('modo') === '3d') {
+  const { startColibri3D } = await import('./js/colibri3d.js?v=1');
+  const g = await startColibri3D({ onClose: () => location.reload() });
+  for (const q of ['su', 'giu', 'aletta', 'cupola', 'coperchio']) if (p.has(q)) g.apri(q);
+  if (p.has('on')) g.chiavetta();
+  if (p.has('giro')) g.gira(+p.get('giro'));
+  if (p.has('subito')) g.istantaneo();
+} else if (p.get('modo') === 'giro') {
   const { startColibriGiro } = await import('./js/colibri-giro.js?v=1');
   const gg = startColibriGiro({ onClose: () => location.reload() });
   if (p.has('nuova')) gg.nuova();
