@@ -396,15 +396,16 @@ const CSS = `
 `;
 
 // 🏅 Obiettivi (19 dic 2026, collegamento in Chiacchiere): danno il trofeo «Colibrì Coffee Road» a gradini (3 · 6 · 9)
+// 🏅 Obiettivi v3 (19 dic 2026, chat di Chiacchiere): usano le cose nuove (contratti, operai, soffiare). Trofeo a gradini 3 · 6 · 9.
 export const OBIETTIVI = [
   ['primo', '☀️', 'Primo giorno', 'Finisci il tuo primo giro'],
   ['tutti', '🗺️', 'Giro completo', 'Visita tutti i tuoi clienti in un giorno'],
-  ['riparo', '🔧', 'Meccanico', 'Sistema un guasto'],
   ['pulito', '🧽', 'Tutto pulito', 'Secchio, cassetto e fondi da almeno 3 clienti nello stesso giorno'],
-  ['presto', '⏱️', 'In anticipo', 'Visita tutti e rientra prima delle 12:00'],
-  ['c50', '☕', 'Bella giornata', '50 chicchi in un giorno'],
+  ['riparo', '🔧', 'Meccanico', 'Sistema un guasto'],
+  ['nuovo', '🤝', 'Primo contratto', 'Prendi un cliente nuovo'],
+  ['squadra', '👷', 'Capo squadra', 'Assumi un operaio'],
   ['stelle', '⭐', 'Cliente felice', 'Porta un cliente a 5 stelle'],
-  ['sett', '📅', 'Una settimana', '7 giorni di giro'],
+  ['soffia', '😎', 'Più bravo di loro', 'Soffia un cliente a un\'altra azienda'],
   ['mese', '🏆', 'Veterano', '30 giorni di giro'],
 ];
 
@@ -626,7 +627,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     };
     const tab = (k, t) => `<button class="uf-tab ${tabUff === k ? 'on' : ''}" data-a="tabUff" data-p="${k}">${t}</button>`;
     root.innerHTML = hud('🏢 Ufficio', 'Spendi i chicchi per crescere') + `
-      <div class="uf-tabs">${tab('furgone', '🚐 Furgone')}${tab('operai', '👷 Operai')}${tab('obiettivi', `🏅 ${s.obiettivi.length}/${OBIETTIVI.length}`)}</div>
+      <div class="uf-tabs">${tab('furgone', '🚐 Furgone')}${tab('operai', '👷 Operai')}${tab('obiettivi', `🏅 ${OBIETTIVI.filter(([o]) => s.obiettivi.includes(o)).length}/${OBIETTIVI.length}`)}</div>
       <div class="cg-corpo" style="background:#fffdf8;padding-top:14px">${corpo[tabUff]}</div>
       <div class="cg-fondo"><button class="cg-b" data-a="magazzino">⬅️ Torna al magazzino</button></div>`;
   }
@@ -774,7 +775,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (inRete) { let ok = false; try { ok = daChi ? await rete.ruba(id, daChi, s.azienda, `${s.azienda} ti ha soffiato ${c.nome}: «tiene le macchine meglio».`) : await rete.prendi(id, s.azienda); } catch (e) { console.warn(e); }
         if (!ok) { avviso('🏃 Troppo tardi: qualcuno della chat è arrivato prima di te!'); return mappa(); } }
       if (def) { def.owner = IO; def.ownerNome = s.azienda; def.stelle = 4; impostaMondo(s.mondo.clienti); }
-      if (daChi) g.note.push(`😎 Hai soffiato ${c.nome} a ${nomeDi(daChi)}!`);
+      if (daChi) { g.note.push(`😎 Hai soffiato ${c.nome} a ${nomeDi(daChi)}!`); s.soffiati = (s.soffiati || 0) + 1; }
       s.chicchi -= costo; // la macchina nuova si paga sempre
       s.clienti.push(id); s.contratti[id] = { sconto: k === 'basso' ? .8 : 1, dal: s.giorno }; s.macchine[id] = macchinaNuova(true);
       g.note.push(`🤝 ${c.nome}: nuovo cliente! (−${costo} macchina nuova)`); salva(); vibra([30, 50, 30, 50, 80]);
@@ -1094,12 +1095,13 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     s.storia.push({ giorno: s.giorno, chicchi, ora: Math.round(g.t) }); if (s.storia.length > 60) s.storia.shift();
     const nuovoRecord = chicchi > s.record; if (nuovoRecord) s.record = chicchi;
     const vis = Object.values(g.visitati), tutti = attivi().every((c) => g.visitati[c.id] || coperto(c.id));
-    const presi = { primo: true, tutti, presto: tutti && g.t < 12 * 60, riparo: vis.some((v) => (v.riparati || 0) > 0),
+    const presi = { primo: true, tutti, riparo: vis.some((v) => (v.riparati || 0) > 0),
       pulito: vis.filter((v) => ['secchio', 'cassetto', 'fondi'].every((k) => v.fatto[k])).length >= 3,
-      c50: chicchi >= 50, stelle: attivi().some((c) => s.macchine[c.id].stelle >= 5), sett: s.giorno >= 7, mese: s.giorno >= 30 };
+      nuovo: Object.keys(s.contratti).length > 0, squadra: s.operai.length > 0, soffia: (s.soffiati || 0) > 0,
+      stelle: attivi().some((c) => s.macchine[c.id].stelle >= 5), mese: s.giorno >= 30 };
     const nuoviObi = OBIETTIVI.filter(([k]) => presi[k] && !s.obiettivi.includes(k));
     s.obiettivi.push(...nuoviObi.map(([k]) => k));
-    try { onFineGiornata?.({ giorno: s.giorno, chicchi, totale: s.chicchi, record: s.record, obiettivi: s.obiettivi.length }); } catch {}
+    try { onFineGiornata?.({ giorno: s.giorno, chicchi, totale: s.chicchi, record: s.record, obiettivi: s.obiettivi.filter((k) => OBIETTIVI.some(([o]) => o === k)).length }); } catch {}
     const note = g.note; g = null;
     s.giorno += 1; passaGiorno(s); tut(7, 0); if (s.tut) s.tut = 0;
     for (const c of s.mondo.clienti) if (c.owner === IO && s.macchine[c.id]) { c.stelle = +s.macchine[c.id].stelle.toFixed(2); c.ownerNome = s.azienda; }

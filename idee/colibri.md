@@ -381,3 +381,10 @@ Richieste di Kamy dopo aver provato la v2:
 - IN RETE (da fare nella chat di Chiacchiere, NON ancora collaudato): eseguire idee/colibri-multi.sql (3 tabelle, niente DROP/DELETE),
   poi in openColibri: `import { reteColibri } from './colibri-rete.js'` e passare `rete: reteColibri(sb, S.circleId, S.me)`
   e importare colibri-giro3.js al posto di colibri-giro2.js. Se le tabelle non ci sono, il gioco lo dice e va avanti con le aziende finte.
+
+## v3 in app (19 dic 2026, notte, chat di Chiacchiere)
+- openColibri importa colibri-giro3.js e passa rete: reteColibri(sb, S.circleId, S.me). Tabelle create da colibri-multi.sql,
+  con in più: update di colibri_clienti solo se dopo owner = te; insert solo con owner vuoto o te; testo eventi max 300.
+- Obiettivi v3: Primo giorno, Giro completo, Tutto pulito, Meccanico, Primo contratto, Capo squadra, Cliente felice,
+  Più bravo di loro (s.soffiati), Veterano. Gli obiettivi vecchi rimasti nel salvataggio non contano più.
+- Partita di Nico azzerata una volta (flag 'colibri-azzerata-1' in app.js) e i suoi record colibri* messi a 0.
