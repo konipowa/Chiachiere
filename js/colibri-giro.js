@@ -212,7 +212,27 @@ const CSS = `
 .cg-compra{padding:9px 12px;font-size:14px;white-space:nowrap}
 .cg-stelle{color:#e0a81e;letter-spacing:1px}
 .cg-gross{font-size:34px;font-weight:900;color:#2f6d5a}
+.cg-obi summary{cursor:pointer;font-weight:700;list-style:none}
+.cg-obi summary::-webkit-details-marker{display:none}
+.cg-ob{display:flex;gap:10px;align-items:center;padding:7px 0;opacity:.55}
+.cg-ob.cg-ok{opacity:1}
+.cg-ob>span{font-size:24px;width:30px;text-align:center}
+.cg-ob small{display:block;color:#6a7a72;font-size:13px}
+.cg-obi-new{background:linear-gradient(135deg,#fff6d6,#ffe9a8);border-color:#e6c25a}
 `;
+
+// 🏅 Obiettivi (19 dic 2026, collegamento in Chiacchiere): danno il trofeo «Colibrì Coffee Road» a gradini (3 · 6 · 9)
+export const OBIETTIVI = [
+  ['primo', '☀️', 'Primo giorno', 'Finisci il tuo primo giro'],
+  ['tutti', '🗺️', 'Giro completo', 'Visita tutti i tuoi clienti in un giorno'],
+  ['riparo', '🔧', 'Meccanico', 'Sistema un guasto'],
+  ['pulito', '🧽', 'Tutto pulito', 'Secchio, cassetto e fondi da almeno 3 clienti nello stesso giorno'],
+  ['presto', '⏱️', 'In anticipo', 'Visita tutti e rientra prima delle 12:00'],
+  ['c50', '☕', 'Bella giornata', '50 chicchi in un giorno'],
+  ['stelle', '⭐', 'Cliente felice', 'Porta un cliente a 5 stelle'],
+  ['sett', '📅', 'Una settimana', '7 giorni di giro'],
+  ['mese', '🏆', 'Veterano', '30 giorni di giro'],
+];
 
 export function startColibriGiro({ onClose, onFineGiornata } = {}) {
   if (!document.getElementById('cg-css')) { const st = document.createElement('style'); st.id = 'cg-css'; st.textContent = CSS; document.head.append(st); }
@@ -248,6 +268,9 @@ export function startColibriGiro({ onClose, onFineGiornata } = {}) {
     const slots = []; for (const p of PRODOTTI) for (let i = 0; i < Math.ceil(s.furgone[p.id] - .05) * p.caselle; i++) slots.push(p.colore);
     root.innerHTML = hud(`Giorno ${s.giorno} · Magazzino`, 'Carica il furgone e parti per il giro') + `
     <div class="cg-corpo">
+      <details class="cg-card cg-obi"><summary>🏅 Obiettivi · <b>${(s.obiettivi || []).length}/${OBIETTIVI.length}</b></summary>
+        ${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${(s.obiettivi || []).includes(k) ? 'cg-ok' : ''}"><span>${(s.obiettivi || []).includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}
+      </details>
       <div class="cg-tit">📅 Agenda incassi</div>
       <div class="cg-agenda">${[...attivi()].sort((a, b) => s.macchine[a.id].incasso - s.macchine[b.id].incasso).map((c) => {
         const gg = s.macchine[c.id].incasso;
@@ -529,11 +552,22 @@ export function startColibriGiro({ onClose, onFineGiornata } = {}) {
     s.chicchi = Math.max(0, s.chicchi + chicchi);
     s.storia.push({ giorno: s.giorno, chicchi, ora: Math.round(g.t) }); if (s.storia.length > 60) s.storia.shift();
     const nuovoRecord = chicchi > s.record; if (nuovoRecord) s.record = chicchi;
-    try { onFineGiornata?.({ giorno: s.giorno, chicchi, totale: s.chicchi, record: s.record }); } catch {} // gancio per la classifica di Chiacchiere (ggSegna)
+    // 🏅 obiettivi
+    s.obiettivi ||= [];
+    const vis = Object.values(g.visitati), tutti = attivi().every((c) => g.visitati[c.id]);
+    const presi = {
+      primo: true, tutti, presto: tutti && g.t < 12 * 60, riparo: vis.some((v) => (v.riparati || 0) > 0),
+      pulito: vis.filter((v) => ['secchio', 'cassetto', 'fondi'].every((k) => v.fatto[k])).length >= 3,
+      c50: chicchi >= 50, stelle: attivi().some((c) => s.macchine[c.id].stelle >= 5), sett: s.giorno >= 7, mese: s.giorno >= 30,
+    };
+    const nuoviObi = OBIETTIVI.filter(([k]) => presi[k] && !s.obiettivi.includes(k));
+    s.obiettivi.push(...nuoviObi.map(([k]) => k));
+    try { onFineGiornata?.({ giorno: s.giorno, chicchi, totale: s.chicchi, record: s.record, obiettivi: s.obiettivi.length }); } catch {} // gancio per la classifica di Chiacchiere (ggSegna)
     const note = g.note; g = null;
     s.giorno += 1; passaGiorno(s); salva(s);
     root.innerHTML = hud(`Fine del giorno ${s.giorno - 1}`, 'Ecco com\'è andata') + `
     <div class="cg-corpo"><div class="cg-card" style="text-align:center"><div>Chicchi guadagnati oggi${nuovoRecord && chicchi > 0 ? ' · 🏆 nuovo record!' : ''}</div><div class="cg-gross">${CHICCO.replace(/16/g, '30')} ${chicchi >= 0 ? '+' : ''}${chicchi}</div></div>
+      ${nuoviObi.length ? `<div class="cg-card cg-obi-new">${nuoviObi.map(([, ico, nome, desc]) => `<div class="cg-ob cg-ok"><span>${ico}</span><div><b>🏅 Obiettivo: ${nome}</b><small>${desc}</small></div></div>`).join('')}</div>` : ''}
       <div class="cg-card">${righe.map((r) => `<div style="padding:5px 0">${r}</div>`).join('')}</div>
       ${note.length ? `<div class="cg-card">${note.map((r) => `<div style="padding:4px 0">${r}</div>`).join('')}</div>` : ''}
       <div class="cg-card" style="color:#6a7a72;font-size:14px">Quello che hai saltato lo ritrovi peggio domani: il secchio si riempie, nel cassetto viene la muffa, i fondi sbordano.</div>

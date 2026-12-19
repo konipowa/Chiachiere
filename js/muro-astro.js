@@ -25,7 +25,7 @@ export function cardAstroAggiornato({ h, shell, D }) {
   const ctx = cv.getContext('2d');
   let navi = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1;
   const stelle = Array.from({ length: 70 }, () => ({ x: Math.random(), y: Math.random(), v: 0.2 + Math.random() * 0.8 }));
-  import('./astro.js?v=222').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
+  import('./astro.js?v=223').then((m) => { navi = ['freccia', 'prisma', 'spettro', 'titano'].map((k) => m.naveSprite(k)); }).catch(() => (navi = []));
 
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const P = ([x, y]) => [W / 2 + x * H * 0.36, H * 0.5 + y * H * 0.36]; // dalla lettera allo schermo
@@ -164,7 +164,7 @@ export function cardGrottaTimavo({ h, shell, D }) {
   el.querySelector('.mc-parts')?.remove();
 
   const ctx = cv.getContext('2d'); let W = 0, H = 0, R = 1, raf = 0, t0 = 0, SP = null, bolle = [], gocce = [];
-  import('./grotta.js?v=222').then(async (m) => { const { spr } = await import('./retro/core.js?v=222'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
+  import('./grotta.js?v=223').then(async (m) => { const { spr } = await import('./retro/core.js?v=223'); SP = { sp: m.CHARS.speleologa, pa: m.CHARS.palombaro, pr: m.PROTEO, spr }; });
   const misura = () => { const r = cv.getBoundingClientRect(); R = Math.min(2, window.devicePixelRatio || 1); W = r.width; H = r.height; cv.width = W * R; cv.height = H * R; };
   const PROTEO = 2.2, LAMPO = 0.5;
   function pix(rows, pal, x, y, s, flip) { const c = SP.spr(rows, pal); ctx.save(); ctx.imageSmoothingEnabled = false; ctx.translate(x, y); if (flip) ctx.scale(-1, 1); ctx.drawImage(c, -c.width * s / 2, -c.height * s, c.width * s, c.height * s); ctx.restore(); }
@@ -223,7 +223,7 @@ export function cardPonziCustom({ h, shell, D }) {
   el.querySelector('.mc-parts')?.remove();
   const ctx = cv.getContext('2d'), off = document.createElement('canvas'); off.width = 256; off.height = 128; const oc = off.getContext('2d');
   let P = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1, ordine = [];
-  import('./ponzi.js?v=222').then((m) => {
+  import('./ponzi.js?v=223').then((m) => {
     P = m; const st = m.CASA_SAURO.stanze.salon;
     ordine = []; st.rows.forEach((row, r) => [...row].forEach((ch, c) => { if (ch !== ' ') ordine.push([r, c, ch]); }));
     ordine.sort((a, b) => (b[0] - a[0]) || (a[1] - b[1])); // dal pavimento in su
@@ -274,7 +274,7 @@ export function cardTopoliniCandy({ h, shell, D }) {
   el.style.background = 'radial-gradient(circle at 50% 20%, #fff0f7, #ffc7dd 60%, #ff9cc4)'; el.classList.add('sc-candy');
   el.querySelector('.mc-parts')?.remove();
   const ctx = cv.getContext('2d'); let T = null, C = null, colori = null, raf = 0, t0 = 0, W = 0, H = 0, R = 1, cell = 0, ox = 0, oy = 0, G = null, G0 = null, cc = null, figura = null, morsi = [], prossimo = 0;
-  Promise.all([import('./topolini.js?v=222'), import('./topolini-candy.js?v=222'), import('./livelli-topolini.js?v=222')]).then(([t, c, l]) => {
+  Promise.all([import('./topolini.js?v=223'), import('./topolini-candy.js?v=223'), import('./livelli-topolini.js?v=223')]).then(([t, c, l]) => {
     T = t; C = c; const lv = 12 + l.MOSAICI.percorso.findIndex((m) => m.n === 'Anguria'), d = t.designBase(lv), m = l.MOSAICI.percorso[lv - 12];
     G0 = d.grid; colori = d.colors; const [f, N, x0, y0] = m.s; const im = new Image(); im.onload = () => { cc = null; }; im.src = `img/tw/${f}.svg`; figura = { el: im, N, x0, y0, forza: 0.28 };
   });
@@ -301,5 +301,22 @@ export function cardTopoliniCandy({ h, shell, D }) {
   const parti = () => { cancelAnimationFrame(raf); t0 = 0; W = 0; su.classList.remove('on'); giu.classList.remove('on'); raf = requestAnimationFrame(frame); };
   new IntersectionObserver((v) => { if (v[0].isIntersecting) parti(); else cancelAnimationFrame(raf); }, { threshold: 0.5 }).observe(el);
   cv.addEventListener('click', parti);
+  return el;
+}
+
+// ☕ Colibrì Coffee Road (19 dic 2026): la Colibrì che fa il caffè col vapore, il furgoncino che passa davanti
+export function cardColibri({ h, shell, D }) {
+  const g = D.gameCatalog().find((x) => x.id === 'colibri');
+  const mac = h('div', { class: 'cb-mac' }), van = h('div', { class: 'cb-van' }, '🚐'), fumo = h('div', { class: 'cb-fumo' }, h('i'), h('i'), h('i'));
+  const tazza = h('div', { class: 'cb-tazza' }, '☕');
+  const el = shell('quiz', 'novita:colibri', h('div', { class: 'cb-palco' }, h('div', { class: 'cb-strada' }), mac, fumo, tazza, van),
+    h('div', { class: 'mc-novita' }, '✨ GIOCO NUOVO ✨'),
+    h('h1', { class: 'cb-tit' }, 'Colibrì Coffee Road'),
+    h('p', { class: 'mc-sub' }, 'Fai il giro dei clienti col furgone: carica le macchinette del caffè, pulisci, fai gli incassi. Il tempo scorre, e quello che salti lo ritrovi peggio domani!'),
+    h('small', { class: 'mc-dim' }, '🏅 9 obiettivi e il trofeo · classifica dei chicchi'),
+    g ? h('button', { class: 'btn mc-btn mc-pulse', onclick: () => D.playGame(g) }, '🚐 Inizia il giro') : null);
+  el.style.background = 'radial-gradient(circle at 50% 30%, #f6e7cc, #c99a62 55%, #5b3a22)'; el.classList.add('sc-colibri');
+  el.querySelector('.mc-parts')?.remove();
+  import('./colibri.js?v=4').then((m) => { mac.innerHTML = m.colibriChiusaSVG(); }).catch(() => { mac.textContent = '☕'; });
   return el;
 }

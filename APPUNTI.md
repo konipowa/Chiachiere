@@ -44,8 +44,11 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - idee/colibri.md — Colibrì Coffee Road (gestionale del caricatore di macchinette). Iniziato in un'altra chat:
   codice in js/colibri.js (macchina) e js/colibri-giro.js (magazzino e giro), prova in prova-colibri.html
   (?modo=giro), e js/colibri3d.js (la Colibrì in 3D). Prima versione completa e giocabile dalla pagina di prova;
-  NON ancora collegato all'app: cosa manca è scritto in idee/colibri.md.
-  Si collega e si pubblica SOLO quando Kamy dà l'ok esplicito (finisce prima nella chat di Colibrì).
+  cosa manca è scritto in idee/colibri.md.
+  19 dic 2026: Kamy ha dato l'ok → COLLEGATO in app (scheda gioco 'colibri' in app.js con openColibri, card sul Muro
+  cardColibri in muro-astro.js, trofeo 'colibri' sugli obiettivi 3·6·9, classifica = chicchi totali in game_progress 'colibri',
+  più 'colibri-giorni' e 'colibri-obiettivi'). onFineGiornata passa anche `obiettivi` (OBIETTIVI in js/colibri-giro.js).
+  Ora ogni modifica a Colibrì esce col normale pubblica.sh.
 - idee/kit3d.md — kit 3D (three.js + modelli Kenney Mini) e regole per i giochi 3D
 - idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app

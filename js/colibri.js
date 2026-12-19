@@ -13,7 +13,7 @@
 // [x] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
 // [x] 5. Magazzino + furgone + agenda incassi + giro con tempo totale → js/colibri-giro.js (prova: prova-colibri.html?modo=giro).
 // [x] 6. Regola d'oro: quello che salti lo ritrovi raddoppiato (in base ai consumi del cliente).
-// [ ] 7. Collegamento in app (scheda gioco, valuta, classifica tra colleghi, ggSegna).
+// [x] 7. Collegamento in app (19 dic): scheda gioco, obiettivi + trofeo, classifica chicchi, ggSegna. (Valuta propria: da fare)
 //
 // Per ora si prova da prova-colibri.html (non collegata all'app).
 

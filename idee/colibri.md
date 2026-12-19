@@ -330,3 +330,9 @@ del Borgo, classifica tra colleghi, giro del giorno uguale per tutti. Poi gli ag
 Il progetto è nato in una chat a parte. Tutto quello che serve è qui nel repo:
 questa scheda + js/colibri.js + prova-colibri.html. La chat di Chiacchiere riparte leggendo APPUNTI.md e questa scheda.
 Per metterlo in app: aggiungere `G('colibri', ...)` in js/app.js come gli altri giochi e una funzione `openColibri()`.
+
+## Collegato in Chiacchiere (19 dic 2026, ok di Kamy)
+- Scheda gioco «Colibrì Coffee Road» (categorie Gestionali e Arcade), card sul Muro con la Colibrì, il vapore e il furgone.
+- 9 obiettivi (OBIETTIVI in js/colibri-giro.js, si vedono nel magazzino) → trofeo «Colibrì Coffee Road» a gradini 3 · 6 · 9.
+- A fine giornata (onFineGiornata): gioco del giorno, chicchi totali (classifica), giorni e obiettivi su game_progress.
+- Il salvataggio è ancora nel localStorage: cambiando telefono si riparte (da spostare nel cloud).
