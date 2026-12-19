@@ -3969,3 +3969,20 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .ah-cap.fatto { background: linear-gradient(90deg, rgba(125,255,170,.18), rgba(127,230,255,.06)); border-color: rgba(125,255,170,.45); }
 .ah-cap.chiuso { opacity: .6; }
 .ah-b.premio { background: rgba(255,210,63,.15); color: #ffd24a; border: 1px solid rgba(255,210,63,.5); }
+
+/* 🐠 negozio Palline d'Acquario (19 dic 2026) */
+.shop-sopra .shop2 { z-index: 80; }
+.shop-sopra .sh-det { z-index: 85; }
+.shop-sopra .sh-festa { z-index: 90; }
+.sh-tabs { grid-template-columns: repeat(4, 1fr); }
+.sh-prev-pal { background: radial-gradient(circle at 50% 35%, #2a8fc4, #06304f 75%); display: grid; place-items: center; overflow: hidden; }
+.sh-prev-pal.pal-potere { background: radial-gradient(circle at 50% 35%, #f6b73c, #6b2d0a 78%); }
+.sh-prev-pal.pal-bg { background: radial-gradient(circle at 50% 35%, #46c9a6, #0b3b4a 78%); }
+.sh-prev-pal.pal-music { background: radial-gradient(circle at 50% 35%, #b07cff, #2a1458 78%); }
+.sh-prev-pal .pal-ico { font-size: 2.6em; filter: drop-shadow(0 4px 8px rgba(0,0,0,.35)); animation: pal-gal 3s ease-in-out infinite; }
+.sh-prev-pal .pal-pesce { position: absolute; right: 8%; bottom: 8%; font-size: 1.1em; opacity: .85; }
+.sh-prev.big.sh-prev-pal .pal-ico { font-size: 4.5em; }
+@keyframes pal-gal { 50% { transform: translateY(-6px) rotate(-4deg); } }
+.sh-prev-pal .pal-pall { display: flex; flex-wrap: wrap; justify-content: center; align-items: flex-end; gap: 3px; width: 80%; }
+.sh-prev-pal .pal-pall i { width: 24%; aspect-ratio: 1; border-radius: 50%; box-shadow: inset 0 -3px 0 rgba(0,0,0,.25); animation: pal-gal 2.6s ease-in-out infinite; animation-delay: var(--d); }
+.sh-prev-pal .pal-pall i:nth-child(n+4) { width: 30%; }

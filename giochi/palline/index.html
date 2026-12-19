@@ -118,6 +118,7 @@
   .price{color:var(--gold);font-weight:600;}
   #hint{font-size:12px;opacity:.7;text-align:center;width:100%;}
   @media (prefers-reduced-motion: reduce){ button{transition:none;} }
+  .senza-monete #coins, .senza-monete #shopCoins{ display:none !important; }
 </style>
 </head>
 <body>
@@ -246,6 +247,10 @@ function tellChiacchiere(msg){
   try{ window.parent.postMessage(Object.assign({ from:'palline' }, msg), location.origin); }catch(e){}
 }
 const lbOn = () => !!(LB.url && LB.key);
+/* 🐠 19 dic 2026: dentro Chiacchiere niente monete. Palline, sfondi e musiche si comprano col negozio delle gemme,
+   i potenziamenti costano 5 💎 l'uno e il conto lo tiene il server (l'app ce lo manda). */
+const SENZA_MONETE = IN_CHIACCHIERE;
+if(SENZA_MONETE) document.documentElement.classList.add('senza-monete');
 
 /* ============================ CONTENUTI ============================ */
 
@@ -387,6 +392,7 @@ const DAILY_POOL = [
   { id:'dcb',  desc:'Fai una combo x4',            goal:4,    coins:55, get:(c,b)=>b.combo },
   { id:'dpe',  desc:'Crea la pallina piu grande',  goal:1,    coins:95, get:(c,b)=>b.tier>=10?1:0 },
   { id:'dp3',  desc:'Usa 3 potenziamenti',         goal:3,    coins:35, get:(c,b)=>c.powers },
+  IN_CHIACCHIERE ? { id:'dco', desc:'30 fusioni in giornata', goal:30, coins:45, get:(c,b)=>c.merges } :
   { id:'dco',  desc:'Guadagna 150 monete oggi',    goal:150,  coins:45, get:(c,b)=>c.coins },
   { id:'dlv',  desc:'Guadagna 400 XP oggi',        goal:400,  coins:45, get:(c,b)=>c.xp },
   { id:'dm5',  desc:'5 fusioni dallo stadio 6 su', goal:5,    coins:60, get:(c,b)=>c.bigMerges }
@@ -552,7 +558,7 @@ function checkGoals(){
     const m = DAILY_POOL.find(x => x.id === id);
     if(!m || m.get(d.c, b) < m.goal) continue;
     d.claimed.push(id);
-    addCoins(m.coins, true);
+    if(SENZA_MONETE) addXp(m.coins * 2); else addCoins(m.coins, true);
     sfxBuy(); callout('DAILY!', W/2, H*.34); say('Daily done');
   }
   if(!d.allDone && d.claimed.length >= d.picks.length){
@@ -1140,7 +1146,25 @@ function addScore(n){
     persist();
   }
 }
+function usaPotere(k){
+  save.items[k]--;
+  tellChiacchiere({ type:'potere', k:k });
+}
+/* l'app ci manda cosa possiedi nel negozio delle gemme e quanti potenziamenti hai */
+if(IN_CHIACCHIERE) window.addEventListener('message', (e) => {
+  if(e.origin !== location.origin || e.source !== window.parent) return;
+  const d = e.data || {};
+  if(d.from !== 'chiacchiere' || d.type !== 'negozio') return;
+  for(const x of (d.owned || [])){
+    const [cat, k] = String(x).split(':');
+    if(save.owned[cat] && CATS[cat] && CATS[cat][k] && save.owned[cat].indexOf(k) < 0) save.owned[cat].push(k);
+  }
+  for(const k in POWERS) save.items[k] = Math.max(0, parseInt((d.items || {})[k]) || 0);
+  persist(); refreshPowers();
+  if(document.getElementById('shop').classList.contains('show')) renderShop();
+});
 function addCoins(n, earned){
+  if(SENZA_MONETE) return;
   save.coins += n;
   if(n > 0 && earned !== false && save.day) save.day.c.coins += n;
   persist();
@@ -2965,7 +2989,7 @@ function useHammer(p){
   Composite.remove(engine.world, hit);
   pops.push({x:hit.position.x, y:hit.position.y, r:R(hit.plugin.tier), t:0});
   sfxHammer();
-  save.items.hammer--; save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
+  usaPotere('hammer'); save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
   hammerArmed = false; refreshPowers();
 }
 
@@ -3064,14 +3088,14 @@ document.getElementById('pw-hammer').onclick = () => {
 };
 document.getElementById('pw-eater').onclick = () => {
   if(save.items.eater <= 0 || !running) return;
-  save.items.eater--; save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
+  usaPotere('eater'); save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
   sfxGulp();
   eaterUntil = performance.now() + 12000;
   hammerArmed = false; refreshPowers();
 };
 document.getElementById('pw-regress').onclick = () => {
   if(save.items.regress <= 0 || !running) return;
-  save.items.regress--; save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
+  usaPotere('regress'); save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals();
   sfxWarp();
   regressArmed = true; hammerArmed = false; jollyArmed = false; refreshPowers();
 };
@@ -3079,11 +3103,11 @@ document.getElementById('pw-regress').onclick = () => {
 document.getElementById('pw-equal').onclick = () => {
   if(save.items.equal <= 0 || !running) return;
   if(!useEqualizer()) return;
-  save.items.equal--; save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals(); sfxEqual(); refreshPowers();
+  usaPotere('equal'); save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals(); sfxEqual(); refreshPowers();
 };
 document.getElementById('pw-mini').onclick = () => {
   if(save.items.mini <= 0 || !running) return;
-  save.items.mini--; save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals(); startMini(); sfxMini(); refreshPowers();
+  usaPotere('mini'); save.st.powers++; run.usedPower = true; if(save.day) save.day.c.powers++; persist(); checkGoals(); startMini(); sfxMini(); refreshPowers();
 };
 
 /* ============================ SHOP ============================ */
@@ -3235,7 +3259,7 @@ function renderShop(){
         '<div class="d">' + m.desc + '</div>' +
         '<div class="bar"><i style="width:' + Math.round(cur/m.goal*100) + '%"></i></div>' +
         '<div class="d" style="min-height:0">' + cur + ' / ' + m.goal +
-        ' · <span class="price">' + m.coins + ' 🪙</span></div>';
+        ' · <span class="price">' + (SENZA_MONETE ? '+' + m.coins*2 + ' XP' : m.coins + ' 🪙') + '</span></div>';
       gridEl.appendChild(el);
     }
 
@@ -3273,8 +3297,9 @@ function renderShop(){
       gridEl.appendChild(card(
         p.icon+' '+p.name,
         p.desc + ' (ne hai ' + save.items[k] + ')',
-        p.price + ' 🪙',
+        SENZA_MONETE ? '5 💎' : p.price + ' 🪙',
         () => {
+          if(SENZA_MONETE){ tellChiacchiere({ type:'negozio' }); return; }
           if(save.coins < p.price) return;
           addCoins(-p.price); save.items[k]++; persist(); sfxBuy(); refreshPowers(); renderShop();
         }
@@ -3300,6 +3325,7 @@ function renderShop(){
     if(tab === 'skin' && save.pendingSkin === k){ label = 'Dalla prossima'; action = null; }
     else if(eq){ label = 'In uso'; action = null; }
     else if(owned){ label = 'Usa'; action = () => { equipItem(tab,k); }; }
+    else if(SENZA_MONETE){ label = '💎 Negozio'; action = () => tellChiacchiere({ type:'negozio' }); }
     else { label = it.price + ' 🪙'; action = () => {
       if(save.coins < it.price) return;
       addCoins(-it.price); save.owned[tab].push(k); persist(); sfxBuy(); equipItem(tab,k);
@@ -4183,6 +4209,7 @@ document.getElementById('again').onclick = restart;
 /* ============================ AVVIO ============================ */
 
 document.querySelector('#coins .n').textContent = save.coins;
+tellChiacchiere({ type:'pronto', items: save.items });
 refreshLevel();
 rollDaily();
 document.getElementById('muteBtn').textContent = save.muted ? '🔇' : '🔊';
