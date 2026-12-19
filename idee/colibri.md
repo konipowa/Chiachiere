@@ -387,4 +387,4 @@ Richieste di Kamy dopo aver provato la v2:
   con in più: update di colibri_clienti solo se dopo owner = te; insert solo con owner vuoto o te; testo eventi max 300.
 - Obiettivi v3: Primo giorno, Giro completo, Tutto pulito, Meccanico, Primo contratto, Capo squadra, Cliente felice,
   Più bravo di loro (s.soffiati), Veterano. Gli obiettivi vecchi rimasti nel salvataggio non contano più.
-- Partita di Nico azzerata una volta (flag 'colibri-azzerata-1' in app.js) e i suoi record colibri* messi a 0.
+- Partite di TUTTI azzerate una volta (flag 'colibri-azzerata-1' in app.js) per fare il tutorial; record colibri* messi a 0. Regalo di scuse 20 💎 a tutti.
