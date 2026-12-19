@@ -261,6 +261,12 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
 - Foto ufficiale Colibrì C5 (Kamy, 19 dic): frontale bombato a sinistra + pannello piatto chiaro a destra; vano del bicchiere
   RIENTRATO con il bordo curvo del frontale che sporge sopra e la fascia del cassettino sotto; cupola = mezzo disco in piedi,
   centrato sopra il frontale, su un piedino tondo. Aperta: la metà grigia gira di un quarto e resta in piedi di lato.
+- Kamy (19 dic, 17:38) COME SI CARICA (vale questo):
+  - CAFFÈ: la metà grigia della cupola scivola SOPRA il vetro e lo copre; spunta un'aletta laterale e da lì si butta il caffè.
+  - POLVERI: si alza tutta la piastra di sopra e SCORRE di lato, da destra verso sinistra (guardando la macchina).
+    Sotto ci sono le vaschette rettangolari (come quella dello zucchero), in ordine: TÈ, LATTE, CIOCCOLATO.
+    Ogni vaschetta ha un tappino piccolo rettangolare che si apre verso sinistra e uno più grande quadrato che si apre
+    verso destra e si aggancia sul beccuccio. (Nel 3D: tocchi il tappo e si apre.)
 - Kamy: la cupola non è tonda, è un ARCO piatto (mezzo cerchio davanti, poca profondità) → fatta a mezzo cilindro. Kamy cerca una foto migliore.
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 
