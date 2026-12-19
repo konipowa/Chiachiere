@@ -258,6 +258,9 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
 - Kamy (19 dic): la FORMA conta. La Colibrì sono DUE PEZZI (testa sopra + mobiletto sotto più stretto e più indietro), linee morbide,
   spigoli arrotondati, frontale bombato, il vano del caffè che SPORGE con il cassettino quadrato sotto. La Solista invece è più quadrata.
   Rifatto il corpo con forme estruse arrotondate (testa, mobiletto, sportelli bombati).
+- Foto ufficiale Colibrì C5 (Kamy, 19 dic): frontale bombato a sinistra + pannello piatto chiaro a destra; vano del bicchiere
+  RIENTRATO con il bordo curvo del frontale che sporge sopra e la fascia del cassettino sotto; cupola = mezzo disco in piedi,
+  centrato sopra il frontale, su un piedino tondo. Aperta: la metà grigia gira di un quarto e resta in piedi di lato.
 - Kamy: la cupola non è tonda, è un ARCO piatto (mezzo cerchio davanti, poca profondità) → fatta a mezzo cilindro. Kamy cerca una foto migliore.
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 
