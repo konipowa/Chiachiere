@@ -3724,6 +3724,10 @@ function goMenu(){
 }
 function leaveMenu(){
   inMenu = false;
+  // 19 dic: riprendendo una partita salvata restava in pausa e bisognava premere ⏸ e ▶ per ripartire
+  manualPause = false; paused = false;
+  document.getElementById('pause').classList.remove('show');
+  document.getElementById('pauseBtn').textContent = '⏸';
   document.getElementById('menu').classList.remove('show');
   last = performance.now(); acc = 0;
 }
@@ -3842,7 +3846,7 @@ document.getElementById('mResume').onclick = () => {
 };
 document.getElementById('shopFromPause').onclick = () => { openShop('audio'); };
 document.addEventListener('visibilitychange', () => {
-  if(document.hidden) saveMatch();
+  if(document.hidden){ saveMatch(); if(IN_CHIACCHIERE && score > 0) tellChiacchiere({ type:'parziale', score }); }
   else { last = performance.now(); acc = 0; }
 });
 window.addEventListener('pagehide', saveMatch);

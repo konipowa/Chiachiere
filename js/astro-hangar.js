@@ -1,16 +1,18 @@
 // 🛠️ Hangar di Astro Assalto: il menu prima di decollare. Scegli la nave e l'arma, compri modifiche con gli ⭐ astrocrediti
 // (si guadagnano giocando; le 🪙 monete del Borgo, valuta comune, si cambiano in astrocrediti),
 // con una musichetta tranquilla in sottofondo. Acquisti e prezzi li decide il server (astro_mio / astro_compra / astro_equip).
-import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=219';
-import { MISSIONI, CAPO } from './astro-missioni.js?v=219';
-import { naveSprite } from './astro.js?v=219';
-import { audio } from './retro/core.js?v=219';
-import { musicaMenu } from './astro-musica.js?v=219';
+import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=220';
+import { MISSIONI, CAPO, CAPITOLI } from './astro-missioni.js?v=220';
+import { naveSprite } from './astro.js?v=220';
+import { audio } from './retro/core.js?v=220';
+import { musicaMenu } from './astro-musica.js?v=220';
 
 export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
   const { data: mio, error } = await sb.rpc('astro_mio');
   if (error || !mio) { toast?.(errMsg ? errMsg(error) : 'Hangar non raggiungibile'); return onGioca({ nave: 'freccia', arma: 'blaster', mod: {} }); }
-  let H = mio, scheda = 'missioni', vista = H.nave; // vista = la nave che sto guardando (anche non comprata)
+  let H = mio, scheda = 'missioni', vista = H.nave;
+  // 🏆 premi di fine capitolo appena arrivati (anche per chi li aveva già finiti prima dei capitoli)
+  for (const p of mio.premi_nuovi || []) setTimeout(() => toast?.(`🏆 Capitolo ${p.capitolo} completato: +${p.gemme} 💎 e la nave ${NAVI[p.nave]?.n || p.nave}!`, 5000), 800); // vista = la nave che sto guardando (anche non comprata)
   const el = (t, c, ...k) => { const e = document.createElement(t); if (c) e.className = c; for (const x of k.flat()) if (x != null && x !== false) e.append(x.nodeType ? x : document.createTextNode(x)); return e; };
   const root = el('div', 'ah-root');
   const cv = el('canvas', 'ah-cv'); const monete = el('b'), bCambio = el('button', 'ah-cambio', '🪙→⭐'); const bMus = el('button', 'ah-ic', audio.on ? '🔊' : '🔇'), bX = el('button', 'ah-ic', '✕');
@@ -76,19 +78,25 @@ export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
     const L = H.listino, carte = [];
     if (scheda === 'missioni') {
       const fatte = H.missioni || {};
-      carte.push(el('div', 'ah-capo', (() => { const d = el('div', 'ah-capo-f'); d.innerHTML = CAPO; return d; })(), el('div', '', el('b', '', 'Capitano Bora'), el('small', '', Object.keys(fatte).length >= MISSIONI.length ? 'Capitolo 1 finito! Altre missioni in arrivo, marinaio.' : 'Ho un lavoro per te, marinaio. Scegli la missione.'))));
-      MISSIONI.forEach((m, i) => {
-        const aperta = i === 0 || fatte[MISSIONI[i - 1].id] != null, st = fatte[m.id] || 0;
-        const b = el('button', 'ah-b' + (aperta ? ' parti' : ''), aperta ? (st ? '🔁 Rigioca' : '▶ Parti') : '🔒 Bloccata'); b.disabled = !aperta;
-        b.onclick = () => { const cfg = { nave: H.nave, arma: H.arma, mod: H.mod || {}, missione: m.id }; chiudi(() => onGioca(cfg)); };
-        carte.push(el('div', 'ah-carta larga ah-mis' + (aperta ? '' : ' chiusa') + (st ? ' fatta' : ''), el('span', 'ah-ico', aperta ? m.ico : '🔒'), el('b', '', `${i + 1}. ${m.n}`),
-          el('div', 'ah-stelle', [1, 2, 3].map((k) => el('i', k <= st ? 'on' : '', '★'))), el('small', '', m.desc), el('em', 'ah-premio', st ? `fatta · rigiocando ⭐ ${Math.round(m.premio * 0.15)}+` : `premio ⭐ ${m.premio}`), b));
-      });
+      const caps = H.capitoli || [], tutte = Object.keys(fatte).length >= MISSIONI.length;
+      carte.push(el('div', 'ah-capo', (() => { const d = el('div', 'ah-capo-f'); d.innerHTML = CAPO; return d; })(), el('div', '', el('b', '', caps.includes(3) ? 'Capitano Bora · Ammiraglio 🎖️' : 'Capitano Bora'), el('small', '', tutte ? 'Hai finito tutti i capitoli, Ammiraglio! Rigioca per le stelle che mancano.' : 'Ho un lavoro per te, marinaio. Finisci un capitolo e c\'è un bel premio.'))));
+      for (const C of CAPITOLI) {
+        const mis = MISSIONI.filter((m) => m.cap === C.n), primaAperta = MISSIONI.indexOf(mis[0]) === 0 || fatte[MISSIONI[MISSIONI.indexOf(mis[0]) - 1].id] != null;
+        carte.push(el('div', 'ah-cap' + (caps.includes(C.n) ? ' fatto' : '') + (primaAperta ? '' : ' chiuso'), el('b', '', `${C.ico} Capitolo ${C.n} · ${C.titolo}`), el('small', '', caps.includes(C.n) ? `✅ Completato · premio ritirato: ${C.premio}` : primaAperta ? `🏆 Premio: ${C.premio}` : `🔒 Si apre finendo il Capitolo ${C.n - 1} · premio: ${C.premio}`)));
+        mis.forEach((m) => {
+          const i = MISSIONI.indexOf(m), aperta = i === 0 || fatte[MISSIONI[i - 1].id] != null, st = fatte[m.id] || 0;
+          const b = el('button', 'ah-b' + (aperta ? ' parti' : ''), aperta ? (st ? '🔁 Rigioca' : '▶ Parti') : '🔒 Bloccata'); b.disabled = !aperta;
+          b.onclick = () => { const cfg = { nave: H.nave, arma: H.arma, mod: H.mod || {}, missione: m.id }; chiudi(() => onGioca(cfg)); };
+          carte.push(el('div', 'ah-carta larga ah-mis' + (aperta ? '' : ' chiusa') + (st ? ' fatta' : ''), el('span', 'ah-ico', aperta ? m.ico : '🔒'), el('b', '', `${i + 1}. ${m.n}`),
+            el('div', 'ah-stelle', [1, 2, 3].map((k) => el('i', k <= st ? 'on' : '', '★'))), el('small', '', m.desc), el('em', 'ah-premio', st ? `fatta · rigiocando ⭐ ${Math.round(m.premio * 0.15)}+` : `premio ⭐ ${m.premio}`), b));
+        });
+      }
     }
     if (scheda === 'navi') for (const [k, n] of Object.entries(NAVI)) {
       const mia = H.navi.includes(k), img = el('canvas', 'ah-mini'); img.width = 128; img.height = 88; img.getContext('2d').drawImage(naveSprite(k), 0, 0, 128, 88);
       const c = el('div', 'ah-carta' + (vista === k ? ' vista' : '') + (H.nave === k ? ' uso' : ''), img, el('b', '', n.n), el('small', '', `${n.vite} vite · danno ×${n.danno}`),
-        H.nave === k ? el('span', 'ah-b inuso', '✓ In uso') : mia ? (() => { const b = el('button', 'ah-b', 'Usa'); b.onclick = (e) => { e.stopPropagation(); vista = k; usa(k, H.arma); }; return b; })() : prezzoBtn(L.nave[k], (e) => { e.stopPropagation(); compra('nave:' + k, L.nave[k], n.n); }));
+        H.nave === k ? el('span', 'ah-b inuso', '✓ In uso') : mia ? (() => { const b = el('button', 'ah-b', 'Usa'); b.onclick = (e) => { e.stopPropagation(); vista = k; usa(k, H.arma); }; return b; })()
+          : n.premio ? el('span', 'ah-b premio', `🏆 Capitolo ${n.premio}`) : prezzoBtn(L.nave[k], (e) => { e.stopPropagation(); compra('nave:' + k, L.nave[k], n.n); }));
       c.onclick = () => { vista = k; disegna(); }; carte.push(c);
     }
     if (scheda === 'armi') for (const [k, a] of Object.entries(ARMI)) {

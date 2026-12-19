@@ -8,6 +8,10 @@ export const NAVI = {
   prisma: { n: 'Prisma', ico: '🔷', vite: 3, danno: 1.1, vel: 1.05, abil: 'rifrazione', prezzo: 1500, col: '#b388ff', desc: 'Scafo di cristallo. Abilità: rimanda indietro i proiettili.' },
   spettro: { n: 'Spettro', ico: '👻', vite: 2, danno: 1.45, vel: 1.25, abil: 'ghost', prezzo: 2500, col: '#7dffcf', desc: 'Fragile ma micidiale e veloce. Abilità: diventa intangibile.' },
   titano: { n: 'Titano', ico: '🛡️', vite: 5, danno: 1.2, vel: 0.85, abil: 'crono', prezzo: 4000, col: '#ffb13f', desc: 'Una corazzata lenta e robusta. Abilità: rallenta il tempo.' },
+  // 🏆 navi premio dei capitoli della modalità storia (non si comprano: si vincono finendo il capitolo)
+  pattuglia: { n: 'Pattugliatore', ico: '⚓', vite: 4, danno: 1.2, vel: 1.1, abil: 'rifrazione', premio: 1, col: '#5fe0ff', desc: 'Il premio del Capitolo 1: robusto e svelto, con la rifrazione.' },
+  refolo: { n: 'Refolo', ico: '🌬️', vite: 3, danno: 1.4, vel: 1.25, abil: 'ghost', premio: 2, col: '#c8f4ff', desc: 'Il premio del Capitolo 2: veloce come la bora, diventa intangibile.' },
+  ammiraglia: { n: 'Ammiraglia', ico: '🎖️', vite: 5, danno: 1.55, vel: 1.05, abil: 'crono', premio: 3, col: '#ffd24a', desc: 'Il premio del Capitolo 3: la nave dell\'Ammiraglio. Forte, robusta e ferma il tempo.' },
 };
 export const ABIL = {
   rifrazione: { n: 'Rifrazione', ico: '🔷', dura: 360, carica: 1200, desc: 'Per 6 secondi i proiettili nemici vicini rimbalzano e tornano indietro. Ricarica 20 s.' },
@@ -53,6 +57,28 @@ export function disegnaNave(x, tipo) { // x già scalato e traslato: muso verso 
     x.shadowBlur = 0; x.fillStyle = '#3a2408'; x.fillRect(0, -9, 3, 18); x.fillRect(12, -9, 3, 18); x.fillRect(24, -9, 3, 18);
     x.fillStyle = '#2a1a04'; x.fillRect(28, -4, 12, 8); x.fillStyle = '#ffe9a0'; x.fillRect(30, -2.5, 8, 2); x.fillRect(30, 0.8, 8, 2);
     x.fillStyle = '#ffd27a'; x.fillRect(18, -19, 12, 3); x.fillRect(18, 16, 12, 3); x.fillStyle = '#ff6b4a'; x.fillRect(-11, -4, 3, 8);
+  } else if (tipo === 'pattuglia') { // ⚓ pattugliatore: scafo largo blu con ali corte e due motori
+    x.shadowColor = '#5fe0ff'; x.shadowBlur = 10;
+    const g = x.createLinearGradient(0, -12, 0, 12); g.addColorStop(0, '#e4fbff'); g.addColorStop(0.5, '#2f8fd0'); g.addColorStop(1, '#0d2f5a');
+    x.fillStyle = '#123a66'; x.beginPath(); x.moveTo(14, -6); x.lineTo(2, -18); x.lineTo(-6, -18); x.lineTo(0, -6); x.closePath(); x.fill(); x.beginPath(); x.moveTo(14, 6); x.lineTo(2, 18); x.lineTo(-6, 18); x.lineTo(0, 6); x.closePath(); x.fill();
+    x.fillStyle = g; x.beginPath(); x.moveTo(44, 0); x.lineTo(30, -8); x.lineTo(-6, -9); x.lineTo(-10, -4); x.lineTo(-10, 4); x.lineTo(-6, 9); x.lineTo(30, 8); x.closePath(); x.fill();
+    x.shadowBlur = 0; x.fillStyle = '#9ff0ff'; x.beginPath(); x.ellipse(24, 0, 7, 3.5, 0, 0, TAU); x.fill(); x.fillStyle = '#fff'; x.fillRect(4, -1, 14, 2);
+    x.fillStyle = '#ffd24a'; x.beginPath(); x.arc(8, -5, 1.6, 0, TAU); x.arc(8, 5, 1.6, 0, TAU); x.fill(); x.fillStyle = '#7ff'; x.fillRect(-12, -7, 3, 4); x.fillRect(-12, 3, 3, 4);
+  } else if (tipo === 'refolo') { // 🌬️ refolo: sottile e affilato, con le scie del vento
+    x.shadowColor = '#c8f4ff'; x.shadowBlur = 12;
+    const g = x.createLinearGradient(0, -10, 0, 10); g.addColorStop(0, '#ffffff'); g.addColorStop(0.5, '#9fdcff'); g.addColorStop(1, '#3a6a9a');
+    x.fillStyle = g; x.beginPath(); x.moveTo(48, 0); x.lineTo(16, -5); x.lineTo(-2, -16); x.lineTo(2, -4); x.lineTo(-8, -2); x.lineTo(-8, 2); x.lineTo(2, 4); x.lineTo(-2, 16); x.lineTo(16, 5); x.closePath(); x.fill();
+    x.shadowBlur = 0; x.strokeStyle = 'rgba(255,255,255,.8)'; x.lineWidth = 1.2; x.beginPath(); x.moveTo(-14, -8); x.quadraticCurveTo(-4, -10, 6, -8); x.moveTo(-16, 8); x.quadraticCurveTo(-4, 10, 6, 8); x.moveTo(-18, 0); x.lineTo(-10, 0); x.stroke();
+    x.fillStyle = '#2a4a7a'; x.beginPath(); x.ellipse(26, 0, 6, 2.6, 0, 0, TAU); x.fill(); x.fillStyle = '#e9ffff'; x.fillRect(22, -1, 4, 1);
+  } else if (tipo === 'ammiraglia') { // 🎖️ ammiraglia: oro e blu notte, tre cannoni e la stella
+    x.shadowColor = '#ffd24a'; x.shadowBlur = 12;
+    x.fillStyle = '#1a2450'; x.beginPath(); x.moveTo(20, -8); x.lineTo(4, -20); x.lineTo(-8, -20); x.lineTo(-4, -8); x.closePath(); x.fill(); x.beginPath(); x.moveTo(20, 8); x.lineTo(4, 20); x.lineTo(-8, 20); x.lineTo(-4, 8); x.closePath(); x.fill();
+    const g = x.createLinearGradient(0, -12, 0, 12); g.addColorStop(0, '#fff6c8'); g.addColorStop(0.5, '#e0a91a'); g.addColorStop(1, '#6a4404');
+    x.fillStyle = g; x.beginPath(); x.moveTo(46, 0); x.lineTo(32, -10); x.lineTo(-8, -11); x.lineTo(-12, -5); x.lineTo(-12, 5); x.lineTo(-8, 11); x.lineTo(32, 10); x.closePath(); x.fill();
+    x.shadowBlur = 0; x.fillStyle = '#2a1a04'; for (const yy of [-6, 0, 6]) x.fillRect(34, yy - 1, 12, 2);
+    x.fillStyle = '#1a2450'; x.beginPath(); x.ellipse(18, 0, 8, 4.5, 0, 0, TAU); x.fill();
+    x.fillStyle = '#fff'; x.beginPath(); for (let i = 0; i < 10; i++) { const a = (i / 10) * TAU - Math.PI / 2, rr = i % 2 ? 2 : 4.5; x.lineTo(4 + Math.cos(a) * rr, Math.sin(a) * rr); } x.closePath(); x.fill();
+    x.fillStyle = '#ff6b4a'; x.fillRect(-14, -4, 3, 8);
   } else { // freccia (la nave di sempre)
     x.shadowColor = '#3fd0ff'; x.shadowBlur = 10;
     x.fillStyle = '#1b4f8a'; x.beginPath(); x.moveTo(4, -4); x.lineTo(-6, -15); x.lineTo(12, -6); x.closePath(); x.fill();

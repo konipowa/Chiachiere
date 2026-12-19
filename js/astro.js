@@ -1,9 +1,9 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=219';
-import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=219';
-import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=219';
-import { musicaBattaglia } from './astro-musica.js?v=219';
+import { beep, noise, audio } from './retro/core.js?v=220';
+import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=220';
+import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=220';
+import { musicaBattaglia } from './astro-musica.js?v=220';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -101,7 +101,7 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
   const DANNO = NV.danno * (1 + 0.1 * MD.cannoni), CAD = 1 - 0.08 * MD.cadenza;
   const MIS = config.missione ? MISSIONE[config.missione] : null; // 🎖️ modalità storia
   const root = document.createElement('div');
-  root.className = 'as-root';
+  root.className = 'as-root'; root.__st = () => st; // per i test automatici delle missioni
   root.innerHTML = `<canvas></canvas>
     <div class="as-hud"><button class="as-x" aria-label="Chiudi">✕</button><div class="as-score"><b>0</b><span>x1</span></div><div class="as-lives"></div><button class="as-pause" aria-label="Pausa">⏸</button><button class="as-snd">${audio.on ? '🔊' : '🔇'}</button></div>
     <div class="as-paused"><div class="as-card"><div class="as-big">⏸ PAUSA</div><button class="btn block as-resume" style="margin-top:14px">▶️ Riprendi</button></div></div>
@@ -248,9 +248,10 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     popText(f.x, f.y - 10, `${pts}`);
     explode(f.x, f.y, f.k === 'cruiser' || f.k === 'boss' || f.k === 'tartaruga');
     if (f.k === 'mina') for (let i = 0; i < 8; i++) enemyShot(f.x, f.y, (i / 8) * TAU + 0.2, 2.2, true);
+    MIS?.abbattuto?.(f, api); // le missioni contano chi abbattono (e il ghiaccio si spacca)
     if (f.k === 'ameba') for (const d of [-1, 1]) st.foes.push({ k: 'amebina', x: f.x, y: f.y, hp: 2 * hpScale(), r: 9, pts: 90, vx: -1.6, vy: d * 1.4, t: 0 });
     if (f.k === 'boss') {
-      st.boss = null; st.flash = 1; st.bossKills++; banner({ madre: 'NAVE MADRE DISTRUTTA!', kraken: 'KRAKEN SCONFITTO!', fortezza: 'FORTEZZA DISTRUTTA!', serpe: 'SERPENTE ABBATTUTO!', occhio: 'OCCHIO NERO ACCECATO!' }[f.bk] || 'BOSS SCONFITTO!', `+${pts}`, 160);
+      st.boss = null; st.flash = 1; st.bossKills++; banner((f.nome && `${f.nome} SCONFITTO!`) || { madre: 'NAVE MADRE DISTRUTTA!', kraken: 'KRAKEN SCONFITTO!', fortezza: 'FORTEZZA DISTRUTTA!', serpe: 'SERPENTE ABBATTUTO!', occhio: 'OCCHIO NERO ACCECATO!' }[f.bk] || 'BOSS SCONFITTO!', `+${pts}`, 160);
       for (let i = 0; i < 6; i++) setTimeout(() => alive && explode(f.x + rnd(-60, 60), f.y + rnd(-50, 50), true), i * 150);
       st.pows.push({ k: 'P', x: f.x, y: f.y - 30, t: 0 }, { k: 'S', x: f.x, y: f.y + 30, t: 0 }, { k: 'B', x: f.x + 30, y: f.y, t: 0 });
       st.ebul = [];
@@ -477,7 +478,8 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
       if (f.k === 'cecchino') ctx.rotate(f.ang + Math.PI);
       if (B === 'fortezza') ctx.rotate(f.rot || 0);
       if (B === 'serpe' && f.scia[4]) ctx.rotate(Math.atan2(f.y - f.scia[4].y, f.x - f.scia[4].x) + Math.PI);
-      if (f.flash) ctx.filter = 'brightness(2.5)';
+      if (f.flash) ctx.filter = 'brightness(2.5)'; else if (f.tinta) ctx.filter = f.tinta; // i boss dei capitoli nuovi hanno i loro colori
+      if (f.grande) ctx.scale(f.grande, f.grande);
       ctx.drawImage(sp, -w / 2, -h / 2, w, h);
       ctx.restore();
       if (B === 'fortezza') { const pu = 1 + Math.sin(f.t * 0.12) * 0.08; ctx.drawImage(SPR.fortezzaCuore, f.x - 35 * pu, f.y - 35 * pu, 70 * pu, 70 * pu); }
@@ -501,12 +503,13 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
       if (abOn('rifrazione')) { ctx.save(); ctx.translate(s.x + 18, s.y); ctx.rotate(st.t * 0.05); ctx.globalCompositeOperation = 'lighter'; for (let k = 0; k < 2; k++) { ctx.strokeStyle = ['rgba(180,140,255,.85)', 'rgba(120,255,255,.6)'][k]; ctx.lineWidth = 2.5 - k; ctx.beginPath(); for (let i = 0; i <= 6; i++) { const a = (i / 6) * TAU + k * 0.5; ctx.lineTo(Math.cos(a) * (52 + k * 6), Math.sin(a) * (52 + k * 6)); } ctx.stroke(); } ctx.restore(); ctx.globalCompositeOperation = 'source-over'; }
       if (s.shield) { ctx.strokeStyle = `rgba(79,195,255,${0.5 + Math.sin(st.t * 0.2) * 0.25})`; ctx.lineWidth = 2.5; for (let i = 0; i < s.shield; i++) { ctx.beginPath(); ctx.ellipse(s.x + 18, s.y, 34 + i * 5, 22 + i * 4, 0, 0, TAU); ctx.stroke(); } }
     }
+    MIS?.sopra?.(ctx, api); // nebbia, buio e vento delle missioni: sopra a tutto, sotto le scritte
     // scritte
     ctx.textAlign = 'center';
     for (const t of st.texts) { ctx.globalAlpha = Math.min(1, t.life / 20); ctx.font = '800 11px system-ui, sans-serif'; ctx.fillStyle = t.c; upText(t.t, t.x, t.y); }
     ctx.globalAlpha = 1;
     // barra del boss
-    if (st.boss && !st.boss.enter) { const bw = W * 0.6; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(W / 2 - bw / 2, 44, bw, 7); const g = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0); g.addColorStop(0, '#ff3d7a'); g.addColorStop(1, '#ffb13f'); ctx.fillStyle = g; ctx.fillRect(W / 2 - bw / 2, 44, bw * (st.boss.hp / st.boss.max), 7); ctx.font = '800 9px system-ui'; ctx.fillStyle = '#ffb0c8'; upText({ madre: 'NAVE MADRE', kraken: 'KRAKEN', fortezza: 'FORTEZZA ROTANTE', serpe: 'SERPENTE STELLARE', occhio: 'OCCHIO NERO' }[st.boss.bk] || 'BOSS', W / 2, 40); }
+    if (st.boss && !st.boss.enter) { const bw = W * 0.6; ctx.fillStyle = 'rgba(0,0,0,.5)'; ctx.fillRect(W / 2 - bw / 2, 44, bw, 7); const g = ctx.createLinearGradient(W / 2 - bw / 2, 0, W / 2 + bw / 2, 0); g.addColorStop(0, '#ff3d7a'); g.addColorStop(1, '#ffb13f'); ctx.fillStyle = g; ctx.fillRect(W / 2 - bw / 2, 44, bw * (st.boss.hp / st.boss.max), 7); ctx.font = '800 9px system-ui'; ctx.fillStyle = '#ffb0c8'; upText(st.boss.nome || { madre: 'NAVE MADRE', kraken: 'KRAKEN', fortezza: 'FORTEZZA ROTANTE', serpe: 'SERPENTE STELLARE', occhio: 'OCCHIO NERO' }[st.boss.bk] || 'BOSS', W / 2, 40); }
     if (st.banner) {
       const b = st.banner, k = Math.min(1, b.life / 20, (b.dur - b.life) / 15);
       ctx.globalAlpha = k; ctx.font = '900 22px system-ui, sans-serif'; ctx.fillStyle = '#fff'; ctx.shadowColor = '#3fd0ff'; ctx.shadowBlur = 16; upText(b.t, W / 2, H * 0.42); ctx.shadowBlur = 0;
@@ -579,10 +582,10 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     el.classList.add('on');
     el.querySelector('.as-again').onclick = () => newGame(); el.querySelector('.as-quit').onclick = close;
     if (f.vinto) { let r = null; try { r = await config.onMissione?.(MIS.id, f.stelle); } catch {} const p = el.querySelector('.ab-premio'); if (!p) return;
-      p.innerHTML = r?.premio ? `⭐ +${r.premio.toLocaleString('it-IT')} astrocrediti${r.primo ? ' · <b>prima volta!</b>' : ''}${r.sblocca ? `<br>🔓 Nuova missione: ${MISSIONE[r.sblocca]?.ico || ''} ${MISSIONE[r.sblocca]?.n || r.sblocca}` : ''}` : r ? 'Missione già fatta: niente premio in più questa volta.' : ''; }
+      p.innerHTML = r?.premio ? `⭐ +${r.premio.toLocaleString('it-IT')} astrocrediti${r.primo ? ' · <b>prima volta!</b>' : ''}${r.sblocca ? `<br>🔓 Nuova missione: ${MISSIONE[r.sblocca]?.ico || ''} ${MISSIONE[r.sblocca]?.n || r.sblocca}` : ''}${r.capitolo ? `<br>🏆 <b>Capitolo ${r.capitolo.capitolo} completato!</b> +${r.capitolo.gemme} 💎 e la nave ${NAVI[r.capitolo.nave]?.n || r.capitolo.nave}${r.capitolo.capitolo === 3 ? ' · ora sei <b>Ammiraglio</b> 🎖️' : ''}` : ''}` : r ? 'Missione già fatta: niente premio in più questa volta.' : ''; }
   }
   const api = { get st() { return st; }, get W() { return W; }, get H() { return H; }, SPR, snd, banner: (...a) => banner(...a), popText: (...a) => popText(...a), burst: (...a) => burst(...a), explode: (...a) => explode(...a),
-    enemyShot: (...a) => enemyShot(...a), hitFoe: (...a) => hitFoe(...a), radio, hud: hudObj, vinci, perdi };
+    enemyShot: (...a) => enemyShot(...a), hitFoe: (...a) => hitFoe(...a), spawn: (k) => spawn(k), radio, hud: hudObj, vinci, perdi };
 
   /* ---------- comandi: trascina il dito ---------- */
   let drag = null;

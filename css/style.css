@@ -3963,3 +3963,9 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .cp-bacheca { display: grid; grid-template-columns: repeat(auto-fill, minmax(100px, 1fr)); gap: 8px; }
 .cp-b { background: linear-gradient(160deg, #fff7dc, #ffe39a); border-radius: 16px; padding: 10px 6px; display: flex; flex-direction: column; align-items: center; gap: 2px; text-align: center; }
 .cp-b span { font-size: 2rem; } .cp-b b { font-size: .8rem; color: #8a5208; } .cp-b small { font-size: .7rem; color: #a08050; }
+/* 🚀 Astro: capitoli nell'hangar */
+.ah-cap { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 2px; text-align: left; padding: 10px 12px; margin-top: 6px; border-radius: 14px; background: linear-gradient(90deg, rgba(255,210,63,.18), rgba(127,230,255,.08)); border: 1px solid rgba(255,210,63,.4); color: #fff4d0; }
+.ah-cap b { font-size: .95rem; } .ah-cap small { color: #ffe9a8; font-size: .75rem; }
+.ah-cap.fatto { background: linear-gradient(90deg, rgba(125,255,170,.18), rgba(127,230,255,.06)); border-color: rgba(125,255,170,.45); }
+.ah-cap.chiuso { opacity: .6; }
+.ah-b.premio { background: rgba(255,210,63,.15); color: #ffd24a; border: 1px solid rgba(255,210,63,.5); }
