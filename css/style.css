@@ -3974,7 +3974,7 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .shop-sopra .shop2 { z-index: 80; }
 .shop-sopra .sh-det { z-index: 85; }
 .shop-sopra .sh-festa { z-index: 90; }
-.sh-tabs { grid-template-columns: repeat(4, 1fr); }
+
 .sh-prev-pal { background: radial-gradient(circle at 50% 35%, #2a8fc4, #06304f 75%); display: grid; place-items: center; overflow: hidden; }
 .sh-prev-pal.pal-potere { background: radial-gradient(circle at 50% 35%, #f6b73c, #6b2d0a 78%); }
 .sh-prev-pal.pal-bg { background: radial-gradient(circle at 50% 35%, #46c9a6, #0b3b4a 78%); }

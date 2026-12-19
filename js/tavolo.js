@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=221';
+import { cercaAmici } from './cercamici.js?v=222';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -6,7 +6,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { trivial: () => import('./trivial.js?v=221'), conquista: () => import('./conquista.js?v=221'), affari: () => import('./affari.js?v=221'), delitto: () => import('./delitto.js?v=221'), forza: () => import('./forza.js?v=221'), dama: () => import('./dama.js?v=221'), navale: () => import('./navale.js?v=221'), ludo: () => import('./ludo.js?v=221'), carcarso: () => import('./carcarso.js?v=221'), pollaio: () => import('./pollaio.js?v=221') };
+const MODS = { trivial: () => import('./trivial.js?v=222'), conquista: () => import('./conquista.js?v=222'), affari: () => import('./affari.js?v=222'), delitto: () => import('./delitto.js?v=222'), forza: () => import('./forza.js?v=222'), dama: () => import('./dama.js?v=222'), navale: () => import('./navale.js?v=222'), ludo: () => import('./ludo.js?v=222'), carcarso: () => import('./carcarso.js?v=222'), pollaio: () => import('./pollaio.js?v=222') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -91,7 +91,7 @@ export async function newBoard(kind, { tutorial = false } = {}) {
   }
   // 🧭 la guida alla stanza libera: parte da sola la prima volta, poi col pulsante «❓»
   async function guida() {
-    const { tour } = await import('./tour.js?v=221');
+    const { tour } = await import('./tour.js?v=222');
     if (!libera) { libera = true; scade = 15; chosen = [me]; draw(); }
     tour([
       { testo: `🎲 Vuoi giocare a ${M.name} in compagnia ma non sai chi è libero? Apri una stanza libera: entra chi vuole!` },
