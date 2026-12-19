@@ -363,3 +363,21 @@ PER PUBBLICARE (chat di Chiacchiere): in js/app.js openColibri() importare './co
 - (Kamy: «se apro da sopra non può sembrare sempre pieno») → nel 3D la roba DENTRO segue i livelli veri: i pozzi sul tetto sono buchi veri
   e la polvere si abbassa come nel bussolotto; i grani nella cupola calano; zucchero, palette, secchio e fondi cambiano anche loro.
   (colibri3d.js: livelli({...}) e dove(nomePezzo)).
+
+## VERSIONE 3 (19 dic 2026, sera) — file js/colibri-giro3.js, prova: prova-colibri.html?modo=giro3 (salva a parte)
+Richieste di Kamy dopo aver provato la v2:
+- Bottoni tondi → PUNTINI LUMINOSI bianchi, piccoli, solo dove puoi agire con l'attrezzo in mano. Toccandoli, in alto c'è scritto cosa sono.
+- SPORCO: se sbordi una polvere resta sporco finché non passi il 🖌️ (−15% vendite, cala la stella); il secchio va anche SPENNELLATO,
+  sennò dopo 4 giorni puzza (−20%); la vaschetta del bicchiere va pulita col pennello (dopo 4 giorni −15%).
+- MUSICHETTE fatte dal telefono (js/colibri-musica.js): tranquilla in ditta, allegra in guida, più tesa dal cliente. 🎵/🔇 in alto.
+- Mentre guidi puoi DEVIARE: tocchi un altro posto e il furgone cambia strada dal prossimo incrocio.
+- I clienti chiamano ARRABBIATI quando finisce qualcosa (anche durante la mattina), e se non arrivi richiamano più arrabbiati.
+- RIENTRO OBBLIGATORIO: l'ora dipende da quanti clienti hai da fare (circa 45′ a cliente, tra le 10:30 e le 13:30); mezz'ora prima avvisa.
+- AZIENDA: si sceglie il nome, si parte con UN cliente e il TUTORIAL (7 passi, si può saltare).
+- MAPPA GENERATA: la città cresce verso il basso; ci sono sempre 2-3 CLIENTI LIBERI (🔒) che chiunque della chat può prendere.
+- SOFFIARE I CLIENTI: i clienti delle altre aziende si vedono con le loro ⭐. Se tu nella media tieni le macchine meglio, puoi convincerli a
+  passare a te (è più difficile di un cliente libero). Vale anche al contrario: chi tiene male le macchine (sotto ⭐3.2) se le fa soffiare.
+- Senza rete si gioca contro due aziende finte (Caffè Rossi, Vending Giuliano). Le partite della v2 tengono i loro clienti (chiede solo il nome).
+- IN RETE (da fare nella chat di Chiacchiere, NON ancora collaudato): eseguire idee/colibri-multi.sql (3 tabelle, niente DROP/DELETE),
+  poi in openColibri: `import { reteColibri } from './colibri-rete.js'` e passare `rete: reteColibri(sb, S.circleId, S.me)`
+  e importare colibri-giro3.js al posto di colibri-giro2.js. Se le tabelle non ci sono, il gioco lo dice e va avanti con le aziende finte.
