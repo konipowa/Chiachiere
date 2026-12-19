@@ -302,6 +302,14 @@ e dopo un po' di selezioni la macchina si blocca; il mixer va lavato e poi risci
 - Fine giornata: chicchi, resoconto, poi i consumi del giorno dopo (regola d'oro: secchio, muffa, fondi peggiorano).
 - Salvataggio per ora nel localStorage (da spostare nel cloud di Chiacchiere).
 
+## Colibrì 3D dentro la visita del giro (19 dic 2026, Kamy: "perfetta")
+- Nella visita (js/colibri-giro.js) c'è la Colibrì 3D incassata (`startColibri3D({ dentro, onCambia })`, `stato()`, `distruggi()`).
+- Ogni lavoro chiede le aperture giuste: grani = sportello sopra + cupola; latte/cioccolato = + coperchio grande; tè = + coperchio piccolo;
+  zucchero e palette = sopra + aletta zucchero; bicchieri = sopra; secchio/cassetto/fondi = sportello sotto; incasso = sopra.
+- Macchina dimenticata aperta quando riparti: dopo un po' ti chiamano (−8 chicchi, −mezza stella); nei posti pubblici, con lo sportello
+  di sopra aperto, 4 volte su 10 nessuno chiama ma l'incasso sparisce.
+- DA FARE dopo: i gesti veri (versare la busta, smontare il mixer, pennellino), tornare indietro a chiudere, chiavetta per i lavaggi.
+
 ## Passaggio alla chat di Chiacchiere
 Il progetto è nato in una chat a parte. Tutto quello che serve è qui nel repo:
 questa scheda + js/colibri.js + prova-colibri.html. La chat di Chiacchiere riparte leggendo APPUNTI.md e questa scheda.

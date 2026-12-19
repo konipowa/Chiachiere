@@ -10,11 +10,12 @@
 // 5. Se un cliente resta senza qualcosa, ti chiama durante il giro.
 //
 // DA FARE:
-// - qui dentro aprire la Colibrì vera (js/colibri.js) al posto dei bottoni della visita, quando arrivano le foto di Kamy;
+// - FATTO (19 dic): nella visita c'è la Colibrì 3D (js/colibri3d.js): per ogni lavoro vanno aperti gli sportelli/coperchi giusti;
+//   macchina dimenticata aperta = chiamata, o incasso sparito nei posti pubblici. Mancano i gesti veri (versare, mixer, pennellino);
 // - salvataggi nel cloud di Chiacchiere al posto del localStorage; chicchi → monete del Borgo; classifica tra colleghi;
 // - giro del giorno uguale per tutti (stesso seme), eventi (ferie, caldo, fiera), richieste di polveri, macchina dimenticata aperta.
 
-import { colibriChiusaSVG } from './colibri.js?v=3';
+import { startColibri3D } from './colibri3d.js?v=2';
 
 const CHIAVE = 'colibri_giro_v1';
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
@@ -170,7 +171,7 @@ const CSS = `
 .cg-avviso.cg-via{transform:translateY(-130%);opacity:0}
 .cg-stock{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fffdf8;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:3}
 .cg-stock span{flex:0 0 auto;background:#f1ebdf;border-radius:10px;padding:5px 8px;font-weight:800;font-size:13px}
-.cg-visita{display:flex;gap:12px}
+.cg-vis{padding:0 0 90px}.cg-3d{height:46vh;min-height:300px}.cg-pan{padding:10px 12px}
 .cg-mini{width:92px;flex:0 0 auto}.cg-mini svg{width:100%;height:auto;display:block}
 .cg-az{display:grid;grid-template-columns:1fr 1fr;gap:8px}
 .cg-azb{border:0;border-radius:14px;padding:10px 8px;background:#eef3ee;color:#2c3e36;font-weight:800;font-size:14px;text-align:left;position:relative}
@@ -192,9 +193,9 @@ export function startColibriGiro({ onClose } = {}) {
   const root = document.createElement('div'); root.className = 'cg';
   document.body.append(root); document.body.style.overflow = 'hidden';
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
-  let timer = null, g = null; // g = stato del giro in corso
+  let timer = null, g = null, c3 = null; // g = stato del giro in corso · c3 = la Colibrì 3D della visita
 
-  function chiudi() { clearInterval(timer); salva(s); root.remove(); document.body.style.overflow = ''; onClose?.(); }
+  function chiudi() { clearInterval(timer); c3?.distruggi(); salva(s); root.remove(); document.body.style.overflow = ''; onClose?.(); }
   function hud(titolo, sotto, extra = '') {
     return `<div class="cg-hud"><button class="cg-x" data-a="esci" aria-label="Chiudi">✕</button>
       <div><b>${titolo}</b><small>${sotto}</small></div><div class="cg-sp"></div>${extra}<span class="cg-pill">${CHICCO} ${s.chicchi}</span></div>`;
@@ -249,7 +250,7 @@ export function startColibriGiro({ onClose } = {}) {
       const vuoto = PRODOTTI.find((p) => m.liv[p.id] <= .05);
       if (vuoto) chiamate.push({ id: c.id, quando: INIZIO + Math.round(caz(15, 120)), cosa: vuoto.nome, fatta: false });
     }
-    g = { t: INIZIO, pos: MAGAZZINO, visitati: {}, viaggio: null, chiamate, avvisi: 0, chicchiOggi: 0, note: [] };
+    g = { t: INIZIO, pos: MAGAZZINO, visitati: {}, viaggio: null, chiamate, aperte: [], avvisi: 0, chicchiOggi: 0, note: [] };
     salva(s); mappa(); avviaTimer();
   }
   function avviaTimer() {
@@ -263,6 +264,7 @@ export function startColibriGiro({ onClose } = {}) {
         avviso(`📞 <b>${C[ch.id].nome}</b>: «È finito ${ch.cosa.toLowerCase()}!»`); vibra([80, 60, 80]);
         aggiornaPin();
       }
+      for (const a of g.aperte) if (!a.fatta && g.t >= a.quando) macchinaAperta(a);
       if (g.viaggio) {
         const v = g.viaggio; v.fatto = Math.min(v.durata, g.t - v.partenza);
         const k = v.fatto / v.durata, x = v.da.x + (v.a.x - v.da.x) * k, y = v.da.y + (v.a.y - v.da.y) * k;
@@ -286,7 +288,7 @@ export function startColibriGiro({ onClose } = {}) {
   }
   function stockHTML() { return `<div class="cg-stock">${PRODOTTI.map((p) => `<span>${p.icona} ${s.furgone[p.id]}</span>`).join('')}</div>`; }
   function mappa() {
-    delete root.dataset.visita;
+    delete root.dataset.visita; c3?.distruggi(); c3 = null;
     root.innerHTML = hud(`Giorno ${s.giorno} · Il giro`, 'Tocca un cliente per andarci', '<span class="cg-pill cg-ora"></span>') + `
       <div class="cg-mapbox">${mappaSVG()}<div class="cg-pins"></div><div class="cg-van">${FURGONE_SVG}</div></div>
       ${stockHTML()}
@@ -323,43 +325,65 @@ export function startColibriGiro({ onClose } = {}) {
   }
 
   // ─── 3. VISITA (qui entrerà la Colibrì vera) ───
+  // Per ogni lavoro: cosa deve essere aperto sulla macchina (come nella realtà, spiegato da Kamy).
+  const RICH = { grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
+    zucchero: ['su', 'aletta'], palette: ['su', 'aletta'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'] };
+  const NOMI = { su: 'sportello sopra', giu: 'sportello sotto', cupola: 'cupola', grande: 'coperchio grande', piccolo: 'coperchio piccolo', aletta: 'zucchero' };
+  const manca = (k) => { const st = c3?.stato?.() || {}; return RICH[k].filter((r) => !st[r]); };
+  const aiuto = (k) => { const m = manca(k); return m.length ? ` · 🔒 apri: ${m.map((r) => NOMI[r]).join(' + ')}` : ''; };
   function visita(id) {
-    const c = C[id], m = s.macchine[id];
+    const c = C[id];
     if (!g.visitati[id]) g.visitati[id] = { fatto: {}, caricato: {} };
-    const v = g.visitati[id];
+    root.innerHTML = hud(`${c.icona} ${c.nome}`, 'Apri la macchina come nella realtà', '<span class="cg-pill cg-ora"></span>') + `
+    <div class="cg-corpo cg-vis"><div class="cg-3d"></div><div class="cg-pan"></div></div>
+    <div class="cg-fondo"><button class="cg-b" data-a="esciVisita">🚪 Riparti</button></div>`;
+    root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
+    root.dataset.visita = id;
+    c3?.distruggi(); c3 = null;
+    startColibri3D({ dentro: root.querySelector('.cg-3d'), onCambia: () => pannello() }).then((x) => { if (root.dataset.visita === id) { c3 = x; pannello(); } else x.distruggi(); });
+    pannello();
+  }
+  function pannello() {
+    const id = root.dataset.visita, pan = root.querySelector('.cg-pan'); if (!id || !pan || !g) return;
+    const m = s.macchine[id], v = g.visitati[id];
     const trabocca = m.secchio >= 1, muffa = m.cassetto >= 3, sborda = m.fondi >= 1;
     const tempo = { secchio: trabocca ? 6 : 3, cassetto: muffa ? 6 : 3, fondi: sborda ? 4 : 2, incasso: 4 };
     const obbligo = m.incasso <= 0 && !v.fatto.incasso;
-    root.innerHTML = hud(`${c.icona} ${c.nome}`, 'Ogni lavoro costa minuti', '<span class="cg-pill cg-ora"></span>') + `
-    <div class="cg-corpo">
-      <div class="cg-card cg-visita"><div class="cg-mini">${colibriChiusaSVG()}</div>
-        <div style="flex:1"><b>Com'è la macchina</b>${barre(m.liv)}
+    root.dataset.tempi = JSON.stringify(tempo);
+    const pul = (k, testo, extra, male) => `<button class="cg-azb ${v.fatto[k] ? 'cg-fatta' : male ? 'cg-male' : ''}" data-a="pulisci" data-p="${k}" ${v.fatto[k] || manca(k).length ? 'disabled' : ''}>${testo}<small>${extra}${v.fatto[k] ? '' : aiuto(k)}</small></button>`;
+    pan.innerHTML = `
+      <div class="cg-card"><b>Com'è la macchina</b>${barre(m.liv)}
         <div class="cg-sporco">
           <span class="${trabocca ? 'cg-guaio' : ''}">🪣 Secchio ${trabocca ? 'TRABOCCA' : Math.round(m.secchio * 100) + '%'}</span>
           <span class="${muffa ? 'cg-guaio' : ''}">🧽 Cassetto ${muffa ? 'MUFFA' : m.cassetto + ' gg'}</span>
           <span class="${sborda ? 'cg-guaio' : ''}">☕ Fondi ${sborda ? 'SBORDANO' : Math.round(m.fondi * 100) + '%'}</span>
           <span class="${m.incasso <= 0 ? 'cg-guaio' : ''}">💶 Incasso ${m.incasso <= 0 ? 'OGGI!' : 'tra ' + m.incasso + ' gg'}</span>
-        </div></div></div>
-      <div class="cg-tit">Carica a occhio (una ${'busta'} per tocco)</div>
-      <div class="cg-az">${PRODOTTI.map((p) => `<button class="cg-azb ${v.caricato[p.id] ? 'cg-fatta' : ''}" data-a="carica" data-p="${p.id}" ${s.furgone[p.id] <= 0 ? 'disabled' : ''}>
-        ${p.icona} +1 ${p.unita}<small>${p.nome} · ${m.liv[p.id].toFixed(1)}/${p.cap} · nel furgone ${s.furgone[p.id]} · ${p.min}′</small></button>`).join('')}</div>
-      <div class="cg-tit">Pulizia</div>
+        </div></div>
+      <div class="cg-tit">Carica a occhio (una per tocco)</div>
+      <div class="cg-az">${PRODOTTI.map((p) => `<button class="cg-azb ${v.caricato[p.id] ? 'cg-fatta' : ''}" data-a="carica" data-p="${p.id}" ${s.furgone[p.id] <= 0 || manca(p.id).length ? 'disabled' : ''}>
+        ${p.icona} +1 ${p.unita}<small>${p.nome} · ${m.liv[p.id].toFixed(1)}/${p.cap} · furgone ${s.furgone[p.id]} · ${p.min}′${aiuto(p.id)}</small></button>`).join('')}</div>
+      <div class="cg-tit">Pulizia e incasso</div>
       <div class="cg-az">
-        <button class="cg-azb ${v.fatto.secchio ? 'cg-fatta' : trabocca ? 'cg-male' : ''}" data-a="pulisci" data-p="secchio" ${v.fatto.secchio ? 'disabled' : ''}>🪣 Svuota il secchio<small>${tempo.secchio}′${trabocca ? ' · doppio: trabocca' : ''}</small></button>
-        <button class="cg-azb ${v.fatto.cassetto ? 'cg-fatta' : muffa ? 'cg-male' : ''}" data-a="pulisci" data-p="cassetto" ${v.fatto.cassetto ? 'disabled' : ''}>🧽 Pulisci il cassetto<small>${tempo.cassetto}′${muffa ? ' · doppio: muffa' : ''}</small></button>
-        <button class="cg-azb ${v.fatto.fondi ? 'cg-fatta' : sborda ? 'cg-male' : ''}" data-a="pulisci" data-p="fondi" ${v.fatto.fondi ? 'disabled' : ''}>☕ Cambia il sacco fondi<small>${tempo.fondi}′${sborda ? ' · doppio: sborda' : ''}</small></button>
-        <button class="cg-azb ${v.fatto.incasso ? 'cg-fatta' : obbligo ? 'cg-male' : ''}" data-a="pulisci" data-p="incasso" ${v.fatto.incasso ? 'disabled' : ''}>💶 Fai l'incasso<small>${tempo.incasso}′ · ${m.monete} € dentro${obbligo ? ' · OBBLIGATORIO' : ''}</small></button>
-      </div>
-    </div>
-    <div class="cg-fondo"><button class="cg-b" data-a="esciVisita">🚪 Chiudi e riparti</button></div>`;
-    root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
-    root.dataset.visita = id; root.dataset.tempi = JSON.stringify(tempo);
+        ${pul('secchio', '🪣 Svuota il secchio', `${tempo.secchio}′${trabocca ? ' · doppio: trabocca' : ''}`, trabocca)}
+        ${pul('cassetto', '🧽 Pulisci il cassetto', `${tempo.cassetto}′${muffa ? ' · doppio: muffa' : ''}`, muffa)}
+        ${pul('fondi', '☕ Cambia il sacco fondi', `${tempo.fondi}′${sborda ? ' · doppio: sborda' : ''}`, sborda)}
+        ${pul('incasso', "💶 Fai l'incasso", `${tempo.incasso}′ · ${m.monete} € dentro${obbligo ? ' · OBBLIGATORIO' : ''}`, obbligo)}
+      </div>`;
+  }
+  // macchina dimenticata aperta (idea di Kamy): di solito ti chiamano; nei posti pubblici, ogni tanto, sparisce l'incasso senza avvisi
+  function macchinaAperta(a) {
+    a.fatta = true; const m = s.macchine[a.id];
+    if (C[a.id].pubblico && a.su && Math.random() < .4) { m.monete = 0; return; } // nessuna segnalazione: lo scopri al prossimo incasso
+    m.stelle = Math.max(1, m.stelle - .5); g.chicchiOggi -= 8;
+    g.note.push(`🚪 ${C[a.id].nome}: hai lasciato la macchina aperta (−8)`);
+    avviso(`📞 <b>${C[a.id].nome}</b>: «Guarda che hai lasciato la macchina aperta!»`); vibra([80, 60, 80]);
   }
   function lavora(min, el) { g.t += min; piu(`+${min}′`, el); vibra(12); }
 
   // ─── 4. FINE GIORNATA ───
   function fineGiornata() {
-    clearInterval(timer);
+    clearInterval(timer); c3?.distruggi(); c3 = null;
+    for (const a of g.aperte) if (!a.fatta) macchinaAperta(a);
     let chicchi = g.chicchiOggi; const righe = [];
     for (const c of CLIENTI) {
       const m = s.macchine[c.id], v = g.visitati[c.id];
@@ -401,7 +425,7 @@ export function startColibriGiro({ onClose } = {}) {
       const m = s.macchine[id], pr = P[p];
       if (s.furgone[p] <= 0) return;
       s.furgone[p]--; m.liv[p] = Math.min(pr.cap + .3, m.liv[p] + 1); // a occhio: se esageri la busta in più va sprecata
-      g.visitati[id].caricato[p] = true; lavora(pr.min, b); return visita(id);
+      g.visitati[id].caricato[p] = true; lavora(pr.min, b); return pannello();
     }
     if (a === 'pulisci' && g && id) {
       const m = s.macchine[id], v = g.visitati[id], t = JSON.parse(root.dataset.tempi || '{}');
@@ -409,12 +433,13 @@ export function startColibriGiro({ onClose } = {}) {
       if (p === 'cassetto') m.cassetto = 0;
       if (p === 'fondi') { if (m.fondi >= 1) m.stelle = Math.max(1, m.stelle - .5); m.fondi = 0; }
       if (p === 'incasso') { v.incassoChicchi = Math.round(m.monete / 10); m.monete = 0; m.incasso = 11; }
-      v.fatto[p] = true; lavora(t[p] || 2, b); return visita(id);
+      v.fatto[p] = true; lavora(t[p] || 2, b); return pannello();
     }
     if (a === 'esciVisita' && g && id) {
       const m = s.macchine[id];
       if (m.incasso <= 0 && !g.visitati[id].fatto.incasso) { avviso('💶 Qui l\'incasso è <b>obbligatorio</b> oggi: fallo prima di andare.'); vibra([40, 40, 40]); return; }
-      delete root.dataset.visita; salva(s); mappa();
+      const st = c3?.stato?.() || {}; if (st.su || st.giu) g.aperte.push({ id, su: !!st.su, quando: g.t + caz(12, 30), fatta: false }); // dimenticata aperta!
+      salva(s); mappa();
     }
   });
   window.addEventListener('resize', () => { if (g && root.querySelector('.cg-mapbox')) { aggiornaPin(); mettiVan(g.pos.x, g.pos.y); } });

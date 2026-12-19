@@ -67,15 +67,17 @@ const CSS = `
 .c3-fum{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(20,30,28,.88);padding:10px 16px;border-radius:16px;font-size:15px;font-weight:600;white-space:nowrap;transition:opacity .25s;pointer-events:none}
 .c3-bar{position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 12px max(12px,env(safe-area-inset-bottom));background:#e9dfcf}
 .c3-b{border:0;border-radius:14px;padding:10px 13px;font-size:14px;font-weight:700;color:#fff;background:linear-gradient(135deg,#3f8a72,#2f6d5a);box-shadow:0 4px 12px rgba(0,0,0,.2)}
+.c3-root.c3-dentro{position:relative;inset:auto;z-index:0;height:100%}.c3-dentro .c3-hud{display:none}.c3-dentro .c3-bar{padding:6px 8px 8px;gap:6px}.c3-dentro .c3-b{padding:8px 10px;font-size:13px}
 .c3-b.c3-on{background:linear-gradient(135deg,#b98b3e,#8a6426)}.c3-b:disabled{opacity:.4}
 `;
 
-export async function startColibri3D({ onClose } = {}) {
+// dentro = elemento in cui incassare la macchina (es. la visita del giro); onCambia(stato) = chiamata a ogni apertura/chiusura
+export async function startColibri3D({ onClose, dentro = null, onCambia = null } = {}) {
   if (!document.getElementById('c3-css')) { const st = document.createElement('style'); st.id = 'c3-css'; st.textContent = CSS; document.head.append(st); }
-  const root = document.createElement('div'); root.className = 'c3-root';
+  const root = document.createElement('div'); root.className = 'c3-root' + (dentro ? ' c3-dentro' : '');
   root.innerHTML = `<div class="c3-hud"><button class="c3-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Trascina per girare · tocca i pezzi</small></div></div>
     <div class="c3-scena"><div class="c3-fum" style="opacity:0"></div></div><div class="c3-bar"></div>`;
-  document.body.append(root); document.body.style.overflow = 'hidden';
+  (dentro || document.body).append(root); if (!dentro) document.body.style.overflow = 'hidden';
   const box = root.querySelector('.c3-scena'), fum = root.querySelector('.c3-fum'), bar = root.querySelector('.c3-bar'), sub = root.querySelector('.c3-hud small');
 
   // ─── scena ───
@@ -332,9 +334,11 @@ export async function startColibri3D({ onClose } = {}) {
       bottone(tappi.grande?.aperto ? '🥛 Chiudi cop. grande' : '🥛 Coperchio grande', tappi.grande?.aperto, () => tappo('grande'), ap.cupola),
     );
     chiave.visible = corrente; led.material.color.set(corrente ? 0x2ecc71 : 0xc0392b); luceInt.intensity = corrente ? 18 : 0;
+    onCambia?.(stato());
     sub.textContent = !ap.su && !ap.giu ? 'Trascina per girare · tocca gli sportelli' : corrente ? 'Corrente accesa · tocca i pezzi' : ap.su ? 'Senza chiavetta niente corrente' : 'Aperto sotto: cassetto, secchio, fondi';
   }
   function cambia(q) { if (['aletta', 'cupola', 'piastra'].includes(q) && !ap.su) return dici('Prima apri lo sportello di sopra'); ap[q] = !ap[q]; if (q === 'su' && !ap.su) { ap.aletta = ap.cupola = ap.piastra = false; corrente = false; } if (!ap.cupola) for (const t of Object.values(tappi)) t.aperto = false; vibra(20); aggiorna(); }
+  const stato = () => ({ su: ap.su, giu: ap.giu, aletta: ap.aletta, cupola: ap.cupola, corrente, piccolo: !!tappi.piccolo?.aperto, grande: !!tappi.grande?.aperto });
   function tappo(id) { if (!ap.cupola) return dici('Prima apri la cupola'); tappi[id].aperto = !tappi[id].aperto; if (tappi[id].aperto) tappi[id === 'grande' ? 'piccolo' : 'grande'].aperto = false; // col grande aperto il piccolo è chiuso per forza
     vibra(12); aggiorna(); }
   function chiavettaOn() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
@@ -360,7 +364,7 @@ export async function startColibri3D({ onClose } = {}) {
     x0 = null; });
   box.addEventListener('wheel', (e) => { dist = Math.max(18, Math.min(42, dist + e.deltaY * .02)); }, { passive: true });
 
-  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = w / h < .7 ? 34 : 28; }
+  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = w / h < .7 ? 34 : dentro ? 23 : 28; }
   new ResizeObserver(ridimensiona).observe(box); ridimensiona();
   let vivo = true, tPrec = performance.now();
   function disegna(t) {
@@ -376,9 +380,11 @@ export async function startColibri3D({ onClose } = {}) {
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
   }
   requestAnimationFrame(disegna);
-  root.querySelector('.c3-x').onclick = () => { vivo = false; renderer.dispose(); root.remove(); document.body.style.overflow = ''; onClose?.(); };
+  function distruggi() { vivo = false; renderer.dispose(); root.remove(); if (!dentro) document.body.style.overflow = ''; }
+  root.querySelector('.c3-x').onclick = () => { distruggi(); onClose?.(); };
   aggiorna();
   return {
+    stato, distruggi,
     root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; aggiorna(); return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
     gira: (gradi, alto) => { yawT = gradi * Math.PI / 180; if (alto != null) pitchT = alto; }, istantaneo: () => { for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) ang[q] = ap[q] ? 1 : 0; yaw = yawT; pitch = pitchT; },
   };
