@@ -206,7 +206,7 @@ export async function startColibri3D({ onClose } = {}) {
       const gancio = new THREE.Mesh(rbox(.1, .16, .4, .03), mat(0x33373b)); gancio.position.set(-verso * .06, .1, 0);       // incastro vicino al cardine
       const presa = new THREE.Mesh(rbox(.12, .08, .45, .03), mat(0xd9dde0)); presa.position.set(-verso * (larg - .1), .07, 0);
       piv.add(lastra, gancio, presa); mac.add(piv); tappi[id] = { piv, verso, apertura, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
-    fai(-.3, .54, -1, 1.5, 'Coperchio piccolo (tè)', 'piccolo');               // si apre a sinistra e si appoggia alla cupola
+    fai(.24, .54, 1, 2.1, 'Coperchio piccolo (tè)', 'piccolo');               // Kamy (corretto): si apre verso DESTRA e resta inclinato così: /
     fai(.26, .98, -1, 2.1, 'Coperchio grande (latte e cioccolato)', 'grande'); // Kamy: anche lui si apre verso SINISTRA, passa sopra il piccolo e si aggancia sul beccuccio del caffè
   }
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
