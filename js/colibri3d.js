@@ -142,7 +142,7 @@ export async function startColibri3D({ onClose } = {}) {
   // Kamy (19 dic): non è tonda, è un ARCO piatto: davanti si vede un mezzo cerchio, ma ha poca profondità (mezzo cilindro).
   // Metà sinistra trasparente coi grani (ferma); metà destra grigia che scivola sopra il vetro: sotto la bocca del caffè + aletta laterale.
   // Le POLVERI: si alza tutta la piastra di sopra e scorre a sinistra; sotto le vaschette (tè, latte, cioccolato) col tappo in due pezzi.
-  let cupolaMeta = null, alettaCaffe = null, chicchiRef = null;
+  let cupolaMeta = null, boccaRef = null, chicchiRef = null;
   {
     const R = 1.6, L = 1.9, g = new THREE.Group(); g.position.set(-.45, 0, -.55);
     const quarto = (t0, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, false, t0, Math.PI / 2), m); q.rotation.x = Math.PI / 2; return q; };
@@ -157,17 +157,15 @@ export async function startColibri3D({ onClose } = {}) {
     while (n < 260) { const x = -.08 - Math.random() * (R - .3), z = (Math.random() - .5) * (L - .3), y = .06 + Math.random() * .62 * (1 - (x + R / 2) ** 2 / (R * R)); // mucchio basso e fitto
       if (x * x + y * y > (R - .2) ** 2) continue; qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
     const anello = new THREE.Mesh(new THREE.CylinderGeometry(.55, .6, .22, 24), mat(0x9aa0a5, { metalness: .4 })); anello.position.y = .06; // piedino tondo come nella foto
-    // Kamy: la metà grigia scivola sopra il vetro e lo copre: il caffè NON si vede più, si vede solo il pertugio laterale
-    // (con l'aletta che spunta) da dove si butta dentro il caffè
-    const bocca = new THREE.Group();
-    const piano = new THREE.Mesh(rbox(R - .08, .1, L - .08, .1), mat(0x8f959a, { roughness: .5, metalness: .2 })); piano.position.set(R / 2, .08, 0); bocca.add(piano);
-    const foro = new THREE.Mesh(new THREE.BoxGeometry(.42, .02, L * .55), mat(0x0c0d0e, { roughness: 1 })); foro.position.set(.3, .14, 0); bocca.add(foro);
-    const corn = new THREE.Mesh(new THREE.BoxGeometry(.54, .04, L * .55 + .12), mat(0x6b7177)); corn.position.set(.3, .125, 0); bocca.add(corn);
-    tocca(bocca, 'Pertugio per il caffè in grani');
-    const alettaC = new THREE.Group(); alettaC.position.set(.52, .14, 0);
-    const alP = new THREE.Mesh(rbox(.5, .05, L * .55, .06), mat(0xb9bec2, { metalness: .4 })); alP.position.x = .25; alettaC.add(alP); alettaCaffe = alettaC; chicchiRef = chicchi;
+    // cupola aperta: la metà grigia copre il vetro; sul taglio (la faccia dritta) c'è l'apertura da cui si vede e si butta il caffè
+    const bocca = new THREE.Group(); bocca.position.set(.05, 0, 0);
+    const cornB = new THREE.Mesh(new THREE.BoxGeometry(.05, R * .62, L * .62), mat(0x4a4f54)); cornB.position.y = R * .42; bocca.add(cornB);
+    const buioB = new THREE.Mesh(new THREE.BoxGeometry(.06, R * .52, L * .52), mat(0x1c120c, { roughness: 1 })); buioB.position.y = R * .42; bocca.add(buioB);
+    const gb = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 6, 4), mat(0x6e4127), 70); { const m = new THREE.Matrix4();
+      for (let i = 0; i < 70; i++) { m.makeTranslation(.04, R * .2 + Math.random() * R * .34, (Math.random() - .5) * L * .46); gb.setMatrixAt(i, m); } } bocca.add(gb);
+    tocca(bocca, 'Apertura per il caffè in grani'); boccaRef = bocca; chicchiRef = chicchi;
     const meta = new THREE.Group(); meta.position.set(0, .02, 0); meta.add(met, taglio);
-    g.add(pavC, chicchi, trasp, bocca, alettaC, meta, anello); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
+    g.add(pavC, chicchi, trasp, bocca, meta, anello); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
     tocca(meta, 'Cupola: la metà grigia si sposta', 'cupola'); tocca(trasp, 'Cupola dei grani (parte trasparente)');
   }
 
@@ -195,13 +193,20 @@ export async function startColibri3D({ onClose } = {}) {
     const becco = new THREE.Mesh(new THREE.CylinderGeometry(.12, .07, .45, 12), mat(0xe8e4da)); becco.position.set(0, -h / 2 - .2, .4);
     g.add(pol, cont, et, becco); mac.add(g); contenitori[id] = pol; tocca(g, `Bussolotto ${nome.toLowerCase()}`);
   });
-  { const yT = Y_TOP - .44, zc = zInt - .3, tm = mat(0x2f6d5a, { roughness: .45 });
-    const fai = (xCard, larg, verso, nome, id) => { const piv = new THREE.Group(); piv.position.set(xCard, yT, zc);
-      const lastra = new THREE.Mesh(rbox(larg, .09, 1.78, .04), tm); lastra.position.x = -verso * larg / 2; lastra.castShadow = true;
-      const presa = new THREE.Mesh(rbox(.16, .1, .5, .04), mat(0xe9ecee)); presa.position.set(-verso * (larg - .14), .08, 0);
-      piv.add(lastra, presa); mac.add(piv); tappi[id] = { piv, verso, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
-    fai(-.39, .68, -1, 'Coperchietto piccolo (tè)', 'piccolo');            // cardine a sinistra: si apre verso sinistra
-    fai(1.65, 1.36, 1, 'Coperchio grande (latte e cioccolato)', 'grande'); // cardine a destra: si apre verso destra
+  // Disegno di Kamy (19 dic, 17:53): i coperchi stanno SUL TETTO, dove prima c'era la metà grigia della cupola.
+  // Subito a destra della cupola il coperchio PICCOLO (sotto: un bussolotto, il tè), poi il coperchio GRANDE (sotto: latte e cioccolato).
+  // Aperti si incastrano col gancio: il piccolo contro la cupola, il grande sul lato destro.
+  { const yT = Y_TOP + .07, zc = -.55, tm = mat(0x7d848a, { roughness: .45, metalness: .25 });
+    const pozzo = (x, larg, col) => { const c = new THREE.Mesh(new THREE.BoxGeometry(larg + .08, .04, 1.62), mat(0x15171a)); c.position.set(x, Y_TOP + .02, zc);
+      const pv = new THREE.Mesh(new THREE.BoxGeometry(larg, .03, 1.5), mat(col, { roughness: .95 })); pv.position.set(x, Y_TOP + .035, zc); mac.add(c, pv); };
+    pozzo(-.14, .44, 0xe0b04a); pozzo(.42, .44, 0xf1e8d6); pozzo(.92, .44, 0x5b3a27); // tè · latte · cioccolato
+    const fai = (xCard, larg, verso, apertura, nome, id) => { const piv = new THREE.Group(); piv.position.set(xCard, yT, zc);
+      const lastra = new THREE.Mesh(rbox(larg, .08, 1.7, .04), tm); lastra.position.x = -verso * larg / 2; lastra.castShadow = true;
+      const gancio = new THREE.Mesh(rbox(.1, .16, .4, .03), mat(0x33373b)); gancio.position.set(-verso * .06, .1, 0);       // incastro vicino al cardine
+      const presa = new THREE.Mesh(rbox(.12, .08, .45, .03), mat(0xd9dde0)); presa.position.set(-verso * (larg - .1), .07, 0);
+      piv.add(lastra, gancio, presa); mac.add(piv); tappi[id] = { piv, verso, apertura, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
+    fai(-.42, .54, -1, 1.45, 'Coperchio piccolo (tè)', 'piccolo');               // si apre a sinistra e si appoggia alla cupola
+    fai(1.2, 1.04, 1, 2.2, 'Coperchio grande (latte e cioccolato)', 'grande'); // si apre a destra e si aggancia sul lato
   }
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
   const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.3, zInt + .25);
@@ -321,13 +326,15 @@ export async function startColibri3D({ onClose } = {}) {
       bottone(ap.su ? '⬆️ Chiudi sopra' : '⬆️ Apri sopra', ap.su, () => cambia('su')),
       bottone(corrente ? '🔌 Togli chiavetta' : '🔌 Chiavetta', corrente, () => (corrente ? (corrente = false, aggiorna()) : chiavettaOn()), ap.su),
       bottone(ap.aletta ? '🍬 Chiudi zucchero' : '🍬 Apri zucchero', ap.aletta, () => cambia('aletta'), ap.su),
-      bottone(ap.cupola ? '☕ Chiudi cupola' : '☕ Apri cupola (caffè)', ap.cupola, () => cambia('cupola'), ap.su),
-      bottone(ap.piastra ? '🥛 Rimetti la piastra' : '🥛 Sposta la piastra (polveri)', ap.piastra, () => cambia('piastra'), ap.su),
+      bottone(ap.cupola ? '☕ Chiudi cupola' : '☕ Apri cupola', ap.cupola, () => cambia('cupola'), ap.su),
+      bottone(tappi.piccolo?.aperto ? '🍋 Chiudi cop. piccolo' : '🍋 Coperchio piccolo', tappi.piccolo?.aperto, () => tappo('piccolo'), ap.cupola),
+      bottone(tappi.grande?.aperto ? '🥛 Chiudi cop. grande' : '🥛 Coperchio grande', tappi.grande?.aperto, () => tappo('grande'), ap.cupola),
     );
     chiave.visible = corrente; led.material.color.set(corrente ? 0x2ecc71 : 0xc0392b); luceInt.intensity = corrente ? 18 : 0;
     sub.textContent = !ap.su && !ap.giu ? 'Trascina per girare · tocca gli sportelli' : corrente ? 'Corrente accesa · tocca i pezzi' : ap.su ? 'Senza chiavetta niente corrente' : 'Aperto sotto: cassetto, secchio, fondi';
   }
-  function cambia(q) { if (['aletta', 'cupola', 'piastra'].includes(q) && !ap.su) return dici('Prima apri lo sportello di sopra'); ap[q] = !ap[q]; if (q === 'su' && !ap.su) { ap.aletta = ap.cupola = ap.piastra = false; corrente = false; } if (!ap.piastra) for (const t of Object.values(tappi)) t.aperto = false; if (q === 'piastra' && ap.piastra) dici('Tocca i tappi delle vaschette per aprirli'); vibra(20); aggiorna(); }
+  function cambia(q) { if (['aletta', 'cupola', 'piastra'].includes(q) && !ap.su) return dici('Prima apri lo sportello di sopra'); ap[q] = !ap[q]; if (q === 'su' && !ap.su) { ap.aletta = ap.cupola = ap.piastra = false; corrente = false; } if (!ap.cupola) for (const t of Object.values(tappi)) t.aperto = false; vibra(20); aggiorna(); }
+  function tappo(id) { if (!ap.cupola) return dici('Prima apri la cupola'); tappi[id].aperto = !tappi[id].aperto; vibra(12); aggiorna(); }
   function chiavettaOn() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
 
   // trascinare = girare intorno alla macchina; tocco = pezzo
@@ -344,7 +351,7 @@ export async function startColibri3D({ onClose } = {}) {
         if (u.azione === 'chiavetta') chiavettaOn();
         else if (u.azione === 'su' || u.azione === 'giu') { if (!ap[u.azione]) cambia(u.azione); else dici(u.pezzo); }
         else if (u.azione === 'aletta' && !ap.aletta) cambia('aletta');
-        else if (u.azione?.startsWith('tappo:')) { const t = tappi[u.azione.slice(6)]; if (ap.piastra) { t.aperto = !t.aperto; vibra(12); } else dici(u.pezzo + ' · prima sposta la piastra'); }
+        else if (u.azione?.startsWith('tappo:')) tappo(u.azione.slice(6));
         else if (u.azione === 'cupola') { if (ap.su) cambia('cupola'); else dici('Cupola dei grani · prima apri lo sportello'); }
         else dici(u.pezzo + (corrente || !ap.su ? '' : ' · prima la chiavetta!')); }
     }
@@ -360,9 +367,8 @@ export async function startColibri3D({ onClose } = {}) {
     yaw += (yawT - yaw) * Math.min(1, dt * 10); pitch += (pitchT - pitch) * Math.min(1, dt * 10);
     for (const q of ['su', 'giu', 'aletta', 'cupola', 'coperchio']) ang[q] += ((ap[q] ? 1 : 0) - ang[q]) * k;
     su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.y = ang.cupola * Math.PI; // la metà grigia scivola sopra il vetro
-    if (alettaCaffe) alettaCaffe.rotation.z = ang.cupola * 1.9; if (chicchiRef) chicchiRef.visible = ang.cupola < .85;
-    coperchio.position.x = -ang.piastra * 2.8; coperchio.position.y = Y_TOP + .3 * Math.min(1, ang.piastra * 2.5); // la piastra si alza e scorre a sinistra
-    for (const t of Object.values(tappi)) { t.a += ((t.aperto ? 1 : 0) - t.a) * k; t.piv.rotation.z = -t.verso * t.a * 1.75; }
+    if (chicchiRef) chicchiRef.visible = ang.cupola < .85; if (boccaRef) boccaRef.visible = ang.cupola > .85;
+    for (const t of Object.values(tappi)) { t.a += ((t.aperto ? 1 : 0) - t.a) * k; t.piv.rotation.z = -t.verso * t.a * t.apertura; }
     const tgt = new THREE.Vector3(0, 6.6, 0);
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
@@ -371,7 +377,7 @@ export async function startColibri3D({ onClose } = {}) {
   root.querySelector('.c3-x').onclick = () => { vivo = false; renderer.dispose(); root.remove(); document.body.style.overflow = ''; onClose?.(); };
   aggiorna();
   return {
-    root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
+    root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; aggiorna(); return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
     gira: (gradi, alto) => { yawT = gradi * Math.PI / 180; if (alto != null) pitchT = alto; }, istantaneo: () => { for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) ang[q] = ap[q] ? 1 : 0; yaw = yawT; pitch = pitchT; },
   };
 }

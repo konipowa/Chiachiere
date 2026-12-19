@@ -271,6 +271,10 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
   (con l'aletta); i chicchi non devono "volare" (mucchio compatto). I coperchi sono DUE e devono vedersi: sotto il piccolo
   c'è un bussolotto solo (tè), sotto il grande due bussolotti rettangolari separati (latte, cioccolato). Aperti si agganciano
   sul beccuccio laterale (da verificare con Kamy da che parte).
+- DISEGNO DI KAMY SULLA FOTO (19 dic, 17:53) — VALE QUESTO, sostituisce la "piastra che scorre":
+  la metà grigia copre il vetro; sul taglio della cupola c'è l'apertura da cui si vede/si butta il CAFFÈ; sul tetto, dove stava
+  la metà grigia, ci sono i due coperchi: il PICCOLO subito a destra della cupola (si apre a sinistra, incastro a gancio contro la cupola;
+  sotto un bussolotto: tè) e il GRANDE più a destra (si apre a destra col gancio sul lato; sotto due bussolotti: latte, cioccolato).
 - Kamy: la cupola non è tonda, è un ARCO piatto (mezzo cerchio davanti, poca profondità) → fatta a mezzo cilindro. Kamy cerca una foto migliore.
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 
