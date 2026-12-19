@@ -6,7 +6,7 @@
 // - VISITA a schermo intero con gli ATTREZZI (chiavi, chiavetta, pennello, sacco, mano) e i menù a scomparsa;
 // - UFFICIO: furgone più grande, OPERAI che coprono dei clienti, macchine più grandi;
 // - mappa più grande con CLIENTI NUOVI da andare a CONTRATTARE.
-// DA FARE: grafica 3D della macchina grande (Airone), salvataggi nel cloud, chicchi → monete del Borgo,
+// DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
 import { startColibri3D } from './colibri3d.js?v=3';
@@ -18,7 +18,6 @@ const CLIENTI_BASE = ['cantiere', 'biblio', 'studio', 'palestra'];
 const FURGONI = [[22, 0], [28, 120], [34, 220], [42, 380]]; // [caselle, costo]
 const OPERAI = [{ id: 'bepi', nome: 'Bepi', ico: '👨‍🔧', costo: 200 }, { id: 'nini', nome: 'Nini', ico: '👩‍🔧', costo: 320 }, { id: 'mara', nome: 'Mara', ico: '🧑‍🔧', costo: 480 }];
 const PAGA = 6; // chicchi al giorno per operaio
-const COSTO_AIRONE = 250;
 
 const GUASTI = { mixer: { nome: 'Mixer intasato', peso: 4 }, mixerTe: { nome: 'Mixer del tè incrostato', peso: 2.5 }, paletta: { nome: 'Paletta incastrata', peso: 2.5 }, caldaia: { nome: 'Caldaia guasta', peso: 1 } };
 function guastoACaso() { let t = Object.values(GUASTI).reduce((a, x) => a + x.peso, 0) * Math.random(); for (const [k, x] of Object.entries(GUASTI)) { if ((t -= x.peso) <= 0) return k; } return 'mixer'; }
@@ -440,7 +439,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       <p><b>2. Giro</b> · dalle 8:00 alle 12:30 il tempo non si ferma. I posti con il 🔒 sono clienti nuovi da convincere.</p>
       <p><b>3. Macchina</b> · scegli l'attrezzo in basso (🔑 chiavi, 🔌 chiavetta, 🖌️ pennello, 🗑️ sacco, ✋ mano) e tocca il pezzo giusto. Tieni premuto per versare.</p>
       <p><b>4. Guasti</b> · con la chiavetta fai le bevande di prova e capisci cos'ha.</p>
-      <p><b>5. Ufficio</b> · coi chicchi compri un furgone più grande, assumi operai e metti macchine più grandi.</p>
+      <p><b>5. Ufficio</b> · coi chicchi compri un furgone più grande e assumi operai.</p>
       <p><b>La merce costa chicchi</b> (te li ridanno se la togli dal furgone). Porta sempre una chiavetta: e toglila prima di chiudere!</p>
       <p><b>Niente è obbligatorio</b>, ma quello che salti lo ritrovi peggio. E chiudi sempre la macchina!</p>
       <button class="cg-b" data-chiudi>Ho capito</button></div>`;
@@ -462,15 +461,12 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La macchina <b>Airone</b> è più grande: ci sta il 60% di merce in più, così resta piena più a lungo. (Il nome e la grafica sono provvisori.)</div>
-        ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'airone' ? '🦩 Airone (grande)' : '🐦 Colibrì'}</small></div>
-          ${m.tipo === 'airone' ? '<b style="color:#2e6b39">✓</b>' : `<button class="cg-b" data-a="airone" data-c="${c.id}" ${s.chicchi < COSTO_AIRONE ? 'disabled' : ''}>${CHICCO} ${COSTO_AIRONE}</button>`}</div>`; }).join('')}`,
       obiettivi: `<div class="cg-card">${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${s.obiettivi.includes(k) ? 'cg-ok' : ''}"><span>${s.obiettivi.includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}</div>
         <div class="cg-card" style="text-align:center"><button class="cg-b cg-sec" data-a="aiuto">❓ Come si gioca</button>${s.record ? `<div style="margin-top:8px;color:#6a7a72">🏆 Record di una giornata: <b>${s.record}</b> chicchi</div>` : ''}</div>`,
     };
     const tab = (k, t) => `<button class="uf-tab ${tabUff === k ? 'on' : ''}" data-a="tabUff" data-p="${k}">${t}</button>`;
     root.innerHTML = hud('🏢 Ufficio', 'Spendi i chicchi per crescere') + `
-      <div class="uf-tabs">${tab('furgone', '🚐 Furgone')}${tab('operai', '👷 Operai')}${tab('macchine', '☕ Macchine')}${tab('obiettivi', `🏅 ${s.obiettivi.length}/${OBIETTIVI.length}`)}</div>
+      <div class="uf-tabs">${tab('furgone', '🚐 Furgone')}${tab('operai', '👷 Operai')}${tab('obiettivi', `🏅 ${s.obiettivi.length}/${OBIETTIVI.length}`)}</div>
       <div class="cg-corpo" style="background:#fffdf8;padding-top:14px">${corpo[tabUff]}</div>
       <div class="cg-fondo"><button class="cg-b" data-a="magazzino">⬅️ Torna al magazzino</button></div>`;
   }
@@ -881,7 +877,6 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (a === 'compraFurgone') { const x = FURGONI.find(([cas]) => cas > s.caselle); if (!x || s.chicchi < x[1]) return; s.chicchi -= x[1]; s.caselle = x[0]; vibra([20, 40, 20]); salva(); return ufficio(); }
     if (a === 'assumi') { const o = OPERAI.find((x) => x.id === p); if (!o || s.chicchi < o.costo || s.operai.some((x) => x.id === p)) return; s.chicchi -= o.costo; s.operai.push({ id: o.id, nome: o.nome, clienti: [] }); vibra([20, 40, 20]); salva(); return ufficio(); }
     if (a === 'assegna') { const h = s.operai.find((x) => x.id === p), cid = b.dataset.c; if (!h) return; if (h.clienti.includes(cid)) h.clienti = h.clienti.filter((x) => x !== cid); else if (h.clienti.length < 2 && !coperto(cid)) h.clienti.push(cid); salva(); return ufficio(); }
-    if (a === 'airone') { const m = s.macchine[b.dataset.c]; if (!m || s.chicchi < COSTO_AIRONE) return; s.chicchi -= COSTO_AIRONE; m.tipo = 'airone'; vibra([20, 40, 20]); salva(); return ufficio(); }
     if (a === 'vai') return vai(b.dataset.c);
     if (a === 'centra') { g.mossoA = 0; const q = g.viaggio ? puntoA(g.viaggio.pc, Math.min(1, (g.t - g.viaggio.partenza) / g.viaggio.durata)) : nodo(g.pos); return centra(q.x, q.y, 1); }
     if (a === 'rientra') return vai('magazzino');

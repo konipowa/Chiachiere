@@ -350,7 +350,7 @@ Prova: prova-colibri.html?modo=giro2 (`&nuova` = partita nuova; salva a parte in
 - VISITA a schermo intero con gli ATTREZZI: ✋ mano (cupola, coperchi, aletta, secchio, cassetta monete, caricare), 🔑 chiavi (sportelli),
   🔌 chiavetta (presa gialla), 🖌️ pennello (mixer, cassetto), 🗑️ sacco (fondi). Menù a scomparsa: Merce · Stato · Prove · Ripara.
 - 🏢 UFFICIO: furgone più grande (28/34/42 posti: 120/220/380), OPERAI Bepi/Nini/Mara (200/320/480, 6 chicchi al giorno, coprono 2 clienti
-  ciascuno: caricano, puliscono, incasso al 70%), macchina grande «Airone» (+60% merce, 250; nome e grafica provvisori, per ora è disegnata come la Colibrì).
+  ciascuno: caricano, puliscono, incasso al 70%). La macchina più grande l'ho TOLTA (Kamy: «metteremo la Canto ma più avanti»).
 - CLIENTI NUOVI da contrattare (🔒 sulla mappa): Hotel Bora, Officina Bora, Ospedale, Stazione, Scuola, Università, Mercato, Comune.
   3 offerte: prezzi bassi (−20% incassi), prezzi normali, macchina nuova pagando l'installazione. 10′; se dicono no, riprovi tra 3 giorni.
   Più stelle hanno i tuoi clienti, più è facile. Chi ha già comprato Officina/Scuola nella versione 1 li tiene.
