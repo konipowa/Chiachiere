@@ -262,6 +262,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   const led = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc0392b })); led.position.set(.38, 0, .1); presa.add(led);
   const chiave = new THREE.Group(); chiave.add(new THREE.Mesh(new THREE.BoxGeometry(.18, .45, .08), mat(0xf7d649)), at(new THREE.Mesh(new THREE.TorusGeometry(.13, .04, 8, 16), mat(0xe03030)), 0, -.35, 0));
   chiave.position.set(0, -.15, .25); chiave.visible = false; presa.add(chiave);
+  { const zona = new THREE.Mesh(new THREE.BoxGeometry(1.1, .75, .9), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); zona.position.z = .35; zona.userData.tieni = true; presa.add(zona); } // zona più grande per toccarla col dito
   mac.add(presa); tocca(presa, 'Presa della chiavetta', 'chiavetta');
   // cassetta delle monete: parte di sopra, a destra, accanto al cassetto (Kamy)
   { const g = new THREE.Group(); g.position.set(W / 2 - .62, Y_TAGLIO + .55, D / 2 - 1.5);
@@ -276,9 +277,10 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   const aletta = new THREE.Group(); aletta.position.set(-W / 2 + SP + .02, Y_TAGLIO + .35, D / 2 - .9); mac.add(aletta);
   { const LW = 1.95, LH = H_SU - 1.1, g = new THREE.Group(); g.position.set(LW / 2, LH / 2, 0); aletta.add(g);
     const pann = new THREE.Mesh(rbox(LW, LH, .12, .1), mat(0xbcc0b9, { roughness: .5, metalness: .2 })); pann.castShadow = true; g.add(pann);
-    const port = new THREE.Mesh(rbox(1.1, 2.1, .4, .06), vetro(0xeef0f2, .5)); port.position.set(-.15, LH / 2 - 1.4, .25); g.add(port);
+    const pg = new THREE.Group(); g.add(pg); // il portapalette (si tocca per aggiungere un pacco di palette)
+    const port = new THREE.Mesh(rbox(1.1, 2.1, .4, .06), vetro(0xeef0f2, .5)); port.position.set(-.15, LH / 2 - 1.4, .25); port.userData.tieni = true; pg.add(port);
     const pal = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .045, .26), mat(0xfbf6ea, { roughness: .8 }), 34);
-    const m4 = new THREE.Matrix4(); for (let i = 0; i < 34; i++) { m4.makeTranslation(-.15, LH / 2 - .5 - (33 - i) * .055, .25); pal.setMatrixAt(i, m4); } g.add(pal); paletteRef = pal; // dal basso
+    const m4 = new THREE.Matrix4(); for (let i = 0; i < 34; i++) { m4.makeTranslation(-.15, LH / 2 - .5 - (33 - i) * .055, .25); pal.setMatrixAt(i, m4); } pg.add(pal); paletteRef = pal; // dal basso
     const et = new THREE.Mesh(new THREE.PlaneGeometry(.8, .22), new THREE.MeshBasicMaterial({ map: etichetta('PALETTE') })); et.position.set(-.15, LH / 2 - 2.75, .07); g.add(et);
     const sciv = new THREE.Mesh(new THREE.CylinderGeometry(.3, .12, .6, 4), lamiera); sciv.rotation.y = Math.PI / 4; sciv.position.set(-.15, LH / 2 - 3.3, .15); g.add(sciv);
     const man = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .7, 4, 8), mat(0x5f666c)); man.position.set(LW / 2 - .18, 0, .12); g.add(man);
@@ -287,8 +289,10 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     const zc = new THREE.Mesh(rbox(1.3, 2.4, 1.3, .1), vetro(0xf2f4f5, .45)); const zz = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.6, 1.15), mat(0xfbfaf6, { roughness: .95 })); zz.position.y = -.35; zuccheroRef = zz;
     const zet = new THREE.Mesh(new THREE.PlaneGeometry(.9, .26), new THREE.MeshBasicMaterial({ map: etichetta('ZUCCHERO') })); zet.position.set(0, .85, -.67); zet.rotation.y = Math.PI;
     const zet2 = zet.clone(); zet2.position.set(-.67, .85, 0); zet2.rotation.y = -Math.PI / 2;
-    zg.add(zz, zc, zet, zet2); tocca(zg, "Zucchero (attaccato dietro l'aletta)");
-    tocca(g, 'Aletta con le palette', 'aletta'); zg.traverse((m) => { delete m.userData.azione; });
+    zg.add(zz, zc, zet, zet2);
+    tocca(g, 'Aletta con le palette', 'aletta'); // prima l'aletta, POI lo zucchero (sennò lo zucchero prendeva il nome dell'aletta)
+    tocca(zg, "Zucchero (attaccato dietro l'aletta)"); zg.traverse((m) => { delete m.userData.azione; });
+    tocca(pg, "Palette (portapalette sull'aletta)"); pg.traverse((m) => { delete m.userData.azione; });
   }
 
   // ─── dentro, parte di sotto ───
@@ -349,7 +353,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   // ─── comandi, camera che gira ───
   const ap = { su: false, giu: false, aletta: false, cupola: false, piastra: false }; let corrente = false, tFum = 0;
   const ang = { su: 0, giu: 0, aletta: 0, cupola: 0, piastra: 0 };
-  let yaw = .35, pitch = .12, yawT = yaw, pitchT = pitch, dist = 30;
+  let yaw = dentro ? .04 : .35, pitch = .12, yawT = yaw, pitchT = pitch, dist = 30; // nel gioco quasi di fronte: lo sportello aperto non copre l'interno
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
   function dici(t) { fum.textContent = t; fum.style.opacity = 1; clearTimeout(tFum); tFum = setTimeout(() => (fum.style.opacity = 0), 2200); }
   function bottone(testo, on, fn, ok = true) { const b = document.createElement('button'); b.className = 'c3-b' + (on ? ' c3-on' : ''); b.textContent = testo; b.disabled = !ok; b.onclick = fn; return b; }
@@ -381,7 +385,12 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   // onPremi: tieni premuto su un pezzo (per versare); se torna true, la macchina non gira e al rilascio si chiama onRilascia
   let tenuto = false;
   const colpito = (e) => { const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-    ray.setFromCamera(pt, cam); return ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo); };
+    ray.setFromCamera(pt, cam); return scegli(ray.intersectObjects(pezzi, true)); };
+  // i vetri trasparenti (bussolotti, contenitori) non rubano il tocco ai pezzi dietro; se dietro non c'è niente, vale il vetro
+  function scegli(hits) { let vetroPrima = null;
+    for (const h of hits) { const u = h.object.userData; if (!u.pezzo) continue; const m = h.object.material;
+      if (m?.transparent && (m.opacity ?? 1) < .6 && !u.tieni && !h.object.isInstancedMesh) { vetroPrima ||= h; continue; } return h; }
+    return vetroPrima; }
   // ZOOM A DUE DITA (Kamy): allarghi/stringi per avvicinarti, e trascinando con due dita sposti la vista su e giù
   const dita = new Map(); let pizzico = null, tgtX = 0, tgtY = 6.6, distBase = 30;
   const rz = document.createElement('button'); rz.className = 'c3-rz'; rz.textContent = '⤢'; rz.setAttribute('aria-label', 'Torna a vedere tutta la macchina'); box.append(rz);
@@ -411,7 +420,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     if (tenuto) { lascia(); return; }
     if (x0 !== null && !trasc) {
       const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
-      ray.setFromCamera(pt, cam); const hit = ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo);
+      ray.setFromCamera(pt, cam); const hit = scegli(ray.intersectObjects(pezzi, true));
       if (hit && onPezzo?.({ pezzo: hit.object.userData.pezzo, azione: hit.object.userData.azione })) { x0 = null; return; }
       if (hit) { const u = hit.object.userData;
         if (u.azione === 'chiavetta') chiavettaOn();
@@ -457,6 +466,9 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   }
   // dov'è un pezzo sullo schermo (in pixel, dentro il riquadro del 3D): per i segnaposti del gioco
   const _b = new THREE.Box3(), _v = new THREE.Vector3();
+  // che pezzo c'è in quel punto dello schermo (per controllare le zone da toccare)
+  function chiTocco(cx, cy) { const h = colpito({ clientX: cx, clientY: cy }); return h ? h.object.userData.pezzo : null; }
+  function nomiPezzi() { return Object.keys(perNome); }
   function dove(nome) { const o = perNome[nome]; if (!o) return null;
     _b.setFromObject(o); _b.getCenter(_v); _v.project(cam);
     return { x: (_v.x + 1) / 2 * box.clientWidth, y: (1 - _v.y) / 2 * box.clientHeight, ok: _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05 }; }
@@ -465,7 +477,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   aggiorna();
   if (iniziale) { imposta(iniziale); for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola']) ang[q] = ap[q] ? 1 : 0; }
   return {
-    stato, distruggi, imposta, cambia, tappo, togliChiavetta, dici, livelli, dove,
+    stato, distruggi, imposta, cambia, tappo, togliChiavetta, dici, livelli, dove, chiTocco, nomiPezzi,
     root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; aggiorna(); return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
     gira: (gradi, alto) => { yawT = gradi * Math.PI / 180; if (alto != null) pitchT = alto; }, istantaneo: () => { for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) ang[q] = ap[q] ? 1 : 0; yaw = yawT; pitch = pitchT; },
   };

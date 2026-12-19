@@ -171,6 +171,7 @@ function nuovaPartita() {
 // Aggiunge quello che manca ai salvataggi vecchi (così chi ha già una partita non la perde).
 function completa(s) {
   s.clienti ||= []; s.caselle ||= CASELLE_BASE; s.avvisi ||= [];
+  if ((s.tutVer || 0) < 2) { s.tut = 1; s.tutVer = 2; } // 20 dic: tutorial nuovo, lo rifanno tutti una volta
   if (!s.mondo) s.mondo = { clienti: s.clienti.length ? CLIENTI_V2.map((c) => ({ ...c, owner: s.clienti.includes(c.id) ? 'io' : null, stelle: 4 })) : [], aziende: [] }; // le partite della v2 tengono i loro clienti s.comprate ||= []; s.record ||= 0;
   s.operai ||= []; s.contratti ||= {}; s.tratt ||= {}; s.obiettivi ||= [];
   s.chiavette ??= 1;
@@ -286,6 +287,22 @@ const CSS = `
 .tut{position:absolute;left:10px;right:10px;bottom:150px;z-index:35;display:flex;gap:10px;align-items:center;background:#fff6d6;border:2px solid #e0a81e;border-radius:16px;padding:8px 10px;font-size:13.5px;line-height:1.3;box-shadow:0 8px 22px rgba(0,0,0,.25);animation:mgEntra .3s}
 .tut>span{font-size:26px}.tut>div{flex:1}.tut>button{border:0;background:none;font-size:16px;color:#8a6312;padding:4px}
 .cg-pin.cg-altro .cg-tondo{border-color:#7a4fa3;border-style:solid;background:#f1e8f8}
+/* tutorial nello stile del giro guidato di Chiacchiere (tour.js) */
+.cgt{position:fixed;inset:0;z-index:200;pointer-events:none}
+.cgt-buio{position:fixed;background:rgba(20,10,3,.72);pointer-events:auto;transition:all .25s ease}
+.cgt-anello{position:fixed;border-radius:16px;box-shadow:0 0 0 3px #fff,0 0 0 7px var(--brand,#ff7a59),0 0 26px 8px rgba(255,122,89,.7);pointer-events:none;transition:all .25s ease;animation:cgtPulsa 1.4s ease-in-out infinite}
+.cgt.cgt-blocca .cgt-anello{pointer-events:auto}
+@keyframes cgtPulsa{50%{box-shadow:0 0 0 3px #fff,0 0 0 9px var(--brand,#ff7a59),0 0 34px 12px rgba(255,122,89,.8)}}
+.cgt-nuvola{position:fixed;width:min(330px,calc(100vw - 24px));background:#fff;color:var(--ink,#2b2118);border-radius:20px;padding:14px 16px 12px;box-shadow:0 10px 30px rgba(0,0,0,.3);pointer-events:auto;transition:top .25s ease,left .25s ease;box-sizing:border-box}
+.cgt-nuvola[data-freccia]::after{content:'';position:absolute;left:var(--fx,50%);width:16px;height:16px;background:#fff;transform:translateX(-50%) rotate(45deg)}
+.cgt-nuvola[data-freccia="su"]::after{top:-7px}.cgt-nuvola[data-freccia="giu"]::after{bottom:-7px}.cgt-nuvola[data-freccia=""]::after{display:none}
+.cgt-conta{font-size:.78rem;color:var(--soft,#7a6a5c);font-weight:700}
+.cgt-testo{margin:4px 0 12px;font-size:1.02rem;line-height:1.4}
+.cgt-riga{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.cgt-salta{background:none;border:none;color:var(--soft,#7a6a5c);padding:8px 4px;font-size:15px}
+.cgt-avanti{background:var(--brand,#ff7a59);color:#fff;border:none;border-radius:999px;padding:9px 18px;font-weight:700;font-size:15px}
+.cgt-dito{font-weight:700;color:var(--brand-dark,#e85d3b);animation:cgtDito 1s ease-in-out infinite}
+@keyframes cgtDito{50%{transform:translateY(-3px)}}
 .cg-obi-new{background:linear-gradient(135deg,#fff6d6,#ffe9a8)}
 
 /* ── magazzino: scena ── */
@@ -517,26 +534,72 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (!s.azienda) return chiediAzienda();
     await preparaMondo(); magazzino();
   }
-  // ═══════════ TUTORIAL (Kamy) ═══════════
+  // ═══════════ TUTORIAL (Kamy: nello stile del giro guidato dell'app: schermo scuro, si accende solo il pezzo giusto + nuvoletta) ═══════════
+  const schermo = () => (root.dataset.visita ? 'visita' : root.querySelector('.cg-mapbox') ? 'mappa' : root.querySelector('.mg') ? 'mag' : 'altro');
+  const st3 = () => c3?.stato?.() || {};
+  const mioPrimo = () => attivi()[0]?.id;
   const TUT = [null,
-    () => `👋 Benvenuto in <b>${s.azienda}</b>! Hai il tuo primo cliente. Carica il furgone: tocca le casse di ☕ caffè, 🥛 latte e 🥤 bicchieri.`,
-    () => 'Perfetto! Ora tocca <b>🚐 Parti</b>.',
-    () => `Tocca il tuo cliente <b>${attivi()[0]?.nome || ''}</b>: il furgone segue le strade. Mentre guidi puoi cambiare destinazione.`,
-    () => 'Prendi le <b>🔑 chiavi</b> e tocca gli sportelli per aprirli (prima quello di sotto, poi quello di sopra).',
-    () => 'Ora la <b>✋ mano</b>: tocca la cupola per aprirla, poi <b>tieni premuto</b> sul caffè per versarlo. In alto vedi quanto ce n\'è. Attento a non sbordare!',
-    () => 'Bravo! In <b>📋 Stato</b> vedi secchio, fondi e incasso. Quando hai finito chiudi con le 🔑 (togli la chiavetta!) e tocca <b>🚪 Riparti</b>.',
-    () => 'I posti col 🔒 sono <b>clienti liberi</b>: chiunque della chat può prenderli. Quelli «di …» sono di altre aziende: se li tengono male puoi soffiarglieli! Ora <b>🏁 rientra</b>.'];
-  function tutMostra() {
-    root.querySelector('.tut')?.remove(); if (!s.tut || !TUT[s.tut]) return;
-    const d = document.createElement('div'); d.className = 'tut';
-    d.innerHTML = `<span>🎓</span><div>${TUT[s.tut]()}</div><button data-a="tutSalta" aria-label="Salta il tutorial">✕</button>`; root.append(d);
+    { su: 'mag', dove: '.mg-cassa[data-p=grani]', testo: () => `Benvenuto in ${s.azienda}! 👋 Ogni mattina carichi il furgone in magazzino. Tocca la cassa del ☕ caffè (ogni pacco costa un po' di chicchi).`, fatto: () => s.furgone.grani >= 1 },
+    { su: 'mag', dove: '.mg-cassa[data-p=latte]', testo: 'Bene! Ora tocca il 🥛 latte.', fatto: () => s.furgone.latte >= 1 },
+    { su: 'mag', dove: '.mg-cassa[data-p=bicchieri]', testo: 'E i 🥤 bicchieri: senza bicchieri la macchina non vende niente.', fatto: () => s.furgone.bicchieri >= 1 },
+    { su: 'mag', dove: '.mg-van', avanti: true, testo: 'Questo è il furgone: ogni pacco occupa dei posti. Se hai sbagliato, tocca un pacco nel furgone e lo togli (i chicchi tornano). La 📋 Lavagna ti dice come sono messi i clienti.' },
+    { su: 'mag', dove: '[data-a=parti]', testo: 'Tutto pronto: tocca 🚐 Parti. Da adesso l\'orologio corre (durante il tutorial è fermo, tranne quando guidi).', fatto: () => schermo() !== 'mag' },
+    { su: 'mappa', dove: () => `.cg-pin[data-c="${mioPrimo()}"]`, testo: 'Questo è il tuo cliente. Toccalo: il furgone ci va seguendo le strade.', fatto: () => g?.viaggio || schermo() === 'visita' },
+    { su: 'mappa', dove: '.cg-mapbox', buco: true, avanti: true, testo: 'Mentre guidi puoi trascinare la mappa col dito. Se un cliente ti chiama, tocca un altro posto e il furgone cambia strada.', fatto: () => schermo() === 'visita' },
+    { su: 'visita', dove: '.vs-scena', testo: 'Sei arrivato! In mano hai le 🔑 chiavi: tocca lo sportello di SOTTO, poi quello di SOPRA, per aprirli.', fatto: () => st3().su && st3().giu, prima: () => { if (attrezzo !== 'chiavi') { attrezzo = 'chiavi'; aggiornaAttrezzi(); } } },
+    { su: 'visita', dove: '.vs-kpi', avanti: true, testo: 'Qui in alto vedi tutto: quanto caffè, latte, bicchieri… c\'è nella macchina e 🚐 quanto ne hai nel furgone. Sotto: secchio, fondi, cassetto, incasso. Quello in rosso è da fare.' },
+    { su: 'visita', dove: '.vs-at[data-p=mano]', testo: 'Prendi la ✋ mano.', fatto: () => attrezzo === 'mano' },
+    { su: 'visita', dove: '.vs-scena', nv: 'giu', testo: 'Tocca la parte GRIGIA della cupola, in cima alla macchina: scorre sopra il vetro e apre il buco del caffè.', fatto: () => st3().cupola },
+    { su: 'visita', dove: '.vs-scena', nv: 'giu', testo: 'Ora TIENI PREMUTO sul caffè per versarlo. Guarda il numero ☕ in alto: fermati prima del massimo, sennò sbordi e sporchi!', fatto: () => g?.visitati[root.dataset.visita]?.caricato.grani && !versa },
+    { su: 'visita', dove: '.vs-scena', nv: 'giu', buco: true, avanti: true, testo: 'Il 🥛 latte e il 🍫 cioccolato: tocca il coperchio GRANDE sul tetto e tieni premuto nel buco. Il 🍋 tè: coperchio piccolo. I 🥤 bicchieri: tocca le colonne sullo sportello. Lo 🍬 zucchero: apri l\'aletta a sinistra.' },
+    { su: 'visita', dove: '.vs-at[data-p=chiavi]', testo: 'Finito? Riprendi le 🔑 chiavi.', fatto: () => attrezzo === 'chiavi' },
+    { su: 'visita', dove: '.vs-scena', testo: 'Chiudi lo sportello di sopra e quello di sotto. (Se avevi messo la 🔌 chiavetta, toglila prima!)', fatto: () => !st3().su && !st3().giu },
+    { su: 'visita', dove: '[data-a=esciVisita]', testo: 'Tocca «Riparti →».', fatto: () => schermo() !== 'visita' },
+    { su: 'mappa', dove: () => { const c = CLIENTI.find((x) => !x.owner && !s.clienti.includes(x.id)); return c ? `.cg-pin[data-c="${c.id}"]` : null; }, avanti: true,
+      testo: 'I posti col 🔒 sono clienti LIBERI: chi della chat arriva prima se li prende (paghi la macchina). Quelli «di …» sono di altre aziende: se li tengono male, glieli puoi soffiare!' },
+    { su: 'mappa', dove: '[data-a=rientra]', testo: 'Per oggi basta: tocca 🏁 Rientra. Più presto rientri, più chicchi guadagni. Buon lavoro! ☕', fatto: () => schermo() !== 'mappa' || g?.viaggio?.a === 'magazzino' },
+  ];
+  let tutEl = null, tutPasso = -1, tutTimer = null;
+  function tutChiudi() { tutEl?.remove(); tutEl = null; tutPasso = -1; }
+  function tutGira() { // controlla ogni poco a che punto sei
+    if (!s.tut || !TUT[s.tut]) return tutChiudi();
+    const p = TUT[s.tut];
+    if (p.fatto?.()) { s.tut = s.tut + 1 < TUT.length ? s.tut + 1 : 0; salva(); tutChiudi(); return; }
+    if (schermo() !== p.su || root.querySelector('.cg-velo')) return tutChiudi();
+    if (tutPasso !== s.tut) { tutPasso = s.tut; p.prima?.(); tutDisegna(p); }
+    tutPosiziona(p);
   }
-  function tut(passo, prossimo) { if (s.tut === passo) { s.tut = prossimo; salva(); tutMostra(); } }
+  function tutDisegna(p) {
+    tutEl?.remove(); tutEl = document.createElement('div'); tutEl.className = 'cgt';
+    tutEl.innerHTML = `${'<div class="cgt-buio"></div>'.repeat(4)}<div class="cgt-anello"></div><div class="cgt-nuvola" role="dialog"><div class="cgt-conta">${s.tut} di ${TUT.length - 1}</div>
+      <p class="cgt-testo">${typeof p.testo === 'function' ? p.testo() : p.testo}</p><div class="cgt-riga"><button class="cgt-salta" data-t="salta">Salta</button>
+      ${p.avanti ? `<button class="cgt-avanti" data-t="avanti">${s.tut === TUT.length - 1 ? 'Fatto! 🎉' : 'Avanti ›'}</button>` : '<span class="cgt-dito">👆 Toccalo</span>'}</div></div>`;
+    tutEl.addEventListener('click', (e) => { const t = e.target.closest('[data-t]')?.dataset.t; if (!t) return; e.stopPropagation();
+      if (t === 'salta') { s.tut = 0; s.visto = true; } else s.tut = s.tut + 1 < TUT.length ? s.tut + 1 : 0; salva(); tutChiudi(); tutGira(); });
+    tutEl.classList.toggle('cgt-blocca', !!p.avanti && !p.buco); root.append(tutEl);
+  }
+  function tutPosiziona(p) {
+    if (!tutEl) return; const W = innerWidth, H = innerHeight, [b0, b1, b2, b3] = tutEl.querySelectorAll('.cgt-buio'), an = tutEl.querySelector('.cgt-anello'), nv = tutEl.querySelector('.cgt-nuvola');
+    const sel = typeof p.dove === 'function' ? p.dove() : p.dove, el = sel && root.querySelector(sel);
+    const at = (e, x, y, w, h) => Object.assign(e.style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+    if (!el) { at(b0, 0, 0, W, H); [b1, b2, b3].forEach((b) => at(b, 0, 0, 0, 0)); an.style.display = 'none';
+      nv.style.left = Math.max(12, (W - nv.offsetWidth) / 2) + 'px'; nv.style.top = Math.max(12, (H - nv.offsetHeight) / 2) + 'px'; nv.dataset.freccia = ''; return; }
+    const r = el.getBoundingClientRect(), x = Math.max(0, r.left - 6), y = Math.max(0, r.top - 6), x2 = Math.min(W, r.right + 6), y2 = Math.min(H, r.bottom + 6);
+    at(b0, 0, 0, W, y); at(b1, 0, y2, W, H - y2); at(b2, 0, y, x, y2 - y); at(b3, x2, y, W - x2, y2 - y);
+    an.style.display = ''; at(an, x, y, x2 - x, y2 - y);
+    const nh = nv.offsetHeight, nw = nv.offsetWidth, grande = y2 - y > H * .45; // pezzo grande (la macchina): nuvoletta sopra, dentro
+    let top, freccia; if (grande) { top = p.nv === 'giu' ? y2 - nh - 60 : Math.max(12, y + 10); freccia = ''; } else if (H - y2 > y) { top = Math.min(H - nh - 12, y2 + 14); freccia = 'su'; } else { top = Math.max(12, y - nh - 14); freccia = 'giu'; }
+    nv.style.top = top + 'px'; const cx = (x + x2) / 2; nv.style.left = Math.min(W - nw - 12, Math.max(12, cx - nw / 2)) + 'px';
+    nv.dataset.freccia = freccia; nv.style.setProperty('--fx', Math.min(nw - 22, Math.max(22, cx - parseFloat(nv.style.left))) + 'px');
+  }
+  tutTimer = setInterval(tutGira, 250);
+  function tutMostra() {} // (vecchio tutorial: ora fa tutto tutGira)
+  function tut() {}
   const coperto = (id) => s.operai.find((o) => o.clienti.includes(id));
   let timer = null, g = null, c3 = null, versa = null;
   const musica = creaMusica();
 
-  function chiudi() { musica.chiudi(); clearInterval(timer); clearInterval(versa); c3?.distruggi(); salva(); root.remove(); document.body.style.overflow = ''; onClose?.(); }
+  function chiudi() { clearInterval(tutTimer); tutChiudi(); musica.chiudi(); clearInterval(timer); clearInterval(versa); c3?.distruggi(); salva(); root.remove(); document.body.style.overflow = ''; onClose?.(); }
   function hud(titolo, sotto, extra = '') {
     return `<div class="cg-hud"><button class="cg-x" data-a="esci" aria-label="Chiudi">✕</button>
       <div><b>${titolo}</b><small>${sotto}</small></div><div class="cg-sp"></div>${extra}<button class="cg-pill" data-a="muto" aria-label="Musica">${musica.eMuto() ? '🔇' : '🎵'}</button><span class="cg-pill">${CHICCO} <span class="cg-ch">${s.chicchi}</span></span></div>`;
@@ -674,6 +737,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     clearInterval(timer);
     timer = setInterval(() => {
       if (!g) return;
+      if (s.tut && !g.viaggio) return; // durante il tutorial l'orologio è fermo (tranne in viaggio)
       g.t += 0.1 / SEC_PER_MIN;
       for (const ch of g.chiamate) if (!ch.fatta && g.t >= ch.quando && !g.visitati[ch.id]) {
         ch.fatta = true; const seconda = !!ch.seconda; s.macchine[ch.id].stelle = Math.max(1, s.macchine[ch.id].stelle - (seconda ? .5 : 1)); g.chicchiOggi -= seconda ? 5 : 10;
@@ -887,8 +951,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
 
 
   const RICH = { grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
-    zucchero: ['su', 'aletta'], palette: ['su', 'aletta'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
-    mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su', 'aletta'] };
+    zucchero: ['su', 'aletta'], palette: ['su'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
+    mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su'] };
   const NOMI = { corrente: 'chiavetta 🔌', su: 'sportello sopra 🔑', giu: 'sportello sotto 🔑', cupola: 'cupola ✋', grande: 'coperchio grande ✋', piccolo: 'coperchio piccolo ✋', aletta: 'aletta dello zucchero ✋' };
   const manca = (k) => { const st = c3?.stato?.() || {}; return (RICH[k] || k).filter((r) => !st[r]); };
   const aiuto = (k) => { const m = manca(k); return m.length ? ` · 🔒 ${m.map((r) => NOMI[r]).join(' + ')}` : ''; };
@@ -898,7 +962,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   // nome del pezzo 3D → cosa è per il gioco
   function chiDi(pezzo = '') {
     const t = [['Sportello di sopra', 'su'], ['Sportello di sotto', 'giu'], ['Presa della chiavetta', 'presa'], ['Cupola:', 'cupola'], ['Coperchio', 'coperchio'],
-      ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
+      ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
       ['Apertura per il caffè', 'grani'], ['Pozzo te', 'te'], ['Pozzo latte', 'latte'], ['Pozzo cioc', 'cioc'], ['Cupola dei grani', 'grani'], ['Carosello', 'bicchieri'], ['Mixer latte', 'mixer'], ['Mixer del tè', 'mixerTe'],
       ['Cassetto (cesto', 'cassetto'], ['Secchio', 'secchio'], ['Cestino dei fondi', 'fondi'], ['Cassetta delle monete', 'incasso'], ['Vano del bicchiere', 'vaschetta'], ['Cassettino', 'vaschetta']];
     return (t.find(([n]) => pezzo.startsWith(n)) || [])[1]; }
@@ -972,7 +1036,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     root.dataset.visita = id;
     c3?.distruggi(); c3 = null;
     startColibri3D({ dentro: root.querySelector('.vs-3d'), comandi: false, iniziale, onCambia: () => pannello(), onPezzo: (info) => tocco(id, info), onPremi: (info) => premi(id, info), onRilascia: (x) => rilascia(id, x?.annulla) })
-      .then((x) => { if (root.dataset.visita === id) { c3 = x; pannello(); requestAnimationFrame(muoviSegnaposti); } else x.distruggi(); });
+      .then((x) => { if (root.dataset.visita === id) { c3 = x; root._c3 = x; pannello(); requestAnimationFrame(muoviSegnaposti); } else x.distruggi(); });
     pannello(); aggiornaAttrezzi();
     if (iniziale) msg('🚪 È ancora aperta come l\'avevi lasciata!');
   }
@@ -998,7 +1062,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (k === 'presa') { msg('Prendi la 🔌 chiavetta'); return true; }
     if (k === 'secchio') { if (serve('secchio')) pulisci(id, 'secchio'); return true; }
     if (k === 'incasso') { if (serve('incasso')) pulisci(id, 'incasso'); return true; }
-    if (k === 'aletta' && st.aletta) { caricaPezzo(id, 'palette'); return true; }
+    if (k === 'palette') { if (serve('palette')) caricaPezzo(id, 'palette'); return true; } // il portapalette sta davanti all'aletta: +1 pacco
+    if (k === 'aletta') { if (st.su) c3.cambia('aletta'); return true; } // l'aletta si apre e si chiude toccandola
     if (k === 'bicchieri') { if (serve('bicchieri')) caricaPezzo(id, 'bicchieri'); return true; }
     if (k === 'grani' && !st.cupola) { msg('Apri la cupola: tocca la parte grigia'); return true; }
     if (P[k]) { if (serve(k)) msg(`${P[k].icona} ${P[k].nome}: <b>tieni premuto</b> per versare`); return true; }
@@ -1157,7 +1222,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     s.obiettivi.push(...nuoviObi.map(([k]) => k));
     try { onFineGiornata?.({ giorno: s.giorno, chicchi, totale: s.chicchi, record: s.record, obiettivi: s.obiettivi.filter((k) => OBIETTIVI.some(([o]) => o === k)).length }); } catch {}
     const note = g.note; g = null;
-    s.giorno += 1; passaGiorno(s); tut(7, 0); if (s.tut) s.tut = 0;
+    s.giorno += 1; passaGiorno(s); s.tut = 0;
     for (const c of s.mondo.clienti) if (c.owner === IO && s.macchine[c.id]) { c.stelle = +s.macchine[c.id].stelle.toFixed(2); c.ownerNome = s.azienda; }
     rivaliGiorno(); salva();
     if (inRete) rete.pubblica({ nome: s.azienda, media: +mediaMia().toFixed(2), stelle: Object.fromEntries(s.clienti.map((id) => [id, +s.macchine[id].stelle.toFixed(2)])) }).catch((e) => console.warn(e));

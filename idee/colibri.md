@@ -400,3 +400,13 @@ Richieste di Kamy dopo aver provato la v2:
 - (Kamy) PIÙ TEMPO: il tempo scorre quasi la metà più piano (1.5 s veri per minuto) e il rientro obbligatorio è più tardi
   (120′ + 50′ a cliente, tra 3 e 6 ore). In cambio: MENO TEMPO = PIÙ GUADAGNO. A fine giornata i guadagni vengono moltiplicati da ×1.3
   (rientri almeno 90′ prima del limite) fino a ×0.8 (rientri all'ultimo). Le multe non cambiano.
+- (20 dic, Kamy: «hitbox zucchero, portella palette sballate, verificale tutte») Controllo automatico di tutte le zone da toccare
+  (chiTocco/nomiPezzi in colibri3d.js). Sistemato: lo zucchero prendeva il nome dell'aletta (non si poteva mai toccare); il portapalette ha
+  il suo nome (si tocca con l'aletta chiusa: +1 pacco); l'aletta si apre E si chiude toccandola; i vetri trasparenti (bussolotti) non rubano
+  più il tocco ai pezzi dietro; presa della chiavetta con una zona più grande; nel gioco la macchina si guarda quasi di fronte, così lo
+  sportello aperto non copre l'interno (cassetta monete, mixer del tè).
+- (Kamy: «tutorial poco accurato, stile del tutorial dell'app, ripartire per tutti») Tutorial rifatto come il giro guidato di Chiacchiere
+  (tour.js): schermo scuro, si accende solo il pezzo da toccare, nuvoletta con «N di 18», Salta / 👆 Toccalo / Avanti. 18 passi precisi:
+  casse → furgone → Parti → cliente → sportelli → valori in alto → mano → cupola → versare → altre polveri → chiavi → chiudere → Riparti
+  → clienti liberi/da soffiare → Rientra. Durante il tutorial l'orologio è fermo (tranne in viaggio). Riparte per TUTTI una volta
+  (s.tutVer = 2 nel salvataggio): non serve toccare app.js, basta alzare le versioni.
