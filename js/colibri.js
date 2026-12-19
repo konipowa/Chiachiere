@@ -9,7 +9,7 @@
 // [ ] 2. Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
 // [ ] 3. Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
 // [ ] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
-// [ ] 5. Magazzino + furgone + agenda incassi + giro con tempo totale.
+// [x] 5. Magazzino + furgone + agenda incassi + giro con tempo totale → js/colibri-giro.js (prova: prova-colibri.html?modo=giro).
 // [ ] 6. Regola d'oro: quello che salti lo ritrovi raddoppiato (in base ai consumi del cliente).
 // [ ] 7. Collegamento in app (scheda gioco, valuta, classifica tra colleghi, ggSegna).
 //
@@ -330,6 +330,9 @@ const CSS = `
 .cb-b.cb-sec{background:linear-gradient(135deg,#6b7177,#4b5056)}
 .cb-b{padding:10px 13px;font-size:14px}.cb-b.cb-fatto{background:linear-gradient(135deg,#b98b3e,#8a6426)}.cb-b:disabled{opacity:.4}
 `;
+
+// La Colibrì chiusa, per le miniature (es. la visita nel giro).
+export function colibriChiusaSVG() { return sportelloSVG(); }
 
 export function startColibri({ onClose } = {}) {
   if (!document.getElementById('cb-css')) { const st = document.createElement('style'); st.id = 'cb-css'; st.textContent = CSS; document.head.append(st); }

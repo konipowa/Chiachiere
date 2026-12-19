@@ -243,6 +243,15 @@ Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.
 - prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`, `&giro=30`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
 
+## Pezzo 5 fatto (19 dic 2026): magazzino, furgone, agenda incassi, giro
+- js/colibri-giro.js → `startColibriGiro({ onClose })`. Prova: prova-colibri.html?modo=giro (`&nuova` = partita nuova).
+- Magazzino: agenda incassi a colori, clienti con stima dei livelli (dall'ultima visita), furgone da 22 caselle.
+- Giro: mappa inventata (mare a sinistra), 6 clienti inventati, tempo totale 8:00→12:30 che scorre sempre,
+  furgone che viaggia, chiamate dei clienti rimasti senza qualcosa, rientro forzato alle 12:30.
+- Visita: per ora bottoni (carica una busta per tocco, pulizie, incasso obbligatorio a zero). QUI entrerà la Colibrì vera.
+- Fine giornata: chicchi, resoconto, poi i consumi del giorno dopo (regola d'oro: secchio, muffa, fondi peggiorano).
+- Salvataggio per ora nel localStorage (da spostare nel cloud di Chiacchiere).
+
 ## Passaggio alla chat di Chiacchiere
 Il progetto è nato in una chat a parte. Tutto quello che serve è qui nel repo:
 questa scheda + js/colibri.js + prova-colibri.html. La chat di Chiacchiere riparte leggendo APPUNTI.md e questa scheda.
