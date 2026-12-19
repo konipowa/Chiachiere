@@ -17,8 +17,9 @@
 import * as THREE from '../lib/three.module.min.js';
 import { frontaleSVG } from './colibri.js?v=4';
 
-// misure (1 unità ≈ 10 cm): larga 4,1 · profonda 5 · alta 12,8 (+ piedini)
-const W = 4.1, D = 5, Y0 = 0.25, H_GIU = 5.6, H_SU = 7.2;
+// misure (1 unità ≈ 10 cm). Foto di Kamy (19 dic): la Colibrì vera è una macchina bassa e tozza (alta ~1,3 volte la larghezza)
+// appoggiata su un mobiletto più alto, con una cupola grande quasi quanto la larghezza.
+const W = 4.1, D = 5, Y0 = 0.25, H_GIU = 6.4, H_SU = 5.4;
 const Y_TAGLIO = Y0 + H_GIU, Y_TOP = Y_TAGLIO + H_SU;
 const SP = 0.22; // spessore delle pareti e degli sportelli
 
@@ -109,13 +110,15 @@ export async function startColibri3D({ onClose } = {}) {
   const base = new THREE.Mesh(new THREE.BoxGeometry(W, SP, D), interno); base.position.set(0, Y0 + SP / 2, 0); mac.add(base);
   const ripiano = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * SP, SP * .6, D - SP), lamiera); ripiano.position.set(0, Y_TAGLIO - .9, 0); mac.add(ripiano);
   for (const x of [-1.5, 1.5]) for (const z of [-2, 2]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, Y0, 12), mat(0x222222)); p.position.set(x, Y0 / 2, z); mac.add(p); }
+  // giunta scura tra la macchina e il mobiletto (sono due pezzi)
+  { const gj = new THREE.Mesh(new THREE.BoxGeometry(W + .08, .1, D + .08), mat(0x1c1e20)); gj.position.set(0, Y_TAGLIO - .02, 0); mac.add(gj); }
   // pareti interne più chiare (lamiera zincata come nelle foto)
   const pareteInt = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * SP, H_SU), mat(0x9ea5ab, { roughness: .6, metalness: .45 })); pareteInt.position.set(0, Y_TAGLIO + H_SU / 2, -D / 2 + SP + .01); mac.add(pareteInt);
 
   // ─── cupola dei grani in cima ───
   let cupolaMeta = null;
   {
-    const r = 1.35, g = new THREE.Group(); g.position.set(-.35, 0, D / 2 - .2);
+    const r = 1.35, g = new THREE.Group(); g.position.set(0, 0, D / 2 - .4); g.scale.setScalar(1.42);
     const trasp = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 14, -Math.PI / 2, Math.PI, 0, Math.PI / 2), vetro(0xd7e2e8, .38)); // metà trasparente a SINISTRA
     const met = new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 28, 14, Math.PI / 2, Math.PI, 0, Math.PI / 2), mat(0xb9bec2, { roughness: .35, metalness: .4, side: THREE.DoubleSide }));
     const taglio = new THREE.Mesh(new THREE.CircleGeometry(r, 28, 0, Math.PI), mat(0x9aa0a5, { side: THREE.DoubleSide })); taglio.rotation.y = Math.PI / 2; taglio.scale.x = .85; // il bordo dritto della metà grigia
@@ -147,11 +150,11 @@ export async function startColibri3D({ onClose } = {}) {
   // ─── dentro, parte di sopra ───
   const zInt = -.4; // piano dei pezzi
   // macinino sotto la cupola
-  { const g = new THREE.Group(); g.position.set(-1.15, Y_TOP - 1.6, zInt);
+  { const g = new THREE.Group(); g.position.set(-1.15, Y_TOP - 1.25, zInt); g.scale.setScalar(.8);
     const corpo = new THREE.Mesh(rbox(1.1, 1.6, 1.2, .15), grigio); const rot = new THREE.Mesh(new THREE.CylinderGeometry(.26, .26, .12, 20), mat(0xc9a98a)); rot.rotation.x = Math.PI / 2; rot.position.set(0, -.3, .62);
     const sciv = new THREE.Mesh(new THREE.CylinderGeometry(.35, .15, .7, 16), lamiera); sciv.position.y = 1.1; g.add(corpo, rot, sciv); mac.add(g); tocca(g, 'Macinino (i grani scendono dalla cupola)'); }
   // gruppo caffè color sabbia col braccio
-  { const g = new THREE.Group(); g.position.set(-1.15, Y_TAGLIO + 2.4, zInt + .1);
+  { const g = new THREE.Group(); g.position.set(-1.15, Y_TAGLIO + 2.0, zInt + .1); g.scale.setScalar(.85);
     const s = new THREE.Shape(); s.moveTo(-.5, -1.4); s.lineTo(.5, -1.4); s.lineTo(.4, .2); s.lineTo(.7, .6); s.lineTo(.55, 1.4); s.lineTo(-.55, 1.4); s.lineTo(-.7, .6); s.lineTo(-.4, .2); s.closePath();
     const corpo = new THREE.Mesh(new THREE.ExtrudeGeometry(s, { depth: .9, bevelEnabled: true, bevelSize: .05, bevelThickness: .05 }), mat(0xd6bd96, { roughness: .5 })); corpo.position.z = -.45;
     const braccio = new THREE.Mesh(new THREE.BoxGeometry(1.2, .14, .14), lamiera); braccio.position.set(.25, -.1, .55); braccio.rotation.z = -.6;
@@ -160,15 +163,15 @@ export async function startColibri3D({ onClose } = {}) {
   // contenitori delle polveri
   const contenitori = {};
   [['latte', 'LATTE', 0xf1e8d6, .62], ['cioc', 'CIOCCOLATO', 0x5b3a27, .45], ['te', 'TÈ LIMONE', 0xe0b04a, .7]].forEach(([id, nome, col, liv], i) => {
-    const g = new THREE.Group(); g.position.set(-.05 + i * .68, Y_TOP - 2.05, zInt - .3);
-    const h = 2.6, cont = new THREE.Mesh(rbox(.6, h, 1.7, .08), vetro(0xf0f2f2, .42));
+    const g = new THREE.Group(); g.position.set(-.05 + i * .68, Y_TOP - 1.5, zInt - .3);
+    const h = 2.0, cont = new THREE.Mesh(rbox(.6, h, 1.7, .08), vetro(0xf0f2f2, .42));
     const pol = new THREE.Mesh(new THREE.BoxGeometry(.5, h * liv, 1.55), mat(col, { roughness: .95 })); pol.position.y = -h / 2 + h * liv / 2 + .05;
     const et = new THREE.Mesh(new THREE.PlaneGeometry(.5, .19), new THREE.MeshBasicMaterial({ map: etichetta(nome) })); et.position.set(0, h / 2 - .35, .87);
     const becco = new THREE.Mesh(new THREE.CylinderGeometry(.12, .07, .45, 12), mat(0xe8e4da)); becco.position.set(0, -h / 2 - .2, .4);
     g.add(pol, cont, et, becco); mac.add(g); contenitori[id] = pol; tocca(g, `Contenitore ${nome.toLowerCase()}`);
   });
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
-  const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.6, zInt + .25);
+  const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.3, zInt + .25);
     const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(r, .7, 6, 18), mat(col, { roughness: .35, metalness: .1 })); corpo.castShadow = true;
     const capp = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.05, r * 1.05, .18, 20), mat(col === 0x1d1f22 ? 0x33363a : 0x174a8c)); capp.position.y = .62;
     const imbuto = new THREE.Mesh(new THREE.CylinderGeometry(r * 1.4, r * .6, .35, 20), mat(0xcfd5d9, { metalness: .3 })); imbuto.position.y = .95;
@@ -178,11 +181,11 @@ export async function startColibri3D({ onClose } = {}) {
   const mx2 = mixer(1.4, 0x2a6fc0, 'Mixer del tè (si incrosta)', .26);
   mx2.add(at(new THREE.Mesh(new THREE.TorusGeometry(.2, .05, 8, 20), mat(0x3fae5a)), 0, -.65, .05));
   // tubi fino all'ugello
-  const ugello = new THREE.Vector3(.1, Y_TAGLIO + .95, zInt + .9);
+  const ugello = new THREE.Vector3(.1, Y_TAGLIO + .85, zInt + .9);
   const tubo = (da, col) => { const c = new THREE.CatmullRomCurve3([da, new THREE.Vector3(da.x, da.y - .6, da.z + .2), new THREE.Vector3((da.x + ugello.x) / 2, ugello.y + .6, ugello.z), ugello]);
     const m = new THREE.Mesh(new THREE.TubeGeometry(c, 24, .07, 8), mat(col, { roughness: .4 })); mac.add(m); return m; };
   const tubi = new THREE.Group(); mac.add(tubi);
-  [tubo(new THREE.Vector3(.3, Y_TAGLIO + 1.75, zInt + .25), 0x6b2a1e), tubo(new THREE.Vector3(.42, Y_TAGLIO + 1.75, zInt + .25), 0x7a3326), tubo(new THREE.Vector3(1.4, Y_TAGLIO + 1.9, zInt + .25), 0xa5552c), tubo(new THREE.Vector3(-1.0, Y_TAGLIO + 1.05, zInt + .4), 0x5a3d2b)].forEach((t) => { tubi.add(t); });
+  [tubo(new THREE.Vector3(.3, Y_TAGLIO + 1.45, zInt + .25), 0x6b2a1e), tubo(new THREE.Vector3(.42, Y_TAGLIO + 1.45, zInt + .25), 0x7a3326), tubo(new THREE.Vector3(1.4, Y_TAGLIO + 1.6, zInt + .25), 0xa5552c), tubo(new THREE.Vector3(-1.0, Y_TAGLIO + .95, zInt + .4), 0x5a3d2b)].forEach((t) => { tubi.add(t); });
   tocca(tubi, "Tubi della bevanda (dai mixer all'ugello)");
   { const g = new THREE.Group(); g.position.copy(ugello); const u = new THREE.Mesh(new THREE.CylinderGeometry(.22, .18, .3, 16), lamiera); g.add(u); mac.add(g); tocca(g, 'Ugello'); }
   // vano bicchiere
@@ -307,7 +310,7 @@ export async function startColibri3D({ onClose } = {}) {
     yaw += (yawT - yaw) * Math.min(1, dt * 10); pitch += (pitchT - pitch) * Math.min(1, dt * 10);
     for (const q of ['su', 'giu', 'aletta', 'cupola', 'coperchio']) ang[q] += ((ap[q] ? 1 : 0) - ang[q]) * k;
     su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.y = ang.cupola * Math.PI * .95;
-    const tgt = new THREE.Vector3(0, 7.2, 0);
+    const tgt = new THREE.Vector3(0, 6.6, 0);
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
   }

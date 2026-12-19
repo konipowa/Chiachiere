@@ -253,6 +253,8 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
 - dentro: macinino, gruppo caffè, 3 contenitori, mixer nero + mixer blu del tè, tubi, ugello, vano bicchiere, chiavetta gialla,
   cassetto coi cerchi, secchio, cestino dei fondi.
 - Prova: prova-colibri.html?modo=3d (&su &giu &aletta &cupola &on &giro=30 &alto=0.6 &subito).
+- Foto di Kamy (19 dic, sito di usato): la Colibrì è bassa e tozza su un mobiletto più alto, cupola grande quasi quanto la
+  larghezza e messa dietro. Sistemate le proporzioni (sopra 5,4 · mobiletto 6,4 · larga 4,1).
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 
 ## Colibrì rifatta sulle foto vere (19 dic 2026)
