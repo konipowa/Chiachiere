@@ -2,7 +2,7 @@
 // - fino a 100 stanze collegate su una mappa 10×10 (esci a destra → entri nella stanza a destra)
 // - le case private restano sul telefono (più un file di backup); per pubblicarne una bisogna prima finirla
 // - le case pubbliche passano da noi: le controlliamo e le mettiamo su GitHub (giochi/ponzi-case/), il server tiene solo la lista d'attesa
-import { startPonzi, disegnaStanza, COLORI, TIPI_GUARDIANI, GUARD, SAURO, COLORE_GUARDIANO } from './ponzi.js?v=224';
+import { startPonzi, disegnaStanza, COLORI, TIPI_GUARDIANI, GUARD, SAURO, COLORE_GUARDIANO } from './ponzi.js?v=225';
 
 const MAX = 100, LATO = 10, W = 256, H = 128;
 const VUOTA = () => [...Array(15)].map(() => ' '.repeat(32)).concat(['#'.repeat(32)]);
