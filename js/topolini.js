@@ -2,8 +2,8 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=218';
-import { caramella, piattino } from './topolini-candy.js?v=218';
+import { MOSAICI } from './livelli-topolini.js?v=219';
+import { caramella, piattino } from './topolini-candy.js?v=219';
 
 const SLOTS = 5;
 
@@ -353,7 +353,7 @@ let worker = null;
 function preparaDopo(lv) {
   if (livelloSalvato(lv)) return;
   try {
-    worker ??= new Worker(new URL('./topolini-worker.js?v=218', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./topolini-worker.js?v=219', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
     worker.postMessage(lv);
   } catch {}
@@ -680,7 +680,7 @@ export function startTopolini({ level: startLevel = 1, onWin, onClose, skin = nu
   }
 
   // ⏩ velocità dei topolini: x1 → x2 → x4 → x5
-  let speed = 1; const SPEEDS = [1, 2, 4, 5];
+  let speed = 1; const SPEEDS = [1, 2, 5, 10, 20]; // fino a x20 (richiesta del 19 dic)
   root.querySelector('.topo-speed').onclick = (e) => { speed = SPEEDS[(SPEEDS.indexOf(speed) + 1) % SPEEDS.length]; e.currentTarget.textContent = 'x' + speed; e.currentTarget.classList.toggle('on', speed > 1); };
   function loop(now) {
     const dt = Math.min(0.05, (now - (last || now)) / 1000); last = now;

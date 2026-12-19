@@ -162,7 +162,7 @@ export function startPonzi({ best = 0, onEnd, onClose, casa = null, prova = fals
     return null;
   }
   const solido = (px, py) => tile(Math.floor(py / T), Math.floor(px / T)) === '#';
-  function appoggio(x, piediVecchi, piediNuovi) {
+  function appoggio(x, piediVecchi, piediNuovi, attraversaScale = false) {
     // piattaforme e pavimenti: si atterra solo scendendo
     for (const px of [x + 1, x + 6]) {
       const col = Math.floor(px / T);
@@ -171,6 +171,7 @@ export function startPonzi({ best = 0, onEnd, onClose, casa = null, prova = fals
         if ('#-<>'.includes(ch) && ch !== ' ' && piediVecchi <= top && piediNuovi >= top) return top;
       }
     }
+    if (attraversaScale) return null; // saltando di lato le scale si attraversano (come in Jet Set Willy): così si può scendere dalle scale
     const s = scala(x + 4, piediNuovi); if (s != null && piediVecchi <= s + 2) return s;
     return null;
   }
@@ -206,7 +207,7 @@ export function startPonzi({ best = 0, onEnd, onClose, casa = null, prova = fals
       const ny = P.y + P.vy;
       if (P.vy < 0 && (solido(P.x + 1, ny) || solido(P.x + 6, ny))) P.vy = 0;
       else if (P.vy >= 0) {
-        const top = appoggio(P.x, P.y + 16, ny + 16);
+        const top = appoggio(P.x, P.y + 16, ny + 16, P.jd !== 0); // 19 dic: senza questo 14 oggetti su 45 non si potevano prendere
         if (top != null) { P.y = top - 16; P.a = false; P.vy = 0; if (P.y - P.f0 > 52) muori('Caduta troppo alta! 🤕'); else bip(200, 0.03, 0.03); }
         else P.y = ny;
       } else P.y = ny;

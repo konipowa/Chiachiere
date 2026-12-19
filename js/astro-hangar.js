@@ -1,11 +1,11 @@
 // 🛠️ Hangar di Astro Assalto: il menu prima di decollare. Scegli la nave e l'arma, compri modifiche con gli ⭐ astrocrediti
 // (si guadagnano giocando; le 🪙 monete del Borgo, valuta comune, si cambiano in astrocrediti),
 // con una musichetta tranquilla in sottofondo. Acquisti e prezzi li decide il server (astro_mio / astro_compra / astro_equip).
-import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=218';
-import { MISSIONI, CAPO } from './astro-missioni.js?v=218';
-import { naveSprite } from './astro.js?v=218';
-import { audio } from './retro/core.js?v=218';
-import { musicaMenu } from './astro-musica.js?v=218';
+import { NAVI, ABIL, ARMI, MOD } from './astro-dati.js?v=219';
+import { MISSIONI, CAPO } from './astro-missioni.js?v=219';
+import { naveSprite } from './astro.js?v=219';
+import { audio } from './retro/core.js?v=219';
+import { musicaMenu } from './astro-musica.js?v=219';
 
 export async function apriHangar({ sb, toast, errMsg, onGioca, onClose }) {
   const { data: mio, error } = await sb.rpc('astro_mio');
