@@ -74,7 +74,7 @@ const CSS = `
 // dentro = elemento in cui incassare la macchina (es. la visita del giro); onCambia(stato) = chiamata a ogni apertura/chiusura
 // comandi = false nasconde i bottoni (li fa il gioco con gli attrezzi) · onPezzo(info) = tocco su un pezzo: se torna true, il 3D non fa altro
 // iniziale = { su, giu, aletta, cupola, corrente, piccolo, grande }: come ritrovi la macchina (es. lasciata aperta)
-export async function startColibri3D({ onClose, dentro = null, onCambia = null, comandi = true, onPezzo = null, iniziale = null } = {}) {
+export async function startColibri3D({ onClose, dentro = null, onCambia = null, comandi = true, onPezzo = null, iniziale = null, onPremi = null, onRilascia = null } = {}) {
   if (!document.getElementById('c3-css')) { const st = document.createElement('style'); st.id = 'c3-css'; st.textContent = CSS; document.head.append(st); }
   const root = document.createElement('div'); root.className = 'c3-root' + (dentro ? ' c3-dentro' : '');
   root.innerHTML = `<div class="c3-hud"><button class="c3-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Trascina per girare · tocca i pezzi</small></div></div>
@@ -377,11 +377,19 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
 
   // trascinare = girare intorno alla macchina; tocco = pezzo
   let x0 = null, y0 = 0, trasc = false; const ray = new THREE.Raycaster(), pt = new THREE.Vector2();
-  box.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; trasc = false; box.setPointerCapture(e.pointerId); });
+  // onPremi: tieni premuto su un pezzo (per versare); se torna true, la macchina non gira e al rilascio si chiama onRilascia
+  let tenuto = false;
+  const colpito = (e) => { const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
+    ray.setFromCamera(pt, cam); return ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo); };
+  box.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; trasc = false; box.setPointerCapture(e.pointerId);
+    tenuto = false; if (onPremi) { const h = colpito(e); if (h && onPremi({ pezzo: h.object.userData.pezzo })) { tenuto = true; x0 = null; } } });
+  const lascia = () => { if (tenuto) { tenuto = false; onRilascia?.(); } };
+  box.addEventListener('pointercancel', () => { lascia(); x0 = null; });
   box.addEventListener('pointermove', (e) => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (!trasc && Math.hypot(dx, dy) > 8) trasc = true;
     if (trasc) { yawT = Math.max(-1.4, Math.min(1.4, yawT - dx * .008)); pitchT = Math.max(-.05, Math.min(.7, pitchT + dy * .005)); x0 = e.clientX; y0 = e.clientY; } });
   box.addEventListener('pointerup', (e) => {
+    if (tenuto) { lascia(); return; }
     if (x0 !== null && !trasc) {
       const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pt, cam); const hit = ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo);
@@ -397,7 +405,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     x0 = null; });
   box.addEventListener('wheel', (e) => { dist = Math.max(18, Math.min(42, dist + e.deltaY * .02)); }, { passive: true });
 
-  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = w / h < .7 ? (dentro ? 30 : 34) : dentro ? 23 : 28; }
+  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = dentro ? Math.max(29, 4.4 / (Math.tan(16 * Math.PI / 180) * (w / h))) : (w / h < .7 ? 34 : 28); } // dentro il gioco: la macchina intera ci sta sempre, cupola compresa
   new ResizeObserver(ridimensiona).observe(box); ridimensiona();
   let vivo = true, tPrec = performance.now();
   function disegna(t) {

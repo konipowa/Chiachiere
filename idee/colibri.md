@@ -388,3 +388,11 @@ Richieste di Kamy dopo aver provato la v2:
 - Obiettivi v3: Primo giorno, Giro completo, Tutto pulito, Meccanico, Primo contratto, Capo squadra, Cliente felice,
   Più bravo di loro (s.soffiati), Veterano. Gli obiettivi vecchi rimasti nel salvataggio non contano più.
 - Partite di TUTTI azzerate una volta (flag 'colibri-azzerata-1' in app.js) per fare il tutorial; record colibri* messi a 0. Regalo di scuse 20 💎 a tutti.
+
+## Dopo il 19 dic 22:30 (richieste di Kamy, già nel file giro3)
+- (19 dic, 22:30, Kamy) I GUASTI BLOCCANO la macchina: niente vendite e le polveri non scendono finché non lo sistemi; ogni giorno in più
+  il cliente è più scontento (stelle giù sempre di più) e telefona arrabbiato. In alto compare «⚠️ Ferma da N gg».
+- Tolti i puntini luminosi. Si tocca direttamente la macchina con l'attrezzo: con la ✋ TIENI PREMUTO su caffè/polveri/zucchero per versare
+  (un tocco veloce resta un tocco, es. chiudere la cupola); tocchi bicchieri e palette per aggiungerne uno. Nessun menù si apre da solo.
+- Interfaccia da gestionale: VALORI IN ALTO (livelli di tutte le polveri con quanto hai nel furgone, secchio, fondi, cassetto, vaschetta,
+  incasso, guasto), in basso la barra attrezzi e i bottoni Prove · Ripara · Riparti. La macchina si vede sempre intera.
