@@ -10,8 +10,12 @@
 <body style="margin:0;background:#222">
 <script type="module">
 const p = new URLSearchParams(location.search);
-if (p.get('modo') === '3d') {
-  const { startColibri3D } = await import('./js/colibri3d.js?v=2');
+if (p.get('modo') === 'giro2') {
+  const { startColibriGiro } = await import('./js/colibri-giro2.js?v=1');
+  const gg = startColibriGiro({ chiave: 'colibri_giro_prova', onClose: () => location.reload() }); // salvataggio a parte: non tocca la partita vera
+  if (p.has('nuova')) gg.nuova();
+} else if (p.get('modo') === '3d') {
+  const { startColibri3D } = await import('./js/colibri3d.js?v=3');
   const g = await startColibri3D({ onClose: () => location.reload() });
   for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) if (p.has(q)) g.apri(q);
   if (p.has('tappo')) g.apri('tappo:' + p.get('tappo'));

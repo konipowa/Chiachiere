@@ -72,13 +72,16 @@ const CSS = `
 `;
 
 // dentro = elemento in cui incassare la macchina (es. la visita del giro); onCambia(stato) = chiamata a ogni apertura/chiusura
-export async function startColibri3D({ onClose, dentro = null, onCambia = null } = {}) {
+// comandi = false nasconde i bottoni (li fa il gioco con gli attrezzi) · onPezzo(info) = tocco su un pezzo: se torna true, il 3D non fa altro
+// iniziale = { su, giu, aletta, cupola, corrente, piccolo, grande }: come ritrovi la macchina (es. lasciata aperta)
+export async function startColibri3D({ onClose, dentro = null, onCambia = null, comandi = true, onPezzo = null, iniziale = null } = {}) {
   if (!document.getElementById('c3-css')) { const st = document.createElement('style'); st.id = 'c3-css'; st.textContent = CSS; document.head.append(st); }
   const root = document.createElement('div'); root.className = 'c3-root' + (dentro ? ' c3-dentro' : '');
   root.innerHTML = `<div class="c3-hud"><button class="c3-x" aria-label="Chiudi">✕</button><div><b>☕ Colibrì Coffee Road</b><small>Trascina per girare · tocca i pezzi</small></div></div>
     <div class="c3-scena"><div class="c3-fum" style="opacity:0"></div></div><div class="c3-bar"></div>`;
   (dentro || document.body).append(root); if (!dentro) document.body.style.overflow = 'hidden';
   const box = root.querySelector('.c3-scena'), fum = root.querySelector('.c3-fum'), bar = root.querySelector('.c3-bar'), sub = root.querySelector('.c3-hud small');
+  if (!comandi) bar.style.display = 'none';
 
   // ─── scena ───
   const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
@@ -241,6 +244,12 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null }
   const chiave = new THREE.Group(); chiave.add(new THREE.Mesh(new THREE.BoxGeometry(.18, .45, .08), mat(0xf7d649)), at(new THREE.Mesh(new THREE.TorusGeometry(.13, .04, 8, 16), mat(0xe03030)), 0, -.35, 0));
   chiave.position.set(0, -.15, .25); chiave.visible = false; presa.add(chiave);
   mac.add(presa); tocca(presa, 'Presa della chiavetta', 'chiavetta');
+  // cassetta delle monete: parte di sopra, a destra, accanto al cassetto (Kamy)
+  { const g = new THREE.Group(); g.position.set(W / 2 - .62, Y_TAGLIO + .55, D / 2 - 1.5);
+    const sc = new THREE.Mesh(rbox(.75, .7, 1.1, .06), lamiera); sc.castShadow = true;
+    const man = new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 6, 16, Math.PI), mat(0x5f666c)); man.position.set(0, .1, .58); man.rotation.z = Math.PI;
+    const fess = new THREE.Mesh(new THREE.BoxGeometry(.4, .04, .02), mat(0x222222)); fess.position.set(0, .2, .56);
+    g.add(sc, man, fess); mac.add(g); tocca(g, 'Cassetta delle monete'); }
   const luceInt = new THREE.PointLight(0xfff3d6, 0, 9, 1.5); luceInt.position.set(0, Y_TOP - 1, 1.5); mac.add(luceInt);
 
   // ─── ALETTA: palette davanti, zucchero attaccato dietro; cardine a sinistra ───
@@ -341,6 +350,9 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null }
   const stato = () => ({ su: ap.su, giu: ap.giu, aletta: ap.aletta, cupola: ap.cupola, corrente, piccolo: !!tappi.piccolo?.aperto, grande: !!tappi.grande?.aperto });
   function tappo(id) { if (!ap.cupola) return dici('Prima apri la cupola'); tappi[id].aperto = !tappi[id].aperto; if (tappi[id].aperto) tappi[id === 'grande' ? 'piccolo' : 'grande'].aperto = false; // col grande aperto il piccolo è chiuso per forza
     vibra(12); aggiorna(); }
+  function togliChiavetta() { if (!corrente) return; corrente = false; vibra(15); aggiorna(); }
+  function imposta(st) { if (!st) return; for (const q of ['su', 'giu', 'aletta', 'cupola']) ap[q] = !!st[q]; corrente = !!st.corrente && ap.su;
+    if (tappi.piccolo) tappi.piccolo.aperto = !!st.piccolo && ap.cupola && !st.grande; if (tappi.grande) tappi.grande.aperto = !!st.grande && ap.cupola; aggiorna(); }
   function chiavettaOn() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
 
   // trascinare = girare intorno alla macchina; tocco = pezzo
@@ -353,6 +365,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null }
     if (x0 !== null && !trasc) {
       const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
       ray.setFromCamera(pt, cam); const hit = ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo);
+      if (hit && onPezzo?.({ pezzo: hit.object.userData.pezzo, azione: hit.object.userData.azione })) { x0 = null; return; }
       if (hit) { const u = hit.object.userData;
         if (u.azione === 'chiavetta') chiavettaOn();
         else if (u.azione === 'su' || u.azione === 'giu') { if (!ap[u.azione]) cambia(u.azione); else dici(u.pezzo); }
@@ -364,7 +377,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null }
     x0 = null; });
   box.addEventListener('wheel', (e) => { dist = Math.max(18, Math.min(42, dist + e.deltaY * .02)); }, { passive: true });
 
-  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = w / h < .7 ? 34 : dentro ? 23 : 28; }
+  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = w / h < .7 ? (dentro ? 30 : 34) : dentro ? 23 : 28; }
   new ResizeObserver(ridimensiona).observe(box); ridimensiona();
   let vivo = true, tPrec = performance.now();
   function disegna(t) {
@@ -383,8 +396,9 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null }
   function distruggi() { vivo = false; renderer.dispose(); root.remove(); if (!dentro) document.body.style.overflow = ''; }
   root.querySelector('.c3-x').onclick = () => { distruggi(); onClose?.(); };
   aggiorna();
+  if (iniziale) { imposta(iniziale); for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola']) ang[q] = ap[q] ? 1 : 0; }
   return {
-    stato, distruggi,
+    stato, distruggi, imposta, cambia, tappo, togliChiavetta, dici,
     root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; aggiorna(); return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
     gira: (gradi, alto) => { yawT = gradi * Math.PI / 180; if (alto != null) pitchT = alto; }, istantaneo: () => { for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) ang[q] = ap[q] ? 1 : 0; yaw = yawT; pitch = pitchT; },
   };

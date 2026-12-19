@@ -336,3 +336,24 @@ Per metterlo in app: aggiungere `G('colibri', ...)` in js/app.js come gli altri 
 - 9 obiettivi (OBIETTIVI in js/colibri-giro.js, si vedono nel magazzino) → trofeo «Colibrì Coffee Road» a gradini 3 · 6 · 9.
 - A fine giornata (onFineGiornata): gioco del giorno, chicchi totali (classifica), giorni e obiettivi su game_progress.
 - Il salvataggio è ancora nel localStorage: cambiando telefono si riparte (da spostare nel cloud).
+
+## VERSIONE 2 pronta (19 dic 2026, richieste di Kamy dopo averlo giocato) — file js/colibri-giro2.js
+Prova: prova-colibri.html?modo=giro2 (`&nuova` = partita nuova; salva a parte in 'colibri_giro_prova', non tocca la partita vera).
+- Il furgone segue le STRADE: rete di incroci, strada più corta, percorso tratteggiato; la mappa è più grande e si trascina.
+- MAGAZZINO come scena: scaffali con le casse, furgone aperto con i posti; tocchi una cassa e il pacco vola nel furgone (la pagina non torna su).
+  Tocchi un pacco nel furgone per toglierlo. 📋 Lavagna = stima dei clienti.
+- La merce COSTA chicchi (caffè/latte/cioccolato/tè 2, zucchero/bicchieri/palette 1; te li ridanno se la togli). Una volta: 60 chicchi di partenza.
+- CHIAVETTA: si compra al magazzino (15). Se chiudi lo sportello di sopra con la chiavetta dentro: «La porta non si chiude!» → Guarda meglio
+  oppure 💪 FORZA → la chiavetta si rompe, ne serve un'altra. Senza chiavetta niente prove/lavaggi.
+- PORTE DIFETTOSE: da alcuni clienti (1 su 4) a volte la porta non si chiude senza motivo → Riprova o Forza (+1′).
+- Macchina lasciata aperta: quando torni la RITROVI aperta com'era (anche la chiavetta dentro).
+- VISITA a schermo intero con gli ATTREZZI: ✋ mano (cupola, coperchi, aletta, secchio, cassetta monete, caricare), 🔑 chiavi (sportelli),
+  🔌 chiavetta (presa gialla), 🖌️ pennello (mixer, cassetto), 🗑️ sacco (fondi). Menù a scomparsa: Merce · Stato · Prove · Ripara.
+- 🏢 UFFICIO: furgone più grande (28/34/42 posti: 120/220/380), OPERAI Bepi/Nini/Mara (200/320/480, 6 chicchi al giorno, coprono 2 clienti
+  ciascuno: caricano, puliscono, incasso al 70%), macchina grande «Airone» (+60% merce, 250; nome e grafica provvisori, per ora è disegnata come la Colibrì).
+- CLIENTI NUOVI da contrattare (🔒 sulla mappa): Hotel Bora, Officina Bora, Ospedale, Stazione, Scuola, Università, Mercato, Comune.
+  3 offerte: prezzi bassi (−20% incassi), prezzi normali, macchina nuova pagando l'installazione. 10′; se dicono no, riprovi tra 3 giorni.
+  Più stelle hanno i tuoi clienti, più è facile. Chi ha già comprato Officina/Scuola nella versione 1 li tiene.
+- Obiettivi e onFineGiornata uguali a prima (stessa chiave di salvataggio 'colibri_giro_v1' di default: le partite vecchie continuano).
+PER PUBBLICARE (chat di Chiacchiere): in js/app.js openColibri() importare './colibri-giro2.js?v=1' al posto di './colibri-giro.js?v=…'
+(stessa funzione startColibriGiro e stesso OBIETTIVI), poi alzare le versioni come sempre. js/colibri-giro.js resta lì (da spegnere dopo, segnarlo in da_pulire se serve).
