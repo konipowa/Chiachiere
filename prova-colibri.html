@@ -19,7 +19,7 @@ if (p.get('modo') === '3d') {
   if (p.has('giro')) g.gira(+p.get('giro'), p.has('alto') ? +p.get('alto') : null);
   if (p.has('subito')) g.istantaneo();
 } else if (p.get('modo') === 'giro') {
-  const { startColibriGiro } = await import('./js/colibri-giro.js?v=2');
+  const { startColibriGiro } = await import('./js/colibri-giro.js?v=3');
   const gg = startColibriGiro({ onClose: () => location.reload() });
   if (p.has('nuova')) gg.nuova();
 } else {

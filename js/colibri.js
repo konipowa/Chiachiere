@@ -8,11 +8,11 @@
 //        sul portellone, aletta con palette (si apre a sinistra) e zucchero dietro, chiavetta, due mixer, pezzi toccabili.
 //        Apertura in qualsiasi ordine (mazzo di chiavi) + finto 3D: trascini e la macchina gira (zucchero visto di lato).
 //        Da rifinire con le foto di Kamy.
-// [ ] 2. Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
-// [ ] 3. Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
-// [ ] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
+// [x] 2. (in js/colibri-giro.js + js/colibri3d.js) Stato della macchina (polveri, secchio, cassetto, fondi, monete) che si vede nel disegno.
+// [x] 3. (versare, mixer, pennellino fatti; secchio/sacco/incasso ancora a bottone) Gesti veri: caricare polveri, smontare il mixer (su + verso di te), pennellino, secchio, sacco fondi, incasso.
+// [x] 4. Bevande di prova e diagnosi dei guasti di tutti i giorni.
 // [x] 5. Magazzino + furgone + agenda incassi + giro con tempo totale → js/colibri-giro.js (prova: prova-colibri.html?modo=giro).
-// [ ] 6. Regola d'oro: quello che salti lo ritrovi raddoppiato (in base ai consumi del cliente).
+// [x] 6. Regola d'oro: quello che salti lo ritrovi raddoppiato (in base ai consumi del cliente).
 // [ ] 7. Collegamento in app (scheda gioco, valuta, classifica tra colleghi, ggSegna).
 //
 // Per ora si prova da prova-colibri.html (non collegata all'app).

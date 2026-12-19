@@ -310,6 +310,22 @@ e dopo un po' di selezioni la macchina si blocca; il mixer va lavato e poi risci
   di sopra aperto, 4 volte su 10 nessuno chiama ma l'incasso sparisce.
 - DA FARE dopo: i gesti veri (versare la busta, smontare il mixer, pennellino), tornare indietro a chiudere, chiavetta per i lavaggi.
 
+## PRIMA VERSIONE COMPLETA nella pagina di prova (19 dic 2026, Kamy: "completa il gioco")
+Si gioca da prova-colibri.html?modo=giro (`&nuova` = partita nuova). Aggiunto in js/colibri-giro.js:
+- **Guasti di tutti i giorni**: mixer intasato, mixer del tè incrostato, paletta incastrata, caldaia (tecnico). Nascono a caso (1 su 5 al giorno);
+  un guasto non sistemato dimezza le vendite e toglie mezza stella al giorno.
+- **Bevande di prova** (servono sportello sopra + chiavetta, 1′ l'una): caffè, cappuccino, cioccolata, tè. Dicono il SINTOMO, non la diagnosi.
+  Bonus +3 se sistemi il guasto con al massimo 2 prove.
+- **Minigioco del mixer** (i gesti di Kamy): scorri SU per sganciare, GIÙ per sfilare, tocca il tubo, strofina col pennellino,
+  rimonta nell'ordine giusto. Se dimentichi il tubo: bevanda nel vano, +3′ e mezza stella in meno.
+- **Versare a occhio**: tieni premuto e la polvere scende (una busta in poco più di un secondo); se esageri sborda e sprechi.
+- **Macchina dimenticata aperta**: ti chiamano e devi TORNARE a chiuderla (segnata 🚪 sulla mappa), sennò −12 a fine giornata.
+- **Migliorie coi chicchi**: furgone +8 caselle (120), Officina Bora (80), Scuola del Rione (150). Si parte con 4 clienti.
+- Schermata "Come si gioca" alla prima apertura, record della giornata migliore.
+- Gancio per Chiacchiere: `startColibriGiro({ onClose, onFineGiornata })` → onFineGiornata({ giorno, chicchi, totale, record }) per ggSegna/classifica.
+MANCA (da fare nella chat di Chiacchiere): scheda gioco in app.js, salvataggio nel cloud al posto del localStorage, cambio chicchi → monete
+del Borgo, classifica tra colleghi, giro del giorno uguale per tutti. Poi gli aggiornamenti (macchine grandi, snack DLC, richieste polveri, eventi).
+
 ## Passaggio alla chat di Chiacchiere
 Il progetto è nato in una chat a parte. Tutto quello che serve è qui nel repo:
 questa scheda + js/colibri.js + prova-colibri.html. La chat di Chiacchiere riparte leggendo APPUNTI.md e questa scheda.
