@@ -49,6 +49,7 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
   cardColibri in muro-astro.js, trofeo 'colibri' sugli obiettivi 3·6·9, classifica = chicchi totali in game_progress 'colibri',
   più 'colibri-giorni' e 'colibri-obiettivi'). onFineGiornata passa anche `obiettivi` (OBIETTIVI in js/colibri-giro.js).
   Ora ogni modifica a Colibrì esce col normale pubblica.sh.
+  Le versioni ?v= dentro i file di Colibrì sono uguali a quella dell'app: pubblica.sh le alza da solo (non rimetterle a mano a 1, 2, 4…).
 - idee/kit3d.md — kit 3D (three.js + modelli Kenney Mini) e regole per i giochi 3D
 - idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app
