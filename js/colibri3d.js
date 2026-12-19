@@ -146,13 +146,13 @@ export async function startColibri3D({ onClose } = {}) {
   {
     const R = 1.6, L = 1.9, g = new THREE.Group(); g.position.set(-.45, 0, -.55);
     const quarto = (t0, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, false, t0, Math.PI / 2), m); q.rotation.x = Math.PI / 2; return q; };
-    const trasp = quarto(Math.PI, vetro(0xb9c9d2, .5)); // sinistra
-    const pavC = new THREE.Mesh(new THREE.BoxGeometry(R - .06, .05, L - .06), mat(0x3a3f44)); pavC.position.set(-R / 2, .05, 0); // fondo sotto i chicchi
+    const trasp = quarto(Math.PI, vetro(0x2b3238, .42)); // sinistra: vetro fumé scuro, così si vede bene fin dove arriva il caffè (Kamy)
+    const pavC = new THREE.Mesh(new THREE.BoxGeometry(R - .06, .05, L - .06), mat(0x15181b)); pavC.position.set(-R / 2, .05, 0); // fondo sotto i chicchi
     const metM = mat(0xb9bec2, { roughness: .35, metalness: .4, side: THREE.DoubleSide });
     const met = quarto(Math.PI / 2, metM); met.scale.set(1.02, 1.02, 1.02); met.castShadow = true; // destra
     const taglio = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.02, R * 1.02), mat(0x9aa0a5, { side: THREE.DoubleSide })); taglio.rotation.y = Math.PI / 2; taglio.position.set(0, R * .51, 0);
     // chicchi dentro la metà trasparente
-    const chicchi = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 6, 4), mat(0x5b3520, { roughness: .5 }), 260);
+    const chicchi = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 6, 4), mat(0x8a5230, { roughness: .45 }), 260);
     const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(1, .7, .75); let n = 0;
     while (n < 260) { const x = -.08 - Math.random() * (R - .3), z = (Math.random() - .5) * (L - .3), y = .06 + Math.random() * .62 * (1 - (x + R / 2) ** 2 / (R * R)); // mucchio basso e fitto
       if (x * x + y * y > (R - .2) ** 2) continue; qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
@@ -197,17 +197,17 @@ export async function startColibri3D({ onClose } = {}) {
   // Disegno di Kamy (19 dic, 17:53): i coperchi stanno SUL TETTO, dove prima c'era la metà grigia della cupola.
   // Subito a destra della cupola il coperchio PICCOLO (sotto: un bussolotto, il tè), poi il coperchio GRANDE (sotto: latte e cioccolato).
   // Tutti e due si aprono verso SINISTRA. Il grande si aggancia sul beccuccio del caffè, e quando è aperto il piccolo è chiuso per forza.
-  { const yT = Y_TOP + .07, zc = -.55, tm = mat(0x7d848a, { roughness: .45, metalness: .25 });
+  { const yT = Y_TOP + .07, zc = -.55, tm = mat(0x4f565c, { roughness: .45, metalness: .25 }); // più scuri della cupola, così aperti si vedono
     const pozzo = (x, larg, col) => { const c = new THREE.Mesh(new THREE.BoxGeometry(larg + .08, .04, 1.62), mat(0x15171a)); c.position.set(x, Y_TOP + .02, zc);
       const pv = new THREE.Mesh(new THREE.BoxGeometry(larg, .03, 1.5), mat(col, { roughness: .95 })); pv.position.set(x, Y_TOP + .035, zc); mac.add(c, pv); };
-    pozzo(-.14, .44, 0xe0b04a); pozzo(.42, .44, 0xf1e8d6); pozzo(.92, .44, 0x5b3a27); // tè · latte · cioccolato
+    pozzo(-.05, .44, 0xe0b04a); pozzo(.5, .42, 0xf1e8d6); pozzo(.98, .42, 0x5b3a27); // tè · latte · cioccolato
     const fai = (xCard, larg, verso, apertura, nome, id) => { const piv = new THREE.Group(); piv.position.set(xCard, yT, zc);
       const lastra = new THREE.Mesh(rbox(larg, .08, 1.7, .04), tm); lastra.position.x = -verso * larg / 2; lastra.castShadow = true;
       const gancio = new THREE.Mesh(rbox(.1, .16, .4, .03), mat(0x33373b)); gancio.position.set(-verso * .06, .1, 0);       // incastro vicino al cardine
       const presa = new THREE.Mesh(rbox(.12, .08, .45, .03), mat(0xd9dde0)); presa.position.set(-verso * (larg - .1), .07, 0);
       piv.add(lastra, gancio, presa); mac.add(piv); tappi[id] = { piv, verso, apertura, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
-    fai(-.42, .54, -1, 1.45, 'Coperchio piccolo (tè)', 'piccolo');               // si apre a sinistra e si appoggia alla cupola
-    fai(.16, 1.04, -1, 2.18, 'Coperchio grande (latte e cioccolato)', 'grande'); // Kamy: anche lui si apre verso SINISTRA, passa sopra il piccolo e si aggancia sul beccuccio del caffè
+    fai(-.3, .54, -1, 1.5, 'Coperchio piccolo (tè)', 'piccolo');               // si apre a sinistra e si appoggia alla cupola
+    fai(.26, .98, -1, 2.1, 'Coperchio grande (latte e cioccolato)', 'grande'); // Kamy: anche lui si apre verso SINISTRA, passa sopra il piccolo e si aggancia sul beccuccio del caffè
   }
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
   const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.3, zInt + .25);
