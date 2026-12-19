@@ -42,7 +42,7 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - idee/castei.md — Bora sui Castei (gioco 3D dei castelli)
 - idee/trivial.md — Trivial Trieste
 - idee/colibri.md — Colibrì Coffee Road (gestionale del caricatore di macchinette). Iniziato in un'altra chat:
-  codice in js/colibri.js (macchina) e js/colibri-giro.js (magazzino e giro), prova in prova-colibri.html
+  codice in js/colibri.js (macchina) e js/colibri-giro.js (magazzino e giro, v1) + js/colibri-giro2.js (VERSIONE 2 pronta, da pubblicare: vedi la scheda), prova in prova-colibri.html
   (?modo=giro), e js/colibri3d.js (la Colibrì in 3D). Prima versione completa e giocabile dalla pagina di prova;
   cosa manca è scritto in idee/colibri.md.
   19 dic 2026: Kamy ha dato l'ok → COLLEGATO in app (scheda gioco 'colibri' in app.js con openColibri, card sul Muro
