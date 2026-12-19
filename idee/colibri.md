@@ -267,6 +267,10 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
     Sotto ci sono le vaschette rettangolari (come quella dello zucchero), in ordine: TÈ, LATTE, CIOCCOLATO.
     Ogni vaschetta ha un tappino piccolo rettangolare che si apre verso sinistra e uno più grande quadrato che si apre
     verso destra e si aggancia sul beccuccio. (Nel 3D: tocchi il tappo e si apre.)
+- Kamy (19 dic, 17:41) correzioni: quando la metà grigia copre il vetro il caffè NON si vede più, resta solo il pertugio laterale
+  (con l'aletta); i chicchi non devono "volare" (mucchio compatto). I coperchi sono DUE e devono vedersi: sotto il piccolo
+  c'è un bussolotto solo (tè), sotto il grande due bussolotti rettangolari separati (latte, cioccolato). Aperti si agganciano
+  sul beccuccio laterale (da verificare con Kamy da che parte).
 - Kamy: la cupola non è tonda, è un ARCO piatto (mezzo cerchio davanti, poca profondità) → fatta a mezzo cilindro. Kamy cerca una foto migliore.
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 

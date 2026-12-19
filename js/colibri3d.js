@@ -142,31 +142,32 @@ export async function startColibri3D({ onClose } = {}) {
   // Kamy (19 dic): non è tonda, è un ARCO piatto: davanti si vede un mezzo cerchio, ma ha poca profondità (mezzo cilindro).
   // Metà sinistra trasparente coi grani (ferma); metà destra grigia che scivola sopra il vetro: sotto la bocca del caffè + aletta laterale.
   // Le POLVERI: si alza tutta la piastra di sopra e scorre a sinistra; sotto le vaschette (tè, latte, cioccolato) col tappo in due pezzi.
-  let cupolaMeta = null, alettaCaffe = null;
+  let cupolaMeta = null, alettaCaffe = null, chicchiRef = null;
   {
     const R = 1.6, L = 1.9, g = new THREE.Group(); g.position.set(-.45, 0, -.55);
     const quarto = (t0, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, false, t0, Math.PI / 2), m); q.rotation.x = Math.PI / 2; return q; };
-    const trasp = quarto(Math.PI, vetro(0xd7e2e8, .38)); // sinistra
+    const trasp = quarto(Math.PI, vetro(0xb9c9d2, .5)); // sinistra
+    const pavC = new THREE.Mesh(new THREE.BoxGeometry(R - .06, .05, L - .06), mat(0x3a3f44)); pavC.position.set(-R / 2, .05, 0); // fondo sotto i chicchi
     const metM = mat(0xb9bec2, { roughness: .35, metalness: .4, side: THREE.DoubleSide });
     const met = quarto(Math.PI / 2, metM); met.scale.set(1.02, 1.02, 1.02); met.castShadow = true; // destra
     const taglio = new THREE.Mesh(new THREE.PlaneGeometry(L * 1.02, R * 1.02), mat(0x9aa0a5, { side: THREE.DoubleSide })); taglio.rotation.y = Math.PI / 2; taglio.position.set(0, R * .51, 0);
     // chicchi dentro la metà trasparente
     const chicchi = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 6, 4), mat(0x5b3520, { roughness: .5 }), 260);
     const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(1, .7, .75); let n = 0;
-    while (n < 260) { const x = -Math.random() * (R - .15), y = Math.random() * 1.1, z = (Math.random() - .5) * (L - .2);
-      if (x * x + y * y > (R - .15) ** 2) continue; qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
+    while (n < 260) { const x = -.08 - Math.random() * (R - .3), z = (Math.random() - .5) * (L - .3), y = .06 + Math.random() * .62 * (1 - (x + R / 2) ** 2 / (R * R)); // mucchio basso e fitto
+      if (x * x + y * y > (R - .2) ** 2) continue; qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
     const anello = new THREE.Mesh(new THREE.CylinderGeometry(.55, .6, .22, 24), mat(0x9aa0a5, { metalness: .4 })); anello.position.y = .06; // piedino tondo come nella foto
-    // Kamy: per il CAFFÈ la metà grigia scivola sopra il vetro e lo copre; sotto c'è la bocca dove si butta il caffè in grani
-    // e spunta fuori un'aletta laterale
-    const bocca = new THREE.Group(); bocca.position.y = .1;
-    const fondoB = new THREE.Mesh(rbox(R * .75, .06, L * .7, .12), mat(0x1c1612, { roughness: .9 })); fondoB.position.x = R * .45; bocca.add(fondoB);
-    const gb = new THREE.InstancedMesh(new THREE.SphereGeometry(.08, 6, 4), mat(0x5b3520), 50); { const m = new THREE.Matrix4();
-      for (let i = 0; i < 50; i++) { m.makeTranslation(R * .45 + (Math.random() - .5) * R * .6, .05, (Math.random() - .5) * L * .55); gb.setMatrixAt(i, m); } } bocca.add(gb);
-    tocca(bocca, 'Bocca per il caffè in grani');
-    const alettaC = new THREE.Group(); alettaC.position.set(R + .02, .12, 0);
-    const alP = new THREE.Mesh(rbox(.5, .05, L * .7, .06), mat(0x9aa0a5, { metalness: .4 })); alP.position.x = .25; alettaC.add(alP); alettaC.visible = true; alettaCaffe = alettaC;
+    // Kamy: la metà grigia scivola sopra il vetro e lo copre: il caffè NON si vede più, si vede solo il pertugio laterale
+    // (con l'aletta che spunta) da dove si butta dentro il caffè
+    const bocca = new THREE.Group();
+    const piano = new THREE.Mesh(rbox(R - .08, .1, L - .08, .1), mat(0x8f959a, { roughness: .5, metalness: .2 })); piano.position.set(R / 2, .08, 0); bocca.add(piano);
+    const foro = new THREE.Mesh(new THREE.BoxGeometry(.42, .02, L * .55), mat(0x0c0d0e, { roughness: 1 })); foro.position.set(.3, .14, 0); bocca.add(foro);
+    const corn = new THREE.Mesh(new THREE.BoxGeometry(.54, .04, L * .55 + .12), mat(0x6b7177)); corn.position.set(.3, .125, 0); bocca.add(corn);
+    tocca(bocca, 'Pertugio per il caffè in grani');
+    const alettaC = new THREE.Group(); alettaC.position.set(.52, .14, 0);
+    const alP = new THREE.Mesh(rbox(.5, .05, L * .55, .06), mat(0xb9bec2, { metalness: .4 })); alP.position.x = .25; alettaC.add(alP); alettaCaffe = alettaC; chicchiRef = chicchi;
     const meta = new THREE.Group(); meta.position.set(0, .02, 0); meta.add(met, taglio);
-    g.add(chicchi, trasp, bocca, alettaC, meta, anello); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
+    g.add(pavC, chicchi, trasp, bocca, alettaC, meta, anello); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
     tocca(meta, 'Cupola: la metà grigia si sposta', 'cupola'); tocca(trasp, 'Cupola dei grani (parte trasparente)');
   }
 
@@ -185,20 +186,23 @@ export async function startColibri3D({ onClose } = {}) {
     g.add(corpo, braccio, perno); corpo.castShadow = true; mac.add(g); tocca(g, 'Gruppo caffè'); }
   // contenitori delle polveri
   const contenitori = {};
-  const tappi = {}; // Kamy: sotto la piastra ogni vaschetta ha un tappino piccolo rettangolare (si apre a sinistra) e uno più grande quadrato (si apre a destra e si aggancia sul beccuccio)
+  const tappi = {}; // Kamy: sotto la piastra DUE coperchi: uno piccolo (sotto c'è un bussolotto solo: il tè) e uno grande (sotto due bussolotti separati: latte e cioccolato)
   [['te', 'TÈ LIMONE', 0xe0b04a, .7], ['latte', 'LATTE', 0xf1e8d6, .62], ['cioc', 'CIOCCOLATO', 0x5b3a27, .45]].forEach(([id, nome, col, liv], i) => {
     const g = new THREE.Group(); g.position.set(-.05 + i * .68, Y_TOP - 1.5, zInt - .3);
     const h = 2.0, cont = new THREE.Mesh(rbox(.6, h, 1.7, .08), vetro(0xf0f2f2, .42));
     const pol = new THREE.Mesh(new THREE.BoxGeometry(.5, h * liv, 1.55), mat(col, { roughness: .95 })); pol.position.y = -h / 2 + h * liv / 2 + .05;
     const et = new THREE.Mesh(new THREE.PlaneGeometry(.5, .19), new THREE.MeshBasicMaterial({ map: etichetta(nome) })); et.position.set(0, h / 2 - .35, .87);
     const becco = new THREE.Mesh(new THREE.CylinderGeometry(.12, .07, .45, 12), mat(0xe8e4da)); becco.position.set(0, -h / 2 - .2, .4);
-    const tm = mat(0xe9ecee, { roughness: .4 });
-    const pS = new THREE.Group(); pS.position.set(-.3, h / 2 + .04, -.6); const fS = new THREE.Mesh(new THREE.BoxGeometry(.6, .05, .5), tm); fS.position.x = .3; pS.add(fS);
-    const pB = new THREE.Group(); pB.position.set(.3, h / 2 + .04, .27); const fB = new THREE.Mesh(new THREE.BoxGeometry(.6, .05, 1.14), tm); fB.position.x = -.3; pB.add(fB);
-    const tg = new THREE.Group(); tg.add(pS, pB); g.add(tg);
-    g.add(pol, cont, et, becco); mac.add(g); contenitori[id] = pol; tocca(g, `Vaschetta ${nome.toLowerCase()}`);
-    tappi[id] = { pS, pB, aperto: false, a: 0 }; tocca(tg, `Tappo ${nome.toLowerCase()}`, 'tappo:' + id);
+    g.add(pol, cont, et, becco); mac.add(g); contenitori[id] = pol; tocca(g, `Bussolotto ${nome.toLowerCase()}`);
   });
+  { const yT = Y_TOP - .44, zc = zInt - .3, tm = mat(0x2f6d5a, { roughness: .45 });
+    const fai = (xCard, larg, verso, nome, id) => { const piv = new THREE.Group(); piv.position.set(xCard, yT, zc);
+      const lastra = new THREE.Mesh(rbox(larg, .09, 1.78, .04), tm); lastra.position.x = -verso * larg / 2; lastra.castShadow = true;
+      const presa = new THREE.Mesh(rbox(.16, .1, .5, .04), mat(0xe9ecee)); presa.position.set(-verso * (larg - .14), .08, 0);
+      piv.add(lastra, presa); mac.add(piv); tappi[id] = { piv, verso, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
+    fai(-.39, .68, -1, 'Coperchietto piccolo (tè)', 'piccolo');            // cardine a sinistra: si apre verso sinistra
+    fai(1.65, 1.36, 1, 'Coperchio grande (latte e cioccolato)', 'grande'); // cardine a destra: si apre verso destra
+  }
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
   const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.3, zInt + .25);
     const corpo = new THREE.Mesh(new THREE.CapsuleGeometry(r, .7, 6, 18), mat(col, { roughness: .35, metalness: .1 })); corpo.castShadow = true;
@@ -356,9 +360,9 @@ export async function startColibri3D({ onClose } = {}) {
     yaw += (yawT - yaw) * Math.min(1, dt * 10); pitch += (pitchT - pitch) * Math.min(1, dt * 10);
     for (const q of ['su', 'giu', 'aletta', 'cupola', 'coperchio']) ang[q] += ((ap[q] ? 1 : 0) - ang[q]) * k;
     su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.y = ang.cupola * Math.PI; // la metà grigia scivola sopra il vetro
-    if (alettaCaffe) alettaCaffe.rotation.z = ang.cupola * 1.1;
+    if (alettaCaffe) alettaCaffe.rotation.z = ang.cupola * 1.9; if (chicchiRef) chicchiRef.visible = ang.cupola < .85;
     coperchio.position.x = -ang.piastra * 2.8; coperchio.position.y = Y_TOP + .3 * Math.min(1, ang.piastra * 2.5); // la piastra si alza e scorre a sinistra
-    for (const t of Object.values(tappi)) { t.a += ((t.aperto ? 1 : 0) - t.a) * k; t.pS.rotation.z = t.a * 1.9; t.pB.rotation.z = -t.a * 1.9; }
+    for (const t of Object.values(tappi)) { t.a += ((t.aperto ? 1 : 0) - t.a) * k; t.piv.rotation.z = -t.verso * t.a * 1.75; }
     const tgt = new THREE.Vector3(0, 6.6, 0);
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
