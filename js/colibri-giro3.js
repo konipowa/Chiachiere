@@ -13,11 +13,11 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=5';
+import { startColibri3D } from './colibri3d.js?v=6';
 import { creaMusica } from './colibri-musica.js?v=1';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
-const SEC_PER_MIN = 0.8; // secondi veri per ogni minuto di gioco
+const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
 const CASELLE_BASE = 22;
 const FURGONI = [[22, 0], [28, 120], [34, 220], [42, 380]]; // [caselle, costo]
 const OPERAI = [{ id: 'bepi', nome: 'Bepi', ico: '👨‍🔧', costo: 200 }, { id: 'nini', nome: 'Nini', ico: '👩‍🔧', costo: 320 }, { id: 'mara', nome: 'Mara', ico: '🧑‍🔧', costo: 480 }];
@@ -665,7 +665,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       let quando = Infinity, cosa = null; for (const p of PRODOTTI) { const t = INIZIO + m.liv[p.id] / (C[c.id].c[p.id] * .5 || 1e-9) * 270; if (t < quando) { quando = t; cosa = p.nome; } }
       if (quando < FINE) chiamate.push({ id: c.id, quando: Math.round(quando), cosa, fatta: false }); }
     // Kamy: dopo un certo orario si rientra per forza. Più clienti hai da fare, più tempo hai (circa 45′ a cliente).
-    const daFare = attivi().filter((c) => !coperto(c.id)).length, fine = INIZIO + Math.max(150, Math.min(330, 90 + 45 * daFare));
+    const daFare = attivi().filter((c) => !coperto(c.id)).length, fine = INIZIO + Math.max(180, Math.min(360, 120 + 50 * daFare));
     g = { fine, t: INIZIO, pos: 'magazzino', visitati: {}, viaggio: null, chiamate, aperte: [], lasciate: {}, daChiudere: {}, chicchiOggi: 0, note: [], cam: null, mossoA: 0 };
     salva(); mappa(); avviaTimer();
   }
@@ -971,7 +971,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
     root.dataset.visita = id;
     c3?.distruggi(); c3 = null;
-    startColibri3D({ dentro: root.querySelector('.vs-3d'), comandi: false, iniziale, onCambia: () => pannello(), onPezzo: (info) => tocco(id, info), onPremi: (info) => premi(id, info), onRilascia: () => rilascia(id) })
+    startColibri3D({ dentro: root.querySelector('.vs-3d'), comandi: false, iniziale, onCambia: () => pannello(), onPezzo: (info) => tocco(id, info), onPremi: (info) => premi(id, info), onRilascia: (x) => rilascia(id, x?.annulla) })
       .then((x) => { if (root.dataset.visita === id) { c3 = x; pannello(); requestAnimationFrame(muoviSegnaposti); } else x.distruggi(); });
     pannello(); aggiornaAttrezzi();
     if (iniziale) msg('🚪 È ancora aperta come l\'avevi lasciata!');
@@ -1033,7 +1033,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     clearTimeout(premuto?.t); premuto = { info, t: setTimeout(() => { premuto.t = null; iniziaVersa(id, k); }, 180) }; return true;
   }
   let premuto = null;
-  function rilascia(id) {
+  function rilascia(id, annulla) {
+    if (annulla) { clearTimeout(premuto?.t); premuto = null; return fineVersa(); } // è partito lo zoom a due dita
     if (premuto?.t) { clearTimeout(premuto.t); const info = premuto.info; premuto = null;
       if (chiDi(info.pezzo) === 'cupola') { c3?.cambia('cupola'); return; } tocco(id, info); return; }
     premuto = null; fineVersa();
@@ -1139,6 +1140,10 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       m.noto = { liv: { ...m.liv }, giorniFa: 0 };
       righe.push(`${c.icona} ${c.nome}: pieno ${Math.round(pieno * 100)}%, pulizie ${pul}/3${v.incassoChicchi ? `, incasso +${v.incassoChicchi}` : ''}${rip ? `, riparazioni +${rip}` : ''}${m.guasto ? ' · ⚠️ guasto non sistemato' : ''} → <b>+${guad}</b>`);
     }
+    // Kamy: meno tempo ci metti, più guadagni. Rientri presto = fino a ×1.3; all'ultimo minuto = ×0.8 (solo sui guadagni, non sulle multe)
+    { const avanzo = Math.max(0, g.fine - g.t), molt = +(0.8 + 0.5 * Math.min(1, avanzo / 90)).toFixed(2), base = chicchi - g.chicchiOggi;
+      if (base > 0) { const extra = Math.round(base * molt) - base; chicchi += extra;
+        righe.push(`⏱️ Rientro alle ${ora(g.t)} (limite ${ora(g.fine)}): velocità <b>×${molt}</b> → <b>${extra >= 0 ? '+' : ''}${extra}</b>`); } }
     if (s.operai.length) { const paga = s.operai.length * PAGA; chicchi -= paga; righe.push(`👷 Paga degli operai: <b>−${paga}</b>`); }
     s.chicchi = Math.max(0, s.chicchi + chicchi);
     s.storia.push({ giorno: s.giorno, chicchi, ora: Math.round(g.t) }); if (s.storia.length > 60) s.storia.shift();

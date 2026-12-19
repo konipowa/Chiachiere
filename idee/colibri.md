@@ -396,3 +396,7 @@ Richieste di Kamy dopo aver provato la v2:
   (un tocco veloce resta un tocco, es. chiudere la cupola); tocchi bicchieri e palette per aggiungerne uno. Nessun menù si apre da solo.
 - Interfaccia da gestionale: VALORI IN ALTO (livelli di tutte le polveri con quanto hai nel furgone, secchio, fondi, cassetto, vaschetta,
   incasso, guasto), in basso la barra attrezzi e i bottoni Prove · Ripara · Riparti. La macchina si vede sempre intera.
+- (19 dic, 22:50, Kamy) ZOOM A DUE DITA sulla macchina (allarghi/stringi; trascinando con due dita sposti la vista); bottone ⤢ per tornare a vederla intera.
+- (Kamy) PIÙ TEMPO: il tempo scorre quasi la metà più piano (1.5 s veri per minuto) e il rientro obbligatorio è più tardi
+  (120′ + 50′ a cliente, tra 3 e 6 ore). In cambio: MENO TEMPO = PIÙ GUADAGNO. A fine giornata i guadagni vengono moltiplicati da ×1.3
+  (rientri almeno 90′ prima del limite) fino a ×0.8 (rientri all'ultimo). Le multe non cambiano.

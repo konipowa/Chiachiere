@@ -63,6 +63,7 @@ const CSS = `
 .c3-hud b{display:block;font-size:17px}.c3-hud small{opacity:.85;font-size:12px}
 .c3-x{width:38px;height:38px;border-radius:12px;border:0;background:rgba(255,255,255,.16);color:#fff;font-size:18px}
 .c3-scena{position:relative;flex:1;min-height:0;touch-action:none}
+.c3-rz{position:absolute;right:10px;top:10px;z-index:3;width:40px;height:40px;border-radius:12px;border:1px solid rgba(20,40,32,.12);background:rgba(255,255,255,.92);font-size:18px;box-shadow:0 2px 8px rgba(0,0,0,.15);display:none}
 .c3-scena canvas{display:block;width:100%;height:100%}
 .c3-fum{position:absolute;left:50%;bottom:12px;transform:translateX(-50%);background:rgba(20,30,28,.88);padding:10px 16px;border-radius:16px;font-size:15px;font-weight:600;white-space:nowrap;transition:opacity .25s;pointer-events:none}
 .c3-bar{position:relative;z-index:3;display:flex;flex-wrap:wrap;gap:8px;justify-content:center;padding:8px 12px max(12px,env(safe-area-inset-bottom));background:#e9dfcf}
@@ -381,14 +382,32 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   let tenuto = false;
   const colpito = (e) => { const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(pt, cam); return ray.intersectObjects(pezzi, true).find((h) => h.object.userData.pezzo); };
-  box.addEventListener('pointerdown', (e) => { x0 = e.clientX; y0 = e.clientY; trasc = false; box.setPointerCapture(e.pointerId);
+  // ZOOM A DUE DITA (Kamy): allarghi/stringi per avvicinarti, e trascinando con due dita sposti la vista su e giù
+  const dita = new Map(); let pizzico = null, tgtX = 0, tgtY = 6.6, distBase = 30;
+  const rz = document.createElement('button'); rz.className = 'c3-rz'; rz.textContent = '⤢'; rz.setAttribute('aria-label', 'Torna a vedere tutta la macchina'); box.append(rz);
+  rz.addEventListener('pointerdown', (e) => e.stopPropagation());
+  rz.onclick = (e) => { e.stopPropagation(); dist = distBase; tgtX = 0; tgtY = 6.6; rz.style.display = 'none'; };
+  const segnaZoom = () => { rz.style.display = Math.abs(dist - distBase) > 1.5 || Math.abs(tgtY - 6.6) > .5 || Math.abs(tgtX) > .5 ? 'block' : 'none'; };
+  const misura = () => { const [a, b] = [...dita.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
+  box.addEventListener('pointerdown', (e) => { dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (dita.size === 2) { if (tenuto) { tenuto = false; onRilascia?.({ annulla: true }); } x0 = null; const m = misura(); pizzico = { ...m, dist, tx: tgtX, ty: tgtY }; return; }
+    if (dita.size > 2 || pizzico) return;
+    x0 = e.clientX; y0 = e.clientY; trasc = false; box.setPointerCapture(e.pointerId);
     tenuto = false; if (onPremi) { const h = colpito(e); if (h && onPremi({ pezzo: h.object.userData.pezzo })) { tenuto = true; x0 = null; } } });
   const lascia = () => { if (tenuto) { tenuto = false; onRilascia?.(); } };
-  box.addEventListener('pointercancel', () => { lascia(); x0 = null; });
-  box.addEventListener('pointermove', (e) => { if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0;
+  const via = (e) => { dita.delete(e.pointerId); if (pizzico && dita.size === 0) pizzico = null; };
+  box.addEventListener('pointercancel', (e) => { via(e); lascia(); x0 = null; });
+  box.addEventListener('pointermove', (e) => { if (dita.has(e.pointerId)) dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    if (pizzico && dita.size === 2) { const m = misura(), h = box.clientHeight || 1;
+      dist = Math.max(12, Math.min(44, pizzico.dist * pizzico.d / m.d));
+      const scala = dist * .0011 * (600 / h);
+      tgtY = Math.max(1.5, Math.min(13, pizzico.ty + (m.y - pizzico.y) * scala * 1.4));
+      tgtX = Math.max(-3.5, Math.min(3.5, pizzico.tx - (m.x - pizzico.x) * scala * 1.4)); segnaZoom(); return; }
+    if (x0 === null) return; const dx = e.clientX - x0, dy = e.clientY - y0;
     if (!trasc && Math.hypot(dx, dy) > 8) trasc = true;
     if (trasc) { yawT = Math.max(-1.4, Math.min(1.4, yawT - dx * .008)); pitchT = Math.max(-.05, Math.min(.7, pitchT + dy * .005)); x0 = e.clientX; y0 = e.clientY; } });
   box.addEventListener('pointerup', (e) => {
+    const eraPizzico = !!pizzico; via(e); if (eraPizzico) { x0 = null; return; }
     if (tenuto) { lascia(); return; }
     if (x0 !== null && !trasc) {
       const r = box.getBoundingClientRect(); pt.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
@@ -403,9 +422,12 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
         else dici(u.pezzo + (corrente || !ap.su ? '' : ' · prima la chiavetta!')); }
     }
     x0 = null; });
-  box.addEventListener('wheel', (e) => { dist = Math.max(18, Math.min(42, dist + e.deltaY * .02)); }, { passive: true });
+  box.addEventListener('wheel', (e) => { dist = Math.max(12, Math.min(44, dist + e.deltaY * .02)); segnaZoom(); }, { passive: true });
 
-  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix(); dist = dentro ? Math.max(29, 4.4 / (Math.tan(16 * Math.PI / 180) * (w / h))) : (w / h < .7 ? 34 : 28); } // dentro il gioco: la macchina intera ci sta sempre, cupola compresa
+  let aspPrima = 0;
+  function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
+    if (aspPrima && Math.abs(w / h - aspPrima) / aspPrima < .08) return; aspPrima = w / h; // piccoli cambi di misura non annullano lo zoom
+    dist = distBase = dentro ? Math.max(29, 4.4 / (Math.tan(16 * Math.PI / 180) * (w / h))) : (w / h < .7 ? 34 : 28); } // dentro il gioco: la macchina intera ci sta sempre, cupola compresa
   new ResizeObserver(ridimensiona).observe(box); ridimensiona();
   let vivo = true, tPrec = performance.now();
   function disegna(t) {
@@ -416,7 +438,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.y = ang.cupola * Math.PI; // la metà grigia scivola sopra il vetro
     if (chicchiRef) chicchiRef.visible = ang.cupola < .85; if (boccaRef) boccaRef.visible = ang.cupola > .85;
     for (const t of Object.values(tappi)) { t.a += ((t.aperto ? 1 : 0) - t.a) * k; t.piv.rotation.z = -t.verso * t.a * t.apertura; }
-    const tgt = new THREE.Vector3(0, 6.6, 0);
+    const tgt = new THREE.Vector3(Math.cos(yaw) * tgtX, tgtY, -Math.sin(yaw) * tgtX); // lo spostamento a due dita segue la direzione da cui guardi
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
   }
