@@ -243,6 +243,17 @@ Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.
 - prova-colibri.html → pagina di prova NON collegata all'app (`?aperta`, `?aperta&on`, `&aletta`, `&sotto`, `&giro=30`).
 - Non ancora in Chiacchiere: niente scheda gioco in app.js, niente pubblica.sh.
 
+## Colibrì rifatta sulle foto vere (19 dic 2026)
+Kamy ha mandato 2 foto della Colibrì vera aperta (grigia). Cambiato nel disegno:
+- il portellone si apre verso DESTRA; sul retro c'è il **carosello dei bicchieri** (4 tubi grigi tondi);
+- l'**aletta** è nella metà sinistra, in alto ha il portapacco delle **palette**; lo **zucchero** è attaccato DIETRO l'aletta
+  (si vede di lato girando la macchina, e quando apri l'aletta verso sinistra);
+- dietro l'aletta: gruppo caffè (color sabbia, col braccio); al centro il mixer nero col cappuccio;
+- i **grani stanno nella cupola sopra la macchina** (mezza trasparente, mezza grigia); dentro solo scivolo e macinino;
+- sotto il vano: il **cassetto** grigio con la griglia a cerchi.
+Dal manuale Necta (manualslib): aprendo la porta un interruttore toglie la corrente; il cassetto dei fondi dà "Waste tray full"
+e dopo un po' di selezioni la macchina si blocca; il mixer va lavato e poi risciacquato con la funzione lavaggio a sportello chiuso.
+
 ## Pezzo 5 fatto (19 dic 2026): magazzino, furgone, agenda incassi, giro
 - js/colibri-giro.js → `startColibriGiro({ onClose })`. Prova: prova-colibri.html?modo=giro (`&nuova` = partita nuova).
 - Magazzino: agenda incassi a colori, clienti con stima dei livelli (dall'ultima visita), furgone da 22 caselle.

@@ -2,7 +2,9 @@
 // Scheda completa: idee/colibri.md
 //
 // DA FARE (prima versione, a pezzi):
-// [x] 1. La Colibrì disegnata bene: chiusa e aperta, sportello in due pezzi (sopra fino al cassetto + sotto), colonna bicchieri
+// [x] 1. (19 dic: rifatta sulle foto vere di Kamy: sportello con cardine a destra e carosello di 4 tubi,
+//        aletta a sinistra con palette e zucchero attaccato dietro, cupola dei grani, cassetto a cerchi.)
+//        La Colibrì disegnata bene: chiusa e aperta, sportello in due pezzi (sopra fino al cassetto + sotto), colonna bicchieri
 //        sul portellone, aletta con palette (si apre a sinistra) e zucchero dietro, chiavetta, due mixer, pezzi toccabili.
 //        Apertura in qualsiasi ordine (mazzo di chiavi) + finto 3D: trascini e la macchina gira (zucchero visto di lato).
 //        Da rifinire con le foto di Kamy.
@@ -48,8 +50,6 @@ function sportelloSVG(vb = '0 0 400 1100') {
   <rect x="284" y="96" width="70" height="966" rx="14" fill="url(#cbStriscia)" stroke="#7d8287"/>
   <!-- corpo -->
   <path d="M30 96 Q30 52 76 50 L246 50 Q292 52 292 96 L292 1062 L30 1062 Z" fill="url(#cbCorpo)" stroke="#2a2d30" stroke-width="2"/>
-  <!-- cupola in alto -->
-  <path d="M120 50 Q160 14 200 50 Z" fill="#9aa0a5" opacity=".7"/>
   <!-- fascia chiara al centro -->
   <path d="M142 50 L180 50 L180 470 L142 470 Z" fill="url(#cbFascia)"/>
   <path d="M136 46 Q161 24 186 46 L186 58 L136 58 Z" fill="#d5d8db"/>
@@ -88,6 +88,22 @@ function sportelloSVG(vb = '0 0 400 1100') {
 </svg>`;
 }
 
+// ─── la cupola dei grani, in cima alla macchina (dalle foto di Kamy: mezza trasparente coi chicchi, mezza grigia) ───
+function cupolaSVG() {
+  let grani = ''; let seed = 3;
+  const r = () => { seed = (seed * 9301 + 49297) % 233280; return seed / 233280; };
+  for (let i = 0; i < 26; i++) { const x = 122 + r() * 52, y = 30 + r() * 26; grani += `<ellipse cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" rx="4" ry="2.8" fill="${r() > .5 ? '#5b3520' : '#6e4127'}" transform="rotate(${(r() * 180).toFixed(0)} ${x.toFixed(1)} ${y.toFixed(1)})"/>`; }
+  return `<svg viewBox="0 0 400 66" preserveAspectRatio="none" class="cb-svg" xmlns="${NS}">
+  <defs><linearGradient id="cuMet" x1="0" x2="1"><stop offset="0" stop-color="#8f969c"/><stop offset=".5" stop-color="#c9ced2"/><stop offset="1" stop-color="#7f868c"/></linearGradient>
+  <clipPath id="cuClip"><path d="M112 60 Q112 6 180 4 L180 60 Z"/></clipPath></defs>
+  <path d="M112 62 Q112 4 180 2 Q248 4 248 62 Z" fill="url(#cuMet)" stroke="#5f666c" stroke-width="1.5"/>
+  <g clip-path="url(#cuClip)"><rect x="110" y="0" width="72" height="62" fill="#3a2a20" opacity=".55"/>${grani}<rect x="110" y="0" width="72" height="62" fill="#dfe8ee" opacity=".22"/></g>
+  <path d="M118 46 Q122 14 160 8" stroke="#fff" stroke-opacity=".55" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <rect x="172" y="0" width="16" height="62" rx="3" fill="#b5bbc0" stroke="#7f868c"/>
+  <rect x="104" y="56" width="152" height="10" rx="4" fill="#6b7177"/>
+</svg>`;
+}
+
 // ─── il retro dello sportello (quello che si vede quando è aperto) ───
 function retroSVG(vb = '0 0 400 1100') {
   return `<svg viewBox="${vb}" preserveAspectRatio="none" class="cb-svg" xmlns="${NS}">
@@ -99,14 +115,15 @@ function retroSVG(vb = '0 0 400 1100') {
   <rect x="80" y="120" width="160" height="90" rx="6" fill="#1f6e46"/>
   ${[0, 1, 2, 3, 4, 5].map((i) => `<rect x="${92 + i * 24}" y="132" width="14" height="10" rx="2" fill="#111"/>`).join('')}
   <path d="M220 210 C230 260 220 300 210 330" stroke="#c9a43a" stroke-width="3" fill="none"/>
-  <!-- colonna dei bicchieri: attaccata al portellone, si tira avanti con un clack (Kamy) -->
+  <!-- carosello dei bicchieri: attaccato al portellone, 4 tubi grigi tondi (foto di Kamy), si tira avanti con un clack -->
   <g class="cb-colonna">
-    <rect x="110" y="300" width="70" height="300" rx="14" fill="#e9edf0" opacity=".25" stroke="#aab0b5"/>
-    ${Array.from({ length: 26 }, (_, i) => `<ellipse cx="145" cy="${318 + i * 10.8}" rx="30" ry="6" fill="#f4f0e8" stroke="#bdb5a6" stroke-width=".9"/>`).join('')}
-    <rect x="116" y="308" width="10" height="288" rx="5" fill="#fff" opacity=".45"/>
-    <ellipse cx="145" cy="300" rx="38" ry="11" fill="#9fd3e6" opacity=".8" stroke="#5f9fb6"/>
-    <ellipse cx="145" cy="296" rx="20" ry="4" fill="#fff" opacity=".6"/>
-    <rect x="133" y="282" width="24" height="12" rx="4" fill="#7fb8cc"/>
+    ${[[118, 270], [196, 270], [148, 300], [226, 300]].map(([x, y], i) => `
+      <rect x="${x - 34}" y="${y}" width="68" height="${330 - (i > 1 ? 30 : 0)}" rx="10" fill="${i > 1 ? '#c3c6c0' : '#a9ada6'}" stroke="#7d827b"/>
+      <ellipse cx="${x}" cy="${y}" rx="34" ry="10" fill="#f4f1ea" stroke="#9a9e97"/>
+      <ellipse cx="${x}" cy="${y}" rx="24" ry="6" fill="#e6e1d5"/>
+      <rect x="${x - 26}" y="${y + 14}" width="8" height="${300 - (i > 1 ? 30 : 0)}" rx="4" fill="#fff" opacity=".35"/>
+      <rect x="${x + 6}" y="${y + 120}" width="10" height="16" rx="2" fill="#8a8f88"/>`).join('')}
+    <rect x="80" y="596" width="182" height="20" rx="6" fill="#b9bcb5" stroke="#7d827b"/>
   </g>
   <!-- rinforzi -->
   ${[660, 760, 900].map((y) => `<rect x="50" y="${y}" width="220" height="10" rx="5" fill="#2f3337" opacity=".7"/>`).join('')}
@@ -118,18 +135,20 @@ function retroSVG(vb = '0 0 400 1100') {
 
 // ─── l'aletta: davanti all'interno, con le palette e un pezzetto di zucchero dietro; si apre verso sinistra (Kamy) ───
 function alettaSVG() {
-  return `<svg viewBox="0 0 236 300" preserveAspectRatio="none" class="cb-svg" xmlns="${NS}">
-  <defs><linearGradient id="caPl" x1="0" x2="1"><stop offset="0" stop-color="#9aa2a9"/><stop offset=".5" stop-color="#c3c9ce"/><stop offset="1" stop-color="#a3aab0"/></linearGradient></defs>
-  <rect x="1" y="1" width="234" height="298" rx="10" fill="url(#caPl)" stroke="#5f666c" stroke-width="2"/>
-  <rect x="10" y="10" width="216" height="280" rx="8" fill="none" stroke="#fff" stroke-opacity=".35"/>
-  <rect x="176" y="40" width="44" height="120" rx="8" fill="#2b2f33" opacity=".55"/>
-  <rect x="180" y="96" width="36" height="60" rx="5" fill="#fbfaf6" opacity=".85"/>
-  <rect x="118" y="30" width="40" height="240" rx="8" fill="#e8e3d6" opacity=".75" stroke="#b9b1a1"/>
-  ${Array.from({ length: 15 }, (_, i) => `<rect x="124" y="${38 + i * 15}" width="28" height="11" rx="2" fill="#f7f1e3" stroke="#d2c9b5" stroke-width=".8"/>`).join('')}
-  <rect x="122" y="34" width="6" height="232" rx="3" fill="#fff" opacity=".5"/>
-  <text x="138" y="290" text-anchor="middle" font-size="9" font-weight="800" fill="#3a3f45" font-family="system-ui,sans-serif">PALETTE</text>
-  <rect x="210" y="200" width="12" height="60" rx="6" fill="#5f666c"/><rect x="213" y="206" width="5" height="48" rx="2.5" fill="#d9dde0"/>
-  <circle cx="20" cy="40" r="5" fill="#6b7278"/><circle cx="20" cy="260" r="5" fill="#6b7278"/>
+  return `<svg viewBox="0 0 126 312" preserveAspectRatio="none" class="cb-svg" xmlns="${NS}">
+  <defs><linearGradient id="caPl" x1="0" x2="1"><stop offset="0" stop-color="#9aa09a"/><stop offset=".5" stop-color="#c6cac3"/><stop offset="1" stop-color="#a3a8a1"/></linearGradient></defs>
+  <rect x="1" y="1" width="124" height="310" rx="8" fill="url(#caPl)" stroke="#5f666c" stroke-width="2"/>
+  <rect x="8" y="8" width="110" height="296" rx="6" fill="none" stroke="#fff" stroke-opacity=".35"/>
+  <!-- portapacco delle palette, in alto (foto di Kamy) -->
+  <rect x="18" y="24" width="70" height="128" rx="6" fill="#e9ecef" opacity=".6" stroke="#8f969c"/>
+  ${Array.from({ length: 22 }, (_, i) => `<rect x="24" y="${30 + i * 5.4}" width="58" height="4" rx="1.5" fill="#fbf7ee" stroke="#d6cfbf" stroke-width=".5"/>`).join('')}
+  <rect x="20" y="26" width="6" height="124" rx="3" fill="#fff" opacity=".5"/>
+  <text x="53" y="166" text-anchor="middle" font-size="8.5" font-weight="800" fill="#3a3f45" font-family="system-ui,sans-serif">PALETTE</text>
+  <!-- scivolo delle palette -->
+  <path d="M30 176 h46 l-8 40 h-30 z" fill="#8f969c"/><rect x="40" y="214" width="26" height="10" rx="3" fill="#6b7278"/>
+  <!-- maniglia (si apre verso sinistra: cardine a sinistra) -->
+  <rect x="104" y="120" width="12" height="70" rx="6" fill="#5f666c"/><rect x="107" y="126" width="5" height="58" rx="2.5" fill="#d9dde0"/>
+  <circle cx="9" cy="30" r="4" fill="#6b7278"/><circle cx="9" cy="282" r="4" fill="#6b7278"/>
 </svg>`;
 }
 
@@ -193,16 +212,17 @@ function internoSVG() {
     <circle cx="170" cy="36" r="11" fill="#e7c22e" stroke="#8a6c05"/><circle cx="170" cy="36" r="4" fill="#3a3f45"/>
   </g>
   <!-- contenitore dei chicchi + macinino -->
-  <g class="cb-pezzo" data-pezzo="Contenitore caffè in grani">
-    <path d="M46 96 L140 96 L132 280 L54 280 Z" fill="#e9edf0" opacity=".35" stroke="#c4cacf"/>
-    <clipPath id="ciClip"><path d="M48 140 L138 140 L131 278 L55 278 Z"/></clipPath>
-    <g clip-path="url(#ciClip)"><rect x="40" y="140" width="110" height="150" fill="#3a2115"/>${chicchi()}</g>
-    <path d="M52 100 L60 100 L58 276 L54 276 Z" fill="#fff" opacity=".35"/>
-    <rect x="62" y="108" width="62" height="18" rx="3" fill="#fff"/><text x="93" y="121" text-anchor="middle" font-size="8" font-weight="800" fill="#333" font-family="system-ui,sans-serif">CAFFÈ GRANI</text>
+  <!-- i grani stanno nella cupola sopra: qui sotto c'è solo lo scivolo e il macinino (foto di Kamy) -->
+  <g class="cb-pezzo" data-pezzo="Macinino (i grani scendono dalla cupola sopra)">
+    <path d="M78 62 L110 62 L104 120 L84 120 Z" fill="#8f969c" stroke="#5f666c"/>
+    <rect x="58" y="120" width="72" height="120" rx="10" fill="#5a5f64" stroke="#2c3034"/>
+    <rect x="66" y="132" width="56" height="40" rx="6" fill="#3b3f43"/>
+    <circle cx="94" cy="206" r="16" fill="#c9a98a" stroke="#7d6646" stroke-width="2"/><circle cx="94" cy="206" r="5" fill="#7d6646"/>
+    <rect x="70" y="240" width="48" height="40" rx="4" fill="#4a4f54"/>
+    <path d="M80 280 L108 280 L100 314 L88 314 Z" fill="#8f969c"/>
+    <text x="94" y="156" text-anchor="middle" font-size="8" font-weight="800" fill="#d9dde0" font-family="system-ui,sans-serif">MACININO</text>
   </g>
-  <g class="cb-pezzo" data-pezzo="Macinino">
-    <rect x="64" y="280" width="58" height="34" rx="6" fill="#55595e"/><rect x="72" y="288" width="42" height="18" rx="4" fill="#33363a"/>
-  </g>
+
   <!-- solubili -->
   ${contenitore(150, 'Latte', '#f1e8d6', .62)}
   ${contenitore(196, 'Cioccolato', '#5b3a27', .45)}
@@ -249,9 +269,10 @@ function internoSVG() {
   </g>
   <!-- cassetto (cesto dell'acqua, forato) -->
   <g class="cb-pezzo" data-pezzo="Cassetto (cesto dell'acqua, forato)">
-    <rect x="46" y="618" width="232" height="58" rx="8" fill="#5b6167" stroke="#2a2d30"/>
-    <rect x="54" y="626" width="216" height="40" rx="5" fill="#80878d"/>${fori(54, 626, 216, 40)}
-    <rect x="140" y="664" width="44" height="8" rx="4" fill="#33373b"/>
+    <path d="M46 618 h232 v52 q0 10 -10 10 h-212 q-10 0 -10 -10 z" fill="#6b7177" stroke="#2a2d30"/>
+    <ellipse cx="162" cy="648" rx="98" ry="24" fill="#4a4f54"/>
+    ${[0, 1, 2, 3, 4, 5].map((i) => `<ellipse cx="162" cy="648" rx="${92 - i * 15}" ry="${22 - i * 3.6}" fill="none" stroke="#9aa1a7" stroke-width="2.2"/>`).join('')}
+    <rect x="140" y="672" width="44" height="6" rx="3" fill="#33373b"/>
   </g>
   <!-- secchio -->
   <g class="cb-pezzo" data-pezzo="Secchio (va svuotato in bagno)">
@@ -293,23 +314,24 @@ const CSS = `
   background:linear-gradient(90deg,#3c4045,#55595e 30%,#4a4e53 70%,#2f3236)}
 .cb-lato-sx{left:7.5%;top:4.6%;height:91.9%}.cb-lato-dx{left:88.5%;top:8.7%;height:87.8%;background:linear-gradient(90deg,#a6abb0,#c7cbcf 40%,#9ca1a6)}
 .cb-interno{transform:translateZ(calc(var(--u)*-70))}
-.cb-zuc{position:absolute;left:58%;top:41.1%;width:12%;height:12.7%;transform-style:preserve-3d;transform:translateZ(calc(var(--u)*-6));cursor:pointer}
+.cb-cupola{position:absolute;left:0;right:0;top:0;height:6%;pointer-events:none}
+.cb-zuc{position:absolute;left:14%;top:36%;width:72%;height:52%;transform-style:preserve-3d;transform:translateZ(calc(var(--u)*-64));cursor:pointer}
 .cb-zuc>div{position:absolute;inset:0;border-radius:6px}
 .cb-zuc .zf{background:linear-gradient(180deg,rgba(233,237,240,.55) 0 32%,#fbfaf6 32% 100%);border:1.5px solid #aab0b5;box-shadow:inset 6px 0 0 rgba(255,255,255,.45)}
 .cb-zuc .zf b{position:absolute;left:8%;right:8%;top:7%;background:#fff;border-radius:3px;font:800 calc(var(--u)*6.5)/1.6 system-ui,sans-serif;color:#333;text-align:center}
-.cb-zuc .zl,.cb-zuc .zr{width:calc(var(--u)*64);transform-origin:0 50%;transform:rotateY(90deg);
+.cb-zuc .zl,.cb-zuc .zr{width:calc(var(--u)*58);transform-origin:0 50%;transform:rotateY(-90deg);
   background:linear-gradient(180deg,rgba(220,226,230,.65) 0 32%,#f4f1e8 32% 100%);border:1.5px solid #aab0b5}
 .cb-zuc .zr{left:100%;right:auto}
-.cb-zuc .zt{height:calc(var(--u)*64);transform-origin:50% 0;transform:rotateX(-90deg);background:#c9d0d5;border:1.5px solid #8f969c}
+.cb-zuc .zt{height:calc(var(--u)*58);transform-origin:50% 0;transform:rotateX(90deg);background:#c9d0d5;border:1.5px solid #8f969c}
 .cb-zuc.cb-sel{filter:drop-shadow(0 0 6px #ffe36b)}
 .cb-mac .cb-svg{position:absolute;inset:0;width:100%;height:100%;display:block}
-.cb-porta{position:absolute;inset:0;transform-origin:7.5% 50%;transition:transform .9s cubic-bezier(.5,.05,.25,1);transform-style:preserve-3d;cursor:pointer}
+.cb-porta{position:absolute;inset:0;transform-origin:88.5% 50%;transition:transform .9s cubic-bezier(.5,.05,.25,1);transform-style:preserve-3d;cursor:pointer}
 .cb-porta.cb-su{inset:auto;left:0;right:0;top:0;height:56.18%}.cb-porta.cb-giu{inset:auto;left:0;right:0;bottom:0;height:43.82%}
-.cb-aperta-su .cb-su,.cb-aperta-giu .cb-giu{transform:rotateY(-112deg)}
-.cb-porta::after{content:'';position:absolute;inset:4% 25% 3% 7%;border-radius:14px;background:linear-gradient(90deg,rgba(0,0,0,.35),transparent);opacity:0;transition:opacity .9s}
+.cb-aperta-su .cb-su,.cb-aperta-giu .cb-giu{transform:rotateY(108deg)}
+.cb-porta::after{content:'';position:absolute;inset:4% 7% 3% 25%;border-radius:14px;background:linear-gradient(270deg,rgba(0,0,0,.35),transparent);opacity:0;transition:opacity .9s}
 .cb-aperta-su .cb-su::after,.cb-aperta-giu .cb-giu::after{opacity:1}
 .cb-interno{position:absolute;inset:0;transform-style:preserve-3d}
-.cb-aletta{position:absolute;left:11%;top:28.2%;width:59%;height:27.3%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.05,.25,1);cursor:pointer}
+.cb-aletta{position:absolute;left:11%;top:27.3%;width:31.5%;height:28.4%;transform-origin:0 50%;transform-style:preserve-3d;transition:transform .8s cubic-bezier(.5,.05,.25,1);cursor:pointer}
 .cb-aletta-ap .cb-aletta{transform:rotateY(-118deg)}
 .cb-faccia{position:absolute;inset:0;backface-visibility:hidden;-webkit-backface-visibility:hidden}
 .cb-retro{transform:rotateY(180deg)}
@@ -342,9 +364,10 @@ export function startColibri({ onClose } = {}) {
     <div class="cb-scena"><div class="cb-mac">
       <div class="cb-lato cb-lato-sx"></div><div class="cb-lato cb-lato-dx"></div>
       <div class="cb-interno">${internoSVG()}</div>
-      <div class="cb-zuc" data-pezzo="Dispenser dello zucchero"><div class="zl"></div><div class="zr"></div><div class="zt"></div><div class="zf"><b>ZUCCHERO</b></div></div>
-      <div class="cb-aletta"><div class="cb-faccia">${alettaSVG()}</div><div class="cb-faccia cb-retro" style="background:#7f878e;border-radius:6px"></div></div>
+      <div class="cb-aletta"><div class="cb-zuc" data-pezzo="Zucchero (attaccato dietro l'aletta)"><div class="zf"><b>ZUCCHERO</b></div><div class="zl"></div><div class="zr"></div><div class="zt"></div></div>
+        <div class="cb-faccia">${alettaSVG()}</div><div class="cb-faccia cb-retro" style="background:#7f878e;border-radius:6px"></div></div>
       <div class="cb-porta cb-su" data-p="su"><div class="cb-faccia">${sportelloSVG('0 0 400 618')}</div><div class="cb-faccia cb-retro">${retroSVG('0 0 400 618')}</div></div>
+      <div class="cb-cupola">${cupolaSVG()}</div>
       <div class="cb-porta cb-giu" data-p="giu"><div class="cb-faccia">${sportelloSVG('0 618 400 482')}</div><div class="cb-faccia cb-retro">${retroSVG('0 618 400 482')}</div></div>
     </div><div class="cb-fum" style="opacity:0"></div></div>
     <div class="cb-bar"></div>`;
@@ -402,7 +425,7 @@ export function startColibri({ onClose } = {}) {
   root.querySelectorAll('.cb-porta').forEach((d) => d.addEventListener('click', () => apri(d.dataset.p)));
   root.querySelector('.cb-aletta').addEventListener('click', () => apri('aletta'));
   const seleziona = (el) => { root.querySelectorAll('.cb-sel').forEach((x) => x.classList.remove('cb-sel')); el.classList.add('cb-sel'); };
-  root.querySelector('.cb-zuc').addEventListener('click', (e) => { const z = e.currentTarget; seleziona(z); dici(z.dataset.pezzo + (giro ? '' : ' · gira la macchina per vederlo di lato')); });
+  root.querySelector('.cb-zuc').addEventListener('click', (e) => { e.stopPropagation(); const z = e.currentTarget; seleziona(z); dici(z.dataset.pezzo + (giro ? '' : ' · gira la macchina per vederlo di lato')); });
   root.querySelector('.cb-interno').addEventListener('click', (e) => {
     const p = e.target.closest('.cb-pezzo'); if (!p || !aperta()) return;
     seleziona(p);
