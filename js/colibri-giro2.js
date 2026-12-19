@@ -571,26 +571,26 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const c = C[id], media = attivi().reduce((t, x) => t + s.macchine[x.id].stelle, 0) / Math.max(1, attivi().length);
     const bonus = (media - 3.5) * .08, inst = c.inst || 80;
     const offerte = [
-      { k: 'basso', t: '💸 Prezzi bassi', d: 'incassi il 20% in meno, per sempre', p: .85 - c.diff + bonus },
-      { k: 'normale', t: '🤝 Prezzi normali', d: 'incasso pieno', p: .5 - c.diff * 1.4 + bonus },
-      { k: 'regalo', t: '🎁 Macchina nuova + prova gratis', d: `incasso pieno · paghi tu l'installazione`, p: .95 - c.diff * .4 + bonus, costo: inst },
+      { k: 'basso', t: '💸 Prezzi bassi', d: 'incassi il 20% in meno, per sempre', p: .85 - c.diff + bonus, costo: inst },
+      { k: 'normale', t: '🤝 Prezzi normali', d: 'incasso pieno', p: .5 - c.diff * 1.4 + bonus, costo: inst },
+      { k: 'regalo', t: '🎁 Prezzi normali + caffè omaggio', d: 'incasso pieno · offri tu i primi caffè', p: .95 - c.diff * .4 + bonus, costo: inst + 40 },
     ].map((o) => ({ ...o, p: Math.max(.05, Math.min(.97, o.p)) }));
     const prob = (p) => (p > .75 ? '😀 facile' : p > .45 ? '🙂 così così' : '😬 difficile');
     root.innerHTML = hud(`${c.icona} ${c.nome}`, 'Cliente nuovo: convincilo', '<span class="cg-pill cg-ora"></span>') + `
       <div class="tr"><div class="tr-capo"><div class="tr-faccia">🧑‍💼</div><div class="tr-nuvola">Buongiorno! Stiamo cercando chi ci metta una <b>macchina del caffè</b>.
         Consuma ${c.c.bicchieri >= 1 ? 'tanto' : c.c.bicchieri >= .8 ? 'abbastanza' : 'poco'}${c.pubblico ? ', ed è un posto pubblico' : ''}. Cosa ci offre?</div></div>
-      ${offerte.map((o) => `<button class="tr-of" data-a="offri" data-p="${o.k}" data-c="${id}" data-prob="${o.p}" ${o.costo && s.chicchi + g.chicchiOggi < o.costo ? 'disabled' : ''}>
+      ${offerte.map((o) => `<button class="tr-of" data-a="offri" data-p="${o.k}" data-c="${id}" data-prob="${o.p}" data-costo="${o.costo}" ${s.chicchi < o.costo ? 'disabled' : ''}>
         <div><b>${o.t}</b><small>${o.d}</small></div><span class="tr-p">${o.costo ? `${CHICCO} ${o.costo}<br>` : ''}<small>${prob(o.p)}</small></span></button>`).join('')}
       <div class="cg-card" style="font-size:13px;color:#6a7a72">Parlare costa <b>10 minuti</b>. Se dicono di no, puoi riprovare tra 3 giorni. Clienti con più ⭐ ti fanno buona fama.</div>
       <button class="cg-b cg-sec" style="width:100%" data-a="lasciaPerdere">⬅️ Lascia perdere</button></div>`;
     root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
   }
-  function offri(id, k, prob, el) {
+  function offri(id, k, prob, el, costo) {
     const c = C[id]; g.t += 10; piu('+10′', el);
     if (Math.random() < prob) {
-      if (k === 'regalo') g.chicchiOggi -= c.inst || 80;
+      s.chicchi -= costo; // la macchina nuova si paga sempre
       s.clienti.push(id); s.contratti[id] = { sconto: k === 'basso' ? .8 : 1, dal: s.giorno }; s.macchine[id] = macchinaNuova(true);
-      g.note.push(`🤝 ${c.nome}: nuovo cliente!${k === 'regalo' ? ` (−${c.inst || 80} installazione)` : ''}`); salva(); vibra([30, 50, 30, 50, 80]);
+      g.note.push(`🤝 ${c.nome}: nuovo cliente! (−${costo} macchina nuova)`); salva(); vibra([30, 50, 30, 50, 80]);
       const d = document.createElement('div'); d.className = 'cg-velo';
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🤝</div><h3>Affare fatto!</h3><p>${c.nome} è un tuo cliente. La macchina è appena installata ed è <b>vuota</b>: caricala adesso.</p><button class="cg-b" data-chiudi>Apri la macchina</button></div>`;
       root.append(d); d.querySelector('[data-chiudi]').onclick = () => { d.remove(); visita(id); };
@@ -880,7 +880,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (a === 'vai') return vai(b.dataset.c);
     if (a === 'centra') { g.mossoA = 0; const q = g.viaggio ? puntoA(g.viaggio.pc, Math.min(1, (g.t - g.viaggio.partenza) / g.viaggio.durata)) : nodo(g.pos); return centra(q.x, q.y, 1); }
     if (a === 'rientra') return vai('magazzino');
-    if (a === 'offri') return offri(b.dataset.c, p, +b.dataset.prob, b);
+    if (a === 'offri') return offri(b.dataset.c, p, +b.dataset.prob, b, +b.dataset.costo);
     if (a === 'lasciaPerdere') return mappa();
     const id = root.dataset.visita;
     if (a === 'attrezzo') { attrezzo = p; vibra(10); return aggiornaAttrezzi(); }

@@ -352,7 +352,7 @@ Prova: prova-colibri.html?modo=giro2 (`&nuova` = partita nuova; salva a parte in
 - 🏢 UFFICIO: furgone più grande (28/34/42 posti: 120/220/380), OPERAI Bepi/Nini/Mara (200/320/480, 6 chicchi al giorno, coprono 2 clienti
   ciascuno: caricano, puliscono, incasso al 70%). La macchina più grande l'ho TOLTA (Kamy: «metteremo la Canto ma più avanti»).
 - CLIENTI NUOVI da contrattare (🔒 sulla mappa): Hotel Bora, Officina Bora, Ospedale, Stazione, Scuola, Università, Mercato, Comune.
-  3 offerte: prezzi bassi (−20% incassi), prezzi normali, macchina nuova pagando l'installazione. 10′; se dicono no, riprovi tra 3 giorni.
+  Ogni cliente nuovo costa la macchina (50–120 chicchi secondo il posto, Kamy). 3 offerte: prezzi bassi (−20% incassi), prezzi normali, prezzi normali + caffè omaggio (+40, quasi sempre sì). 10′; se dicono no, riprovi tra 3 giorni.
   Più stelle hanno i tuoi clienti, più è facile. Chi ha già comprato Officina/Scuola nella versione 1 li tiene.
 - Obiettivi e onFineGiornata uguali a prima (stessa chiave di salvataggio 'colibri_giro_v1' di default: le partite vecchie continuano).
 PER PUBBLICARE (chat di Chiacchiere): in js/app.js openColibri() importare './colibri-giro2.js?v=1' al posto di './colibri-giro.js?v=…'
