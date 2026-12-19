@@ -11,7 +11,7 @@
 // - l'ALETTA a sinistra con il pacco delle palette davanti e lo ZUCCHERO attaccato dietro, si apre verso sinistra;
 // - dentro sotto: cassetto con la griglia a cerchi, secchio, cestino dei fondi col sacco.
 // - Kamy (19 dic): nella Colibrì il tetto NON si alza (quello è della Solista). A portellone aperto si sposta solo la metà
-//   NON trasparente della cupola, e lì sotto c'è il POZZETTO per le 3 polveri (latte, cioccolato, tè).
+//   NON trasparente della cupola (gira in orizzontale e va dietro), e lì sotto c'è il POZZETTO per le 3 polveri (latte, cioccolato, tè).
 // DA FARE: gesti veri (caricare, mixer, pennellino).
 
 import * as THREE from '../lib/three.module.min.js';
@@ -116,26 +116,27 @@ export async function startColibri3D({ onClose } = {}) {
   let cupolaMeta = null;
   {
     const r = 1.35, g = new THREE.Group(); g.position.set(-.35, 0, D / 2 - .2);
-    const trasp = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 14, Math.PI / 2, Math.PI, 0, Math.PI / 2), vetro(0xd7e2e8, .38));
-    const met = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 14, -Math.PI / 2, Math.PI, 0, Math.PI / 2), mat(0xb9bec2, { roughness: .35, metalness: .4, side: THREE.DoubleSide }));
+    const trasp = new THREE.Mesh(new THREE.SphereGeometry(r, 28, 14, -Math.PI / 2, Math.PI, 0, Math.PI / 2), vetro(0xd7e2e8, .38)); // metà trasparente a SINISTRA
+    const met = new THREE.Mesh(new THREE.SphereGeometry(r * 1.03, 28, 14, Math.PI / 2, Math.PI, 0, Math.PI / 2), mat(0xb9bec2, { roughness: .35, metalness: .4, side: THREE.DoubleSide }));
     const taglio = new THREE.Mesh(new THREE.CircleGeometry(r, 28, 0, Math.PI), mat(0x9aa0a5, { side: THREE.DoubleSide })); taglio.rotation.y = Math.PI / 2; taglio.scale.x = .85; // il bordo dritto della metà grigia
-    trasp.scale.z = met.scale.z = .85; met.castShadow = true;
+    trasp.scale.z = .85; met.scale.z = .87; met.castShadow = true;
     const chicchi = new THREE.InstancedMesh(new THREE.SphereGeometry(.09, 6, 4), mat(0x5b3520, { roughness: .5 }), 160);
     const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), sc = new THREE.Vector3(1, .7, .75);
     for (let i = 0; i < 160; i++) {
-      const a = -Math.PI / 2 + Math.random() * Math.PI, rr = Math.random() * (r - .15), y = Math.random() * .7; // chicchi nella metà trasparente (x > 0)
+      const a = Math.PI / 2 + Math.random() * Math.PI, rr = Math.random() * (r - .15), y = Math.random() * .7; // chicchi nella metà trasparente (x < 0)
       q.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0));
       m4.compose(new THREE.Vector3(Math.cos(a) * rr, y, Math.sin(a) * rr * .8), q, sc); chicchi.setMatrixAt(i, m4);
     }
     const anello = new THREE.Mesh(new THREE.CylinderGeometry(r + .08, r + .08, .16, 28), mat(0x6b7177)); anello.position.y = .02; anello.scale.z = .85;
     const cresta = new THREE.Mesh(new THREE.BoxGeometry(.22, r * 1.05, 2 * r * .85), grigioCh); cresta.position.y = r * .45;
-    // la metà grigia (NON trasparente) si sposta all'indietro: sotto c'è il pozzetto delle 3 polveri (Kamy)
-    const meta = new THREE.Group(); meta.position.set(0, r * .02, -r * .85); met.position.z = r * .85; taglio.position.z = r * .85; meta.add(met, taglio);
+    // la metà grigia (NON trasparente, a destra) GIRA in orizzontale intorno al centro e va dietro (segno di Kamy sulla foto):
+    // sotto c'è il pozzetto delle 3 polveri
+    const meta = new THREE.Group(); meta.position.set(0, r * .02, 0); taglio.scale.setScalar(1.03); meta.add(met, taglio);
     const pozz = new THREE.Group(); pozz.position.y = .1;
-    const fondoP = new THREE.Mesh(new THREE.CircleGeometry(r * .95, 28, Math.PI / 2, Math.PI), mat(0x24272a, { roughness: .9 })); fondoP.rotation.x = -Math.PI / 2; fondoP.scale.y = .85;
+    const fondoP = new THREE.Mesh(new THREE.CircleGeometry(r * .95, 28, -Math.PI / 2, Math.PI), mat(0x24272a, { roughness: .9 })); fondoP.rotation.x = -Math.PI / 2; fondoP.scale.y = .85;
     pozz.add(fondoP);
     [[0xf1e8d6, 'latte'], [0x5b3a27, 'cioccolato'], [0xe0b04a, 'tè']].forEach(([c], i) => {
-      const buco = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .06, 20), mat(c, { roughness: .95 })); buco.position.set(-.62, .02, (i - 1) * .66);
+      const buco = new THREE.Mesh(new THREE.CylinderGeometry(.27, .27, .06, 20), mat(c, { roughness: .95 })); buco.position.set(.62, .02, (i - 1) * .66);
       const bordo = new THREE.Mesh(new THREE.TorusGeometry(.29, .045, 8, 20), lamiera); bordo.rotation.x = Math.PI / 2; bordo.position.copy(buco.position); bordo.position.y += .04;
       pozz.add(buco, bordo); });
     tocca(pozz, 'Pozzetto delle 3 polveri (latte, cioccolato, tè)');
@@ -305,7 +306,7 @@ export async function startColibri3D({ onClose } = {}) {
     const k = 1 - Math.pow(.0015, dt);
     yaw += (yawT - yaw) * Math.min(1, dt * 10); pitch += (pitchT - pitch) * Math.min(1, dt * 10);
     for (const q of ['su', 'giu', 'aletta', 'cupola', 'coperchio']) ang[q] += ((ap[q] ? 1 : 0) - ang[q]) * k;
-    su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.x = -ang.cupola * 1.9;
+    su.piv.rotation.y = ang.su * 2.35; giu.piv.rotation.y = ang.giu * 2.2; aletta.rotation.y = -ang.aletta * 1.95; if (cupolaMeta) cupolaMeta.rotation.y = ang.cupola * Math.PI * .95;
     const tgt = new THREE.Vector3(0, 7.2, 0);
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
