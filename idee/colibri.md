@@ -247,11 +247,12 @@ Fatto il pezzo 1 di 7 (lista completa nel commento DA FARE in cima a js/colibri.
 Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3d.js con three.js (lib/three.module.min.js):
 - si gira trascinando il dito intorno alla macchina; tocchi i pezzi e dicono il nome;
 - sportello di sopra e di sotto con cardine a destra; carosello dei bicchieri sul retro; aletta con palette e zucchero dietro;
-- **disegno di Kamy**: a portellone aperto, per il CAFFÈ si gira mezza cupola (la metà trasparente si ribalta sull'altra);
-  per le POLVERI si alza tutto il coperchio di sopra insieme alla cupola;
+- Kamy (corretto il 19 dic): nella Colibrì il tetto NON si alza (si alza nella Solista). A portellone aperto si sposta solo
+  la metà NON trasparente della cupola, e lì sotto c'è il POZZETTO per le 3 polveri (latte, cioccolato, tè).
+  La metà trasparente coi grani resta ferma. (Da chiedere: da dove si caricano i grani.)
 - dentro: macinino, gruppo caffè, 3 contenitori, mixer nero + mixer blu del tè, tubi, ugello, vano bicchiere, chiavetta gialla,
   cassetto coi cerchi, secchio, cestino dei fondi.
-- Prova: prova-colibri.html?modo=3d (&su &giu &aletta &cupola &coperchio &on &giro=30 &subito).
+- Prova: prova-colibri.html?modo=3d (&su &giu &aletta &cupola &on &giro=30 &alto=0.6 &subito).
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 
 ## Colibrì rifatta sulle foto vere (19 dic 2026)

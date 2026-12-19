@@ -48,7 +48,7 @@ Le foto della Colibrì vera arriveranno a parte.
   tè al limone, cioccolato con latte. A destra: fessure monete, tasto rosso resto, lettore chiavetta.
   Sotto il pannello: vano bicchiere scuro. In basso un MOBILETTO separato (base) con una fessura verticale.
 - In cima, fuori: il contenitore dei grani (cupola con una parte trasparente coi chicchi; nel gioco senza marchio).
-  Il coperchio di sopra si alza e da lì si caricano i contenitori delle polveri.
+  Il coperchio di sopra si alza (tutto il tetto) e da lì si caricano i contenitori delle polveri. (Nella Colibrì invece no.)
 - Dentro (porta aperta):
   - **colonna dei bicchieri attaccata al portellone**: grigia, a più tubi tondi col coperchio (carosello), si tira avanti;
   - **aletta grigia a sinistra** con il dispenser delle palette (scatola trasparente); si apre verso sinistra e
