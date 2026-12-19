@@ -99,19 +99,37 @@ export async function startColibri3D({ onClose } = {}) {
   const grigio = mat(0x5a5f64, { roughness: .45, metalness: .25 }), grigioCh = mat(0xb9bec2, { roughness: .35, metalness: .4 });
   const interno = mat(0x2e3236, { roughness: .8 }), lamiera = mat(0x8f969c, { roughness: .4, metalness: .6 });
 
-  // ─── corpo (scatola aperta davanti) ───
-  const HT = Y_TOP - Y0;
-  const lato = (x) => { const m = new THREE.Mesh(new THREE.BoxGeometry(SP, HT, D), grigio); m.position.set(x, Y0 + HT / 2, 0); m.castShadow = m.receiveShadow = true; mac.add(m); };
-  lato(-W / 2 + SP / 2); lato(W / 2 - SP / 2);
-  const fondoM = new THREE.Mesh(new THREE.BoxGeometry(W, HT, SP), interno); fondoM.position.set(0, Y0 + HT / 2, -D / 2 + SP / 2); mac.add(fondoM);
-  // il tetto è fermo (si alza solo nella Solista)
+  // ─── corpo: DUE PEZZI con le linee morbide (foto di Kamy, 19 dic) ───
+  // sopra la "testa" col frontale bombato e gli spigoli arrotondati; sotto il mobiletto, un po' più stretto e più indietro.
+  const P = (x, z) => [x, -z]; // coordinate della forma (x, -z) → dopo l'estrusione tornano (x, z)
+  function formaPorta(w, F, r, b, zc) { const f = new THREE.Shape();
+    f.moveTo(...P(-w / 2, zc)); f.lineTo(...P(-w / 2, F - r)); f.quadraticCurveTo(...P(-w / 2, F), ...P(-w / 2 + r, F));
+    f.quadraticCurveTo(...P(0, F + 2 * b), ...P(w / 2 - r, F)); f.quadraticCurveTo(...P(w / 2, F), ...P(w / 2, F - r)); f.lineTo(...P(w / 2, zc)); f.closePath(); return f; }
+  function formaU(w, B, zc, t, rb = .3) { const f = new THREE.Shape();
+    f.moveTo(...P(-w / 2, zc)); f.lineTo(...P(-w / 2, B + rb)); f.quadraticCurveTo(...P(-w / 2, B), ...P(-w / 2 + rb, B)); f.lineTo(...P(w / 2 - rb, B));
+    f.quadraticCurveTo(...P(w / 2, B), ...P(w / 2, B + rb)); f.lineTo(...P(w / 2, zc)); f.lineTo(...P(w / 2 - t, zc)); f.lineTo(...P(w / 2 - t, B + t));
+    f.lineTo(...P(-w / 2 + t, B + t)); f.lineTo(...P(-w / 2 + t, zc)); f.closePath(); return f; }
+  function formaPiena(w, B, zc, rb = .3) { const f = new THREE.Shape();
+    f.moveTo(...P(-w / 2, zc)); f.lineTo(...P(-w / 2, B + rb)); f.quadraticCurveTo(...P(-w / 2, B), ...P(-w / 2 + rb, B)); f.lineTo(...P(w / 2 - rb, B));
+    f.quadraticCurveTo(...P(w / 2, B), ...P(w / 2, B + rb)); f.lineTo(...P(w / 2, zc)); f.closePath(); return f; }
+  function estrudi(f, h, bev = .08) { const g = new THREE.ExtrudeGeometry(f, { depth: Math.max(.01, h - 2 * bev), bevelEnabled: true, bevelThickness: bev, bevelSize: bev * .7, bevelSegments: 4, curveSegments: 14 });
+    g.rotateX(-Math.PI / 2); g.translate(0, bev, 0); return g; }
+  // profili: testa (sopra) e mobiletto (sotto)
+  const TESTA = { w: W, B: -D / 2, F: D / 2, r: .6, b: .3 }; TESTA.zc = TESTA.F - TESTA.r;
+  const MOB = { w: W - .16, B: -D / 2 + .15, F: D / 2 - .32, r: .5, b: .14 }; MOB.zc = MOB.F - MOB.r;
+  const zFronte = (pr, x) => { const inn = pr.w / 2 - pr.r, ax = Math.abs(x);
+    return ax <= inn ? pr.F + pr.b * (1 - (x / inn) ** 2) : pr.F - pr.r + Math.sqrt(Math.max(0, pr.r * pr.r - (ax - inn) ** 2)); };
+  const corpoT = new THREE.Mesh(estrudi(formaU(TESTA.w, TESTA.B, TESTA.zc, SP), H_SU, .06), grigio); corpoT.position.y = Y_TAGLIO; corpoT.castShadow = corpoT.receiveShadow = true; mac.add(corpoT);
+  const corpoM = new THREE.Mesh(estrudi(formaU(MOB.w, MOB.B, MOB.zc, SP), H_GIU, .06), grigio); corpoM.position.y = Y0; corpoM.castShadow = corpoM.receiveShadow = true; mac.add(corpoM);
+  const fondoT = new THREE.Mesh(estrudi(formaPiena(TESTA.w - .1, TESTA.B + .05, TESTA.zc), .2, .04), interno); fondoT.position.y = Y_TAGLIO; mac.add(fondoT);
+  const base = new THREE.Mesh(estrudi(formaPiena(MOB.w - .1, MOB.B + .05, MOB.zc), .2, .04), interno); base.position.y = Y0; mac.add(base);
+  // il tetto della testa (fermo: si alza solo nella Solista), bordi arrotondati
   const coperchio = new THREE.Group(); coperchio.position.set(0, Y_TOP, -D / 2); mac.add(coperchio);
-  const tetto = new THREE.Mesh(rbox(W, SP * 1.4, D, .1), grigio); tetto.position.set(0, -SP * .7, D / 2); tetto.castShadow = true; coperchio.add(tetto);
-  const base = new THREE.Mesh(new THREE.BoxGeometry(W, SP, D), interno); base.position.set(0, Y0 + SP / 2, 0); mac.add(base);
-  const ripiano = new THREE.Mesh(new THREE.BoxGeometry(W - 2 * SP, SP * .6, D - SP), lamiera); ripiano.position.set(0, Y_TAGLIO - .9, 0); mac.add(ripiano);
-  for (const x of [-1.5, 1.5]) for (const z of [-2, 2]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, Y0, 12), mat(0x222222)); p.position.set(x, Y0 / 2, z); mac.add(p); }
-  // giunta scura tra la macchina e il mobiletto (sono due pezzi)
-  { const gj = new THREE.Mesh(new THREE.BoxGeometry(W + .08, .1, D + .08), mat(0x1c1e20)); gj.position.set(0, Y_TAGLIO - .02, 0); mac.add(gj); }
+  const tetto = new THREE.Mesh(estrudi(formaPiena(TESTA.w, TESTA.B, TESTA.zc), .4, .16), grigio); tetto.position.set(0, -.4, D / 2); tetto.castShadow = true; coperchio.add(tetto);
+  const ripiano = new THREE.Mesh(new THREE.BoxGeometry(MOB.w - 2 * SP, SP * .6, D - 1.2), lamiera); ripiano.position.set(0, Y_TAGLIO - .9, -.3); mac.add(ripiano);
+  for (const x of [-1.5, 1.5]) for (const z of [-1.9, 1.5]) { const p = new THREE.Mesh(new THREE.CylinderGeometry(.22, .26, Y0, 12), mat(0x222222)); p.position.set(x, Y0 / 2, z); mac.add(p); }
+  // giunta scura tra la testa e il mobiletto (sono due pezzi)
+  { const gj = new THREE.Mesh(estrudi(formaPiena(MOB.w + .04, MOB.B, MOB.F - .1), .1, .03), mat(0x1c1e20)); gj.position.y = Y_TAGLIO - .1; mac.add(gj); }
   // pareti interne più chiare (lamiera zincata come nelle foto)
   const pareteInt = new THREE.Mesh(new THREE.PlaneGeometry(W - 2 * SP, H_SU), mat(0x9ea5ab, { roughness: .6, metalness: .45 })); pareteInt.position.set(0, Y_TAGLIO + H_SU / 2, -D / 2 + SP + .01); mac.add(pareteInt);
 
@@ -194,7 +212,7 @@ export async function startColibri3D({ onClose } = {}) {
     const bic = new THREE.Mesh(new THREE.CylinderGeometry(.22, .16, .5, 16, 1, true), mat(0xf1ece2, { side: THREE.DoubleSide })); bic.position.y = .55;
     g.add(fondo, gr, bic); mac.add(g); tocca(g, 'Vano del bicchiere'); }
   // chiavetta (presa gialla in alto + chiave)
-  const presa = new THREE.Group(); presa.position.set(.35, Y_TOP - .45, D / 2 - .7);
+  const presa = new THREE.Group(); presa.position.set(.35, Y_TOP - .65, D / 2 - .95);
   presa.add(new THREE.Mesh(new THREE.BoxGeometry(.55, .3, .3), mat(0xf2c218)));
   const led = new THREE.Mesh(new THREE.SphereGeometry(.07, 12, 8), new THREE.MeshBasicMaterial({ color: 0xc0392b })); led.position.set(.38, 0, .1); presa.add(led);
   const chiave = new THREE.Group(); chiave.add(new THREE.Mesh(new THREE.BoxGeometry(.18, .45, .08), mat(0xf7d649)), at(new THREE.Mesh(new THREE.TorusGeometry(.13, .04, 8, 16), mat(0xe03030)), 0, -.35, 0));
@@ -203,7 +221,7 @@ export async function startColibri3D({ onClose } = {}) {
   const luceInt = new THREE.PointLight(0xfff3d6, 0, 9, 1.5); luceInt.position.set(0, Y_TOP - 1, 1.5); mac.add(luceInt);
 
   // ─── ALETTA: palette davanti, zucchero attaccato dietro; cardine a sinistra ───
-  const aletta = new THREE.Group(); aletta.position.set(-W / 2 + SP + .02, Y_TAGLIO + .35, D / 2 - .45); mac.add(aletta);
+  const aletta = new THREE.Group(); aletta.position.set(-W / 2 + SP + .02, Y_TAGLIO + .35, D / 2 - .9); mac.add(aletta);
   { const LW = 1.95, LH = H_SU - 1.1, g = new THREE.Group(); g.position.set(LW / 2, LH / 2, 0); aletta.add(g);
     const pann = new THREE.Mesh(rbox(LW, LH, .12, .1), mat(0xbcc0b9, { roughness: .5, metalness: .2 })); pann.castShadow = true; g.add(pann);
     const port = new THREE.Mesh(rbox(1.1, 2.1, .4, .06), vetro(0xeef0f2, .5)); port.position.set(-.15, LH / 2 - 1.4, .25); g.add(port);
@@ -222,8 +240,8 @@ export async function startColibri3D({ onClose } = {}) {
   }
 
   // ─── dentro, parte di sotto ───
-  { const g = new THREE.Group(); g.position.set(0, Y_TAGLIO - .55, .3); // cassetto con la griglia a cerchi
-    const vas = new THREE.Mesh(rbox(W - 2 * SP - .1, .5, D - 1.2, .12), mat(0x6b7177, { roughness: .5 })); g.add(vas);
+  { const g = new THREE.Group(); g.position.set(0, Y_TAGLIO - .55, -.2); // cassetto con la griglia a cerchi
+    const vas = new THREE.Mesh(rbox(W - 2 * SP - .3, .5, D - 1.9, .12), mat(0x6b7177, { roughness: .5 })); g.add(vas);
     for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.4 - i * .22, .04, 6, 40), lamiera); r.rotation.x = Math.PI / 2; r.position.y = .27; r.scale.y = .8; g.add(r); }
     mac.add(g); tocca(g, "Cassetto (cesto dell'acqua, forato)"); }
   { const g = new THREE.Group(); g.position.set(.75, Y0 + 2, 0); // secchio
@@ -236,29 +254,39 @@ export async function startColibri3D({ onClose } = {}) {
     const fondi = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.8), mat(0x2a1a10)); fondi.position.y = -.8;
     g.add(c, sacco, fondi); mac.add(g); tocca(g, 'Cestino dei fondi (sacco)'); }
 
-  // ─── sportelli (cardine a DESTRA) ───
+  // ─── sportelli (cardine a DESTRA): frontale bombato con la "pelle" disegnata ───
   const fronte = (vb, larg, alt) => svgTexture(frontaleSVG(vb), 1024, Math.round(1024 * alt / larg));
-  function sportello(h, y, vb, nome, azione) {
-    const piv = new THREE.Group(); piv.position.set(W / 2, y, D / 2); mac.add(piv);
-    const g = new THREE.Group(); g.position.set(-W / 2, h / 2, SP / 2); piv.add(g);
-    const lastra = new THREE.Mesh(rbox(W + .02, h - .04, SP, .16), grigio); lastra.castShadow = true; g.add(lastra);
-    const pelle = new THREE.Mesh(new THREE.PlaneGeometry(W * 1.0, h), new THREE.MeshStandardMaterial({ transparent: true, roughness: .45, metalness: .15 }));
-    pelle.position.z = SP / 2 + .012; g.add(pelle);
+  function sportello(pr, h, y, vb, nome, azione) {
+    const piv = new THREE.Group(); piv.position.set(pr.w / 2, y, pr.zc); mac.add(piv);
+    const g = new THREE.Group(); g.position.set(-pr.w / 2, 0, -pr.zc); piv.add(g); // dentro g le coordinate sono quelle vere
+    const lastra = new THREE.Mesh(estrudi(formaPorta(pr.w, pr.F, pr.r, pr.b, pr.zc), h, .16), grigio); lastra.castShadow = true; g.add(lastra);
+    const ws = pr.w - .2, geo = new THREE.PlaneGeometry(ws, h - .1, 40, 1), pos = geo.attributes.position;
+    for (let i = 0; i < pos.count; i++) pos.setZ(i, zFronte(pr, pos.getX(i)) + .14); // davanti allo smusso della lastra
+    geo.computeVertexNormals();
+    const pelle = new THREE.Mesh(geo, new THREE.MeshStandardMaterial({ transparent: true, roughness: .45, metalness: .15 })); pelle.position.y = h / 2; g.add(pelle);
     fronte(vb, 324, vb.split(' ')[3]).then((t) => { if (t) { pelle.material.map = t; pelle.material.needsUpdate = true; } });
-    const dietro = new THREE.Mesh(new THREE.PlaneGeometry(W - .3, h - .3), mat(0x4a4f55, { roughness: .7 })); dietro.position.z = -SP / 2 - .01; dietro.rotation.y = Math.PI; g.add(dietro);
+    const dietro = new THREE.Mesh(new THREE.PlaneGeometry(pr.w - .4, h - .3), mat(0x4a4f55, { roughness: .7 })); dietro.position.set(0, h / 2, pr.zc - .01); dietro.rotation.y = Math.PI; g.add(dietro);
     tocca(piv, nome, azione); return { piv, g };
   }
-  const su = sportello(H_SU, Y_TAGLIO, '30 50 324 568', 'Sportello di sopra', 'su');
-  const giu = sportello(H_GIU, Y0, '30 618 324 444', 'Sportello di sotto', 'giu');
+  const su = sportello(TESTA, H_SU, Y_TAGLIO, '30 50 324 568', 'Sportello di sopra', 'su');
+  const giu = sportello(MOB, H_GIU, Y0, '30 618 324 444', 'Sportello di sotto', 'giu');
+  // il vano del caffè che sporge, col cassettino quadrato sotto (foto di Kamy)
+  { const zv = zFronte(TESTA, -.4);
+    const vano = new THREE.Mesh(rbox(2.85, 1.1, .4, .14), new THREE.MeshPhysicalMaterial({ color: 0x1b232b, roughness: .1, metalness: .2, transparent: true, opacity: .85 }));
+    vano.position.set(-.4, .85, zv + .24); su.g.add(vano);
+    const cornice = new THREE.Mesh(rbox(3.05, 1.3, .3, .18), grigio); cornice.position.set(-.4, .85, zv + .1); su.g.add(cornice);
+    const cass = new THREE.Mesh(rbox(3.0, .26, .75, .1), mat(0x6b7177, { roughness: .45, metalness: .3 })); cass.position.set(-.4, .13, zv + .38); cass.castShadow = true; su.g.add(cass);
+    tocca(vano, 'Vano del bicchiere (sporge dal frontale)'); tocca(cass, 'Cassettino sotto il vano'); }
   // carosello dei bicchieri sul retro dello sportello di sopra (4 tubi grigi)
-  { const car = new THREE.Group(); car.position.set(-.35, .2, -SP / 2 - .55); su.g.add(car);
+  { const car = new THREE.Group(); car.position.set(-.35, H_SU / 2 + .2, TESTA.zc - .55); su.g.add(car);
     [[-.42, .3], [.42, .3], [-.42, -.5], [.42, -.5]].forEach(([x, z], i) => {
       const t = new THREE.Mesh(new THREE.CylinderGeometry(.38, .38, 4.2, 22), mat(i < 2 ? 0xaeb2ab : 0xc3c6c0, { roughness: .5 })); t.position.set(x, 0, z); t.castShadow = true;
       const cop = new THREE.Mesh(new THREE.CylinderGeometry(.32, .32, .05, 22), mat(0xf4f1ea)); cop.position.set(x, 2.12, z); car.add(t, cop); });
     const base = new THREE.Mesh(new THREE.BoxGeometry(1.9, .5, 1.6), mat(0xb9bcb5)); base.position.set(0, -2.3, -.1); car.add(base);
     tocca(car, 'Carosello dei bicchieri (attaccato allo sportello)');
-    const scheda = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), mat(0x1f6e46)); scheda.position.set(1, 2.4, -SP / 2 - .02); scheda.rotation.y = Math.PI; su.g.add(scheda);
+    const scheda = new THREE.Mesh(new THREE.PlaneGeometry(1.6, 1), mat(0x1f6e46)); scheda.position.set(1, H_SU - .6, TESTA.zc - .03); scheda.rotation.y = Math.PI; su.g.add(scheda);
   }
+
 
   // ─── comandi, camera che gira ───
   const ap = { su: false, giu: false, aletta: false, cupola: false, coperchio: false }; let corrente = false, tFum = 0;
