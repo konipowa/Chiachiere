@@ -84,7 +84,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   if (!comandi) bar.style.display = 'none';
 
   // ─── scena ───
-  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true });
+  const renderer = new THREE.WebGLRenderer({ antialias: true, preserveDrawingBuffer: true, stencil: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 1.05; renderer.outputColorSpace = THREE.SRGBColorSpace;
   box.prepend(renderer.domElement);
@@ -100,7 +100,8 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
 
   const mac = new THREE.Group(); scena.add(mac);
   const pezzi = []; // oggetti toccabili
-  const tocca = (o, nome, azione) => { o.traverse((m) => { m.userData.pezzo = nome; if (azione) m.userData.azione = azione; }); pezzi.push(o); return o; };
+  const perNome = {}; // nome del pezzo → oggetto (per i segnaposti del gioco)
+  const tocca = (o, nome, azione) => { o.traverse((m) => { m.userData.pezzo = nome; if (azione) m.userData.azione = azione; }); pezzi.push(o); perNome[nome] ||= o; return o; };
   const grigio = mat(0x5a5f64, { roughness: .45, metalness: .25 }), grigioCh = mat(0xb9bec2, { roughness: .35, metalness: .4 });
   const interno = mat(0x2e3236, { roughness: .8 }), lamiera = mat(0x8f969c, { roughness: .4, metalness: .6 });
 
@@ -147,7 +148,7 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   // Kamy (19 dic): non è tonda, è un ARCO piatto: davanti si vede un mezzo cerchio, ma ha poca profondità (mezzo cilindro).
   // Metà sinistra trasparente coi grani (ferma); metà destra grigia che scivola sopra il vetro: sotto la bocca del caffè + aletta laterale.
   // Le POLVERI: si alza tutta la piastra di sopra e scorre a sinistra; sotto le vaschette (tè, latte, cioccolato) col tappo in due pezzi.
-  let cupolaMeta = null, boccaRef = null, chicchiRef = null;
+  let cupolaMeta = null, boccaRef = null, chicchiRef = null, grBocca = null;
   {
     const R = 1.6, L = 1.9, g = new THREE.Group(); g.position.set(-.45, 0, -.55);
     const quarto = (t0, m) => { const q = new THREE.Mesh(new THREE.CylinderGeometry(R, R, L, 28, 1, false, t0, Math.PI / 2), m); q.rotation.x = Math.PI / 2; return q; };
@@ -159,15 +160,19 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     // chicchi dentro la metà trasparente
     const chicchi = new THREE.InstancedMesh(new THREE.SphereGeometry(.1, 6, 4), mat(0x8a5230, { roughness: .45 }), 260);
     const m4 = new THREE.Matrix4(), qq = new THREE.Quaternion(), sc = new THREE.Vector3(1, .7, .75); let n = 0;
-    while (n < 260) { const x = -.08 - Math.random() * (R - .3), z = (Math.random() - .5) * (L - .3), y = .06 + Math.random() * .62 * (1 - (x + R / 2) ** 2 / (R * R)); // mucchio basso e fitto
-      if (x * x + y * y > (R - .2) ** 2) continue; qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
+    const pos = [];
+    while (pos.length < 260) { const x = -.08 - Math.random() * (R - .3), z = (Math.random() - .5) * (L - .3), y = .06 + Math.random() * .62 * (1 - (x + R / 2) ** 2 / (R * R)); // mucchio basso e fitto
+      if (x * x + y * y > (R - .2) ** 2) continue; pos.push([x, y, z]); }
+    pos.sort((a, b) => a[1] - b[1]); // dal basso: quando il caffè cala spariscono quelli in cima
+    for (const [x, y, z] of pos) { qq.setFromEuler(new THREE.Euler(Math.random() * 3, Math.random() * 3, 0)); m4.compose(new THREE.Vector3(x, y, z), qq, sc); chicchi.setMatrixAt(n++, m4); }
     const anello = new THREE.Mesh(new THREE.CylinderGeometry(.55, .6, .22, 24), mat(0x9aa0a5, { metalness: .4 })); anello.position.y = .06; // piedino tondo come nella foto
     // cupola aperta: la metà grigia copre il vetro; sul taglio (la faccia dritta) c'è l'apertura da cui si vede e si butta il caffè
     const bocca = new THREE.Group(); bocca.position.set(.05, 0, 0);
     const cornB = new THREE.Mesh(new THREE.BoxGeometry(.05, R * .62, L * .62), mat(0x4a4f54)); cornB.position.y = R * .42; bocca.add(cornB);
     const buioB = new THREE.Mesh(new THREE.BoxGeometry(.06, R * .52, L * .52), mat(0x1c120c, { roughness: 1 })); buioB.position.y = R * .42; bocca.add(buioB);
     const gb = new THREE.InstancedMesh(new THREE.SphereGeometry(.085, 6, 4), mat(0x6e4127), 70); { const m = new THREE.Matrix4();
-      for (let i = 0; i < 70; i++) { m.makeTranslation(.04, R * .2 + Math.random() * R * .34, (Math.random() - .5) * L * .46); gb.setMatrixAt(i, m); } } bocca.add(gb);
+      const ys = Array.from({ length: 70 }, () => R * .2 + Math.random() * R * .34).sort((a, b) => a - b);
+      for (let i = 0; i < 70; i++) { m.makeTranslation(.04, ys[i], (Math.random() - .5) * L * .46); gb.setMatrixAt(i, m); } } bocca.add(gb); grBocca = gb;
     tocca(bocca, 'Apertura per il caffè in grani'); boccaRef = bocca; chicchiRef = chicchi;
     const meta = new THREE.Group(); meta.position.set(0, .02, 0); meta.add(met, taglio);
     // (tolto il piedino tondo: da aperta sembrava un semicerchio che non c'entrava)
@@ -190,11 +195,12 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     g.add(corpo, braccio, perno); corpo.castShadow = true; mac.add(g); tocca(g, 'Gruppo caffè'); }
   // contenitori delle polveri
   const contenitori = {};
-  const tappi = {}; // Kamy: sotto la piastra DUE coperchi: uno piccolo (sotto c'è un bussolotto solo: il tè) e uno grande (sotto due bussolotti separati: latte e cioccolato)
+  const pozzi = {}; const tappi = {}; // Kamy: sotto la piastra DUE coperchi: uno piccolo (sotto c'è un bussolotto solo: il tè) e uno grande (sotto due bussolotti separati: latte e cioccolato)
   [['te', 'TÈ LIMONE', 0xe0b04a, .7], ['latte', 'LATTE', 0xf1e8d6, .62], ['cioc', 'CIOCCOLATO', 0x5b3a27, .45]].forEach(([id, nome, col, liv], i) => {
     const g = new THREE.Group(); g.position.set(-.05 + i * .68, Y_TOP - 1.5, zInt - .3);
     const h = 2.0, cont = new THREE.Mesh(rbox(.6, h, 1.7, .08), vetro(0xf0f2f2, .42));
-    const pol = new THREE.Mesh(new THREE.BoxGeometry(.5, h * liv, 1.55), mat(col, { roughness: .95 })); pol.position.y = -h / 2 + h * liv / 2 + .05;
+    const pol = new THREE.Mesh(new THREE.BoxGeometry(.5, h - .1, 1.55), mat(col, { roughness: .95 })); pol.userData.base = -h / 2 + .05; pol.userData.h = h - .1;
+    pol.scale.y = liv; pol.position.y = pol.userData.base + pol.userData.h * liv / 2;
     const et = new THREE.Mesh(new THREE.PlaneGeometry(.5, .19), new THREE.MeshBasicMaterial({ map: etichetta(nome) })); et.position.set(0, h / 2 - .35, .87);
     const becco = new THREE.Mesh(new THREE.CylinderGeometry(.12, .07, .45, 12), mat(0xe8e4da)); becco.position.set(0, -h / 2 - .2, .4);
     g.add(pol, cont, et, becco); mac.add(g); contenitori[id] = pol; tocca(g, `Bussolotto ${nome.toLowerCase()}`);
@@ -203,9 +209,21 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   // Subito a destra della cupola il coperchio PICCOLO (sotto: un bussolotto, il tè), poi il coperchio GRANDE (sotto: latte e cioccolato).
   // Tutti e due si aprono verso SINISTRA. Il grande si aggancia sul beccuccio del caffè, e quando è aperto il piccolo è chiuso per forza.
   { const yT = Y_TOP + .07, zc = -.55, tm = mat(0x4f565c, { roughness: .45, metalness: .25 }); // più scuri della cupola, così aperti si vedono
-    const pozzo = (x, larg, col) => { const c = new THREE.Mesh(new THREE.BoxGeometry(larg + .08, .04, 1.62), mat(0x15171a)); c.position.set(x, Y_TOP + .02, zc);
-      const pv = new THREE.Mesh(new THREE.BoxGeometry(larg, .03, 1.5), mat(col, { roughness: .95 })); pv.position.set(x, Y_TOP + .035, zc); mac.add(c, pv); };
-    pozzo(-.05, .44, 0xe0b04a); pozzo(.5, .42, 0xf1e8d6); pozzo(.98, .42, 0x5b3a27); // tè · latte · cioccolato
+    // Kamy: guardando da sopra la polvere deve SCENDERE come nel bussolotto. La bocca del pozzo è una "finestra" (stencil):
+    // dentro si vedono le pareti buie e la polvere più in basso, solo attraverso la bocca.
+    const PROF = 1.6;
+    const pozzo = (x, larg, col, id) => {
+      const bocca = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.5), new THREE.MeshBasicMaterial({ color: 0x0d0e10, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.AlwaysStencilFunc, stencilZPass: THREE.ReplaceStencilOp }));
+      bocca.rotation.x = -Math.PI / 2; bocca.position.set(x, Y_TOP + .03, zc); bocca.renderOrder = 1;
+      const bordo = new THREE.Mesh(new THREE.BoxGeometry(larg + .1, .035, 1.6), mat(0x15171a)); bordo.position.set(x, Y_TOP + .012, zc);
+      const dentroM = (c) => new THREE.MeshStandardMaterial({ color: c, roughness: .95, side: THREE.DoubleSide, depthTest: false, stencilWrite: true, stencilRef: 1, stencilFunc: THREE.EqualStencilFunc });
+      const pareti = new THREE.Group(); const pm = dentroM(0x2a2d31);
+      for (const [w, d, px, pz, ry] of [[larg, PROF, 0, -.75, 0], [larg, PROF, 0, .75, 0], [1.5, PROF, -larg / 2, 0, Math.PI / 2], [1.5, PROF, larg / 2, 0, Math.PI / 2]]) {
+        const q = new THREE.Mesh(new THREE.PlaneGeometry(w, d), pm); q.position.set(px, -d / 2, pz); q.rotation.y = ry; q.renderOrder = 2; pareti.add(q); }
+      pareti.position.set(x, Y_TOP + .03, zc);
+      const pv = new THREE.Mesh(new THREE.PlaneGeometry(larg, 1.5), dentroM(col)); pv.rotation.x = -Math.PI / 2; pv.renderOrder = 3; pv.position.set(x, Y_TOP + .03, zc);
+      mac.add(bordo, bocca, pareti, pv); pozzi[id] = pv; tocca(bocca, 'Pozzo ' + id); };
+    pozzo(-.05, .44, 0xe0b04a, 'te'); pozzo(.5, .42, 0xf1e8d6, 'latte'); pozzo(.98, .42, 0x5b3a27, 'cioc'); // tè · latte · cioccolato
     const fai = (xCard, larg, verso, apertura, nome, id) => { const piv = new THREE.Group(); piv.position.set(xCard, yT, zc);
       const lastra = new THREE.Mesh(rbox(larg, .08, 1.7, .04), tm); lastra.position.x = -verso * larg / 2; lastra.castShadow = true;
       const gancio = new THREE.Mesh(rbox(.1, .16, .4, .03), mat(0x33373b)); gancio.position.set(-verso * .06, .1, 0);       // incastro vicino al cardine
@@ -253,18 +271,19 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
   const luceInt = new THREE.PointLight(0xfff3d6, 0, 9, 1.5); luceInt.position.set(0, Y_TOP - 1, 1.5); mac.add(luceInt);
 
   // ─── ALETTA: palette davanti, zucchero attaccato dietro; cardine a sinistra ───
+  let zuccheroRef = null, paletteRef = null;
   const aletta = new THREE.Group(); aletta.position.set(-W / 2 + SP + .02, Y_TAGLIO + .35, D / 2 - .9); mac.add(aletta);
   { const LW = 1.95, LH = H_SU - 1.1, g = new THREE.Group(); g.position.set(LW / 2, LH / 2, 0); aletta.add(g);
     const pann = new THREE.Mesh(rbox(LW, LH, .12, .1), mat(0xbcc0b9, { roughness: .5, metalness: .2 })); pann.castShadow = true; g.add(pann);
     const port = new THREE.Mesh(rbox(1.1, 2.1, .4, .06), vetro(0xeef0f2, .5)); port.position.set(-.15, LH / 2 - 1.4, .25); g.add(port);
     const pal = new THREE.InstancedMesh(new THREE.BoxGeometry(.9, .045, .26), mat(0xfbf6ea, { roughness: .8 }), 34);
-    const m4 = new THREE.Matrix4(); for (let i = 0; i < 34; i++) { m4.makeTranslation(-.15, LH / 2 - .5 - i * .055, .25); pal.setMatrixAt(i, m4); } g.add(pal);
+    const m4 = new THREE.Matrix4(); for (let i = 0; i < 34; i++) { m4.makeTranslation(-.15, LH / 2 - .5 - (33 - i) * .055, .25); pal.setMatrixAt(i, m4); } g.add(pal); paletteRef = pal; // dal basso
     const et = new THREE.Mesh(new THREE.PlaneGeometry(.8, .22), new THREE.MeshBasicMaterial({ map: etichetta('PALETTE') })); et.position.set(-.15, LH / 2 - 2.75, .07); g.add(et);
     const sciv = new THREE.Mesh(new THREE.CylinderGeometry(.3, .12, .6, 4), lamiera); sciv.rotation.y = Math.PI / 4; sciv.position.set(-.15, LH / 2 - 3.3, .15); g.add(sciv);
     const man = new THREE.Mesh(new THREE.CapsuleGeometry(.07, .7, 4, 8), mat(0x5f666c)); man.position.set(LW / 2 - .18, 0, .12); g.add(man);
     // zucchero dietro
     const zg = new THREE.Group(); zg.position.set(-.05, .2, -.75); g.add(zg);
-    const zc = new THREE.Mesh(rbox(1.3, 2.4, 1.3, .1), vetro(0xf2f4f5, .45)); const zz = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.6, 1.15), mat(0xfbfaf6, { roughness: .95 })); zz.position.y = -.35;
+    const zc = new THREE.Mesh(rbox(1.3, 2.4, 1.3, .1), vetro(0xf2f4f5, .45)); const zz = new THREE.Mesh(new THREE.BoxGeometry(1.15, 1.6, 1.15), mat(0xfbfaf6, { roughness: .95 })); zz.position.y = -.35; zuccheroRef = zz;
     const zet = new THREE.Mesh(new THREE.PlaneGeometry(.9, .26), new THREE.MeshBasicMaterial({ map: etichetta('ZUCCHERO') })); zet.position.set(0, .85, -.67); zet.rotation.y = Math.PI;
     const zet2 = zet.clone(); zet2.position.set(-.67, .85, 0); zet2.rotation.y = -Math.PI / 2;
     zg.add(zz, zc, zet, zet2); tocca(zg, "Zucchero (attaccato dietro l'aletta)");
@@ -276,14 +295,15 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     const vas = new THREE.Mesh(rbox(W - 2 * SP - .3, .5, D - 1.9, .12), mat(0x6b7177, { roughness: .5 })); g.add(vas);
     for (let i = 0; i < 6; i++) { const r = new THREE.Mesh(new THREE.TorusGeometry(1.4 - i * .22, .04, 6, 40), lamiera); r.rotation.x = Math.PI / 2; r.position.y = .27; r.scale.y = .8; g.add(r); }
     mac.add(g); tocca(g, "Cassetto (cesto dell'acqua, forato)"); }
+  let secchioRef = null, fondiRef = null;
   { const g = new THREE.Group(); g.position.set(.75, Y0 + 2, 0); // secchio
     const s = new THREE.Mesh(new THREE.CylinderGeometry(.95, .8, 3.2, 24, 1, true), vetro(0xd7dde2, .55)); const fondo = new THREE.Mesh(new THREE.CircleGeometry(.8, 24), mat(0xaab3ba)); fondo.rotation.x = -Math.PI / 2; fondo.position.y = -1.6;
-    const liq = new THREE.Mesh(new THREE.CylinderGeometry(.86, .8, 1.1, 24), mat(0x5a3d28, { roughness: .2 })); liq.position.y = -1.05;
+    const liq = new THREE.Mesh(new THREE.CylinderGeometry(.86, .8, 1.1, 24), mat(0x5a3d28, { roughness: .2 })); liq.position.y = -1.05; secchioRef = liq;
     const manico = new THREE.Mesh(new THREE.TorusGeometry(.9, .04, 6, 24, Math.PI), mat(0x5f666c)); manico.position.y = 1.6;
     g.add(fondo, liq, s, manico); mac.add(g); tocca(g, 'Secchio (va svuotato in bagno)'); }
   { const g = new THREE.Group(); g.position.set(-1.05, Y0 + 2, 0); // cestino dei fondi col sacco
     const c = new THREE.Mesh(rbox(1.3, 3.2, 2, .1), mat(0x44494e)); const sacco = new THREE.Mesh(new THREE.BoxGeometry(1.36, .35, 2.06), mat(0x111214, { roughness: .9 })); sacco.position.y = 1.5;
-    const fondi = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.8), mat(0x2a1a10)); fondi.position.y = -.8;
+    const fondi = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.8), mat(0x2a1a10)); fondi.position.y = -.8; fondiRef = fondi;
     g.add(c, sacco, fondi); mac.add(g); tocca(g, 'Cestino dei fondi (sacco)'); }
 
   // ─── sportelli (cardine a DESTRA): frontale bombato con la "pelle" disegnata ───
@@ -393,12 +413,29 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
   }
   requestAnimationFrame(disegna);
+  // livelli 0..1 di quello che c'è dentro: polveri, grani, zucchero, palette, secchio, fondi
+  function livelli(L = {}) {
+    const f = (v) => Math.max(0, Math.min(1, v ?? 0));
+    for (const id of ['te', 'latte', 'cioc']) if (id in L) { const pol = contenitori[id], v = f(L[id]);
+      pol.visible = v > .01; pol.scale.y = Math.max(.01, v); pol.position.y = pol.userData.base + pol.userData.h * v / 2;
+      const pv = pozzi[id]; if (pv) pv.position.y = Y_TOP + .03 - .04 - (1 - v) * 1.5; }
+    if ('grani' in L) { const v = f(L.grani); if (chicchiRef) chicchiRef.count = Math.round(260 * v); if (grBocca) grBocca.count = Math.round(70 * v); }
+    if ('zucchero' in L && zuccheroRef) { const v = f(L.zucchero); zuccheroRef.visible = v > .01; zuccheroRef.scale.y = Math.max(.01, v); zuccheroRef.position.y = -1.15 + .8 * v; }
+    if ('palette' in L && paletteRef) paletteRef.count = Math.round(34 * f(L.palette));
+    if ('secchio' in L && secchioRef) { const v = f(L.secchio); secchioRef.visible = v > .02; secchioRef.scale.y = Math.max(.01, v * 2.4); secchioRef.position.y = -1.6 + 1.1 * v * 2.4 / 2; }
+    if ('fondi' in L && fondiRef) { const v = f(L.fondi); fondiRef.visible = v > .02; fondiRef.scale.y = Math.max(.01, v * 2); fondiRef.position.y = -1.45 + 1.3 * v; }
+  }
+  // dov'è un pezzo sullo schermo (in pixel, dentro il riquadro del 3D): per i segnaposti del gioco
+  const _b = new THREE.Box3(), _v = new THREE.Vector3();
+  function dove(nome) { const o = perNome[nome]; if (!o) return null;
+    _b.setFromObject(o); _b.getCenter(_v); _v.project(cam);
+    return { x: (_v.x + 1) / 2 * box.clientWidth, y: (1 - _v.y) / 2 * box.clientHeight, ok: _v.z < 1 && Math.abs(_v.x) < 1.05 && Math.abs(_v.y) < 1.05 }; }
   function distruggi() { vivo = false; renderer.dispose(); root.remove(); if (!dentro) document.body.style.overflow = ''; }
   root.querySelector('.c3-x').onclick = () => { distruggi(); onClose?.(); };
   aggiorna();
   if (iniziale) { imposta(iniziale); for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola']) ang[q] = ap[q] ? 1 : 0; }
   return {
-    stato, distruggi, imposta, cambia, tappo, togliChiavetta, dici,
+    stato, distruggi, imposta, cambia, tappo, togliChiavetta, dici, livelli, dove,
     root, apri: (q = 'su') => { if (q.startsWith('tappo:')) { tappi[q.slice(6)].aperto = true; aggiorna(); return; } if (!ap[q]) cambia(q); }, chiavetta: chiavettaOn, chiudi: () => { ap.su = ap.giu = ap.aletta = false; corrente = false; aggiorna(); },
     gira: (gradi, alto) => { yawT = gradi * Math.PI / 180; if (alto != null) pitchT = alto; }, istantaneo: () => { for (const t of Object.values(tappi)) t.a = t.aperto ? 1 : 0; for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) ang[q] = ap[q] ? 1 : 0; yaw = yawT; pitch = pitchT; },
   };

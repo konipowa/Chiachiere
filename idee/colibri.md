@@ -357,3 +357,9 @@ Prova: prova-colibri.html?modo=giro2 (`&nuova` = partita nuova; salva a parte in
 - Obiettivi e onFineGiornata uguali a prima (stessa chiave di salvataggio 'colibri_giro_v1' di default: le partite vecchie continuano).
 PER PUBBLICARE (chat di Chiacchiere): in js/app.js openColibri() importare './colibri-giro2.js?v=1' al posto di './colibri-giro.js?v=…'
 (stessa funzione startColibriGiro e stesso OBIETTIVI), poi alzare le versioni come sempre. js/colibri-giro.js resta lì (da spegnere dopo, segnarlo in da_pulire se serve).
+- (19 dic, sera, Kamy: «i comandi dal cliente sono poco pratici») → SEGNAPOSTI: sulla macchina compaiono bottoni tondi dove puoi agire con
+  l'attrezzo in mano (🔑 sugli sportelli, ✋ cupola/coperchi/aletta, ☕🥛🍫🍋🍬 tieni premuto per versare, 🥤🥄 +1, 💶 incasso, 🪣 secchio,
+  🖌️ mixer/cassetto, 🗑️ sacco). Non serve più mirare ai pezzi piccoli.
+- (Kamy: «se apro da sopra non può sembrare sempre pieno») → nel 3D la roba DENTRO segue i livelli veri: i pozzi sul tetto sono buchi veri
+  e la polvere si abbassa come nel bussolotto; i grani nella cupola calano; zucchero, palette, secchio e fondi cambiano anche loro.
+  (colibri3d.js: livelli({...}) e dove(nomePezzo)).
