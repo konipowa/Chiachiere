@@ -275,6 +275,8 @@ Kamy: "meglio vero 3D, il finto 3D per la macchina è brutto". Fatto js/colibri3
   la metà grigia copre il vetro; sul taglio della cupola c'è l'apertura da cui si vede/si butta il CAFFÈ; sul tetto, dove stava
   la metà grigia, ci sono i due coperchi: il PICCOLO subito a destra della cupola (si apre a sinistra, incastro a gancio contro la cupola;
   sotto un bussolotto: tè) e il GRANDE più a destra (si apre a destra col gancio sul lato; sotto due bussolotti: latte, cioccolato).
+- Kamy (19 dic, 17:59): i due coperchi si aprono TUTTI E DUE verso sinistra. Il grande si aggancia sul beccuccio del caffè e,
+  quando è aperto, il piccolo deve essere chiuso per forza. Tolto il piedino tondo sotto la cupola ("semicerchio che non c'entra").
 - Kamy: la cupola non è tonda, è un ARCO piatto (mezzo cerchio davanti, poca profondità) → fatta a mezzo cilindro. Kamy cerca una foto migliore.
 - La versione 2D (js/colibri.js) resta solo come miniatura e come pelle del frontale.
 

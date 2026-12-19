@@ -14,7 +14,7 @@ if (p.get('modo') === '3d') {
   const { startColibri3D } = await import('./js/colibri3d.js?v=1');
   const g = await startColibri3D({ onClose: () => location.reload() });
   for (const q of ['su', 'giu', 'aletta', 'cupola', 'piastra']) if (p.has(q)) g.apri(q);
-  if (p.has('tappi')) for (const t of ['piccolo', 'grande']) g.apri('tappo:' + t);
+  if (p.has('tappo')) g.apri('tappo:' + p.get('tappo'));
   if (p.has('on')) g.chiavetta();
   if (p.has('giro')) g.gira(+p.get('giro'), p.has('alto') ? +p.get('alto') : null);
   if (p.has('subito')) g.istantaneo();

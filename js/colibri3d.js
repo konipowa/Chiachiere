@@ -165,7 +165,8 @@ export async function startColibri3D({ onClose } = {}) {
       for (let i = 0; i < 70; i++) { m.makeTranslation(.04, R * .2 + Math.random() * R * .34, (Math.random() - .5) * L * .46); gb.setMatrixAt(i, m); } } bocca.add(gb);
     tocca(bocca, 'Apertura per il caffè in grani'); boccaRef = bocca; chicchiRef = chicchi;
     const meta = new THREE.Group(); meta.position.set(0, .02, 0); meta.add(met, taglio);
-    g.add(pavC, chicchi, trasp, bocca, meta, anello); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
+    // (tolto il piedino tondo: da aperta sembrava un semicerchio che non c'entrava)
+    g.add(pavC, chicchi, trasp, bocca, meta); coperchio.add(g); g.position.z += D / 2; cupolaMeta = meta;
     tocca(meta, 'Cupola: la metà grigia si sposta', 'cupola'); tocca(trasp, 'Cupola dei grani (parte trasparente)');
   }
 
@@ -195,7 +196,7 @@ export async function startColibri3D({ onClose } = {}) {
   });
   // Disegno di Kamy (19 dic, 17:53): i coperchi stanno SUL TETTO, dove prima c'era la metà grigia della cupola.
   // Subito a destra della cupola il coperchio PICCOLO (sotto: un bussolotto, il tè), poi il coperchio GRANDE (sotto: latte e cioccolato).
-  // Aperti si incastrano col gancio: il piccolo contro la cupola, il grande sul lato destro.
+  // Tutti e due si aprono verso SINISTRA. Il grande si aggancia sul beccuccio del caffè, e quando è aperto il piccolo è chiuso per forza.
   { const yT = Y_TOP + .07, zc = -.55, tm = mat(0x7d848a, { roughness: .45, metalness: .25 });
     const pozzo = (x, larg, col) => { const c = new THREE.Mesh(new THREE.BoxGeometry(larg + .08, .04, 1.62), mat(0x15171a)); c.position.set(x, Y_TOP + .02, zc);
       const pv = new THREE.Mesh(new THREE.BoxGeometry(larg, .03, 1.5), mat(col, { roughness: .95 })); pv.position.set(x, Y_TOP + .035, zc); mac.add(c, pv); };
@@ -206,7 +207,7 @@ export async function startColibri3D({ onClose } = {}) {
       const presa = new THREE.Mesh(rbox(.12, .08, .45, .03), mat(0xd9dde0)); presa.position.set(-verso * (larg - .1), .07, 0);
       piv.add(lastra, gancio, presa); mac.add(piv); tappi[id] = { piv, verso, apertura, aperto: false, a: 0 }; tocca(piv, nome, 'tappo:' + id); };
     fai(-.42, .54, -1, 1.45, 'Coperchio piccolo (tè)', 'piccolo');               // si apre a sinistra e si appoggia alla cupola
-    fai(1.2, 1.04, 1, 2.2, 'Coperchio grande (latte e cioccolato)', 'grande'); // si apre a destra e si aggancia sul lato
+    fai(.16, 1.04, -1, 2.18, 'Coperchio grande (latte e cioccolato)', 'grande'); // Kamy: anche lui si apre verso SINISTRA, passa sopra il piccolo e si aggancia sul beccuccio del caffè
   }
   // mixer nero col cappuccio (latte e cioccolato) e mixer del tè
   const mixer = (x, col, nome, r = .34) => { const g = new THREE.Group(); g.position.set(x, Y_TAGLIO + 2.3, zInt + .25);
@@ -334,7 +335,8 @@ export async function startColibri3D({ onClose } = {}) {
     sub.textContent = !ap.su && !ap.giu ? 'Trascina per girare · tocca gli sportelli' : corrente ? 'Corrente accesa · tocca i pezzi' : ap.su ? 'Senza chiavetta niente corrente' : 'Aperto sotto: cassetto, secchio, fondi';
   }
   function cambia(q) { if (['aletta', 'cupola', 'piastra'].includes(q) && !ap.su) return dici('Prima apri lo sportello di sopra'); ap[q] = !ap[q]; if (q === 'su' && !ap.su) { ap.aletta = ap.cupola = ap.piastra = false; corrente = false; } if (!ap.cupola) for (const t of Object.values(tappi)) t.aperto = false; vibra(20); aggiorna(); }
-  function tappo(id) { if (!ap.cupola) return dici('Prima apri la cupola'); tappi[id].aperto = !tappi[id].aperto; vibra(12); aggiorna(); }
+  function tappo(id) { if (!ap.cupola) return dici('Prima apri la cupola'); tappi[id].aperto = !tappi[id].aperto; if (tappi[id].aperto) tappi[id === 'grande' ? 'piccolo' : 'grande'].aperto = false; // col grande aperto il piccolo è chiuso per forza
+    vibra(12); aggiorna(); }
   function chiavettaOn() { if (!ap.su || corrente) return; corrente = true; vibra([15, 40, 15]); aggiorna(); dici('🔌 Chiavetta inserita: corrente accesa'); }
 
   // trascinare = girare intorno alla macchina; tocco = pezzo
