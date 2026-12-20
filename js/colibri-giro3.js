@@ -188,7 +188,8 @@ function passaGiorno(s) {
     const c = C[id], m = s.macchine[id]; if (!c || !m) continue;
     const f = caz(.8, 1.25); let finito = false;
     // Kamy: un guasto BLOCCA la macchina: niente vendite, le polveri non scendono, e più giorni lo lasci più il cliente si arrabbia
-    if (m.guasto) { m.giorniGuasto = (m.giorniGuasto || 0) + 1; m.stelle = Math.max(1, m.stelle - .5 * Math.min(3, m.giorniGuasto)); m.cassetto += 1; m.incasso -= 1; m.noto.giorniFa += 1; continue; }
+    if (m.guasto) { m.giorniGuasto = (m.giorniGuasto || 0) + 1; m.stelle = Math.max(1, m.stelle - .5 * Math.min(3, m.giorniGuasto)); // ferma: non fa fondi né sporco (Kamy)
+       m.incasso -= 1; m.noto.giorniFa += 1; continue; }
     m.giorniGuasto = 0;
     for (const p of PRODOTTI) { m.liv[p.id] = Math.max(0, m.liv[p.id] - c.c[p.id] * f); if (m.liv[p.id] <= 0.01) finito = true; }
     const sp = m.sp || {}, sporco = (sp.polvere ? .85 : 1) * ((sp.secchio || 0) >= 4 ? .8 : 1) * ((sp.vaschetta || 0) >= 4 ? .85 : 1);
@@ -243,6 +244,8 @@ function mappaSVG() {
 const CSS = `
 .cg{position:fixed;inset:0;z-index:60;display:flex;flex-direction:column;background:#f6f0e4;font-family:system-ui,sans-serif;color:#2c3e36;user-select:none;-webkit-user-select:none;overflow:hidden}
 .cg-hud{display:flex;align-items:center;gap:8px;padding:max(10px,env(safe-area-inset-top)) 10px 10px;background:#1f3b33;color:#fff;box-shadow:0 2px 10px rgba(0,0,0,.18);z-index:6;position:relative}
+.cg-hud-mini{padding:max(6px,env(safe-area-inset-top)) 8px 6px;background:rgba(31,59,51,.92);box-shadow:none}
+.cg-hud-mini b{font-size:14px!important}.cg-hud-mini .cg-x{width:32px;height:32px}.cg-hud-mini .cg-pill{padding:4px 8px;font-size:12.5px}
 .cg-hud b{display:block;font-size:15px;line-height:1.2;font-weight:800}.cg-hud small{opacity:.75;font-size:11.5px}
 .cg-hud .cg-sp{flex:1}
 .cg-pill{background:rgba(255,255,255,.12);border-radius:10px;padding:6px 9px;font-weight:700;font-size:13px;white-space:nowrap;border:1px solid rgba(255,255,255,.14);color:#fff;font-variant-numeric:tabular-nums}
@@ -308,7 +311,7 @@ const CSS = `
 /* ── magazzino: scena ── */
 .mg{flex:1;display:flex;flex-direction:column;min-height:0;position:relative;overflow:auto;padding-bottom:86px;
   background:linear-gradient(#cdbb9a 0,#d8c7a6 38%,#a89577 38.2%,#b9a688 100%)}
-.mg-agenda{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:rgba(40,35,25,.25);flex:0 0 auto}
+.mg-agenda{display:flex;gap:6px;overflow-x:auto;padding:6px 10px;flex:0 0 auto}
 .mg-scaff{margin:10px 10px 0;padding:10px 8px 0;border-radius:10px;background:linear-gradient(#7b5a3a,#6a4c30);box-shadow:inset 0 0 0 4px #5b3f27,0 8px 18px rgba(0,0,0,.25)}
 .mg-ripiano{display:flex;gap:8px;justify-content:center;padding:0 4px 8px;border-bottom:9px solid #c9a46e;margin-bottom:10px;border-radius:0 0 3px 3px}
 .mg-ripiano:last-child{margin-bottom:0}
@@ -600,9 +603,9 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   const musica = creaMusica();
 
   function chiudi() { clearInterval(tutTimer); tutChiudi(); musica.chiudi(); clearInterval(timer); clearInterval(versa); c3?.distruggi(); salva(); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  function hud(titolo, sotto, extra = '') {
-    return `<div class="cg-hud"><button class="cg-x" data-a="esci" aria-label="Chiudi">✕</button>
-      <div><b>${titolo}</b><small>${sotto}</small></div><div class="cg-sp"></div>${extra}<button class="cg-pill" data-a="muto" aria-label="Musica">${musica.eMuto() ? '🔇' : '🎵'}</button><span class="cg-pill">${CHICCO} <span class="cg-ch">${s.chicchi}</span></span></div>`;
+  function hud(titolo, sotto, extra = '', mini = false) {
+    return `<div class="cg-hud ${mini ? 'cg-hud-mini' : ''}"><button class="cg-x" data-a="esci" aria-label="Chiudi">✕</button>
+      <div><b>${titolo}</b>${sotto ? `<small>${sotto}</small>` : ''}</div><div class="cg-sp"></div>${extra}<button class="cg-pill" data-a="muto" aria-label="Musica">${musica.eMuto() ? '🔇' : '🎵'}</button><span class="cg-pill">${CHICCO} <span class="cg-ch">${s.chicchi}</span></span></div>`;
   }
   const casOccupate = () => PRODOTTI.reduce((t, p) => t + Math.ceil(s.furgone[p.id] - .05) * p.caselle, 0);
   const colore = (gg) => (gg <= 1 ? 'cg-r' : gg <= 5 ? 'cg-g' : 'cg-v');
@@ -631,7 +634,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const casse = (lista) => lista.map((id) => { const p = P[id];
       return `<button class="mg-cassa" data-a="piu" data-p="${id}"><span class="mg-dietro"></span><span class="mg-box">${p.icona}</span>
         <span class="mg-tag">${CHICCO.replace(/16/g, '11')} ${PREZZO[id]}</span><span class="mg-et">${p.nome}</span></button>`; }).join('');
-    root.innerHTML = hud(`Giorno ${s.giorno} · ${s.azienda || 'Magazzino'}`, `Magazzino${inRete ? ' · 🌐 in città con la chat' : ''} · tocca le casse`) + `
+    root.innerHTML = hud(`${s.azienda || 'Magazzino'} · giorno ${s.giorno}${inRete ? ' 🌐' : ''}`, '', '', true) + `
     <div class="mg">
       <div class="mg-agenda">${[...attivi()].sort((a, b) => s.macchine[a.id].incasso - s.macchine[b.id].incasso).map((c) => {
         const gg = s.macchine[c.id].incasso; return `<span class="cg-chip ${colore(gg)}">💶 ${c.icona} ${gg <= 0 ? 'OGGI' : gg === 1 ? 'domani' : gg + ' gg'}</span>`; }).join('')}</div>
@@ -1054,7 +1057,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (k === 'cassetto') { if (serve('cassetto')) pulisci(id, 'cassetto'); return true; }
       if (k === 'vaschetta') { pulisci(id, 'vaschetta'); return true; }
       if (s.macchine[id].sp?.polvere && (VERSABILI.includes(k) || k === 'cupola')) { pulisci(id, 'pol'); return true; }
-      if (k === 'secchio') { if (serve('secchio')) pulisci(id, 'pSecchio'); return true; }
+      if (k === 'secchio') { if (!serve('secchio')) return true; if (!g.visitati[id].fatto.secchio && s.macchine[id].secchio > .05) { msg('Prima svuota il secchio con la ✋ mano, poi lo spennelli'); return true; } pulisci(id, 'pSecchio'); return true; }
+      if (k === 'fondi') { msg('Il sacco dei fondi non si spennella: prendi il 🗑️ sacco e cambialo'); return true; }
       msg('🖌️ Il pennello serve per mixer, cassetto, secchio, vaschetta e la polvere'); return true; }
     if (attrezzo === 'sacco') { if (k === 'fondi') { if (serve('fondi')) pulisci(id, 'fondi'); } else msg('🗑️ Il sacco va nel cestino dei fondi'); return true; }
     // mano

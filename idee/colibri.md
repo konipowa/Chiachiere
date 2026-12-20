@@ -410,3 +410,6 @@ Richieste di Kamy dopo aver provato la v2:
   casse → furgone → Parti → cliente → sportelli → valori in alto → mano → cupola → versare → altre polveri → chiavi → chiudere → Riparti
   → clienti liberi/da soffiare → Rientra. Durante il tutorial l'orologio è fermo (tranne in viaggio). Riparte per TUTTI una volta
   (s.tutVer = 2 nel salvataggio): non serve toccare app.js, basta alzare le versioni.
+- (20 dic mattina, Kamy) Barra in alto del magazzino più piccola (una riga sola). Macchina FERMA per guasto: niente fondi e niente sporco
+  (non vende, quindi non sporca). Cestino dei fondi aperto sopra: si vede il sacco nero ripiegato sul bordo e i fondi dentro.
+  Ordine delle pulizie: prima si svuota il secchio con la ✋, POI lo si spennella; il sacco dei fondi non si spennella (si cambia col 🗑️).

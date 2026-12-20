@@ -307,8 +307,18 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     const manico = new THREE.Mesh(new THREE.TorusGeometry(.9, .04, 6, 24, Math.PI), mat(0x5f666c)); manico.position.y = 1.6;
     g.add(fondo, liq, s, manico); mac.add(g); tocca(g, 'Secchio (va svuotato in bagno)'); }
   { const g = new THREE.Group(); g.position.set(-1.05, Y0 + 2, 0); // cestino dei fondi col sacco
-    const c = new THREE.Mesh(rbox(1.3, 3.2, 2, .1), mat(0x44494e)); const sacco = new THREE.Mesh(new THREE.BoxGeometry(1.36, .35, 2.06), mat(0x111214, { roughness: .9 })); sacco.position.y = 1.5;
-    const fondi = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.8), mat(0x2a1a10)); fondi.position.y = -.8; fondiRef = fondi;
+    // Kamy: il sacco si deve vedere. Cestino aperto sopra, davanti più basso; dentro il sacco nero ripiegato sul bordo, e i fondi che salgono.
+    const cm = mat(0x44494e, { side: THREE.DoubleSide }), c = new THREE.Group();
+    const lastra = (w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.BoxGeometry(w, h, .07), cm); m.position.set(x, y, z); m.rotation.y = ry; c.add(m); };
+    lastra(1.3, 3.2, 0, 0, -1); lastra(2, 3.2, -.65, 0, 0, Math.PI / 2); lastra(2, 3.2, .65, 0, 0, Math.PI / 2); lastra(1.3, 1.9, 0, -.65, 1);
+    const fondoC = new THREE.Mesh(new THREE.BoxGeometry(1.3, .07, 2), cm); fondoC.position.y = -1.6; c.add(fondoC);
+    const sm = mat(0x24272c, { roughness: .45, side: THREE.DoubleSide }); // sacco nero, un po' lucido
+    const sacco = new THREE.Group();
+    const telo = (w, h, x, y, z, ry = 0) => { const m = new THREE.Mesh(new THREE.PlaneGeometry(w, h), sm); m.position.set(x, y, z); m.rotation.y = ry; sacco.add(m); };
+    telo(1.2, 3.05, 0, .05, -.93); telo(1.86, 3.05, -.58, .05, 0, Math.PI / 2); telo(1.86, 3.05, .58, .05, 0, Math.PI / 2); telo(1.2, 1.75, 0, -.68, .93);
+    for (const [w, d, x, y, z] of [[1.42, .14, 0, 1.5, -1.03], [.14, 2.12, -.71, 1.5, 0], [.14, 2.12, .71, 1.5, 0], [1.42, .14, 0, .3, 1.03]]) { // il sacco ripiegato sul bordo
+      const r = new THREE.Mesh(new THREE.BoxGeometry(w, .32, d), sm); r.position.set(x, y, z); sacco.add(r); }
+    const fondi = new THREE.Mesh(new THREE.BoxGeometry(1.1, 1.3, 1.8), mat(0x6b4a2e, { roughness: 1 })); fondi.position.y = -.8; fondiRef = fondi;
     g.add(c, sacco, fondi); mac.add(g); tocca(g, 'Cestino dei fondi (sacco)'); }
 
   // ─── sportelli (cardine a DESTRA): frontale bombato con la "pelle" disegnata ───
