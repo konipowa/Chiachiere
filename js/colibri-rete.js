@@ -8,7 +8,8 @@ export function reteColibri(sb, circleId, me) {
   const ora = () => new Date().toISOString();
   const pulito = (d) => { const { id, owner, ownerNome, stelle, x, y, ...resto } = d; return x != null ? { ...resto, x, y } : resto; };
   return {
-    io: me.id,
+    io: me.id, ioNome: me.username,
+    async avvisa(chi, testo) { await sb.from('colibri_eventi').insert({ circle_id: circleId, user_id: chi, testo }); },
     async carica() {
       const [cl, az] = await Promise.all([
         sb.from('colibri_clienti').select('id,def,owner,owner_nome,stelle').eq('circle_id', circleId),

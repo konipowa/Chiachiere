@@ -13,8 +13,8 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=233';
-import { creaMusica } from './colibri-musica.js?v=233';
+import { startColibri3D } from './colibri3d.js?v=234';
+import { creaMusica } from './colibri-musica.js?v=234';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -741,6 +741,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     timer = setInterval(() => {
       if (!g) return;
       if (s.tut && !g.viaggio) return; // durante il tutorial l'orologio è fermo (tranne in viaggio)
+      if (root.querySelector('.cg-guida')) return; // e anche mentre leggi la guida del guasto
       g.t += 0.1 / SEC_PER_MIN;
       for (const ch of g.chiamate) if (!ch.fatta && g.t >= ch.quando && !g.visitati[ch.id]) {
         ch.fatta = true; const seconda = !!ch.seconda; s.macchine[ch.id].stelle = Math.max(1, s.macchine[ch.id].stelle - (seconda ? .25 : .5)); g.chicchiOggi -= seconda ? 3 : 5; // Kamy 20 dic: malus più leggeri (prima −10/−5 e −1/−0.5 stelle)
@@ -862,7 +863,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const c = C[id]; g.t += 10; piu('+10′', el);
     if (Math.random() < prob) {
       const daChi = c.owner && c.owner !== IO ? c.owner : null, def = s.mondo.clienti.find((x) => x.id === id);
-      if (inRete) { let ok = false; try { ok = daChi ? await rete.ruba(id, daChi, s.azienda, `${s.azienda} ti ha soffiato ${c.nome}: «tiene le macchine meglio».`) : await rete.prendi(id, s.azienda); } catch (e) { console.warn(e); }
+      if (inRete) { let ok = false; try { ok = daChi ? await rete.ruba(id, daChi, s.azienda, `${rete.ioNome || s.azienda} (${s.azienda}) ti ha soffiato ${c.nome}: «tiene le macchine meglio». Tienile bene, o te ne porta via altri!`) : await rete.prendi(id, s.azienda); } catch (e) { console.warn(e); }
         if (!ok) { avviso('🏃 Troppo tardi: qualcuno della chat è arrivato prima di te!'); return mappa(); } }
       if (def) { def.owner = IO; def.ownerNome = s.azienda; def.stelle = 4; impostaMondo(s.mondo.clienti); }
       if (daChi) { g.note.push(`😎 Hai soffiato ${c.nome} a ${nomeDi(daChi)}!`); s.soffiati = (s.soffiati || 0) + 1; }
@@ -873,6 +874,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🤝</div><h3>Affare fatto!</h3><p>${c.nome} è un tuo cliente. La macchina è appena installata ed è <b>vuota</b>: caricala adesso.</p><button class="cg-b" data-chiudi>Apri la macchina</button></div>`;
       root.append(d); d.querySelector('[data-chiudi]').onclick = () => { d.remove(); visita(id); };
     } else {
+      const daChi = c.owner && c.owner !== IO ? c.owner : null;
+      if (inRete && daChi) rete.avvisa?.(daChi, `${rete.ioNome || s.azienda} (${s.azienda}) ha provato a soffiarti ${c.nome}, ma il cliente è rimasto con te. Tieni bene le macchine!`).catch(() => {});
       s.tratt[id] = s.giorno + 3; salva(); vibra([60, 40, 60]);
       const d = document.createElement('div'); d.className = 'cg-velo';
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🙅</div><h3>Per ora no</h3><p>«Grazie, ci pensiamo.» Puoi riprovare tra 3 giorni.</p><button class="cg-b" data-chiudi>Torna alla mappa</button></div>`;
@@ -957,7 +960,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
 
   const RICH = { grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
     zucchero: ['su', 'aletta'], palette: ['su'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
-    mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su'], gettoniera: ['su'] };
+    mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su', 'aletta'], gettoniera: ['su'] };
   const NOMI = { corrente: 'chiavetta 🔌', su: 'sportello sopra 🔑', giu: 'sportello sotto 🔑', cupola: 'cupola ✋', grande: 'coperchio grande ✋', piccolo: 'coperchio piccolo ✋', aletta: 'aletta dello zucchero ✋' };
   const manca = (k) => { const st = c3?.stato?.() || {}; return (RICH[k] || k).filter((r) => !st[r]); };
   const aiuto = (k) => { const m = manca(k); return m.length ? ` · 🔒 ${m.map((r) => NOMI[r]).join(' + ')}` : ''; };
@@ -1044,6 +1047,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       .then((x) => { if (root.dataset.visita === id) { c3 = x; root._c3 = x; pannello(); requestAnimationFrame(muoviSegnaposti); } else x.distruggi(); });
     pannello(); aggiornaAttrezzi();
     if (iniziale) msg('🚪 È ancora aperta come l\'avevi lasciata!');
+    const gu = s.macchine[id].guasto; if (gu && !(s.guastiVisti || []).includes(gu)) setTimeout(() => { if (root.dataset.visita === id) guidaGuasto(gu); }, 700);
   }
   function aggiornaAttrezzi() { root.querySelectorAll('.vs-at').forEach((b) => b.classList.toggle('on', b.dataset.p === attrezzo)); msg(SPIEGA[attrezzo]); }
   function tocco(id, info) { // un pezzo della macchina toccato con l'attrezzo in mano
@@ -1067,7 +1071,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (k === 'su' || k === 'giu') { msg('Serve la 🔑 chiave per gli sportelli'); return true; }
     if (k === 'presa') { msg('Prendi la 🔌 chiavetta'); return true; }
     if (k === 'secchio') { if (serve('secchio')) pulisci(id, 'secchio'); return true; }
-    if (k === 'incasso') { if (!serve('incasso')) return true; if (s.macchine[id].guasto === 'gettoniera') { g.t += 2; piu('+2′', root.querySelector('.vs-msg')); riparato(id, 'gettoniera'); msg('💶 Hai tolto la moneta incastrata: la gettoniera è sbloccata'); return true; } pulisci(id, 'incasso'); return true; }
+    if (k === 'incasso') { if (!serve('incasso')) return true; if (s.macchine[id].guasto === 'gettoniera') { g.t += 2; piu('+2′', root.querySelector('.vs-msg')); riparato(id, 'gettoniera'); if (!g.visitati[id].fatto.incasso) pulisci(id, 'incasso'); msg('💶 Hai tolto la moneta incastrata: la gettoniera è sbloccata, e hai fatto l\'incasso'); return true; } pulisci(id, 'incasso'); return true; }
     if (k === 'palette') { if (serve('palette')) caricaPezzo(id, 'palette'); return true; } // il portapalette sta davanti all'aletta: +1 pacco
     if (k === 'aletta') { if (st.su) c3.cambia('aletta'); return true; } // l'aletta si apre e si chiude toccandola
     if (k === 'bicchieri') { if (serve('bicchieri')) caricaPezzo(id, 'bicchieri'); return true; }
@@ -1077,6 +1081,29 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (k === 'cassetto') { msg('Il cassetto si pulisce col 🖌️ pennello'); return true; }
     if (k === 'fondi') { msg('Per i fondi prendi il 🗑️ sacco'); return true; }
     return false; // cupola, coperchi, aletta: li apre il 3D
+  }
+  // 🔧 Guida al primo guasto (Kamy, 20 dic): la prima volta che trovi un guasto di un tipo, ti spiega come si capisce e come si sistema.
+  // Mentre la guida è aperta l'orologio è fermo.
+  const GUIDA = {
+    mixer: { sint: 'il 🥛 cappuccino e la 🍫 cioccolata escono <b>acquosi e a grumi</b>', fix: 'Prendi il 🖌️ <b>pennello</b> e tocca il <b>mixer nero</b> (o 🔧 Ripara → Mixer). Poi: scorri in SU per sganciarlo, in GIÙ per sfilarlo, tocca il tubo per staccarlo, strofina via lo sporco e rimonta: infila, clack, e <b>riattacca il tubo</b>!' },
+    mixerTe: { sint: 'il 🍋 tè esce <b>poco e torbido</b>', fix: 'Prendi il 🖌️ <b>pennello</b> e tocca il <b>mixer blu del tè</b> (o 🔧 Ripara → Mixer del tè). Si pulisce come l\'altro mixer, ma è più incrostato: strofina di più.' },
+    paletta: { sint: 'la bevanda è buona ma <b>la paletta non scende</b>', fix: 'Con la ✋ <b>mano</b> apri l\'<b>aletta</b> a sinistra, poi 🔧 Ripara → <b>Sblocca la paletta</b>.' },
+    gettoniera: { sint: 'la 💶 moneta <b>torna indietro</b>', fix: 'Con la ✋ <b>mano</b> tocca la <b>cassetta grigia delle monete</b> (o 💶 incasso in alto): togli la moneta incastrata e intanto fai anche l\'incasso.' },
+    caldaia: { sint: 'le bevande escono <b>fredde</b>', fix: 'La caldaia non si ripara da soli: 🔧 Ripara → <b>Chiama il tecnico</b> (costa 10 chicchi e 6 minuti).' },
+  };
+  function guidaGuasto(gu) {
+    const x = GUIDA[gu]; if (!x) return; s.guastiVisti = [...(s.guastiVisti || []), gu]; salva();
+    const pagine = [
+      `<div style="font-size:54px">⚠️</div><h3>Questa macchina è guasta!</h3><p>Quando una macchina ha un guasto <b>si ferma</b>: non vende niente e il cliente ogni giorno è più arrabbiato. Va sistemata subito.</p>`,
+      `<div style="font-size:54px">🧪</div><h3>1 · Capisci cos'ha</h3><p>Apri lo <b>sportello di sopra</b> con le 🔑, metti la 🔌 <b>chiavetta</b> nella presa gialla e tocca <b>🧪 Prove</b> in basso. Fai una bevanda alla volta.</p><p>Qui succede che ${x.sint}: è il guasto <b>${GUASTI[gu].nome}</b>.</p>`,
+      `<div style="font-size:54px">🔧</div><h3>2 · Sistemalo</h3><p>${x.fix}</p>`,
+      `<div style="font-size:54px">⭐</div><h3>3 · Bravo!</h3><p>Se lo capisci con <b>poche prove</b> prendi <b>+3 chicchi</b> di bonus, e il cliente ti ridà mezza stella. Alla fine togli la 🔌 chiavetta e chiudi gli sportelli.</p>`];
+    let i = 0; const d = document.createElement('div'); d.className = 'cg-velo cg-guida';
+    const mostra = () => { d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div class="cgt-conta">Guasto · ${i + 1} di ${pagine.length}</div>${pagine[i]}
+      <div style="display:flex;gap:8px;margin-top:12px">${i ? '<button class="cg-b cg-sec" data-g="indietro">‹</button>' : ''}<button class="cg-b" data-g="avanti" style="flex:1">${i === pagine.length - 1 ? 'Ho capito 👍' : 'Avanti ›'}</button></div></div>`; };
+    d.addEventListener('click', (e) => { const k = e.target.closest('[data-g]')?.dataset.g; if (!k) return; e.stopPropagation();
+      if (k === 'indietro') i = Math.max(0, i - 1); else if (++i >= pagine.length) return d.remove(); mostra(); });
+    mostra(); root.append(d); vibra([30, 40, 30]);
   }
   // Kamy: se chiudi con la chiavetta dentro la porta non si chiude → «Forza»: la chiavetta si rompe e devi portarne un'altra.
   // Da alcuni clienti la porta è difettosa e ogni tanto non si chiude anche senza motivo.
@@ -1162,7 +1189,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         ${chip(v.fatto.secchio, `🪣 secchio ${v.fatto.secchio ? '✔' : Math.round(m.secchio * 100) + '%'}`, m.secchio >= 1 && !v.fatto.secchio)}
         ${chip(v.fatto.fondi, `☕ fondi ${v.fatto.fondi ? '✔' : Math.round(m.fondi * 100) + '%'}`, m.fondi >= 1 && !v.fatto.fondi)}
         ${chip(v.fatto.cassetto, `🧽 cassetto ${v.fatto.cassetto ? '✔' : m.cassetto + ' gg'}`, m.cassetto >= 3 && !v.fatto.cassetto)}
-        ${chip(v.fatto.vaschetta, `🥤 vaschetta ${v.fatto.vaschetta ? '✔' : (m.sp?.vaschetta || 0) + ' gg'}`, m.sp?.vaschetta >= 4 && !v.fatto.vaschetta)}
+        ${v.fatto.vaschetta ? chip(true, '🥤 vaschetta ✔') : `<button class="kc ${m.sp?.vaschetta >= 4 ? 'kc-r' : ''}" data-a="vaschettaKpi" style="border:0">🥤 vaschetta ${(m.sp?.vaschetta || 0)} gg · 🖌️ tocca</button>`}
         ${v.fatto.pSecchio || (m.sp?.secchio || 0) >= 2 ? chip(v.fatto.pSecchio, `🤢 ${v.fatto.pSecchio ? 'spennellato ✔' : m.sp.secchio >= 4 ? 'il secchio puzza' : 'da spennellare'}`, m.sp?.secchio >= 4 && !v.fatto.pSecchio) : ''}
         ${m.sp?.polvere ? chip(false, '🌫️ polvere sbordata', true) : ''}
         ${v.fatto.incasso ? '' : `<button class="kc ${m.incasso <= 0 ? 'kc-r' : ''}" data-a="incassoKpi" style="border:0">💶 incasso ${m.incasso <= 0 ? 'OGGI' : 'tra ' + m.incasso + ' gg'} · tocca</button>`}${!v.fatto.incasso ? '' : chip(v.fatto.incasso, `💶 incasso ${v.fatto.incasso ? '✔' : m.incasso <= 0 ? 'OGGI' : 'tra ' + m.incasso + ' gg'}`, m.incasso <= 0 && !v.fatto.incasso)}
@@ -1276,13 +1303,15 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (k === 'cupola' || k === 'aletta') c3?.cambia(k); else if (k === 'piccolo' || k === 'grande') c3?.tappo(k);
       vibra(12); return; }
     if (a === 'incassoKpi' && g && id) { // scorciatoia: l'incasso dal bottone in alto
-      if (!serve('incasso')) return; if (s.macchine[id].guasto === 'gettoniera') { g.t += 2; riparato(id, 'gettoniera'); return msg('💶 Hai tolto la moneta incastrata: la gettoniera è sbloccata'); }
+      if (!serve('incasso')) return; if (s.macchine[id].guasto === 'gettoniera') { g.t += 2; riparato(id, 'gettoniera'); if (!g.visitati[id].fatto.incasso) pulisci(id, 'incasso'); return msg('💶 Hai tolto la moneta incastrata: la gettoniera è sbloccata, e hai fatto l\'incasso'); }
       return pulisci(id, 'incasso'); }
+    if (a === 'vaschettaKpi' && g && id) { // il vano del bicchiere a sportello aperto resta dietro l'aletta: si pulisce da qui (bug trovato in prova, 20 dic)
+      if (attrezzo !== 'pennello') { attrezzo = 'pennello'; aggiornaAttrezzi(); } return pulisci(id, 'vaschetta'); }
     if (a === 'attrezzo') { attrezzo = p; vibra(10); return aggiornaAttrezzi(); }
     if (a === 'tabVis') { tabVis = tabVis === p ? null : p; focus = null; return pannello(); }
-    if (a === 'carica' && g && id) { const m = s.macchine[id], pr = P[p]; if (s.furgone[p] <= 0) return msg(`Nel furgone non ci sono più ${pr.nome.toLowerCase()}`);
+    if (a === 'carica' && g && id) { const m = s.macchine[id], pr = P[p]; if (s.furgone[p] <= .05) return msg(`Nel furgone non ci sono più ${pr.nome.toLowerCase()}`);
       if (b.classList.contains('hs')) setTimeout(() => msg(`${pr.icona} ${pr.nome}: <b>${m.liv[p].toFixed(1)}/${num(capDi(m, p))}</b> · nel furgone ${num(s.furgone[p])}`), 0);
-      s.furgone[p]--; m.liv[p] = Math.min(capDi(m, p) + .3, m.liv[p] + 1); g.visitati[id].caricato[p] = true; g.t += pr.min; piu(`+${pr.min}′`, b); vibra(12); return pannello(); }
+      const q = Math.min(1, s.furgone[p]); s.furgone[p] = Math.max(0, s.furgone[p] - q); m.liv[p] = Math.min(capDi(m, p) + .3, m.liv[p] + q); g.visitati[id].caricato[p] = true; g.t += pr.min; piu(`+${pr.min}′`, b); vibra(12); return pannello(); }
     if (a === 'prova' && g && id) { const v = g.visitati[id]; v.prove = (v.prove || 0) + 1; v.esito = `<b>${PROVE.find((x) => x[0] === p)[1]}</b>: ${esitoProva(s.macchine[id], p)}`; g.t += 1; piu('+1′', b); return pannello(); }
     if (a === 'ripara' && g && id) {
       if (p === 'mixer' || p === 'mixerTe') return miniMixer(id, p);
