@@ -17,7 +17,7 @@
 // - salvataggi nel cloud di Chiacchiere al posto del localStorage; chicchi → monete del Borgo; classifica tra colleghi;
 // - giro del giorno uguale per tutti (stesso seme), eventi (ferie, caldo, fiera), richieste di polveri, macchina dimenticata aperta.
 
-import { startColibri3D } from './colibri3d.js?v=234';
+import { startColibri3D } from './colibri3d.js?v=235';
 
 const CHIAVE = 'colibri_giro_v1';
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30

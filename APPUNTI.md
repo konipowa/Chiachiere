@@ -73,3 +73,9 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
   {id, nome, autore, stanze, oggetti, data}; poi metti stato 'pubblicata' (o 'rifiutata' con nota) e
   svuota `casa` (update set casa='{}') così non pesa sul server. Poi pubblica.
 - Giocare le Case della comunità è gratis per tutti; conteggio in `ponzi_giocate` (rpc ponzi_conteggi).
+
+## 🎟️ Lotteria e notizie importanti (20 dic 2026)
+- Si estrae SOLO tra chi ha una push_subscription e non ha spento 'lotteria' (notifiche_pref.off). lotteria_compra chiede le notifiche
+  (errore che inizia con 'NOTIFICHE'): l'app apre «Attiva (solo lotteria)» e, se uno non aveva mai usato le notifiche, spegne tutto il resto.
+- Idea di Kamy: la categoria 'lotteria' serve anche per le NOTIZIE IMPORTANTI. Per mandarne una:
+  select avvisa_cat(array(select user_id from push_subscriptions), '📢 Titolo', 'Testo', 'https://konipowa.github.io/Chiachiere/', 'notizia-<data>', array['lotteria']);
