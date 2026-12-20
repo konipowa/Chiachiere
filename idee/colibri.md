@@ -413,3 +413,5 @@ Richieste di Kamy dopo aver provato la v2:
 - (20 dic mattina, Kamy) Barra in alto del magazzino più piccola (una riga sola). Macchina FERMA per guasto: niente fondi e niente sporco
   (non vende, quindi non sporca). Cestino dei fondi aperto sopra: si vede il sacco nero ripiegato sul bordo e i fondi dentro.
   Ordine delle pulizie: prima si svuota il secchio con la ✋, POI lo si spennella; il sacco dei fondi non si spennella (si cambia col 🗑️).
+- (20 dic, Kamy: «dalle 11 alle 12, troppo poco») Rientro obbligatorio almeno alle 12:00 (Math.max 180 → 240 in nuovaGiornata); con più clienti sale come prima fino alle 14:00.
+- (20 dic, Kamy: «malus sul tempo meno pesanti») Rientro all'ultimo minuto ×0.9 (prima ×0.8, il massimo resta ×1.3); chiamate dei clienti che aspettano −5/−3 chicchi e −0.5/−0.25 stelle (prima −10/−5 e −1/−0.5).

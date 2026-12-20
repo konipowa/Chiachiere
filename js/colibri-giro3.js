@@ -13,8 +13,8 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=231';
-import { creaMusica } from './colibri-musica.js?v=231';
+import { startColibri3D } from './colibri3d.js?v=232';
+import { creaMusica } from './colibri-musica.js?v=232';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -731,7 +731,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       let quando = Infinity, cosa = null; for (const p of PRODOTTI) { const t = INIZIO + m.liv[p.id] / (C[c.id].c[p.id] * .5 || 1e-9) * 270; if (t < quando) { quando = t; cosa = p.nome; } }
       if (quando < FINE) chiamate.push({ id: c.id, quando: Math.round(quando), cosa, fatta: false }); }
     // Kamy: dopo un certo orario si rientra per forza. Più clienti hai da fare, più tempo hai (circa 45′ a cliente).
-    const daFare = attivi().filter((c) => !coperto(c.id)).length, fine = INIZIO + Math.max(180, Math.min(360, 120 + 50 * daFare));
+    const daFare = attivi().filter((c) => !coperto(c.id)).length, fine = INIZIO + Math.max(240, Math.min(360, 120 + 50 * daFare)); // Kamy 20 dic: almeno fino alle 12 (prima 11)
     g = { fine, t: INIZIO, pos: 'magazzino', visitati: {}, viaggio: null, chiamate, aperte: [], lasciate: {}, daChiudere: {}, chicchiOggi: 0, note: [], cam: null, mossoA: 0 };
     salva(); mappa(); avviaTimer();
   }
@@ -743,8 +743,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (s.tut && !g.viaggio) return; // durante il tutorial l'orologio è fermo (tranne in viaggio)
       g.t += 0.1 / SEC_PER_MIN;
       for (const ch of g.chiamate) if (!ch.fatta && g.t >= ch.quando && !g.visitati[ch.id]) {
-        ch.fatta = true; const seconda = !!ch.seconda; s.macchine[ch.id].stelle = Math.max(1, s.macchine[ch.id].stelle - (seconda ? .5 : 1)); g.chicchiOggi -= seconda ? 5 : 10;
-        g.note.push(`📞 ${C[ch.id].nome} ${seconda ? 'ha richiamato, arrabbiato' : 'ha chiamato'}: ${ch.cosa === 'guasto' ? 'macchina guasta' : 'finito ' + ch.cosa.toLowerCase()} (−${seconda ? 5 : 10})`);
+        ch.fatta = true; const seconda = !!ch.seconda; s.macchine[ch.id].stelle = Math.max(1, s.macchine[ch.id].stelle - (seconda ? .25 : .5)); g.chicchiOggi -= seconda ? 3 : 5; // Kamy 20 dic: malus più leggeri (prima −10/−5 e −1/−0.5 stelle)
+        g.note.push(`📞 ${C[ch.id].nome} ${seconda ? 'ha richiamato, arrabbiato' : 'ha chiamato'}: ${ch.cosa === 'guasto' ? 'macchina guasta' : 'finito ' + ch.cosa.toLowerCase()} (−${seconda ? 3 : 5})`);
         const cosa = ch.cosa.toLowerCase(), frasi = cosa === 'guasto' ? (seconda ? ['La macchina è ancora ferma! Qui non si vive senza caffè!', 'Sono di nuovo io: la macchina NON funziona!']
           : [`La macchina non va da ${s.macchine[ch.id].giorniGuasto > 1 ? s.macchine[ch.id].giorniGuasto + ' giorni' : 'ieri'}! Si mangia le monete!`, 'Guardi che la macchina è rotta, venga a vedere!']) : seconda ? [`Ancora niente?! Qui senza ${cosa} la gente si lamenta!`, `Sono di nuovo io. Il ${cosa}… quando arriva?`, `Guardi che chiamo la ditta, eh! Manca ${cosa}!`]
           : [`Scusi, è finito ${cosa}. Si sbriga?`, `La macchina non dà più ${cosa}, qui sono tutti nervosi.`, `Ma possibile? Di nuovo senza ${cosa}!`];
@@ -1209,8 +1209,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       m.noto = { liv: { ...m.liv }, giorniFa: 0 };
       righe.push(`${c.icona} ${c.nome}: pieno ${Math.round(pieno * 100)}%, pulizie ${pul}/3${v.incassoChicchi ? `, incasso +${v.incassoChicchi}` : ''}${rip ? `, riparazioni +${rip}` : ''}${m.guasto ? ' · ⚠️ guasto non sistemato' : ''} → <b>+${guad}</b>`);
     }
-    // Kamy: meno tempo ci metti, più guadagni. Rientri presto = fino a ×1.3; all'ultimo minuto = ×0.8 (solo sui guadagni, non sulle multe)
-    { const avanzo = Math.max(0, g.fine - g.t), molt = +(0.8 + 0.5 * Math.min(1, avanzo / 90)).toFixed(2), base = chicchi - g.chicchiOggi;
+    // Kamy: meno tempo ci metti, più guadagni. Rientri presto = fino a ×1.3; all'ultimo minuto = ×0.9 (prima 0.8) (solo sui guadagni, non sulle multe)
+    { const avanzo = Math.max(0, g.fine - g.t), molt = +(0.9 + 0.4 * Math.min(1, avanzo / 90)).toFixed(2), base = chicchi - g.chicchiOggi;
       if (base > 0) { const extra = Math.round(base * molt) - base; chicchi += extra;
         righe.push(`⏱️ Rientro alle ${ora(g.t)} (limite ${ora(g.fine)}): velocità <b>×${molt}</b> → <b>${extra >= 0 ? '+' : ''}${extra}</b>`); } }
     if (s.operai.length) { const paga = s.operai.length * PAGA; chicchi -= paga; righe.push(`👷 Paga degli operai: <b>−${paga}</b>`); }
