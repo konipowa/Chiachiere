@@ -269,7 +269,8 @@ export async function startColibri3D({ onClose, dentro = null, onCambia = null, 
     const sc = new THREE.Mesh(rbox(.75, .7, 1.1, .06), lamiera); sc.castShadow = true;
     const man = new THREE.Mesh(new THREE.TorusGeometry(.18, .035, 6, 16, Math.PI), mat(0x5f666c)); man.position.set(0, .1, .58); man.rotation.z = Math.PI;
     const fess = new THREE.Mesh(new THREE.BoxGeometry(.4, .04, .02), mat(0x222222)); fess.position.set(0, .2, .56);
-    g.add(sc, man, fess); mac.add(g); tocca(g, 'Cassetta delle monete'); }
+    const zona = new THREE.Mesh(new THREE.BoxGeometry(1.25, 1.1, 1.4), new THREE.MeshBasicMaterial({ transparent: true, opacity: 0, depthWrite: false })); zona.userData.tieni = true; // più facile da toccare
+    g.add(sc, man, fess, zona); mac.add(g); tocca(g, 'Cassetta delle monete'); }
   const luceInt = new THREE.PointLight(0xfff3d6, 0, 9, 1.5); luceInt.position.set(0, Y_TOP - 1, 1.5); mac.add(luceInt);
 
   // ─── ALETTA: palette davanti, zucchero attaccato dietro; cardine a sinistra ───
