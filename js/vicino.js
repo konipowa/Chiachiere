@@ -3,7 +3,7 @@
 // l'amico lo inquadra e mostra il proprio, chi ospita lo inquadra. Niente server, niente internet.
 // Chi ospita tiene la partita (anche le carte segrete) e manda a ciascuno solo quello che può vedere.
 // Partite per divertimento: niente punti, niente gemme.
-import { mod, openBoard, closeBoard, BOTS } from './tavolo.js?v=229';
+import { mod, openBoard, closeBoard, BOTS } from './tavolo.js?v=230';
 
 let D = null;
 export const initVicino = (deps) => (D = deps);
