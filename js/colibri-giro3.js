@@ -466,7 +466,7 @@ export const OBIETTIVI = [
 ];
 
 // rete = gioco con la chat (vedi js/colibri-rete.js): senza rete si gioca contro due aziende finte.
-export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = false } = {}) { // grande = si può comprare la macchina grande (per ora solo in prova, in attesa dell'ok di Kamy)
+export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true } = {}) { // grande = si può installare la macchina grande «Corista» (confermata da Kamy il 21 dic)
   if (!document.getElementById('cg2-css')) { const st = document.createElement('style'); st.id = 'cg2-css'; st.textContent = CSS; document.head.append(st); }
   const carica = () => { try { const x = JSON.parse(localStorage.getItem(chiave)); if (x?.macchine) return completa(x); } catch {} return nuovaPartita(); };
   const salva = () => { try { localStorage.setItem(chiave, JSON.stringify(s)); } catch {} };

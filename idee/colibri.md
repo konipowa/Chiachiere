@@ -442,3 +442,5 @@ Richieste di Kamy dopo aver provato la v2:
   compare in magazzino solo se hai almeno una macchina grande. UPGRADE/DOWNGRADE per tutti i clienti in Ufficio → Macchine:
   ⬆️ Corista 260 chicchi (con scelta della polvere) · ⬇️ torna alla Colibrì 40 chicchi (la polvere in più si perde, i livelli si adattano).
   Dai clienti NUOVI, nella trattativa scegli la macchina: Colibrì oppure Corista (+170 sull'installazione) e la polvere.
+- (21 dic 15:58) Kamy ha CONFERMATO: aspetto, nome «Corista», prezzi (260 / +170 / 40) e upgrade immediati. La macchina grande ora è accesa
+  di suo nel gioco (grande = true di default): NON serve toccare app.js. PER PUBBLICARE basta alzare le versioni (c'è un file nuovo: js/solista3d.js).
