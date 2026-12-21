@@ -438,3 +438,7 @@ Richieste di Kamy dopo aver provato la v2:
   Ogni posto ha i suoi gusti nascosti (funzione gusto): in alto e nella scheda del bussolotto vedi quante buste ha venduto dall'ultima visita,
   e devi capire tu quale va di più. Si cambia polvere solo quando è a zero; se il cliente ne chiede una (telefonata, ogni tanto) puoi
   sostituire tutto il pezzo (quella dentro si butta) e prendi mezza stella. Tocco sul bussolotto = scheda; tieni premuto = versi.
+- (21 dic 12:45, Kamy) La polvere in più si SCEGLIE ALL'INSTALLAZIONE della macchina grande. La merce nuova (ginseng, orzo, decaffeinato)
+  compare in magazzino solo se hai almeno una macchina grande. UPGRADE/DOWNGRADE per tutti i clienti in Ufficio → Macchine:
+  ⬆️ Corista 260 chicchi (con scelta della polvere) · ⬇️ torna alla Colibrì 40 chicchi (la polvere in più si perde, i livelli si adattano).
+  Dai clienti NUOVI, nella trattativa scegli la macchina: Colibrì oppure Corista (+170 sull'installazione) e la polvere.

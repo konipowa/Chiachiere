@@ -166,7 +166,7 @@ const CHICCO = '<svg viewBox="0 0 20 20" width="16" height="16" style="vertical-
 const ora = (m) => { const h = Math.floor(m / 60), mm = Math.floor(m % 60); return `${h}:${String(mm).padStart(2, '0')}`; };
 const num = (v) => (Math.abs(v - Math.round(v)) < .05 ? String(Math.round(v)) : v.toFixed(1));
 const caz = (a, b) => a + Math.random() * (b - a);
-const GRANDE = { nome: 'Corista', costo: 260 }; // la macchina di livello superiore (3D: js/solista3d.js). Nome inventato, da confermare con Kamy
+const GRANDE = { nome: 'Corista', costo: 260, extra: 170, giu: 40 }; // costo = cambio da un cliente che hai già · extra = in più sull'installazione da un cliente nuovo · giu = tornare alla Colibrì // la macchina di livello superiore (3D: js/solista3d.js). Nome inventato, da confermare con Kamy
 const capDi = (m, p) => P[p].cap * (m.tipo && m.tipo !== 'colibri' ? 1.6 : 1); // la grande tiene il 60% in più
 
 // ─── stato e salvataggio ───
@@ -725,9 +725,10 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato. La merce che c'è dentro resta.</div>
-        ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'solista' ? `⬛ ${GRANDE.nome}` : '🐦 Colibrì'}</small></div>
-          ${m.tipo === 'solista' ? '<b style="color:#2e6b39">✓</b>' : `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>${CHICCO} ${GRANDE.costo}</button>`}</div>`; }).join('')}`,
+      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
+        ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'solista' ? `⬛ ${GRANDE.nome}${m.extraTipo ? ` · ${P[m.extraTipo].icona} ${P[m.extraTipo].nome}` : ''}` : '🐦 Colibrì'}</small></div>
+          ${m.tipo === 'solista' ? `<button class="cg-b cg-sec" data-a="piccola" data-c="${c.id}" ${s.chicchi < GRANDE.giu ? 'disabled' : ''}>⬇️ Colibrì · ${CHICCO} ${GRANDE.giu}</button>`
+            : `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>⬆️ ${CHICCO} ${GRANDE.costo}</button>`}</div>`; }).join('')}`,
       obiettivi: `<div class="cg-card">${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${s.obiettivi.includes(k) ? 'cg-ok' : ''}"><span>${s.obiettivi.includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}</div>
         <div class="cg-card" style="text-align:center"><button class="cg-b cg-sec" data-a="aiuto">❓ Come si gioca</button>${s.record ? `<div style="margin-top:8px;color:#6a7a72">🏆 Record di una giornata: <b>${s.record}</b> chicchi</div>` : ''}</div>`,
     };
@@ -858,10 +859,13 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   }
 
   // ═══════════ TRATTATIVA (clienti nuovi) ═══════════
+  let trMac = 'colibri', trPol = 'orzo', trId = null;
   function trattativa(id) {
+    if (trId !== id || !grande) { trId = id; trMac = 'colibri'; }
+    const piu2 = trMac === 'solista' ? GRANDE.extra : 0;
     const c = C[id], media = mediaMia(), altro = c.owner && c.owner !== IO, loro = +c.stelle || 3.5;
     // Kamy: se un'altra azienda tiene male le macchine e tu nella media le tieni meglio, il cliente passa a te
-    const bonus = altro ? (media > loro ? (media - loro) * .35 - .15 : -.45) : (media - 3.5) * .08, inst = c.inst || 80;
+    const bonus = altro ? (media > loro ? (media - loro) * .35 - .15 : -.45) : (media - 3.5) * .08, inst = (c.inst || 80) + piu2; // la macchina grande costa di più da installare
     const offerte = [
       { k: 'basso', t: '💸 Prezzi bassi', d: 'incassi il 20% in meno, per sempre', p: .85 - c.diff + bonus, costo: inst },
       { k: 'normale', t: '🤝 Prezzi normali', d: 'incasso pieno', p: .5 - c.diff * 1.4 + bonus, costo: inst },
@@ -872,6 +876,9 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       <div class="tr"><div class="tr-capo"><div class="tr-faccia">🧑‍💼</div><div class="tr-nuvola">${altro
         ? `Buongiorno. Veramente la macchina ce l'ha già <b>${nomeDi(c.owner)}</b> (per noi vale ⭐${loro.toFixed(1)}).${loro < 3.2 ? ' Però spesso è vuota o sporca…' : ' E finora ci troviamo bene.'}<br><small>Le tue macchine in media: ⭐${media.toFixed(1)}</small>`
         : `Buongiorno! Stiamo cercando chi ci metta una <b>macchina del caffè</b>. Consuma ${c.c.bicchieri >= 1 ? 'tanto' : c.c.bicchieri >= .8 ? 'abbastanza' : 'poco'}${c.pubblico ? ', ed è un posto pubblico' : ''}. Cosa ci offre?`}</div></div>
+      ${grande ? `<div class="cg-card"><b style="font-size:14px">Che macchina installi?</b><div style="margin-top:6px">
+        <button class="uf-chip ${trMac === 'colibri' ? 'on' : ''}" data-a="trMac" data-p="colibri" data-c="${id}">🐦 Colibrì</button><button class="uf-chip ${trMac === 'solista' ? 'on' : ''}" data-a="trMac" data-p="solista" data-c="${id}">⬛ ${GRANDE.nome} · +${GRANDE.extra}</button></div>
+        ${trMac === 'solista' ? `<div style="margin-top:4px"><small style="color:#6a7a72">Vende di più e ha il quarto bussolotto. Polvere:</small><br>${EXTRA.map((e) => `<button class="uf-chip ${trPol === e.id ? 'on' : ''}" data-a="trPol" data-p="${e.id}" data-c="${id}">${e.icona} ${e.nome}</button>`).join('')}</div>` : ''}</div>` : ''}
       ${offerte.map((o) => `<button class="tr-of" data-a="offri" data-p="${o.k}" data-c="${id}" data-prob="${o.p}" data-costo="${o.costo}" ${s.chicchi < o.costo ? 'disabled' : ''}>
         <div><b>${o.t}</b><small>${o.d}</small></div><span class="tr-p">${o.costo ? `${CHICCO} ${o.costo}<br>` : ''}<small>${prob(o.p)}</small></span></button>`).join('')}
       <div class="cg-card" style="font-size:13px;color:#6a7a72">Parlare costa <b>10 minuti</b>. Se dicono di no, puoi riprovare tra 3 giorni. Clienti con più ⭐ ti fanno buona fama.</div>
@@ -888,6 +895,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (daChi) { g.note.push(`😎 Hai soffiato ${c.nome} a ${nomeDi(daChi)}!`); s.soffiati = (s.soffiati || 0) + 1; }
       s.chicchi -= costo; // la macchina nuova si paga sempre
       s.clienti.push(id); s.contratti[id] = { sconto: k === 'basso' ? .8 : 1, dal: s.giorno }; s.macchine[id] = macchinaNuova(true);
+      if (grande && trMac === 'solista') Object.assign(s.macchine[id], { tipo: 'solista', extraTipo: trPol, extraVend: 0 });
       g.note.push(`🤝 ${c.nome}: nuovo cliente! (−${costo} macchina nuova)`); salva(); vibra([30, 50, 30, 50, 80]);
       const d = document.createElement('div'); d.className = 'cg-velo';
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🤝</div><h3>Affare fatto!</h3><p>${c.nome} è un tuo cliente. La macchina è appena installata ed è <b>vuota</b>: caricala adesso.</p><button class="cg-b" data-chiudi>Apri la macchina</button></div>`;
@@ -1337,7 +1345,16 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (a === 'aiuto') return aiutoGioco();
     if (a === 'tabUff') { tabUff = p; return ufficio(); }
     if (a === 'compraFurgone') { const x = FURGONI.find(([cas]) => cas > s.caselle); if (!x || s.chicchi < x[1]) return; s.chicchi -= x[1]; s.caselle = x[0]; vibra([20, 40, 20]); salva(); return ufficio(); }
-    if (a === 'grande') { const m = s.macchine[b.dataset.c]; if (!grande || !m || m.tipo === 'solista' || s.chicchi < GRANDE.costo) return; s.chicchi -= GRANDE.costo; m.tipo = 'solista'; vibra([20, 40, 20]); salva(); return ufficio(); }
+    if (a === 'grande') { const cid = b.dataset.c, m = s.macchine[cid]; if (!grande || !m || m.tipo === 'solista' || s.chicchi < GRANDE.costo) return;
+      const d = document.createElement('div'); d.className = 'cg-velo'; // la polvere in più si sceglie all'installazione (Kamy)
+      d.innerHTML = `<div class="cg-foglio"><h3>⬆️ ${GRANDE.nome} da ${C[cid]?.nome || ''}</h3><p>Che polvere metti nel quarto bussolotto? Ogni posto ha i suoi gusti: poi la cambi solo quando è finita, o se il cliente te lo chiede.</p>
+        <div style="display:grid;gap:8px">${EXTRA.map((e) => `<button class="cg-b" data-e="${e.id}">${e.icona} ${e.nome}</button>`).join('')}<button class="cg-b cg-sec" data-chiudi>Annulla</button></div></div>`;
+      root.append(d); d.addEventListener('click', (ev) => { if (ev.target.closest('[data-chiudi]')) return d.remove(); const x = ev.target.closest('[data-e]'); if (!x) return; d.remove();
+        s.chicchi -= GRANDE.costo; m.tipo = 'solista'; m.extraTipo = x.dataset.e; m.liv[m.extraTipo] = 0; m.extraVend = 0; vibra([20, 40, 20]); salva(); ufficio(); }); return; }
+    if (a === 'piccola') { const m = s.macchine[b.dataset.c]; if (!m || m.tipo !== 'solista' || s.chicchi < GRANDE.giu) return; s.chicchi -= GRANDE.giu; m.tipo = 'colibri';
+      for (const q of PRODOTTI) m.liv[q.id] = Math.min(m.liv[q.id], q.cap); for (const e of EXTRA) delete m.liv[e.id]; delete m.extraTipo; delete m.richiesta; vibra(20); salva(); return ufficio(); }
+    if (a === 'trMac') { trMac = p; return trattativa(b.dataset.c); }
+    if (a === 'trPol') { trPol = p; return trattativa(b.dataset.c); }
     if (a === 'assumi') { const o = OPERAI.find((x) => x.id === p); if (!o || s.chicchi < o.costo || s.operai.some((x) => x.id === p)) return; s.chicchi -= o.costo; s.operai.push({ id: o.id, nome: o.nome, clienti: [] }); vibra([20, 40, 20]); salva(); return ufficio(); }
     if (a === 'assegna') { const h = s.operai.find((x) => x.id === p), cid = b.dataset.c; if (!h) return; if (h.clienti.includes(cid)) h.clienti = h.clienti.filter((x) => x !== cid); else if (h.clienti.length < 2 && !coperto(cid)) h.clienti.push(cid); salva(); return ufficio(); }
     if (a === 'vai') return vai(b.dataset.c);
