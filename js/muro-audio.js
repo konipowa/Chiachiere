@@ -120,7 +120,7 @@ function tick() {
   if (esternaDi && !inGioco) { const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (!muro?.offsetParent || !(al && muro.contains(al)) || document.hidden) { const id = esternaDi; fermaEsterna(); temaVoluto = 'gioco:' + id; } return; }
   if (inGioco) { // musica dentro un gioco: si ferma quando il gioco si chiude (torna a vedersi l'app sotto)
     const al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-    if (Date.now() - inGiocoDa > 1500 && al && al.closest?.('#content, .muro')) { inGioco = null; cambia(temaVoluto && document.querySelector('.muro') ? temaVoluto : null); return; }
+    if (Date.now() - inGiocoDa > 1500 && al && al.closest?.('#content, .muro')) { inGioco = null; tastoGioco(false); cambia(temaVoluto && document.querySelector('.muro') ? temaVoluto : null); return; }
     bus.gain.setTargetAtTime(document.hidden ? 0 : .6, AC.currentTime, .3);
     const s = 60 / tema.bpm / 4; while (prossimo < AC.currentTime + .15) { suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
     return;
@@ -136,8 +136,8 @@ function tick() {
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
 const ESTERNE = {
-  astro: async () => { const m = await import('./astro-musica.js?v=237'); const e = m.musicaMenu(); return () => e.stop(); },
-  ponzi: async () => { const m = await import('./ponzi.js?v=237'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+  astro: async () => { const m = await import('./astro-musica.js?v=238'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=238'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
 };
 function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {
@@ -174,7 +174,7 @@ export function fermaMusica() { temaVoluto = null; if (AC) cambia(null); }
 export function eMuto() { return muto; }
 export function setMuto(v) {
   muto = !!v; try { localStorage.setItem('muro-audio', muto ? 'no' : 'si'); } catch {}
-  if (muto) { inGioco = null; if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }
+  if (muto) { inGioco = null; aggiornaTasto(); if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }
   sblocca(); master.gain.setTargetAtTime(1, AC.currentTime, .05); if (temaVoluto) cambia(temaVoluto);
 }
 // per le prove: suona offline un pezzo (chiave card o suono) e restituisce l'AudioBuffer
@@ -193,8 +193,24 @@ export async function _registra(cosa, secondi = 8) {
 const CON_MUSICA = new Set(['astro', 'palline', 'colibri', 'ponzi', 'grotte', 'retro', 'valdoria', 'momento', 'lotteria', 'gratta', 'slot']);
 export function musicaGioco(id, { haGiaMusica = false } = {}) {
   if (muto || haGiaMusica || CON_MUSICA.has(id) || !avvia()) return;
-  sblocca(); fermaEsterna(); inGioco = id; inGiocoDa = Date.now();
+  sblocca(); fermaEsterna(); inGioco = id; inGiocoDa = Date.now(); tastoGioco(true);
   const T = temaGioco(id); if (!timer) timer = setInterval(tick, 40);
   bus.gain.setTargetAtTime(0, AC.currentTime, .05); tema = T; passo = 0; prossimo = AC.currentTime + .3;
 }
 export const _stato = () => ({ inGioco, tema: tema ? (tema === ASCENSORE ? 'ascensore' : tema.stile + '/' + tema.bpm) : null, esternaDi, muto, sbloccato });
+
+// 🎵 tastino dentro i giochi (Kamy, 21 dic): spegne/accende musica e suoni, come il 🔊 del Muro
+let tasto = null;
+function aggiornaTasto() { if (tasto) tasto.textContent = muto ? '🔇' : '🎵'; }
+function tastoGioco(on) {
+  if (!on) { tasto?.remove(); tasto = null; return; }
+  if (!tasto) { tasto = document.createElement('button'); tasto.className = 'gioco-audio'; tasto.setAttribute('aria-label', 'Musica');
+    tasto.onclick = (e) => { e.stopPropagation(); const id = inGioco || ultimoGioco; setMuto(!muto); if (!muto && id) { musicaGioco(id); inGiocoDa = 0; } aggiornaTasto(); }; }
+  ultimoGioco = inGioco; aggiornaTasto(); document.body.append(tasto);
+  clearInterval(tastoGioco.g); const da = Date.now();
+  tastoGioco.g = setInterval(() => { // anche a musica spenta: quando il gioco si chiude il tastino sparisce
+    const al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    if (Date.now() - da > 1500 && al && al.closest?.('#content, .muro') && !al.closest?.('.gioco-audio')) { clearInterval(tastoGioco.g); tasto?.remove(); tasto = null; ultimoGioco = null; }
+  }, 400);
+}
+let ultimoGioco = null;
