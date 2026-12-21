@@ -1,7 +1,7 @@
 // ☕ Colibrì Coffee Road — la macchina di livello superiore, in 3D (21 dic 2026). Kamy: «prendi le foto della Solista e costruiscila».
 // Fatta sulle 10 foto di Kamy del 18 dic (descritte in idee/colibri-macchine.md). Nessun marchio. Stessi comandi di colibri3d.js, così il gioco
 // la usa allo stesso modo. Differenze dalla Colibrì: è alta e sottile, nera lucida; in cima c'è la campana dei grani e il TETTO si alza tutto
-// (da lì si riempiono i 3 contenitori: tè · cioccolato · latte); i mixer sono blu con l'anello verde; sotto c'è il sacco bianco dei fondi
+// (da lì si riempiono i 4 contenitori: cioccolato · latte · polvere in più · tè); i mixer sono blu con l'anello verde; sotto c'è il sacco bianco dei fondi
 // e la tanica col tappo rosso. Per il gioco: stato().cupola/grande/piccolo valgono «tetto alzato».
 import * as THREE from '../lib/three.module.min.js';
 
@@ -176,14 +176,15 @@ export async function startSolista3D({ onClose, dentro = null, onCambia = null, 
   // ─── dentro la testa ───
   // a destra i 3 contenitori delle polveri (tè · cioccolato · latte), che si riempiono DA SOPRA col tetto alzato
   const contenitori = {};
-  [['te', 'Bussolotto tè limone', 0xd9a441, .3], ['cioc', 'Bussolotto cioccolato', 0x5b3a27, .98], ['latte', 'Bussolotto latte', 0xf4ecd8, 1.66]].forEach(([id, nome, col, x]) => {
+  // il QUARTO è la polvere in più (ginseng, orzo o decaffeinato: la sceglie il giocatore)
+  [['cioc', 'Bussolotto cioccolato', 0x5b3a27, -.1], ['latte', 'Bussolotto latte', 0xf4ecd8, .47], ['extra', 'Quarto bussolotto (polvere in più)', 0xc9a66b, 1.04], ['te', 'Bussolotto tè limone', 0xd9a441, 1.61]] /* ordine della foto di Kamy del 21 dic: cioccolato · latte · orzo · tè */.forEach(([id, nome, col, x]) => {
     const g = new THREE.Group(), h = 3.4; g.position.set(x, Y_TOP - .35 - h / 2, -.55); mac.add(g);
-    const v = new THREE.Mesh(new THREE.BoxGeometry(.6, h, 2.1), vetro(0xf1ece0, .32)); v.userData.tieni = true;
-    const pol = new THREE.Mesh(new THREE.BoxGeometry(.52, h - .12, 2.0), mat(col, { roughness: .95 })); pol.userData.base = -h / 2 + .06; pol.userData.h = h - .12;
+    const v = new THREE.Mesh(new THREE.BoxGeometry(.5, h, 2.1), vetro(0xf1ece0, .32)); v.userData.tieni = true;
+    const pol = new THREE.Mesh(new THREE.BoxGeometry(.42, h - .12, 2.0), mat(col, { roughness: .95 })); pol.userData.base = -h / 2 + .06; pol.userData.h = h - .12;
     const becco = sc(.22, .22, .55, bianco, 0, -h / 2 - .05, 1.2); becco.rotation.x = .5;
-    const et = new THREE.Mesh(new THREE.PlaneGeometry(.42, .7), new THREE.MeshBasicMaterial({ map: etichetta(id === 'te' ? 'TÈ' : id === 'cioc' ? 'CIOC' : 'LATTE', 128, 200) })); et.position.set(0, -.6, 1.06);
-    g.add(pol, v, becco, et); contenitori[id] = pol; tocca(g, nome); });
-  mac.add(sc(2.3, .08, 2.4, lamiera, .98, Y_TOP - 3.85, -.4)); // mensola che li regge
+    const et = new THREE.Mesh(new THREE.PlaneGeometry(.38, .6), new THREE.MeshBasicMaterial({ map: etichetta(id === 'te' ? 'TÈ' : id === 'cioc' ? 'CIOC' : id === 'latte' ? 'LATTE' : '+', 128, 200) })); et.position.set(0, -.6, 1.06);
+    g.add(pol, v, becco, et); contenitori[id] = pol; if (id === 'extra') pol.visible = false; tocca(g, nome); });
+  mac.add(sc(2.4, .08, 2.4, lamiera, .76, Y_TOP - 3.85, -.4)); // mensola che li regge
   // sotto: i due mixer BLU con l'anello VERDE, la vaschetta blu e i tubi fino all'ugello
   function mixer(x, nome) { const g = new THREE.Group(); g.position.set(x, Y_T + 3.1, .5); mac.add(g);
     const imb = new THREE.Mesh(new THREE.CylinderGeometry(.5, .2, .75, 20), blu); imb.position.y = .45; imb.castShadow = true;
@@ -332,7 +333,8 @@ export async function startSolista3D({ onClose, dentro = null, onCambia = null, 
   requestAnimationFrame(disegna);
   function livelli(L = {}) {
     const f = (v) => Math.max(0, Math.min(1, v ?? 0));
-    for (const id of ['te', 'latte', 'cioc']) if (id in L) { const pol = contenitori[id], v = f(L[id]); pol.visible = v > .01; pol.scale.y = Math.max(.01, v); pol.position.y = pol.userData.base + pol.userData.h * v / 2; }
+    if (L.extraColore != null) contenitori.extra.material.color.set(L.extraColore);
+    for (const id of ['te', 'latte', 'cioc', 'extra']) if (id in L) { const pol = contenitori[id], v = f(L[id]); pol.visible = v > .01; pol.scale.y = Math.max(.01, v); pol.position.y = pol.userData.base + pol.userData.h * v / 2; }
     if ('grani' in L) chicchiRef.count = Math.round(240 * f(L.grani));
     if ('zucchero' in L) { const v = f(L.zucchero); zuccheroRef.visible = v > .01; zuccheroRef.scale.y = Math.max(.01, v); zuccheroRef.position.y = -1.1 + 1.1 * v; }
     if ('palette' in L) paletteRef.count = Math.round(26 * f(L.palette));
