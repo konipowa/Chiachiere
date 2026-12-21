@@ -54,6 +54,8 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 - idee/mascotte.md — la mascotte Cocàl al posto degli avvisi neri
 - idee/varie.md — cose in sospeso sull'app
 
+- (21 dic 16:00) v239 pubblicata dalla chat di Colibrì a mano (qui non c'è pubblica.sh): alzati tutti i ?v=, VERSIONE in app.js e la cache in sw.js.
+
 ## ⚠️ Due sessioni pubblicano sullo stesso repo (15 dic 2026)
 Dal 13 al 15 dicembre due sessioni di Claude hanno pubblicato in parallelo: i push di una venivano rifiutati in silenzio
 (Astro nuovo, fix chat e Pollaio non erano online). Unite il 15/12 nella versione 201.
