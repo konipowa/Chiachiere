@@ -195,7 +195,8 @@ function passaGiorno(s) {
     m.giorniGuasto = 0;
     for (const p of PRODOTTI) { m.liv[p.id] = Math.max(0, m.liv[p.id] - c.c[p.id] * f); if (m.liv[p.id] <= 0.01) finito = true; }
     const sp = m.sp || {}, sporco = (sp.polvere ? .85 : 1) * ((sp.secchio || 0) >= 4 ? .8 : 1) * ((sp.vaschetta || 0) >= 4 ? .85 : 1);
-    const vendita = ((m.liv.bicchieri > 0 && m.liv.grani > 0) ? 1 : .35) * (s.contratti[id]?.sconto || 1) * sporco;
+    const vendita = (m.tipo === 'solista' ? 1.3 : 1) * ((m.liv.bicchieri > 0 && m.liv.grani > 0) ? 1 : .35) * // la macchina grande vende di più (Kamy)
+      (s.contratti[id]?.sconto || 1) * sporco;
     if (sporco < .9) m.stelle = Math.max(1, m.stelle - .25);
     m.monete += Math.round(c.c.bicchieri * 100 * f * .5 * vendita);
     m.secchio += .32 * f; m.fondi += c.c.grani * f * .9; m.cassetto += 1; m.incasso -= 1;
@@ -711,7 +712,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, così resta piena più a lungo. La merce che c'è dentro resta.</div>
+      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b> e <b>vende il 30% in più</b>. La merce che c'è dentro resta.</div>
         ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'solista' ? `⬛ ${GRANDE.nome}` : '🐦 Colibrì'}</small></div>
           ${m.tipo === 'solista' ? '<b style="color:#2e6b39">✓</b>' : `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>${CHICCO} ${GRANDE.costo}</button>`}</div>`; }).join('')}`,
       obiettivi: `<div class="cg-card">${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${s.obiettivi.includes(k) ? 'cg-ok' : ''}"><span>${s.obiettivi.includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}</div>

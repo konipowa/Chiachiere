@@ -433,3 +433,7 @@ Richieste di Kamy dopo aver provato la v2:
   costa 260 chicchi per cliente, si compra in Ufficio → ☕ Macchine. Con la ✋ si tocca il tetto per alzarlo e si tiene premuto su grani e contenitori.
 - NON ANCORA VISIBILE IN APP: la scheda «Macchine» compare solo con l'opzione `grande: true` di startColibriGiro (oggi solo nella pagina di prova).
   Dopo l'ok di Kamy sulle immagini: in js/app.js openColibri aggiungere `grande: true` e alzare le versioni.
+- (21 dic, Kamy) La macchina grande VENDE IL 30% IN PIÙ. Resta con 3 bussolotti come nelle foto (Kamy aveva confuso le macchine: niente quarto bussolotto qui).
+- IDEA PER UN'ALTRA MACCHINA (non la Solista), detta da Kamy il 21 dic: un bussolotto IN PIÙ dove metti ginseng, orzo o decaffeinato.
+  Ogni posto ha i suoi gusti nascosti e devi capire tu quale vende di più; la polvere si cambia solo quando è scesa a zero, oppure
+  sostituendo tutto il pezzo se il cliente lo chiede. (Una prima versione del codice era stata scritta e poi tolta.)
