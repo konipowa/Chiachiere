@@ -2,8 +2,8 @@
 // Regole: tocchi la tana in cima a una colonna, va in uno dei 5 posti e i topolini del suo colore
 // escono a mangiare solo i blocchetti raggiungibili dall'esterno. Se riempi i 5 posti senza poter mangiare, hai perso.
 
-import { MOSAICI } from './livelli-topolini.js?v=236';
-import { caramella, piattino } from './topolini-candy.js?v=236';
+import { MOSAICI } from './livelli-topolini.js?v=237';
+import { caramella, piattino } from './topolini-candy.js?v=237';
 
 const SLOTS = 5;
 
@@ -353,7 +353,7 @@ let worker = null;
 function preparaDopo(lv) {
   if (livelloSalvato(lv)) return;
   try {
-    worker ??= new Worker(new URL('./topolini-worker.js?v=236', import.meta.url), { type: 'module' });
+    worker ??= new Worker(new URL('./topolini-worker.js?v=237', import.meta.url), { type: 'module' });
     worker.onmessage = (e) => { if (e.data?.L) salvaLivello(e.data.lv, e.data.L); };
     worker.postMessage(lv);
   } catch {}

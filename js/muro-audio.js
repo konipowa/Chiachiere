@@ -9,6 +9,7 @@ const F = (m) => 440 * Math.pow(2, (m - 69) / 12);
 let AC = null, master = null, bus = null, sfx = null, rumoreBuf = null;
 let muto = false; try { muto = localStorage.getItem('muro-audio') === 'no'; } catch {}
 let tema = null, temaVoluto = null, passo = 0, prossimo = 0, timer = null, sbloccato = false;
+let inGioco = null, inGiocoDa = 0, esterna = null, esternaDi = null; // gioco aperto con la nostra musica · motore musicale di un gioco che ne ha una sua
 
 function avvia() {
   if (AC) return true;
@@ -115,16 +116,38 @@ function suonaPasso(T, p, t, s) {
   }
 }
 function tick() {
-  if (!tema || !AC) return;
+  if (!AC) return;
+  if (esternaDi && !inGioco) { const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (!muro?.offsetParent || !(al && muro.contains(al)) || document.hidden) { const id = esternaDi; fermaEsterna(); temaVoluto = 'gioco:' + id; } return; }
+  if (inGioco) { // musica dentro un gioco: si ferma quando il gioco si chiude (torna a vedersi l'app sotto)
+    const al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+    if (Date.now() - inGiocoDa > 1500 && al && al.closest?.('#content, .muro')) { inGioco = null; cambia(temaVoluto && document.querySelector('.muro') ? temaVoluto : null); return; }
+    bus.gain.setTargetAtTime(document.hidden ? 0 : .6, AC.currentTime, .3);
+    const s = 60 / tema.bpm / 4; while (prossimo < AC.currentTime + .15) { suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
+    return;
+  }
+  if (!tema) return;
   // niente musica se c'è un gioco aperto sopra, se il Muro non si vede, o se il telefono suona già altro
   // se al centro dello schermo non c'è il Muro (un gioco aperto sopra, un'altra scheda, un foglio) sto zitto
   const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
   const zitto = !muro?.offsetParent || !(al && (muro.contains(al) || al.closest?.('.mc-audio')));
   bus.gain.setTargetAtTime(zitto ? 0 : (tema === ASCENSORE ? .55 : .7), AC.currentTime, .3);
+  if (!tema) return;
   const s = 60 / tema.bpm / 4;
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
+const ESTERNE = {
+  astro: async () => { const m = await import('./astro-musica.js?v=237'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=237'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+};
+function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {
+  const id = chiave?.startsWith('gioco:') ? chiave.slice(6) : null;
+  if (id && ESTERNE[id] && !muto) { // gioco con la sua musica: la uso al posto della mia
+    if (esternaDi === id) return; fermaEsterna(); if (tema && bus) bus.gain.setTargetAtTime(0, AC.currentTime, .12); tema = null;
+    esternaDi = id; const p = ESTERNE[id]().catch(() => null); esterna = p; p.then((f) => { if (esternaDi === id && esterna === p) esterna = f; else f?.(); });
+    if (!timer) timer = setInterval(tick, 40); return;
+  }
+  if (esternaDi) fermaEsterna();
   const nuovo = temaDi(chiave);
   if (!nuovo) { tema = null; clearInterval(timer); timer = null; if (bus) bus.gain.setTargetAtTime(0, AC.currentTime, .2); return; }
   if (nuovo === tema) return;
@@ -151,7 +174,7 @@ export function fermaMusica() { temaVoluto = null; if (AC) cambia(null); }
 export function eMuto() { return muto; }
 export function setMuto(v) {
   muto = !!v; try { localStorage.setItem('muro-audio', muto ? 'no' : 'si'); } catch {}
-  if (muto) { if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }
+  if (muto) { inGioco = null; if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }
   sblocca(); master.gain.setTargetAtTime(1, AC.currentTime, .05); if (temaVoluto) cambia(temaVoluto);
 }
 // per le prove: suona offline un pezzo (chiave card o suono) e restituisce l'AudioBuffer
@@ -165,3 +188,13 @@ export async function _registra(cosa, secondi = 8) {
   const buf = await AC.startRendering();
   [AC, master, bus, sfx, rumoreBuf, muto, sbloccato] = salva; return buf;
 }
+
+// 🎮 dentro i giochi che non hanno una musica loro: la stessa musichetta della loro card sul Muro (Kamy, 21 dic)
+const CON_MUSICA = new Set(['astro', 'palline', 'colibri', 'ponzi', 'grotte', 'retro', 'valdoria', 'momento', 'lotteria', 'gratta', 'slot']);
+export function musicaGioco(id, { haGiaMusica = false } = {}) {
+  if (muto || haGiaMusica || CON_MUSICA.has(id) || !avvia()) return;
+  sblocca(); fermaEsterna(); inGioco = id; inGiocoDa = Date.now();
+  const T = temaGioco(id); if (!timer) timer = setInterval(tick, 40);
+  bus.gain.setTargetAtTime(0, AC.currentTime, .05); tema = T; passo = 0; prossimo = AC.currentTime + .3;
+}
+export const _stato = () => ({ inGioco, tema: tema ? (tema === ASCENSORE ? 'ascensore' : tema.stile + '/' + tema.bpm) : null, esternaDi, muto, sbloccato });

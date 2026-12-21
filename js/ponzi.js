@@ -32,7 +32,7 @@ const GUARDIANI = {
 // 🏠 Ponzi Custom: il gioco legge una «casa» (stanze, colori, guardiani, partenza). Senza casa usa quella di Sauro.
 export const COLORI = Object.values(PAL);
 export const TIPI_GUARDIANI = Object.keys(GUARD);
-export { GUARD, SAURO, SPR, T as TILE };
+export { GUARD, SAURO, SPR, T as TILE, suonaElisa }; // suonaElisa: la usa anche il Muro per la card di Ponzi
 export const CASA_SAURO = { nome: 'La casa di Sauro', stanze: Object.fromEntries(Object.entries(STANZE).map(([k, s]) => [k, { ...s, pal: PAL[k], g: GUARDIANI[k] || [] }])), start: { k: 'letto', x: 40, y: 104 } };
 // disegna una stanza su un contesto (serve anche all'editor e alle anteprime)
 export function disegnaStanza(c, st, frame = 0, presi = null) {
