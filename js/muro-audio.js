@@ -1,0 +1,167 @@
+// 🎵 Audio del Muro (21 dic 2026, idea di Kamy)
+// - suoni: «bling» risposta giusta, «bzz» sbagliata, «tin tin tin» delle monete dello scrigno
+// - musica: quando guardi una card di un gioco suona la musichetta di quel gioco,
+//   su tutto il resto la «musica d'ascensore» (bossa nova tranquilla).
+// Tutto generato dal telefono (Web Audio): nessun file, niente diritti d'autore.
+// API: suono(tipo) · musicaPer(chiaveCard) · fermaMusica() · setMuto(bool) · eMuto()
+
+const F = (m) => 440 * Math.pow(2, (m - 69) / 12);
+let AC = null, master = null, bus = null, sfx = null, rumoreBuf = null;
+let muto = false; try { muto = localStorage.getItem('muro-audio') === 'no'; } catch {}
+let tema = null, temaVoluto = null, passo = 0, prossimo = 0, timer = null, sbloccato = false;
+
+function avvia() {
+  if (AC) return true;
+  try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return false; }
+  master = AC.createGain(); master.gain.value = muto ? 0 : 1; master.connect(AC.destination);
+  bus = AC.createGain(); bus.gain.value = 0; bus.connect(master);
+  sfx = AC.createGain(); sfx.gain.value = .9; sfx.connect(master);
+  rumoreBuf = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate); const d = rumoreBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend?.(); else if (sbloccato) AC.resume?.(); });
+  return true;
+}
+// il browser fa suonare solo dopo un tocco: la prima volta che tocchi il Muro sblocco l'audio
+export function sblocca() {
+  if (!avvia()) return; sbloccato = true; AC.resume?.();
+  if (temaVoluto && !tema) cambia(temaVoluto);
+}
+
+function nota(dest, m, t, dur, v, tipo = 'triangle', { att = .008, filtro = 0, trem = 0 } = {}) {
+  const o = AC.createOscillator(), g = AC.createGain(); o.type = tipo; o.frequency.setValueAtTime(F(m), t);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + att); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  let ultimo = o;
+  if (filtro) { const f = AC.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = filtro; o.connect(f); ultimo = f; }
+  if (trem) { const l = AC.createOscillator(), lg = AC.createGain(); l.frequency.value = trem; lg.gain.value = v * .35; l.connect(lg); lg.connect(g.gain); l.start(t); l.stop(t + dur + .05); }
+  ultimo.connect(g); g.connect(dest); o.start(t); o.stop(t + dur + .05);
+}
+function rumore(dest, t, dur, v, passa = 7000) {
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = rumoreBuf;
+  f.type = 'highpass'; f.frequency.value = passa; g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(dest); s.start(t); s.stop(t + dur + .02);
+}
+
+// ───── suoni
+export function suono(tipo) {
+  if (muto || !avvia()) return; sbloccato = true; AC.resume?.();
+  const t = AC.currentTime + .01;
+  if (tipo === 'giusto') { // bling: due note che salgono con un luccichio
+    nota(sfx, 88, t, .35, .14, 'triangle'); nota(sfx, 95, t + .09, .6, .14, 'triangle'); nota(sfx, 100, t + .09, .5, .05, 'sine'); rumore(sfx, t + .09, .25, .03, 9000);
+  } else if (tipo === 'sbagliato') { // bzz: ronzio basso e un po' storto
+    const o = AC.createOscillator(), o2 = AC.createOscillator(), g = AC.createGain(), f = AC.createBiquadFilter();
+    o.type = 'sawtooth'; o2.type = 'square'; o.frequency.value = 98; o2.frequency.value = 103.5; f.type = 'lowpass'; f.frequency.value = 900;
+    g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(.12, t + .02); g.gain.setValueAtTime(.12, t + .32); g.gain.exponentialRampToValueAtTime(.0001, t + .45);
+    o.connect(f); o2.connect(f); f.connect(g); g.connect(sfx); o.start(t); o2.start(t); o.stop(t + .5); o2.stop(t + .5);
+  } else if (tipo === 'monete') { // tin tin tin tin tin: monetine che cadono, sempre più veloci
+    const n = [84, 88, 91, 96, 93, 98, 100, 103]; let dt = 0;
+    n.forEach((m, i) => { const q = t + dt; nota(sfx, m, q, .3, .09, 'square', { filtro: 6000 }); nota(sfx, m + 12, q, .18, .04, 'sine'); dt += Math.max(.05, .12 - i * .01); });
+    rumore(sfx, t + dt, .5, .04, 8000);
+  } else if (tipo === 'tocco') { nota(sfx, 84, t, .06, .05, 'sine'); }
+}
+
+// ───── musica
+// ascensore: bossa nova morbida (accordi di settima, basso che cammina, spazzole)
+const ASCENSORE = { bpm: 104, acc: [[65, 69, 72, 76], [62, 65, 69, 72], [67, 70, 74, 77], [60, 64, 67, 70]], basso: [41, 38, 43, 36],
+  mel: [[76, 0, 0, 74, 0, 72, 0, 0, 74, 0, 76, 0, 0, 0, 0, 0], [77, 0, 0, 76, 0, 74, 0, 0, 72, 0, 0, 0, 69, 0, 0, 0], [74, 0, 0, 72, 0, 70, 0, 0, 72, 0, 74, 0, 0, 77, 0, 0], [76, 0, 0, 0, 72, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0]], stile: 'bossa' };
+// giochi che hanno già la loro musica nell'app: stessi accordi e melodia
+const PROPRI = {
+  colibri: { bpm: 132, acc: [[60, 64, 67], [65, 69, 72], [67, 71, 74], [60, 64, 67]], basso: [48, 53, 55, 48], mel: [[72, 76, 79, 76, 74, 77, 81, 77, 79, 83, 79, 74, 76, 72, 67, 72]], stile: 'chip' },
+};
+const STILI_GIOCO = { // che tipo di musichetta per ogni gioco (gli altri a caso, ma sempre la stessa per lo stesso gioco)
+  chip: ['astro', 'palline', 'topolini', 'grotta', 'ponzi', 'riflessi', 'blocchi', 'bus', 'imperial', 'parola-inf', 'retro', 'flipper'],
+  calmo: ['sudoku', 'puzzle', 'ponti', 'mahjong', 'travasi', 'viti', 'parola', 'parole', 'audiolibri', 'tesserato'],
+  festa: ['tavolo', 'tombola', 'scacchi', 'biliardo', 'carte', 'castei', 'borgo', 'trivial', 'affari', 'paese', 'calcetto'],
+};
+const hash = (s) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
+function rng(seme) { let s = seme || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s >>>= 0) / 4294967296)); }
+function temaGioco(id) {
+  if (PROPRI[id]) return PROPRI[id];
+  const r = rng(hash(id)); let stile = Object.keys(STILI_GIOCO).find((k) => STILI_GIOCO[k].some((x) => id.startsWith(x))) || ['chip', 'calmo', 'festa'][Math.floor(r() * 3)];
+  const minore = r() < .4, rad = 55 + Math.floor(r() * 8), sc = minore ? [0, 2, 3, 5, 7, 8, 10] : [0, 2, 4, 5, 7, 9, 11];
+  const gradi = minore ? [[0, 5, 6, 4], [0, 3, 6, 4], [0, 5, 2, 4]] : [[0, 4, 5, 3], [0, 5, 3, 4], [0, 3, 4, 4]];
+  const giro = gradi[Math.floor(r() * gradi.length)];
+  const nota7 = (g, o = 0) => rad + 12 * Math.floor((g + o) / 7) + sc[(g + o) % 7];
+  const acc = giro.map((g) => [nota7(g), nota7(g, 2), nota7(g, 4)]), basso = giro.map((g) => nota7(g) - 12);
+  const mel = giro.map((g) => { let p = g + 7; return Array.from({ length: 16 }, (_, i) => { if (r() < (stile === 'calmo' ? .55 : .3) && i % 4) return 0; p += Math.floor(r() * 5) - 2; p = Math.max(g + 4, Math.min(g + 12, p)); return nota7(p) + 12; }); });
+  const bpm = { chip: 128 + Math.floor(r() * 24), calmo: 78 + Math.floor(r() * 14), festa: 108 + Math.floor(r() * 16) }[stile];
+  return { bpm, acc, basso, mel, stile };
+}
+function temaDi(chiave) {
+  if (!chiave) return null;
+  if (chiave === 'ascensore') return ASCENSORE;
+  return temaGioco(chiave.replace(/^gioco:/, ''));
+}
+function suonaPasso(T, p, t, s) {
+  const st = p % 16, bar = Math.floor(p / 16), a = T.acc[bar % T.acc.length], b = T.basso[bar % T.basso.length], m = T.mel[bar % T.mel.length][st];
+  if (T.stile === 'bossa') {
+    if ([0, 3, 6, 10, 12].includes(st)) a.forEach((n) => nota(bus, n, t, s * 2.2, .022, 'sine', { trem: 5.5 }));       // piano elettrico, ritmo bossa
+    if (st === 0) nota(bus, b, t, s * 3, .11, 'triangle'); if (st === 6) nota(bus, b + 7, t, s * 2, .08, 'triangle'); if (st === 8) nota(bus, b + 12, t, s * 2, .07, 'triangle'); if (st === 12) nota(bus, b + 7, t, s * 2, .08, 'triangle');
+    rumore(bus, t, s * .9, st % 2 ? .006 : .012, 6500);                                                                  // spazzole
+    if (m) nota(bus, m, t, s * 3.2, .045, 'sine', { att: .02 });                                                         // vibrafono
+  } else if (T.stile === 'chip') {
+    if (m) nota(bus, m, t, s * 1.6, .035, 'square', { filtro: 3500 });
+    if (st % 4 === 0) nota(bus, b, t, s * 1.6, .12, 'triangle'); if (st % 4 === 2) nota(bus, b + 12, t, s * 1.2, .09, 'triangle');
+    if (st % 2 === 1) a.forEach((n) => nota(bus, n + 12, t, s * .8, .012, 'square', { filtro: 2500 }));
+    if (st % 4 === 0) { const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(150, t); o.frequency.exponentialRampToValueAtTime(45, t + .12); g.gain.setValueAtTime(.16, t); g.gain.exponentialRampToValueAtTime(.0001, t + .14); o.connect(g); g.connect(bus); o.start(t); o.stop(t + .15); }
+    if (st % 2 === 0) rumore(bus, t, .04, .02, 8000); if (st % 8 === 4) rumore(bus, t, .14, .05, 1500);
+  } else if (T.stile === 'calmo') {
+    if (st === 0) a.forEach((n) => nota(bus, n, t, s * 15, .02, 'sine', { att: .4 }));                                   // tappeto
+    if (st % 2 === 0) nota(bus, a[(st / 2) % a.length] + 12, t, s * 3, .03, 'triangle');                                  // arpeggio
+    if (st === 0 || st === 8) nota(bus, b, t, s * 7, .07, 'sine');
+    if (m) nota(bus, m, t, s * 4, .03, 'sine', { att: .03 });
+  } else { // festa
+    if (m) nota(bus, m, t, s * 1.4, .04, 'triangle');
+    if (st % 4 === 0) nota(bus, b, t, s * 1.8, .12, 'triangle'); if (st % 4 === 2) a.forEach((n) => nota(bus, n, t, s * 1, .018, 'sawtooth', { filtro: 1800 }));
+    if (st % 8 === 4) rumore(bus, t, .12, .04, 2000); if (st % 2 === 0) rumore(bus, t, .03, .012, 9000);
+  }
+}
+function tick() {
+  if (!tema || !AC) return;
+  // niente musica se c'è un gioco aperto sopra, se il Muro non si vede, o se il telefono suona già altro
+  // se al centro dello schermo non c'è il Muro (un gioco aperto sopra, un'altra scheda, un foglio) sto zitto
+  const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
+  const zitto = !muro?.offsetParent || !(al && (muro.contains(al) || al.closest?.('.mc-audio')));
+  bus.gain.setTargetAtTime(zitto ? 0 : (tema === ASCENSORE ? .55 : .7), AC.currentTime, .3);
+  const s = 60 / tema.bpm / 4;
+  while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
+}
+function cambia(chiave) {
+  const nuovo = temaDi(chiave);
+  if (!nuovo) { tema = null; clearInterval(timer); timer = null; if (bus) bus.gain.setTargetAtTime(0, AC.currentTime, .2); return; }
+  if (nuovo === tema) return;
+  if (!timer) timer = setInterval(tick, 40);
+  if (tema) { bus.gain.setTargetAtTime(0, AC.currentTime, .12); prossimo = AC.currentTime + .35; } else prossimo = AC.currentTime + .05;
+  tema = nuovo; passo = 0;
+}
+// la card che stai guardando decide la musica
+const AGG = { 'topolini-candy': 'topolini', 'ponzi-custom': 'ponzi', 'grotta-timavo': 'grotta', 'astro-missioni': 'astro', 'tesserato-viaggio': 'tesserato', 'stanze-libere': 'tavolo' };
+export function giocoDellaCard(k = '') {
+  const [tipo, a, , c] = k.split(':');
+  if (tipo === 'gioco' || tipo === 'novita') return a;
+  if (tipo === 'agg') return AGG[a] || null;
+  if (tipo === 'batti') return (c || '').replace(/-oggi$/, '') || null;
+  if (tipo === 'sfida') return 'tavolo';
+  if (tipo === 'borgo') return 'borgo';
+  return null;
+}
+export function musicaPer(k) {
+  const g = giocoDellaCard(k), chiave = g ? 'gioco:' + g : 'ascensore';
+  temaVoluto = chiave; if (muto || !sbloccato || !AC) return; cambia(chiave);
+}
+export function fermaMusica() { temaVoluto = null; if (AC) cambia(null); }
+export function eMuto() { return muto; }
+export function setMuto(v) {
+  muto = !!v; try { localStorage.setItem('muro-audio', muto ? 'no' : 'si'); } catch {}
+  if (muto) { if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }
+  sblocca(); master.gain.setTargetAtTime(1, AC.currentTime, .05); if (temaVoluto) cambia(temaVoluto);
+}
+// per le prove: suona offline un pezzo (chiave card o suono) e restituisce l'AudioBuffer
+export async function _registra(cosa, secondi = 8) {
+  const salva = [AC, master, bus, sfx, rumoreBuf, muto, sbloccato];
+  AC = new OfflineAudioContext(1, 44100 * secondi, 44100); muto = false; sbloccato = true;
+  master = AC.createGain(); master.connect(AC.destination); bus = AC.createGain(); bus.gain.value = .6; bus.connect(master); sfx = AC.createGain(); sfx.gain.value = .9; sfx.connect(master);
+  rumoreBuf = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate); const d = rumoreBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  if (['giusto', 'sbagliato', 'monete'].includes(cosa)) suono(cosa);
+  else { const T = temaDi(giocoDellaCard(cosa) ? 'gioco:' + giocoDellaCard(cosa) : 'ascensore'), s = 60 / T.bpm / 4; for (let p = 0, t = .05; t < secondi - .5; p++, t += s) suonaPasso(T, p, t, s); }
+  const buf = await AC.startRendering();
+  [AC, master, bus, sfx, rumoreBuf, muto, sbloccato] = salva; return buf;
+}

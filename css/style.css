@@ -4006,3 +4006,6 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 @keyframes cb-van { 0% { left: -60px; } 100% { left: calc(100% + 60px); } }
 @keyframes cb-tremo { 0%, 70%, 100% { transform: translateX(-50%); } 75% { transform: translateX(calc(-50% - 1px)); } 80% { transform: translateX(calc(-50% + 1px)); } }
 @keyframes cb-tazza { 0%, 100% { transform: translateY(0) rotate(0); } 50% { transform: translateY(-4px) rotate(-6deg); } }
+
+/* 🎵 tasto suoni del Muro (21 dic 2026) */
+.mc-audio { position: fixed; z-index: 6; left: 14px; top: calc(66px + env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 19px; background: rgba(0,0,0,.35); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }

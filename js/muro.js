@@ -1,12 +1,13 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=235';
-import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=235';
-import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=235';
-import { TAPPE, DORSI } from './mahjong-viaggio.js?v=235';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=235';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=235';
+import { CHI } from './muro-dati.js?v=236';
+import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=236';
+import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=236';
+import { TAPPE, DORSI } from './mahjong-viaggio.js?v=236';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=236';
+import { suono, musicaPer, fermaMusica, sblocca, setMuto, eMuto } from './muro-audio.js?v=236';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=236';
 let D = null;
 export function initMuro(deps) { D = deps; }
 
@@ -45,7 +46,10 @@ const seeded = (s) => { let h = 2166136261; for (const c of s) h = Math.imul(h ^
 export async function openMuro(root) {
   const { h, S, sb } = D, me = S.me.id, circle = S.circleId, ids = [...S.members.keys()], others = ids.filter((x) => x !== me);
   const wall = h('div', { class: 'muro' }), sentinel = h('div', { class: 'mc-sent' });
-  root.append(wall);
+  // 🎵 audio del Muro: il primo tocco sblocca i suoni; il tasto 🔊/🔇 li spegne (Kamy, 21 dic)
+  const audioBtn = h('button', { class: 'mc-audio', 'aria-label': 'Suoni del Muro', onclick: (e) => { e.stopPropagation(); setMuto(!eMuto()); audioBtn.textContent = eMuto() ? '🔇' : '🔊'; if (!eMuto()) musicaPer(wall.querySelector('.mc.live')?.dataset.k); } }, eMuto() ? '🔇' : '🔊');
+  root.append(wall, audioBtn);
+  wall.addEventListener('pointerdown', () => { if (!eMuto()) { sblocca(); musicaPer(wall.querySelector('.mc.live')?.dataset.k); } }, { once: true, passive: true });
   setTimeout(() => D.accessi?.(), 700); // 📅 pop-up del calendario degli accessi, davanti al Muro
   wall.append(h('div', { class: 'mc mc-load' }, h('div', { class: 'mc-in' }, h('div', { class: 'mc-spin' }, '🌀'), h('p', {}, 'Preparo il Muro…'))));
   const react = new Map(); // card -> [{user_id, emoji}]
@@ -332,7 +336,7 @@ export async function openMuro(root) {
     order.forEach((i) => box.append(h('button', { class: 'mc-a', onclick: (e) => {
       if (box.dataset.done) return; box.dataset.done = 1;
       box.querySelectorAll('.mc-a').forEach((b, j) => { if (order[j] === ok) b.classList.add('ok'); });
-      if (i === ok) { e.currentTarget.classList.add('ok'); streak(1); navigator.vibrate?.(15); burst(e.currentTarget, '✨'); } else { e.currentTarget.classList.add('no'); streak(0); navigator.vibrate?.([30, 40, 30]); }
+      if (i === ok) { e.currentTarget.classList.add('ok'); streak(1); navigator.vibrate?.(15); burst(e.currentTarget, '✨'); suono('giusto'); } else { e.currentTarget.classList.add('no'); streak(0); navigator.vibrate?.([30, 40, 30]); suono('sbagliato'); }
       fill(note, streakTxt());
     } }, ans[i])));
     const note = h('p', { class: 'mc-sub' }, streakTxt());
@@ -343,13 +347,13 @@ export async function openMuro(root) {
     const pick = [], slots = h('div', { class: 'mc-slots' }), tiles = h('div', { class: 'mc-tiles' }), note = h('p', { class: 'mc-sub' }, 'Tocca le lettere nell\'ordine giusto');
     const draw = () => {
       D.fill(slots, [...w].map((_, i) => h('span', { class: 'mc-slot' + (pick[i] != null ? ' on' : '') }, pick[i] != null ? letters[pick[i]].toUpperCase() : '')));
-      D.fill(tiles, letters.map((c, i) => h('button', { class: 'mc-tile', disabled: pick.includes(i) || slots.dataset.done, onclick: () => { pick.push(i); navigator.vibrate?.(6); check(); draw(); } }, c.toUpperCase())));
+      D.fill(tiles, letters.map((c, i) => h('button', { class: 'mc-tile', disabled: pick.includes(i) || slots.dataset.done, onclick: () => { pick.push(i); navigator.vibrate?.(6); suono('tocco'); check(); draw(); } }, c.toUpperCase())));
     };
     const check = () => {
       if (pick.length < w.length) return;
       const guess = pick.map((i) => letters[i]).join('');
-      if (guess === w || wordSet.has(guess)) { slots.dataset.done = 1; slots.classList.add('win'); streak(1); fill(note, `🎉 Giusto: ${guess.toUpperCase()}! ${streakTxt()}`); navigator.vibrate?.(20); }
-      else { slots.classList.add('shake'); setTimeout(() => { slots.classList.remove('shake'); pick.length = 0; draw(); }, 450); navigator.vibrate?.([30, 40, 30]); }
+      if (guess === w || wordSet.has(guess)) { slots.dataset.done = 1; slots.classList.add('win'); streak(1); fill(note, `🎉 Giusto: ${guess.toUpperCase()}! ${streakTxt()}`); navigator.vibrate?.(20); suono('giusto'); }
+      else { slots.classList.add('shake'); setTimeout(() => { slots.classList.remove('shake'); pick.length = 0; draw(); }, 450); navigator.vibrate?.([30, 40, 30]); suono('sbagliato'); }
     };
     draw();
     const sz = Math.max(24, Math.min(52, Math.floor((Math.min(innerWidth - 96, 380) - (w.length - 1) * 6) / w.length)));
@@ -394,7 +398,7 @@ export async function openMuro(root) {
     return shell('gioco', 'agg:stanze-libere', h('div', { class: 'mc-novita' }, '📣 STANZE LIBERE'),
       h('h1', {}, 'Giocate in compagnia!'),
       h('div', { class: 'msl' }, passo(1, 'Apri un gioco da tavolo (Extra → Giochi da tavolo)'), passo(2, '«Nuova partita» → «📣 Libera in chat»'), passo(3, 'La sfida va in chat e qui nel Muro: entra chi vuole'), passo(4, '⏱️ Tempo per turno e 🗳️ voto per buttare fuori chi blocca')),
-      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=235').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=236').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
   }
   // ☀️ benvenuto: la prima volta al giorno, in cima, cosa c'è di nuovo
   function cardBenvenuto() {
@@ -418,7 +422,7 @@ export async function openMuro(root) {
       b.disabled = true; ico.classList.add('apri');
       const { data, error } = await sb.rpc('muro_scrigno');
       if (error) { msg.textContent = D.errMsg(error); return; }
-      scrignoAperto = true; ico.textContent = data >= 150 ? '🍀' : '💰'; msg.textContent = `+${data} monete del Borgo! ${data >= 150 ? 'Che fortuna!' : 'Torna domani per un altro scrigno.'}`; b.remove();
+      scrignoAperto = true; suono('monete'); ico.textContent = data >= 150 ? '🍀' : '💰'; msg.textContent = `+${data} monete del Borgo! ${data >= 150 ? 'Che fortuna!' : 'Torna domani per un altro scrigno.'}`; b.remove();
       for (let i = 0; i < 24; i++) { const c = h('span', { class: 'bo-fly' }, '🪙'); c.style.left = innerWidth / 2 + 'px'; c.style.top = innerHeight * 0.4 + 'px'; c.style.zIndex = 9001; c.style.setProperty('--dx', (Math.random() - 0.5) * 300 + 'px'); c.style.setProperty('--dy', -60 - Math.random() * 260 + 'px'); c.style.animationDelay = i * 25 + 'ms'; document.body.append(c); setTimeout(() => c.remove(), 1600); }
     } }, '🔓 Apri lo scrigno');
     const el = shell('quiz', `scrigno:${today}`, h('div', { class: 'mc-novita' }, '🎁 SCRIGNO DEL MURO'), ico, h('h1', {}, 'Un premio per te!'), msg, b);
@@ -441,8 +445,8 @@ export async function openMuro(root) {
         h('p', { class: 'mc-sub' }, g.created_by === me ? 'La tua sfida è nel Muro di tutta la cerchia!' : `${P(g.created_by).username} cerca avversari: ci stai?`),
         h('div', { class: 'ms-avs' }, g.players.map((id) => D.avatarEl({ ...P(id), id }, '')), Array.from({ length: Math.max(0, (g.max_players || g.players.length + 1) - g.players.length) }, () => h('span', { class: 'ms-posto' }, '?'))),
         h('small', { class: 'mc-dim ms-tempo', 'data-scade': g.invito_scade || '' }, `${g.players.length}/${g.max_players || '∞'} giocatori${g.invito_scade ? ` · si parte tra ${tempoA(g.invito_scade)}` : ''}`),
-        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=235').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=235').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
-        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=235').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=235').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
+        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=236').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=236').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
+        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=236').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=236').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
     };
     disegna(b); el._sfida = disegna;
     return el;
@@ -473,7 +477,7 @@ export async function openMuro(root) {
   }
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     e.target.classList.toggle('live', e.intersectionRatio >= 0.35);
-    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; visti.add(k); contaScrigno(k, e.target); clearTimeout(saveT);
+    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; musicaPer(k); visti.add(k); contaScrigno(k, e.target); clearTimeout(saveT);
       saveT = setTimeout(() => { try { localStorage.setItem('muro-pos', JSON.stringify({ circle, k, t: Date.now() })); localStorage.setItem('muro-visti', JSON.stringify([...visti].slice(-300))); } catch {} }, 400); }
   }), { root: wall, threshold: [0.35, 0.65] });
   function add(n) {
@@ -490,5 +494,5 @@ export async function openMuro(root) {
     const r = p.new?.card ? p.new : p.old; if (!r?.card || !react.has(r.card)) return;
     clearTimeout(ch.t); ch.t = setTimeout(() => loadReact([r.card]), 300);
   }).subscribe();
-  return () => { sb.removeChannel(ch); sb.removeChannel(sfideCh); clearInterval(sfideT); io.disconnect(); };
+  return () => { sb.removeChannel(ch); sb.removeChannel(sfideCh); clearInterval(sfideT); io.disconnect(); fermaMusica(); audioBtn.remove(); };
 }
