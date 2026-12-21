@@ -118,6 +118,7 @@ export const TROFEI = [
   ['borgo_lotti', '🗺️', 'Latifondista', 'lotti nel rione', [6, 10, 16]],
   ['collezionista', '⏳', 'Collezionista', 'caricamenti comprati', [2, 4, 7]],
   ['colibri', '☕', 'Colibrì Coffee Road', 'obiettivi del giro', [3, 6, 9]],
+  ['labirinto', '🌀', 'Eroe del labirinto', '', [1, 1, 1]], // segreto: NON spiegare mai come si ottiene (Kamy)
 ];
 export const TROFEO_FX = { mahjong: 'mahjong', founder: 'founder', blocchi: 'blocchi', borgo_edifici: 'gru', palline: 'acquario', astro: 'razzo', parola: 'lettere', sudoku: 'griglia', puzzle: 'tessera', ponti: 'ponte', riflessi: 'fulmine', tavolo: 'dado', grotta: 'pipistrello', topolini: 'topo', retro: 'invasore', chiacchierone: 'fumetto', costante: 'fiamma' };
 export const CAMPIONI = { mahjong: ['🀄', 'Tesserato'], founder: ['🔎', 'Friend Founder'], blocchi: ['🟦', 'Blocchi 8×8'], borgo: ['🏘️', 'Borgo'], parola: ['🔤', 'Parola del giorno'], sudoku: ['🔢', 'Sudoku'], puzzle: ['🧩', 'Puzzle'], ponti: ['🌉', 'Ponti'], riflessi: ['⚡', 'Riflessi'], palline: ['🫧', "Palline d'acquario"], astro: ['🚀', 'Astro Assalto'], topolini: ['🐭', 'Topolini'], grotta: ['🦇', 'Grotta'], retro: ['👾', 'Sala giochi'], tavolo: ['🎲', 'Giochi da tavolo'] };

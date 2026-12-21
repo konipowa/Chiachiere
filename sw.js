@@ -1,8 +1,8 @@
 // Service worker: rete prima, cache come riserva (solo file dell'app, mai i dati).
-const CACHE = 'chiacchiere-v239';
+const CACHE = 'chiacchiere-v240';
 // file dell'avvio già con la loro versione: li scarico in anticipo, così la prima apertura dopo un aggiornamento è veloce
-const SHELL = ['./', './index.html', './css/style.css?v=239', './js/app.js?v=239', './js/caricamento.js?v=239', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
-  ...['icone-temi', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=239`)];
+const SHELL = ['./', './index.html', './css/style.css?v=240', './js/app.js?v=240', './js/caricamento.js?v=240', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
+  ...['icone-temi', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=240`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chiacchiere-v') && k !== CACHE).map((k) => caches.delete(k)))));
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // ⚡ file con la versione nel nome (…?v=239) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
+  // ⚡ file con la versione nel nome (…?v=240) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
   const fisso = url.searchParams.has('v') || /\/(icons|fonts|giochi|vendor)\//.test(url.pathname) || /\.(png|jpg|jpeg|webp|svg|woff2?|mp3|ogg)$/.test(url.pathname);
   if (fisso) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })));
@@ -54,7 +54,7 @@ self.addEventListener('push', (e) => {
       if (seen) return;
     }
     await self.registration.showNotification(d.title || 'Chiacchiere', {
-      body: d.body || '', icon: './icons/icon-192.png', badge: './icons/badge-96.png',
+      body: d.body || '', icon: /^richiamo-(triste|saluto)/.test(d.tag || '') ? './icons/cocal-triste-192.png' : './icons/icon-192.png', badge: './icons/badge-96.png',
       tag: d.tag, renotify: !!d.tag, data: { url: d.url || './' }, vibrate: [60, 40, 60],
     });
   })());

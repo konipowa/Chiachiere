@@ -81,3 +81,10 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
   (errore che inizia con 'NOTIFICHE'): l'app apre «Attiva (solo lotteria)» e, se uno non aveva mai usato le notifiche, spegne tutto il resto.
 - Idea di Kamy: la categoria 'lotteria' serve anche per le NOTIZIE IMPORTANTI. Per mandarne una:
   select avvisa_cat(array(select user_id from push_subscriptions), '📢 Titolo', 'Testo', 'https://konipowa.github.io/Chiachiere/', 'notizia-<data>', array['lotteria']);
+
+## 😢 Richiami della sfida del giorno (21 dic 2026, idea di Kamy)
+- Server: tabella richiami; richiami_scegli(u, giorno, 'mattina'|'sera') decide (solo lettura, si prova su ogni giorno); richiami_manda invia; richiami_tick guarda l'ora italiana (9 e 21).
+- Regole: basta UNA sfida. Sera = chi aveva 2+ giorni di fila e oggi non l'ha fatta (triste). Mattina = chi ieri non l'ha fatta («so un segreto…»). Dopo 2 richiami, pausa di 7 giorni.
+  Chi non apre l'app da 7 giorni: saluto del Cocàl de Barcola, un altro dopo 30 giorni, poi basta. Chi ha spento 'richiami' o 'promemoria' non riceve niente.
+- App: js/richiami.js (fumettone manigoldo/triste) e js/labirinto.js (chi torna dopo il saluto). Trofeo 'labirinto' «Eroe del labirinto»: segreto, NON spiegare mai come si ottiene.
+- Accendere: select cron.schedule('richiami-sfida', '10 7,8,19,20 * * *', 'select public.richiami_tick()');  Spegnere: select cron.unschedule('richiami-sfida');

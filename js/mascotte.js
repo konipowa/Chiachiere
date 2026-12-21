@@ -10,14 +10,16 @@ export function faccina(espr = 'felice', size = 60) {
     smorfia: '<path d="M18 25 l7 3 M18 30 l7 -2" stroke="#2b2b2b" stroke-width="2.6" stroke-linecap="round"/><path d="M42 25 l-7 3 M42 30 l-7 -2" stroke="#2b2b2b" stroke-width="2.6" stroke-linecap="round"/>',
     occhiolino: '<circle cx="22" cy="27" r="3.2" fill="#2b2b2b"/><circle cx="23" cy="26" r="1" fill="#fff"/><path d="M34 27 q4 -4 8 0" stroke="#2b2b2b" stroke-width="2.6" fill="none" stroke-linecap="round"/>',
     pensa: '<circle cx="23" cy="25" r="3.2" fill="#2b2b2b"/><circle cx="39" cy="25" r="3.2" fill="#2b2b2b"/><circle cx="24" cy="24" r="1" fill="#fff"/><circle cx="40" cy="24" r="1" fill="#fff"/>',
+    triste: '<ellipse cx="22" cy="28" rx="3.6" ry="4" fill="#2b2b2b"/><ellipse cx="38" cy="28" rx="3.6" ry="4" fill="#2b2b2b"/><circle cx="23.4" cy="26.4" r="1.4" fill="#fff"/><circle cx="39.4" cy="26.4" r="1.4" fill="#fff"/><path d="M16 22 l8 -3 M44 22 l-8 -3" stroke="#7d8a97" stroke-width="2.2" stroke-linecap="round"/><path d="M43 33 q-4 6 0 8 q4 -2 0 -8z" fill="#5bb8f0" stroke="#2f8fcb" stroke-width=".8"/>',
   }[espr] || '';
   const becco = {
     felice: '<path d="M24 35 q6 -4 12 0 q-6 9 -12 0z" fill="#f5a623" stroke="#c97d0e" stroke-width="1.2"/><path d="M26 37 q4 4 8 0" stroke="#c0392b" stroke-width="1.6" fill="none"/>',
     smorfia: '<path d="M24 37 q6 -3 12 0 q-6 6 -12 0z" fill="#f5a623" stroke="#c97d0e" stroke-width="1.2"/><path d="M25 42 q3 -2 5 0 q3 2 5 0" stroke="#7a4a00" stroke-width="1.4" fill="none"/>',
     occhiolino: '<path d="M24 35 q6 -4 12 0 q-6 9 -12 0z" fill="#f5a623" stroke="#c97d0e" stroke-width="1.2"/><path d="M26 37 q4 4 8 0" stroke="#c0392b" stroke-width="1.6" fill="none"/>',
     pensa: '<path d="M25 36 q6 -3 11 0 q-5 6 -11 0z" fill="#f5a623" stroke="#c97d0e" stroke-width="1.2"/>',
+    triste: '<path d="M24 38 q6 -5 12 0 q-6 5 -12 0z" fill="#f5a623" stroke="#c97d0e" stroke-width="1.2"/><path d="M25 45 q5 -4 10 0" stroke="#7a4a00" stroke-width="1.6" fill="none" stroke-linecap="round"/>',
   }[espr] || '';
-  const guance = espr === 'smorfia' ? '' : '<ellipse cx="16" cy="34" rx="3.5" ry="2.2" fill="#ffb3b3" opacity=".7"/><ellipse cx="44" cy="34" rx="3.5" ry="2.2" fill="#ffb3b3" opacity=".7"/>';
+  const guance = espr === 'smorfia' || espr === 'triste' ? '' : '<ellipse cx="16" cy="34" rx="3.5" ry="2.2" fill="#ffb3b3" opacity=".7"/><ellipse cx="44" cy="34" rx="3.5" ry="2.2" fill="#ffb3b3" opacity=".7"/>';
   return `<svg viewBox="0 0 60 60" width="${size}" height="${size}" aria-hidden="true">
     <path d="M10 22 q20 -26 40 0" fill="#d7dde4"/>
     <circle cx="30" cy="32" r="22" fill="#ffffff" stroke="#9aa7b4" stroke-width="2"/>

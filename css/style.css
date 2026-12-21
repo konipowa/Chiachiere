@@ -4010,4 +4010,23 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 /* 🎵 tasto suoni del Muro (21 dic 2026) */
 .mc-audio { position: fixed; z-index: 6; left: 14px; top: calc(66px + env(safe-area-inset-top)); width: 40px; height: 40px; border-radius: 50%; border: 0; font-size: 19px; background: rgba(0,0,0,.35); color: #fff; backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 3px 10px rgba(0,0,0,.25); cursor: pointer; }
 /* 🎵 tastino musica dentro i giochi (21 dic 2026) */
-.gioco-audio { position: fixed; z-index: 9999; left: 8px; bottom: calc(8px + env(safe-area-inset-bottom)); width: 34px; height: 34px; border-radius: 50%; border: 0; font-size: 16px; background: rgba(0,0,0,.4); color: #fff; opacity: .75; cursor: pointer; }
+.gioco-audio { --su: env(safe-area-inset-top, 0px); position: fixed; z-index: 9999; left: 60px; top: calc(12px + env(safe-area-inset-top)); width: 32px; height: 32px; padding: 0; border-radius: 50%; border: 0; font-size: 16px; background: rgba(0,0,0,.4); color: #fff; opacity: .75; cursor: pointer; }
+
+/* 😢 richiami del Cocàl e 🌀 labirinto (21 dic 2026) */
+.ric-fondo { position: fixed; inset: 0; z-index: 10001; background: rgba(20,14,30,.6); display: grid; place-items: center; padding: 24px; transition: opacity .2s; }
+.ric-fondo.via { opacity: 0; }
+.ric-card { width: min(340px, 100%); background: #fff8ee; color: #2b1d14; border-radius: 26px; padding: 22px 20px 14px; text-align: center; box-shadow: 0 20px 50px rgba(0,0,0,.35); }
+.ric-card h2 { margin: 8px 0 4px; font-size: 1.35rem; } .ric-card p { margin: 0 0 16px; font-size: 1.05rem; }
+.ric-fac { animation: ric-dondola 2.4s ease-in-out infinite; } @keyframes ric-dondola { 50% { transform: rotate(-5deg) translateY(-4px); } }
+.lab-root { position: fixed; inset: 0; z-index: 10001; background: #17132a; color: #fff; display: flex; flex-direction: column; gap: 10px; padding: calc(10px + env(safe-area-inset-top)) 12px calc(14px + env(safe-area-inset-bottom)); transition: opacity .3s; user-select: none; -webkit-user-select: none; }
+.lab-root.via { opacity: 0; }
+.lab-top { display: flex; justify-content: space-between; align-items: center; font-size: 1.05rem; }
+.lab-salta { background: rgba(255,255,255,.14); color: #fff; border: 0; border-radius: 99px; padding: 10px 16px; font: inherit; font-size: .9rem; }
+.lab-vista { position: relative; flex: 1; min-height: 0; border-radius: 18px; overflow: hidden; box-shadow: 0 0 0 3px #4b3f6b; }
+.lab-cv { width: 100%; height: 100%; display: block; object-fit: cover; }
+.lab-mappa { position: absolute; right: 10px; top: 10px; background: rgba(0,0,0,.45); border-radius: 8px; padding: 4px; }
+.lab-coc { display: flex; gap: 8px; align-items: center; } .lab-dico { background: #fff8ee; color: #2b1d14; border-radius: 16px; padding: 10px 14px; font-size: .95rem; line-height: 1.3; }
+.lab-tasti { display: flex; justify-content: center; gap: 14px; }
+.lab-t { width: 84px; height: 68px; border-radius: 20px; border: 0; background: #ff6f61; color: #fff; font-size: 30px; font-weight: 700; box-shadow: 0 5px 0 #b8433a; touch-action: none; } .lab-t:active { transform: translateY(4px); box-shadow: 0 1px 0 #b8433a; }
+.lab-fine { position: absolute; inset: 0; display: grid; place-content: center; justify-items: center; text-align: center; padding: 24px; background: radial-gradient(circle, #fff6df, #ffb27a); color: #3b2012; animation: lab-luce .7s ease-out; } .lab-fine h2 { margin: 6px 0; } .lab-fine p { margin: 0 0 18px; }
+@keyframes lab-luce { from { opacity: 0; transform: scale(1.3); } }
