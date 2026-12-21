@@ -420,3 +420,16 @@ Richieste di Kamy dopo aver provato la v2:
   INCASSO più facile: in alto c'è il bottone «💶 incasso · tocca» (con lo sportello di sopra aperto); la cassetta delle monete ha una zona più
   grande da toccare; se provi ad andare via senza l'incasso obbligatorio, il messaggio spiega come si fa.
 - (20 dic, prova di Claude) Bug sistemati: furgone che andava sotto zero caricando a pezzi; gettoniera: togliendo la moneta fai anche l'incasso (prima servivano due tocchi); «Sblocca la paletta» ora chiede davvero l'aletta aperta; vaschetta del bicchiere irraggiungibile a sportello aperto (stava dietro l'aletta) → si pulisce toccando il chip «🥤 vaschetta» in alto. Nuovo: guida al primo guasto di ogni tipo (GUIDA/guidaGuasto, s.guastiVisti, orologio fermo). Tentativo di soffiare fallito → evento al proprietario (rete.avvisa). Copia della partita su colibri_partite (app.js).
+
+## MACCHINA GRANDE (21 dic 2026, Kamy: «prendi le foto della Solista e costruiscila come macchina di livello superiore»)
+- 3D nuovo in js/solista3d.js (stessi comandi di colibri3d.js), fatto sulle 10 foto del 18 dic. Prova da sola: prova-colibri.html?modo=sol
+  (&giu &su &aletta &tetto &on &giro=N &alto=N &subito). Nessun marchio.
+- Com'è: alta e sottile, nera lucida; frontale con cornice cromata, display blu, striscia luminosa e tasti; a destra monete/chiavetta.
+  In cima a sinistra il vetro coi grani, dietro la parte grigia; il TETTO nero (a destra) si alza come un cofano e sotto ci sono i 3
+  contenitori (tè · cioccolato · latte) che si riempiono da sopra. Dentro: mixer blu con l'anello verde, vaschetta blu, tubi blu, caldaia blu,
+  chiavetta gialla col cordino rosso, aletta grigia a sinistra (portapalette davanti, zucchero dietro), colonna dei bicchieri sullo sportello.
+  Sotto: cassetto nero a griglia, sacco bianco dei fondi (si gonfia), tanica col tappo rosso (fa da secchio), scorta di bicchieri.
+- Nel gioco (colibri-giro3.js): tipo macchina 'solista', nome mostrato «Corista» (inventato, DA CONFERMARE con Kamy), tiene il 60% in più,
+  costa 260 chicchi per cliente, si compra in Ufficio → ☕ Macchine. Con la ✋ si tocca il tetto per alzarlo e si tiene premuto su grani e contenitori.
+- NON ANCORA VISIBILE IN APP: la scheda «Macchine» compare solo con l'opzione `grande: true` di startColibriGiro (oggi solo nella pagina di prova).
+  Dopo l'ok di Kamy sulle immagini: in js/app.js openColibri aggiungere `grande: true` e alzare le versioni.

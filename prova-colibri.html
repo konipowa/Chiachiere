@@ -10,9 +10,14 @@
 <body style="margin:0;background:#222">
 <script type="module">
 const p = new URLSearchParams(location.search);
-if (p.get('modo') === 'giro3') {
+if (p.get('modo') === 'sol') {
+  const { startSolista3D } = await import('./js/solista3d.js?v=1');
+  const g = await startSolista3D({ onClose: () => location.reload() }); window.c3 = g;
+  for (const q of ['giu', 'su', 'aletta', 'tetto']) if (p.has(q)) g.apri(q);
+  if (p.has('on')) g.chiavetta(); if (p.has('giro')) g.gira(+p.get('giro'), p.has('alto') ? +p.get('alto') / 100 : undefined); if (p.has('subito')) g.istantaneo();
+} else if (p.get('modo') === 'giro3') {
   const { startColibriGiro } = await import('./js/colibri-giro3.js?v=4');
-  const gg = startColibriGiro({ chiave: 'colibri_giro_prova3', onClose: () => location.reload() });
+  const gg = startColibriGiro({ grande: true, chiave: 'colibri_giro_prova3', onClose: () => location.reload() });
   if (p.has('nuova')) gg.nuova();
 } else if (p.get('modo') === 'giro2') {
   const { startColibriGiro } = await import('./js/colibri-giro2.js?v=2');
