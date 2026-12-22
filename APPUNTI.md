@@ -56,6 +56,8 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 
 - (21 dic 16:00) v239 pubblicata dalla chat di Colibrì a mano (qui non c'è pubblica.sh): alzati tutti i ?v=, VERSIONE in app.js e la cache in sw.js.
 
+- (22 dic 21:20) v244 pubblicata dalla chat di Colibrì a mano: viaggio veloce ×5. La macchina «Regina» (js/bianchi3d.js) è nel repo ma spenta (regina = false).
+
 ## ⚠️ Due sessioni pubblicano sullo stesso repo (15 dic 2026)
 Dal 13 al 15 dicembre due sessioni di Claude hanno pubblicato in parallelo: i push di una venivano rifiutati in silenzio
 (Astro nuovo, fix chat e Pollaio non erano online). Unite il 15/12 nella versione 201.
