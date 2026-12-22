@@ -212,7 +212,7 @@
       const l = document.createElement('div'); l.className = 'cr-tl';
       const voce = (ico, nome, sotto, bg, f, cls = '') => { const v = document.createElement('button'); v.className = 'cr-ti ' + cls; v.style.background = bg; v.innerHTML = `<span>${ico}</span><div>${nome}<small>${sotto}</small></div>`; v.onclick = () => { chiudi(); scegli(f); }; return v; };
       const tt = document.createElement('div'); tt.className = 'cr-tlt'; tt.textContent = '📴 Giochi offline'; l.append(tt);
-      lista.forEach(([k, nome, ico, bg]) => l.append(voce(ico, nome, '🤖 computer · 📱 passa il telefono · 📶 amici', bg, k)));
+      lista.forEach(([k, nome, ico, bg, pz]) => l.append(voce(ico, nome, pz ? '👤 da solo · 💾 il punteggio si salva' : '🤖 computer · 📱 passa il telefono · 📶 amici', bg, k)));
       if (!lista.length) l.append(voce('🛍️', 'Nessun gioco offline', 'Li trovi nello shop quando torni online', 'rgba(0,0,0,.55)', 'pagina'));
       l.append(voce('📶', 'Unisciti a un amico', 'Gioca col suo gioco, senza internet', '', 'unisciti', 'uni'));
       [...l.children].forEach((v, i) => (v.style.animationDelay = i * 0.05 + 's'));

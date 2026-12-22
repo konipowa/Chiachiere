@@ -73,13 +73,13 @@ export function openSudokuMenu() {
   drawLv();
   const saved = loadSave('libero');
   D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, '🔢 Sudoku'), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')),
-    D.h('button', { class: 'card game-card', style: 'width:100%;text-align:left;margin-top:12px', onclick: () => { D.closeSheet(); openSudokuDaily(); } },
+    D.h('button', { class: 'card game-card solo-rete', style: 'width:100%;text-align:left;margin-top:12px', onclick: () => { D.closeSheet(); openSudokuDaily(); } },
       D.h('div', { class: 'gico' }, '📅'), D.h('div', { style: 'flex:1' }, D.h('b', {}, 'Sudoku del giorno'), D.h('div', { class: 'small muted' }, 'Livello medio, uguale per tutti: classifica nelle Sfide di oggi'))),
     saved ? D.h('button', { class: 'btn ghost block', onclick: () => { D.closeSheet(); play(saved.spec, saved); } }, `▶️ Riprendi la partita (${LIVELLI[saved.spec.level]?.l || ''})`) : null,
     D.h('div', { class: 'card' }, D.h('b', {}, 'Nuovo schema'), lv,
       D.h('div', { class: 'row', style: 'gap:8px' },
         D.h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => { D.closeSheet(); play({ seed: Math.floor(Math.random() * 2e9), level, key: 'libero' }); } }, '▶️ Gioca'),
-        D.h('button', { class: 'btn', style: 'flex:1', onclick: () => challenge(level) }, '⚔️ Sfida la cerchia'))),
+        D.h('button', { class: 'btn solo-rete', style: 'flex:1', onclick: () => challenge(level) }, '⚔️ Sfida la cerchia'))),
     D.h('p', { class: 'muted small center' }, 'Ogni schema è generato al momento e ha una sola soluzione.')));
 }
 async function challenge(level) {
@@ -250,7 +250,7 @@ function play(spec, saved = null) {
       D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); closeView(); openSudokuMenu(); } }, '🔢 Un altro sudoku'),
       D.h('button', { class: 'btn plain block', style: 'margin-top:6px', onclick: D.closeSheet }, 'Chiudi'))), K ? 1800 : 700);
   }
-  if (CAFFE) import('./sudoku-caffe.js?v=240').then((m) => { if (!root.isConnected) return; K = m.creaCaffe(root, D.h, spec, LIVELLI[spec.level]?.l); root.querySelector('.pz-score').prepend(K.bottone()); draw(); if (done) K.vinto(); else if (lost) K.perso(); }, () => {});
+  if (CAFFE) import('./sudoku-caffe.js?v=241').then((m) => { if (!root.isConnected) return; K = m.creaCaffe(root, D.h, spec, LIVELLI[spec.level]?.l); root.querySelector('.pz-score').prepend(K.bottone()); draw(); if (done) K.vinto(); else if (lost) K.perso(); }, () => {});
   view = { root, stop: () => { clearInterval(tick); document.removeEventListener('keydown', onKey); if (!done) save(); } };
   draw();
   if (spec.already != null && !saved) D.toast(spec.daily ? 'L\'hai già fatto oggi: questo giro non conta per la classifica' : 'Rigiochi: in classifica resta il primo tempo', 3500);

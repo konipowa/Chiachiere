@@ -1,9 +1,9 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=240';
-import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=240';
-import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=240';
-import { musicaBattaglia } from './astro-musica.js?v=240';
+import { beep, noise, audio } from './retro/core.js?v=241';
+import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=241';
+import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=241';
+import { musicaBattaglia } from './astro-musica.js?v=241';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);
@@ -582,7 +582,7 @@ export function startAstro({ best = 0, onEnd, onClose, author, ripresa = null, c
     el.classList.add('on');
     el.querySelector('.as-again').onclick = () => newGame(); el.querySelector('.as-quit').onclick = close;
     if (f.vinto) { let r = null; try { r = await config.onMissione?.(MIS.id, f.stelle); } catch {} const p = el.querySelector('.ab-premio'); if (!p) return;
-      p.innerHTML = r?.premio ? `⭐ +${r.premio.toLocaleString('it-IT')} astrocrediti${r.primo ? ' · <b>prima volta!</b>' : ''}${r.sblocca ? `<br>🔓 Nuova missione: ${MISSIONE[r.sblocca]?.ico || ''} ${MISSIONE[r.sblocca]?.n || r.sblocca}` : ''}${r.capitolo ? `<br>🏆 <b>Capitolo ${r.capitolo.capitolo} completato!</b> +${r.capitolo.gemme} 💎 e la nave ${NAVI[r.capitolo.nave]?.n || r.capitolo.nave}${r.capitolo.capitolo === 3 ? ' · ora sei <b>Ammiraglio</b> 🎖️' : ''}` : ''}` : r ? 'Missione già fatta: niente premio in più questa volta.' : ''; }
+      p.innerHTML = r?.premio ? `⭐ +${r.premio.toLocaleString('it-IT')} astrocrediti${r.primo ? ' · <b>prima volta!</b>' : ''}${r.sblocca ? `<br>🔓 Nuova missione: ${MISSIONE[r.sblocca]?.ico || ''} ${MISSIONE[r.sblocca]?.n || r.sblocca}` : ''}${r.capitolo ? `<br>🏆 <b>Capitolo ${r.capitolo.capitolo} completato!</b> +${r.capitolo.gemme} 💎 e la nave ${NAVI[r.capitolo.nave]?.n || r.capitolo.nave}${r.capitolo.capitolo === 3 ? ' · ora sei <b>Ammiraglio</b> 🎖️' : ''}` : ''}` : r?.offline ? '💾 Missione salvata: gli astrocrediti arrivano quando torni online' : r ? 'Missione già fatta: niente premio in più questa volta.' : ''; }
   }
   const api = { get st() { return st; }, get W() { return W; }, get H() { return H; }, SPR, snd, banner: (...a) => banner(...a), popText: (...a) => popText(...a), burst: (...a) => burst(...a), explode: (...a) => explode(...a),
     enemyShot: (...a) => enemyShot(...a), hitFoe: (...a) => hitFoe(...a), spawn: (k) => spawn(k), radio, hud: hudObj, vinci, perdi };

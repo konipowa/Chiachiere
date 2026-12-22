@@ -67,13 +67,13 @@ export function openPontiMenu() {
     D.h('details', { class: 'card', style: 'margin-top:10px' }, D.h('summary', { style: 'font-weight:800' }, '📖 Come si gioca'),
       D.h('p', { class: 'small' }, 'Ogni isola ha un numero: è quanti ponti devono partire da lei. Collega le isole in orizzontale o in verticale, con 1 o 2 ponti. I ponti non si incrociano e alla fine tutte le isole devono essere collegate tra loro.'),
       D.h('p', { class: 'small' }, '👆 Tocca un\'isola e poi un\'altra sulla stessa riga o colonna: 1 ponte, tocca di nuovo: 2 ponti, ancora: nessuno. Puoi anche toccare direttamente un ponte.')),
-    D.h('button', { class: 'card game-card', style: 'width:100%;text-align:left', onclick: () => { D.closeSheet(); openPontiDaily(); } },
+    D.h('button', { class: 'card game-card solo-rete', style: 'width:100%;text-align:left', onclick: () => { D.closeSheet(); openPontiDaily(); } },
       D.h('div', { class: 'gico' }, '📅'), D.h('div', { style: 'flex:1' }, D.h('b', {}, 'Ponti del giorno'), D.h('div', { class: 'small muted' }, 'Livello medio, uguale per tutti: classifica nelle Sfide di oggi'))),
     saved ? D.h('button', { class: 'btn ghost block', onclick: () => { D.closeSheet(); play(saved.spec, saved); } }, `▶️ Riprendi la partita (${LIVELLI[saved.spec.level]?.l || ''})`) : null,
     D.h('div', { class: 'card' }, D.h('b', {}, 'Nuovo schema'), lv,
       D.h('div', { class: 'row', style: 'gap:8px' },
         D.h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => { D.closeSheet(); play({ seed: Math.floor(Math.random() * 2e9), level, key: 'libero' }); } }, '▶️ Gioca'),
-        D.h('button', { class: 'btn', style: 'flex:1', onclick: () => challenge(level) }, '⚔️ Sfida la cerchia')))));
+        D.h('button', { class: 'btn solo-rete', style: 'flex:1', onclick: () => challenge(level) }, '⚔️ Sfida la cerchia')))));
 }
 async function challenge(level) {
   const ponti = { seed: Math.floor(Math.random() * 2e9), level };

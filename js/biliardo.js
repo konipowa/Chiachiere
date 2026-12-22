@@ -1,6 +1,6 @@
-import { cercaAmici } from './cercamici.js?v=240';
+import { cercaAmici } from './cercamici.js?v=241';
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=240';
+import * as P from './biliardo-fisica.js?v=241';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
@@ -97,7 +97,7 @@ export async function openPoolLobby() {
       D.h('button', { class: 'btn block', onclick: () => { D.closeSheet(); openPoolGame({ mode: 'cpu', level }); } }, 'Gioca')),
     D.h('div', { class: 'row', style: 'gap:8px' },
       D.h('button', { class: 'btn ghost', style: 'flex:1', onclick: () => { D.closeSheet(); openPoolGame({ mode: 'pratica' }); } }, '🎯 Allenamento'),
-      D.h('button', { class: 'btn', style: 'flex:1', onclick: newPoolChallenge }, '⚔️ Sfida')),
+      D.h('button', { class: 'btn solo-rete', style: 'flex:1', onclick: newPoolChallenge }, '⚔️ Sfida')),
     box));
   const { data } = await D.sb.from('pool_games').select('*').eq('circle_id', D.S.circleId).neq('status', 'rifiutata').order('created_at', { ascending: false }).limit(20);
   const me = D.S.me.id, games = data || [];

@@ -251,7 +251,7 @@ export function openPuzzleMenu() {
     });
     if (choice?.kind === 'foto') { choice.canvas.className = 'pz-thumb on'; }
     fill(body,
-      D.h('button', { class: 'card game-card', style: 'width:100%;text-align:left', onclick: () => { D.closeSheet(); openPuzzleDaily(); } },
+      D.h('button', { class: 'card game-card solo-rete', style: 'width:100%;text-align:left', onclick: () => { D.closeSheet(); openPuzzleDaily(); } },
         D.h('div', { class: 'gico' }, '📅'), D.h('div', { style: 'flex:1' }, D.h('b', {}, 'Puzzle del giorno'), D.h('div', { class: 'small muted' }, '24 pezzi, uguale per tutti: classifica nelle Sfide di oggi'))),
       D.h('h3', { style: 'margin:14px 0 6px' }, 'Oppure scegli tu l\'immagine'),
       D.h('div', { class: 'pz-grid' }, thumbs,
@@ -261,7 +261,7 @@ export function openPuzzleMenu() {
         D.h('div', { class: 'row wrap', style: 'gap:6px' }, PEZZI.map((k) => D.h('button', { class: 'chip' + (n === k ? ' on' : ''), onclick: () => { n = k; draw(); } }, `${k}${k === 12 ? ' 🙂' : k === 96 ? ' 🤯' : ''}`)))),
       D.h('div', { class: 'row', style: 'gap:8px;margin-top:6px' },
         D.h('button', { class: 'btn ghost', style: 'flex:1', disabled: !choice, onclick: () => { D.closeSheet(); play({ ...specOf(), n }); } }, '▶️ Gioca'),
-        D.h('button', { class: 'btn', style: 'flex:1', disabled: !choice, onclick: challenge }, '⚔️ Sfida la cerchia')),
+        D.h('button', { class: 'btn solo-rete', style: 'flex:1', disabled: !choice, onclick: challenge }, '⚔️ Sfida la cerchia')),
       !choice ? D.h('p', { class: 'muted small center' }, 'Tocca un\'immagine per sceglierla') : null,
       photoIn);
   }

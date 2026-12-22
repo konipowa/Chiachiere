@@ -174,9 +174,9 @@ export function openCastei(opz = {}) {
         h('div', { class: 'cs-logo' }, h('span', {}, '🏰'), h('h1', {}, 'Bora sui Castei'), h('p', {}, 'San Giusto contro Muja: sbriciola il castello nemico mattone per mattone!')),
         h('button', { class: 'cs-big', onclick: () => battaglia() }, '🤖 Allenati contro Muja'),
         h('button', { class: 'cs-big', onclick: sceltaEroi }, `🦸 I tuoi eroi · ${squadra.map((e) => EROI[e].ico).join(' ')}`),
-        h('button', { class: 'cs-big', onclick: bottega }, `🛒 Bottega · 🪙 ${mio.monete || 0}`),
+        h('button', { class: 'cs-big solo-rete', onclick: bottega }, `🛒 Bottega · 🪙 ${mio.monete || 0}`),
         h('button', { class: 'cs-big', onclick: iMieiCastelli }, `🧱 I tuoi castelli · ${castelliMiei[attivo].nome}`),
-        h('button', { class: 'cs-big oro', onclick: duelli }, '⚔️ Duello dal vivo · vinci monete 🪙'),
+        h('button', { class: 'cs-big oro solo-rete', onclick: duelli }, '⚔️ Duello dal vivo · vinci monete 🪙'),
         h('p', { class: 'cs-nota' }, 'Tocca la carta di un eroe, poi tira indietro col dito sul campo e lascia: come una fionda.')));
   }
   // ── il primo eroe: si parte con uno solo, gratis, scelto tra i sei di partenza
@@ -306,7 +306,7 @@ export function openCastei(opz = {}) {
     smettiAttesa(); cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) { D.toast('Per il duello serve il 3D, e questo telefono non ce l\'ha 😔'); return menu(); }
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '⚔️'), h('b', {}, 'Carico il duello…')));
-    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=240')]);
+    const [{ data: riga, error }, M] = await Promise.all([D.sb.from('castei_duelli').select('*').eq('id', id).maybeSingle(), import('./castei3d.js?v=241')]);
     if (!vivo) return;
     if (error || !riga) { D.toast('Partita non trovata'); return duelli(); }
     if (riga.stato === 'finita') { D.toast(riga.vincitore === me() ? 'Questa partita l\'hai vinta tu! 🏆' : 'Questa partita è già finita'); return duelli(); }
@@ -440,7 +440,7 @@ export function openCastei(opz = {}) {
     cancelAnimationFrame(raf); clearInterval(intervallo);
     const c = document.createElement('canvas'); if (!(c.getContext('webgl2') || c.getContext('webgl'))) return battaglia2d();
     root.replaceChildren(h('div', { class: 'cs-carica' }, h('span', {}, '🏰'), h('b', {}, 'Carico la battaglia…')));
-    let M; try { M = await import('./castei3d.js?v=240'); } catch (e) { console.error(e); return battaglia2d(); }
+    let M; try { M = await import('./castei3d.js?v=241'); } catch (e) { console.error(e); return battaglia2d(); }
     if (!vivo) return;
     const nE = squadra.length, sqMuja = PRIMI.slice().sort(() => Math.random() - 0.5).slice(0, nE);
     const muja = normalizza(MUJA_CASTELLI[Math.floor(Math.random() * MUJA_CASTELLI.length)], null); muja.pos = posCasuali(muja.sc).slice(0, nE);

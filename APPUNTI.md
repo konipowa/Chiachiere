@@ -88,3 +88,9 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
   Chi non apre l'app da 7 giorni: saluto del Cocàl de Barcola, un altro dopo 30 giorni, poi basta. Chi ha spento 'richiami' o 'promemoria' non riceve niente.
 - App: js/richiami.js (fumettone manigoldo/triste) e js/labirinto.js (chi torna dopo il saluto). Trofeo 'labirinto' «Eroe del labirinto»: segreto, NON spiegare mai come si ottiene.
 - Accendere: select cron.schedule('richiami-sfida', '10 7,8,19,20 * * *', 'select public.richiami_tick()');  Spegnere: select cron.unschedule('richiami-sfida');
+
+## 📴 Offline per i giochi da soli (22 dic 2026)
+- `SOLO_OFF` in app.js (prezzi e file da scaricare) + `negozio_catalogo` `offline:<id>` devono avere gli stessi prezzi.
+- `js/offline.js`: senza rete `sb.from/sb.rpc` passano a un finto client (`offline-client.js`); record, gioco del giorno, missioni Astro, Retrò finiscono in `offline-coda-<uid>` e partono da soli al ritorno online (`sincronizzaOffline`). I record salgono soltanto.
+- Un gioco nuovo da mettere offline: riga in SOLO_OFF + catalogo; se usa altre rpc, aggiungerle in `rispondi()`.
+- 📲 App separate: `/home/claude/giochi-sito` (repo konipowa.github.io → /giochi/<cartella>/). NON metterle sotto /Chiachiere/: Chrome non fa installare un'app dentro un'altra già installata. `crea.py` genera icone, manifest, pagina e sw; in app.js `APP_GIOCHI`. iPhone: da decidere (memoria separata per ogni icona).
