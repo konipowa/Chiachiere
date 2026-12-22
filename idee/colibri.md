@@ -467,3 +467,4 @@ Richieste di Kamy dopo aver provato la v2:
   mettere regina = true di default e alzare le versioni (file nuovo: js/bianchi3d.js).
 - Già attivo per tutti alla prossima pubblicazione: ⏩ viaggio veloce ×5.
 - (22 dic) Gli OPERAI caricano anche la merce in più delle macchine grandi (polvere del quarto bussolotto della Corista, accessori della Regina). Nel repo, esce alla prossima pubblicazione.
+- (22 dic, dalla scheda tecnica) Regina: il tubo trasparente è dei COPERCHI XL (merce nuova 🧢 coperchi, 1 chicco), le palette hanno la loro palettiera sulla torre. Merce della Regina: ginseng, deca, topping, sciroppi, bicchieri XL, coperchi XL, biscotti/bustine.

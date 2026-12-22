@@ -49,14 +49,15 @@ const AGGIUNTE = [
   { id: 'topping', nome: 'Topping', unita: 'busta', icona: '🍡', colore: '#e9b7c9', caselle: 1, cap: 2, min: 1 },
   { id: 'sciroppo', nome: 'Sciroppi', unita: 'bottiglia', icona: '🍯', colore: '#d9a441', caselle: 1, cap: 1, min: 1 },
   { id: 'carta', nome: 'Bicchieri XL di carta', unita: 'stecca', icona: '🥡', colore: '#e9d48a', caselle: 2, cap: 2, min: 2 },
+  { id: 'coperchi', nome: 'Coperchi XL', unita: 'pacco', icona: '🧢', colore: '#f4f4f0', caselle: 1, cap: 1, min: 1 },
   { id: 'biscotti', nome: 'Biscotti e bustine tè', unita: 'scatola', icona: '🍪', colore: '#c0392b', caselle: 1, cap: 2, min: 2 },
 ];
-const IN_PIU_BIG = ['ginseng', 'deca', 'topping', 'sciroppo', 'carta', 'biscotti']; // quello che la macchina più grande ha in più
+const IN_PIU_BIG = ['ginseng', 'deca', 'topping', 'sciroppo', 'carta', 'coperchi', 'biscotti']; // quello che la macchina più grande ha in più
 const TUTTI = [...PRODOTTI, ...EXTRA, ...AGGIUNTE];
 const gusto = (idCliente, tipo) => { let h = 2166136261; for (const ch of idCliente + tipo) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return .06 + ((h >>> 0) % 1000) / 1000 * .38; }; // buste al giorno
 const P = Object.fromEntries(TUTTI.map((p) => [p.id, p]));
 // Kamy: la merce e le chiavette costano chicchi. Prezzo per unità (se la togli dal furgone te li ridanno).
-const PREZZO = { grani: 2, latte: 2, cioc: 2, te: 2, zucchero: 1, bicchieri: 1, palette: 1, ginseng: 3, orzo: 3, deca: 3, topping: 3, sciroppo: 4, carta: 2, biscotti: 4 };
+const PREZZO = { grani: 2, latte: 2, cioc: 2, te: 2, zucchero: 1, bicchieri: 1, palette: 1, ginseng: 3, orzo: 3, deca: 3, topping: 3, sciroppo: 4, carta: 2, coperchi: 1, biscotti: 4 };
 const COSTO_CHIAVETTA = 15;
 
 // ─── IL MONDO (Kamy): mappa generata, clienti inventati, sempre 2-3 clienti liberi che tutti possono prendere ───
@@ -672,7 +673,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         <div class="mg-ripiano">${casse(['zucchero', 'bicchieri', 'palette'])}<button class="mg-cassa" data-a="chiavetta"><span class="mg-box" style="background:linear-gradient(#f6d64a,#e0b52a)">🔌</span>
           <span class="mg-tag">${CHICCO.replace(/16/g, '11')} ${COSTO_CHIAVETTA}</span><span class="mg-et">Chiavetta · ne hai <b class="mg-nch">${s.chiavette}</b></span></button></div>
       </div>
-      ${s.clienti.some((id) => (s.macchine[id]?.tipo || 'colibri') !== 'colibri') ? `<div class="mg-scaff" style="margin-top:26px"><div class="mg-ripiano">${casse(['ginseng', 'orzo', 'deca'])}</div>${s.clienti.some((id) => s.macchine[id]?.tipo === 'bianchi') ? `<div class="mg-ripiano">${casse(['topping', 'sciroppo', 'carta', 'biscotti'])}</div>` : ''}</div>` : ''}
+      ${s.clienti.some((id) => (s.macchine[id]?.tipo || 'colibri') !== 'colibri') ? `<div class="mg-scaff" style="margin-top:26px"><div class="mg-ripiano">${casse(['ginseng', 'orzo', 'deca'])}</div>${s.clienti.some((id) => s.macchine[id]?.tipo === 'bianchi') ? `<div class="mg-ripiano">${casse(['topping', 'sciroppo', 'carta', 'coperchi'])}</div><div class="mg-ripiano">${casse(['biscotti'])}</div>` : ''}</div>` : ''}
       <div class="mg-van"><div class="mg-carro"><span class="mg-anta sx"></span><span class="mg-anta dx"></span><div class="mg-vano"></div></div>
         <div class="mg-ruote"><i></i><i></i></div><div class="mg-info"></div></div>
     </div>
@@ -739,7 +740,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">👑 La <b>${BIG.nome}</b> è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri di carta, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
+      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">👑 La <b>${BIG.nome}</b> è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri XL di carta coi 🧢 coperchi, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
         ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'bianchi' ? `👑 ${BIG.nome}` : m.tipo === 'solista' ? `⬛ ${GRANDE.nome}${m.extraTipo ? ` · ${P[m.extraTipo].icona} ${P[m.extraTipo].nome}` : ''}` : '🐦 Colibrì'}</small></div>
           <div style="display:grid;gap:6px">${m.tipo !== 'solista' && m.tipo !== 'bianchi' ? `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>⬆️ ${GRANDE.nome} ${CHICCO} ${GRANDE.costo}</button>` : ''}
             ${regina && m.tipo !== 'bianchi' ? `<button class="cg-b cg-oro" data-a="regina" data-c="${c.id}" ${s.chicchi < BIG.costo ? 'disabled' : ''}>⬆️ ${BIG.nome} ${CHICCO} ${BIG.costo}</button>` : ''}
@@ -1004,7 +1005,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
 
 
   const RICH_EXTRA = ['su', 'cupola', 'grande'];
-  const RICH = { topping: ['su'], sciroppo: ['su'], carta: ['su'], biscotti: ['su'], extra: RICH_EXTRA, ginseng: RICH_EXTRA, orzo: RICH_EXTRA, deca: RICH_EXTRA, grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
+  const RICH = { coperchi: ['su'], topping: ['su'], sciroppo: ['su'], carta: ['su'], biscotti: ['su'], extra: RICH_EXTRA, ginseng: RICH_EXTRA, orzo: RICH_EXTRA, deca: RICH_EXTRA, grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
     zucchero: ['su', 'aletta'], palette: ['su'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
     mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su', 'aletta'], gettoniera: ['su'] };
   const NOMI = { corrente: 'chiavetta 🔌', su: 'sportello sopra 🔑', giu: 'sportello sotto 🔑', cupola: 'cupola ✋', grande: 'coperchio grande ✋', piccolo: 'coperchio piccolo ✋', aletta: 'aletta dello zucchero ✋' };
@@ -1021,7 +1022,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   // nome del pezzo 3D → cosa è per il gioco
   function chiDi(pezzo = '') {
     const t = [['Sportello di sopra', 'su'], ['Sportello di sotto', 'giu'], ['Presa della chiavetta', 'presa'], ['Cupola:', 'cupola'], ['Coperchio', 'coperchio'],
-      ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Quarto bussolotto', 'extra'], ['Fila dei contenitori', 'fila'], ['Il pennello', 'pennelloBensi'], ['Topping', 'topping'], ['Sciroppi', 'sciroppo'], ['Bicchieri di carta', 'carta'], ['Scatola dei bicchieri di carta', 'carta'], ['Biscotti', 'biscotti'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
+      ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Quarto bussolotto', 'extra'], ['Fila dei contenitori', 'fila'], ['Il pennello', 'pennelloBensi'], ['Topping', 'topping'], ['Sciroppi', 'sciroppo'], ['Bicchieri di carta', 'carta'], ['Scatola dei bicchieri di carta', 'carta'], ['Biscotti', 'biscotti'], ['Coperchi', 'coperchi'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
       ['Apertura per il caffè', 'grani'], ['Pozzo te', 'te'], ['Pozzo latte', 'latte'], ['Pozzo cioc', 'cioc'], ['Cupola dei grani', 'grani'], ['Carosello', 'bicchieri'], ['Mixer latte', 'mixer'], ['Mixer del tè', 'mixerTe'],
       ['Cassetto (cesto', 'cassetto'], ['Secchio', 'secchio'], ['Cestino dei fondi', 'fondi'], ['Cassetta delle monete', 'incasso'], ['Vano del bicchiere', 'vaschetta'], ['Cassettino', 'vaschetta']];
     return (t.find(([n]) => pezzo.startsWith(n)) || [])[1]; }

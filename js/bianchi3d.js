@@ -147,10 +147,10 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
     for (let r = 0; r < 6; r++) { g.add(sc(1.0, .06, 1.2, zinc, 0, 5.6 - r * 1.02, .1, false)); for (const x of [-.25, .25]) { const b = sc(.4, .62, .5, mat(r < 3 ? colori[r] : [colori[r], 0x34495e][x > 0 ? 1 : 0], { roughness: .6 }), x, 5.95 - r * 1.02, .4, false); refs.biscotti.push(b); g.add(b);
         const sp = new THREE.Mesh(new THREE.TorusGeometry(.17, .02, 6, 16), neroOp); sp.position.set(x, 5.95 - r * 1.02, .68); g.add(sp); } }
     g.add(zona(1.2, 6.6, 1.8, 0, 3.0, .1)); mac.add(g, sc(1.1, 4.6, 1.8, zinc, -2.8, Y0 + 6.6, 1.3), sc(.9, 2.0, 1.2, bianco, -2.75, Y0 + 1.3, 1.6)); tocca(g, 'Biscotti e bustine del tè (colonna a spirali)'); }
-  // 2) tubo trasparente delle palette
+  // 2) tubo trasparente dei COPERCHI dei bicchieri XL (scheda tecnica: non sono palette)
   { const g = new THREE.Group(); g.position.set(-1.82, Y0 + 5.6, 1.9); const t = cil(.3, 9.4, vetro(0xf6f8f9, .25), 0, 4.7, 0, .3, true); t.userData.tieni = true;
-    const p = livello(cil(.22, 9.0, mat(0xe6d2a4, { roughness: .7 }), 0, 4.5, 0), 0, 9.0); refs.palette = p;
-    g.add(sc(.7, 9.6, .08, zinc, 0, 4.8, -.36), p, t, sc(.8, 1.0, .9, zinc, 0, -.5, 0), zona(.8, 10.4, .9, 0, 4.4, 0)); mac.add(g); tocca(g, 'Palette (tubo trasparente)'); }
+    const p = livello(cil(.24, 9.0, mat(0xf4f4f0, { roughness: .4 }), 0, 4.5, 0), 0, 9.0); refs.coperchi = p;
+    g.add(sc(.7, 9.6, .08, zinc, 0, 4.8, -.36), p, t, sc(.8, 1.0, .9, zinc, 0, -.5, 0), zona(.8, 10.4, .9, 0, 4.4, 0)); mac.add(g); tocca(g, 'Coperchi dei bicchieri XL (tubo trasparente)'); }
   // 3) torre dei bicchieri: due colonne bianche (plastica) e due gialle (carta)
   // Kamy: la colonna dei bicchieri ESCE come quella della Colibrì: tutta la torre gira in fuori (cardine a sinistra) e dietro ci sono i contenitori
   const torre = new THREE.Group(); torre.position.set(-1.5, 0, 1.5); mac.add(torre);
@@ -159,7 +159,9 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
     const g = new THREE.Group(); g.position.set(1.5, Y0 + 8.4, 0);
     for (const x of xs) { const t = cil(.31, 6.8, vetro(0xf4f6f7, .22), x, 3.4, 0, .31, true); t.userData.tieni = true; const p = livello(cil(.25, 6.5, mat(col, { roughness: .55 }), x, 3.25, 0, .2), 0, 6.5); refs[chi].push(p); g.add(p, t); }
     g.add(zona(1.25, 7.0, .9, (xs[0] + xs[1]) / 2, 3.4, 0)); torre.add(g); tocca(g, nome); }
-  { const m = new THREE.Group(); m.add(sc(.1, 7.2, .5, zinc, .78, Y0 + 11.8, .4), sc(.16, 7.2, .5, zinc, 2.12, Y0 + 11.8, .4), sc(2.9, 1.1, 1.6, zinc, 1.45, Y0 + 7.85, 0), sc(.5, .5, .2, neroOp, 2.6, Y0 + 7.85, .85), zona(3.0, 1.4, 1.8, 1.45, Y0 + 7.85, .1));
+  { const pg = new THREE.Group(); pg.position.set(.78, Y0 + 8.4, .45); const pl = livello(sc(.2, 6.6, .12, mat(0xe6d2a4, { roughness: .7 }), 0, 3.3, .2, false), 0, 6.6); refs.palette = pl; // la palettiera: una colonna stretta di lamiera sulla torre
+    pg.add(sc(.3, 7.0, .4, zinc, 0, 3.5, 0), pl, zona(.5, 7.0, .7, 0, 3.5, .1)); torre.add(pg); tocca(pg, 'Palette (palettiera sulla torre)'); }
+  { const m = new THREE.Group(); m.add(sc(.16, 7.2, .5, zinc, 2.12, Y0 + 11.8, .4), sc(2.9, 1.1, 1.6, zinc, 1.45, Y0 + 7.85, 0), sc(.5, .5, .2, neroOp, 2.6, Y0 + 7.85, .85), zona(3.0, 1.4, 1.8, 1.45, Y0 + 7.85, .1));
     torre.add(m); tocca(m, 'Torre dei bicchieri (gira in fuori)', 'aletta'); }
   { const st = new THREE.Group(); st.position.set(-.1, Y0 + 4.6, 1.7); const imb = cil(.95, 1.1, neroOp, 0, 2.3, 0, .5, true); imb.material = mat(0x16171a, { side: THREE.DoubleSide });
     st.add(new THREE.Mesh(rbox(2.0, 3.4, 1.9, .3), neroOp), imb); mac.add(st); tocca(st, 'Stazione del bicchiere');

@@ -74,3 +74,7 @@ Le foto della Colibrì vera arriveranno a parte.
   gruppo caffè nero, tubi marroni a mazzo. In fondo: secchio marrone col galleggiante, bidone dei fondi col sacco nero, un pennello per terra.
 - Sciroppi: vaniglia e caramello. Chiavetta VERDE FLUO sul fianco tra la colonna degli snack e le polveri. In alto una barra con l'interruttore rosso.
 - Le foto hanno adesivi e numeri della ditta: non vanno nel repo.
+- (22 dic, scheda tecnica fatta da Kamy) Il modello è con ogni probabilità una LEI2GO Touch 32" (2 tramogge grani, 7 contenitori compreso lo
+  zucchero, 4 topping da 1,5 l). Correzioni prese dalla scheda: il tubo trasparente è dei COPERCHI Ø80 (200 pezzi), non delle palette;
+  le palette stanno in una palettiera (440 automatiche); bicchieri piccoli 600, grandi 400; modulo mini-snack: 6 cassetti × 2 spirali, 354 pezzi;
+  il vano di sinistra è per snack, bustine e coperchi; quello al centro ha il tamburo rotante. Misure: 183 × 88 × 98 cm. Nel gioco niente marca.
