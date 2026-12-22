@@ -3,7 +3,7 @@
 // Ogni partita è costruita al contrario (togliendo coppie libere) quindi si può SEMPRE finire.
 // Fiori e stagioni si accoppiano tra loro anche se il disegno è diverso.
 
-import { TAPPE, tappaDi, dorsoCol } from './mahjong-viaggio.js?v=241';
+import { TAPPE, tappaDi, dorsoCol } from './mahjong-viaggio.js?v=242';
 
 // ───────── disposizioni (strati dal basso; ogni strato: righe, spostamento in tessere) ─────────
 const LAYOUTS = [
@@ -323,6 +323,6 @@ export function startMahjong({ level, onWin, onClose, skin = null, dorso = 'clas
     }, 900);
   }
   function close() { PC?.chiudi(); clearInterval(timer); if (!won) save(); removeEventListener('resize', fit); root.remove(); document.body.style.overflow = ''; onClose?.(); }
-  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=241').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
+  if (skin === 'porcellana') import('./mahjong-porcellana.js?v=242').then((m) => { PC = m.creaPorcellana(root); setup(level); }, () => setup(level)); else setup(level);
   window.__mj = { get tiles() { return tiles; }, freePairs, tap: (t) => tap(t) }; // per i test automatici
 }

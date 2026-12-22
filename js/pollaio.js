@@ -1,4 +1,4 @@
-import { forseLancio, scuotiPer } from './pezzi.js?v=241';
+import { forseLancio, scuotiPer } from './pezzi.js?v=242';
 // DA FARE: modalità daltonici anche negli altri giochi coi colori (stessa chiave localStorage 'daltonici').
 // 🐔 «Pollaio de Trieste» — variante di Hick Hack (Stefan Dorra), chiesta da sauro. Nome, regole e disegni sono nostri.
 // Ogni giro ognuno sceglie di nascosto una carta: un pennuto va a mangiare i chicchi nel suo cortile, la volpe va a caccia.

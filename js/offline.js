@@ -1,6 +1,6 @@
 // 📴 OFFLINE (Kamy, 21-22 dic 2026): i giochi da soli funzionano senza internet e i punteggi si salvano sul telefono.
 // Appena torna la rete la «coda» va al server: per i record vale solo il migliore, quindi non si perde e non si abbassa mai niente.
-import { createClient } from './offline-client.js?v=241';
+import { createClient } from './offline-client.js?v=242';
 const leggi = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const scrivi = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); return true; } catch { return false; } };
 const oggi = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Rome' }).format(new Date());
