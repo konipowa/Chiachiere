@@ -13,9 +13,9 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=242';
-import { startSolista3D } from './solista3d.js?v=242';
-import { creaMusica } from './colibri-musica.js?v=242';
+import { startColibri3D } from './colibri3d.js?v=243';
+import { startSolista3D } from './solista3d.js?v=243';
+import { creaMusica } from './colibri-musica.js?v=243';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)

@@ -1,8 +1,8 @@
 // Service worker: rete prima, cache come riserva (solo file dell'app, mai i dati).
-const CACHE = 'chiacchiere-v242';
+const CACHE = 'chiacchiere-v243';
 // file dell'avvio già con la loro versione: li scarico in anticipo, così la prima apertura dopo un aggiornamento è veloce
-const SHELL = ['./', './index.html', './css/style.css?v=242', './js/app.js?v=242', './js/caricamento.js?v=242', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
-  ...['icone-temi', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'offline', 'offline-client', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=242`)];
+const SHELL = ['./', './index.html', './css/style.css?v=243', './js/app.js?v=243', './js/caricamento.js?v=243', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
+  ...['icone-temi', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'offline', 'offline-client', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=243`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chiacchiere-v') && k !== CACHE).map((k) => caches.delete(k)))));
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin) return;
-  // ⚡ file con la versione nel nome (…?v=242) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
+  // ⚡ file con la versione nel nome (…?v=243) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
   const fisso = url.searchParams.has('v') || /\/(icons|fonts|giochi|vendor)\//.test(url.pathname) || /\.(png|jpg|jpeg|webp|svg|woff2?|mp3|ogg)$/.test(url.pathname);
   if (fisso) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })));
@@ -62,6 +62,8 @@ self.addEventListener('push', (e) => {
 self.addEventListener('notificationclick', (e) => {
   e.notification.close();
   const url = (e.notification.data && e.notification.data.url) || './';
+  // 📲 pagina di un'altra app (giochi separati): sempre in una scheda nuova del browser, mai dentro Chiacchiere
+  if (e.notification.data?.fuori || !new URL(url, self.registration.scope).href.startsWith(self.registration.scope)) { e.waitUntil(clients.openWindow(url)); return; }
   e.waitUntil((async () => {
     const all = await clients.matchAll({ type: 'window', includeUncontrolled: true });
     for (const c of all) { if ('focus' in c) { try { await c.navigate(url); } catch {} return c.focus(); } }
