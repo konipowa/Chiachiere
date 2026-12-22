@@ -15,6 +15,7 @@
 
 import { startColibri3D } from './colibri3d.js?v=243';
 import { startSolista3D } from './solista3d.js?v=243';
+import { startBianchi3D } from './bianchi3d.js?v=243';
 import { creaMusica } from './colibri-musica.js?v=243';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
@@ -43,11 +44,19 @@ const EXTRA = [
   { id: 'orzo', nome: 'Orzo', unita: 'busta', icona: '🌾', colore: '#8a6a45', caselle: 1, cap: 2, min: 1 },
   { id: 'deca', nome: 'Decaffeinato', unita: 'busta', icona: '🌙', colore: '#4a3526', caselle: 1, cap: 2, min: 1 },
 ];
-const TUTTI = [...PRODOTTI, ...EXTRA];
+// Gli «accessori» della macchina più grande (idee di Andrea, il manutentore): topping, sciroppi, bicchieri di carta, biscotti e bustine del tè
+const AGGIUNTE = [
+  { id: 'topping', nome: 'Topping', unita: 'busta', icona: '🍡', colore: '#e9b7c9', caselle: 1, cap: 2, min: 1 },
+  { id: 'sciroppo', nome: 'Sciroppi', unita: 'bottiglia', icona: '🍯', colore: '#d9a441', caselle: 1, cap: 1, min: 1 },
+  { id: 'carta', nome: 'Bicchieri XL di carta', unita: 'stecca', icona: '🥡', colore: '#e9d48a', caselle: 2, cap: 2, min: 2 },
+  { id: 'biscotti', nome: 'Biscotti e bustine tè', unita: 'scatola', icona: '🍪', colore: '#c0392b', caselle: 1, cap: 2, min: 2 },
+];
+const IN_PIU_BIG = ['ginseng', 'deca', 'topping', 'sciroppo', 'carta', 'biscotti']; // quello che la macchina più grande ha in più
+const TUTTI = [...PRODOTTI, ...EXTRA, ...AGGIUNTE];
 const gusto = (idCliente, tipo) => { let h = 2166136261; for (const ch of idCliente + tipo) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return .06 + ((h >>> 0) % 1000) / 1000 * .38; }; // buste al giorno
 const P = Object.fromEntries(TUTTI.map((p) => [p.id, p]));
 // Kamy: la merce e le chiavette costano chicchi. Prezzo per unità (se la togli dal furgone te li ridanno).
-const PREZZO = { grani: 2, latte: 2, cioc: 2, te: 2, zucchero: 1, bicchieri: 1, palette: 1, ginseng: 3, orzo: 3, deca: 3 };
+const PREZZO = { grani: 2, latte: 2, cioc: 2, te: 2, zucchero: 1, bicchieri: 1, palette: 1, ginseng: 3, orzo: 3, deca: 3, topping: 3, sciroppo: 4, carta: 2, biscotti: 4 };
 const COSTO_CHIAVETTA = 15;
 
 // ─── IL MONDO (Kamy): mappa generata, clienti inventati, sempre 2-3 clienti liberi che tutti possono prendere ───
@@ -167,7 +176,8 @@ const ora = (m) => { const h = Math.floor(m / 60), mm = Math.floor(m % 60); retu
 const num = (v) => (Math.abs(v - Math.round(v)) < .05 ? String(Math.round(v)) : v.toFixed(1));
 const caz = (a, b) => a + Math.random() * (b - a);
 const GRANDE = { nome: 'Corista', costo: 260, extra: 170, giu: 40 }; // costo = cambio da un cliente che hai già · extra = in più sull'installazione da un cliente nuovo · giu = tornare alla Colibrì // la macchina di livello superiore (3D: js/solista3d.js). Nome inventato, da confermare con Kamy
-const capDi = (m, p) => P[p].cap * (m.tipo && m.tipo !== 'colibri' ? 1.6 : 1); // la grande tiene il 60% in più
+const BIG = { nome: 'Regina', costo: 520, extra: 400 }; // la più costosa in listino (3D: js/bianchi3d.js): tiene tantissimo, ha gli accessori, ma «si intasa sempre tutto». Nome inventato, da confermare
+const capDi = (m, p) => P[p].cap * (m.tipo === 'bianchi' ? 2.2 : m.tipo === 'solista' ? 1.6 : 1);
 
 // ─── stato e salvataggio ───
 function macchinaNuova(vuota = false) {
@@ -208,7 +218,8 @@ function passaGiorno(s) {
       const t = m.extraTipo, q = t ? Math.min(m.liv[t] || 0, gusto(id, t) * f) : 0;
       if (q > 0) { m.liv[t] -= q; m.extraVend = (m.extraVend || 0) + q; m.monete += Math.round(q * 55); }
       if (!m.richiesta && Math.random() < .12) { const meglio = [...EXTRA].sort((a, b) => gusto(id, b.id) - gusto(id, a.id))[0].id; if (meglio !== t) { m.richiesta = meglio; s.avvisi.push(`📞 <b>${c.nome}</b>: «Ci mettete ${P[meglio].nome.toLowerCase()} ${P[meglio].icona} nella macchina? Qui lo chiedono in tanti.»`); } } }
-    const vendita = (m.tipo === 'solista' ? 1.3 : 1) * ((m.liv.bicchieri > 0 && m.liv.grani > 0) ? 1 : .35) * (s.contratti[id]?.sconto || 1) * sporco;
+    if (m.tipo === 'bianchi') for (const t of IN_PIU_BIG) { const q = Math.min(m.liv[t] || 0, gusto(id, t) * f); if (q > 0) { m.liv[t] -= q; m.monete += Math.round(q * 55); } }
+    const vendita = (m.tipo === 'bianchi' ? 1.5 : m.tipo === 'solista' ? 1.3 : 1) * ((m.liv.bicchieri > 0 && m.liv.grani > 0) ? 1 : .35) * (s.contratti[id]?.sconto || 1) * sporco;
     if (sporco < .9) m.stelle = Math.max(1, m.stelle - .25);
     m.monete += Math.round(c.c.bicchieri * 100 * f * .5 * vendita);
     m.secchio += .32 * f; m.fondi += c.c.grani * f * .9; m.cassetto += 1; m.incasso -= 1;
@@ -216,7 +227,8 @@ function passaGiorno(s) {
     // sporco (Kamy): polvere sbordata non pulita, secchio non spennellato (puzza), vaschetta del bicchiere sporca → si vende meno
     m.sp ||= { polvere: null, secchio: 0, vaschetta: 0 }; m.sp.secchio += 1; m.sp.vaschetta += 1;
     if (finito) m.stelle = Math.max(1, m.stelle - .5);
-    if (Math.random() < .2) m.guasto = guastoACaso();
+    if (m.tipo === 'bianchi') { if (Math.random() < .38) m.guasto = Math.random() < .75 ? (Math.random() < .6 ? 'mixer' : 'mixerTe') : guastoACaso(); } // «si intasa sempre tutto»
+    else if (Math.random() < .2) m.guasto = guastoACaso();
   }
 }
 
@@ -467,7 +479,8 @@ export const OBIETTIVI = [
 ];
 
 // rete = gioco con la chat (vedi js/colibri-rete.js): senza rete si gioca contro due aziende finte.
-export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true } = {}) { // grande = si può installare la macchina grande «Corista» (confermata da Kamy il 21 dic)
+export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true, regina = false } = {}) { // regina = si può installare la macchina più grande (per ora solo in prova, in attesa dell'ok di Kamy)
+  // grande = si può installare la macchina grande «Corista» (confermata da Kamy il 21 dic)
   if (!document.getElementById('cg2-css')) { const st = document.createElement('style'); st.id = 'cg2-css'; st.textContent = CSS; document.head.append(st); }
   const carica = () => { try { const x = JSON.parse(localStorage.getItem(chiave)); if (x?.macchine) return completa(x); } catch {} return nuovaPartita(); };
   const salva = () => { try { localStorage.setItem(chiave, JSON.stringify(s)); } catch {} };
@@ -659,7 +672,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         <div class="mg-ripiano">${casse(['zucchero', 'bicchieri', 'palette'])}<button class="mg-cassa" data-a="chiavetta"><span class="mg-box" style="background:linear-gradient(#f6d64a,#e0b52a)">🔌</span>
           <span class="mg-tag">${CHICCO.replace(/16/g, '11')} ${COSTO_CHIAVETTA}</span><span class="mg-et">Chiavetta · ne hai <b class="mg-nch">${s.chiavette}</b></span></button></div>
       </div>
-      ${s.clienti.some((id) => s.macchine[id]?.tipo === 'solista') ? `<div class="mg-scaff" style="margin-top:26px"><div class="mg-ripiano">${casse(['ginseng', 'orzo', 'deca'])}</div></div>` : ''}
+      ${s.clienti.some((id) => (s.macchine[id]?.tipo || 'colibri') !== 'colibri') ? `<div class="mg-scaff" style="margin-top:26px"><div class="mg-ripiano">${casse(['ginseng', 'orzo', 'deca'])}</div>${s.clienti.some((id) => s.macchine[id]?.tipo === 'bianchi') ? `<div class="mg-ripiano">${casse(['topping', 'sciroppo', 'carta', 'biscotti'])}</div>` : ''}</div>` : ''}
       <div class="mg-van"><div class="mg-carro"><span class="mg-anta sx"></span><span class="mg-anta dx"></span><div class="mg-vano"></div></div>
         <div class="mg-ruote"><i></i><i></i></div><div class="mg-info"></div></div>
     </div>
@@ -692,7 +705,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const d = document.createElement('div'); d.className = 'cg-velo';
     d.innerHTML = `<div class="cg-foglio" style="background:#3a2a1c;padding:12px"><h3 style="color:#fff;padding:4px">📋 Lavagna dei clienti · stima di oggi</h3>
       ${attivi().map((c) => { const m = s.macchine[c.id], op = coperto(c.id); return `<div class="lv" style="margin-bottom:8px"><div class="cg-cli"><div class="cg-ico">${c.icona}</div><div style="flex:1"><h4>${c.nome}</h4>
-        <small>Visto ${m.noto.giorniFa <= 1 ? 'ieri' : `${m.noto.giorniFa} giorni fa`} · ${stelle(m)}${m.tipo === 'solista' ? ` · ${GRANDE.nome}` : ''}${op ? ` · 👷 ${op.nome}` : ''}</small></div></div>${barre(m, stima(c))}</div>`; }).join('')}
+        <small>Visto ${m.noto.giorniFa <= 1 ? 'ieri' : `${m.noto.giorniFa} giorni fa`} · ${stelle(m)}${m.tipo === 'solista' ? ` · ${GRANDE.nome}` : m.tipo === 'bianchi' ? ` · ${BIG.nome}` : ''}${op ? ` · 👷 ${op.nome}` : ''}</small></div></div>${barre(m, stima(c))}</div>`; }).join('')}
       <button class="cg-b" style="width:100%" data-chiudi>Chiudi</button></div>`;
     root.append(d); d.querySelector('[data-chiudi]').onclick = () => d.remove();
   }
@@ -726,10 +739,11 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
-        ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'solista' ? `⬛ ${GRANDE.nome}${m.extraTipo ? ` · ${P[m.extraTipo].icona} ${P[m.extraTipo].nome}` : ''}` : '🐦 Colibrì'}</small></div>
-          ${m.tipo === 'solista' ? `<button class="cg-b cg-sec" data-a="piccola" data-c="${c.id}" ${s.chicchi < GRANDE.giu ? 'disabled' : ''}>⬇️ Colibrì · ${CHICCO} ${GRANDE.giu}</button>`
-            : `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>⬆️ ${CHICCO} ${GRANDE.costo}</button>`}</div>`; }).join('')}`,
+      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">👑 La <b>${BIG.nome}</b> è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri di carta, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
+        ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'bianchi' ? `👑 ${BIG.nome}` : m.tipo === 'solista' ? `⬛ ${GRANDE.nome}${m.extraTipo ? ` · ${P[m.extraTipo].icona} ${P[m.extraTipo].nome}` : ''}` : '🐦 Colibrì'}</small></div>
+          <div style="display:grid;gap:6px">${m.tipo !== 'solista' && m.tipo !== 'bianchi' ? `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>⬆️ ${GRANDE.nome} ${CHICCO} ${GRANDE.costo}</button>` : ''}
+            ${regina && m.tipo !== 'bianchi' ? `<button class="cg-b cg-oro" data-a="regina" data-c="${c.id}" ${s.chicchi < BIG.costo ? 'disabled' : ''}>⬆️ ${BIG.nome} ${CHICCO} ${BIG.costo}</button>` : ''}
+            ${m.tipo === 'solista' || m.tipo === 'bianchi' ? `<button class="cg-b cg-sec" data-a="piccola" data-c="${c.id}" ${s.chicchi < GRANDE.giu ? 'disabled' : ''}>⬇️ Colibrì ${CHICCO} ${GRANDE.giu}</button>` : ''}</div></div>`; }).join('')}`,
       obiettivi: `<div class="cg-card">${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${s.obiettivi.includes(k) ? 'cg-ok' : ''}"><span>${s.obiettivi.includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}</div>
         <div class="cg-card" style="text-align:center"><button class="cg-b cg-sec" data-a="aiuto">❓ Come si gioca</button>${s.record ? `<div style="margin-top:8px;color:#6a7a72">🏆 Record di una giornata: <b>${s.record}</b> chicchi</div>` : ''}</div>`,
     };
@@ -864,7 +878,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   let trMac = 'colibri', trPol = 'orzo', trId = null;
   function trattativa(id) {
     if (trId !== id || !grande) { trId = id; trMac = 'colibri'; }
-    const piu2 = trMac === 'solista' ? GRANDE.extra : 0;
+    const piu2 = trMac === 'solista' ? GRANDE.extra : trMac === 'bianchi' ? BIG.extra : 0;
     const c = C[id], media = mediaMia(), altro = c.owner && c.owner !== IO, loro = +c.stelle || 3.5;
     // Kamy: se un'altra azienda tiene male le macchine e tu nella media le tieni meglio, il cliente passa a te
     const bonus = altro ? (media > loro ? (media - loro) * .35 - .15 : -.45) : (media - 3.5) * .08, inst = (c.inst || 80) + piu2; // la macchina grande costa di più da installare
@@ -879,7 +893,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         ? `Buongiorno. Veramente la macchina ce l'ha già <b>${nomeDi(c.owner)}</b> (per noi vale ⭐${loro.toFixed(1)}).${loro < 3.2 ? ' Però spesso è vuota o sporca…' : ' E finora ci troviamo bene.'}<br><small>Le tue macchine in media: ⭐${media.toFixed(1)}</small>`
         : `Buongiorno! Stiamo cercando chi ci metta una <b>macchina del caffè</b>. Consuma ${c.c.bicchieri >= 1 ? 'tanto' : c.c.bicchieri >= .8 ? 'abbastanza' : 'poco'}${c.pubblico ? ', ed è un posto pubblico' : ''}. Cosa ci offre?`}</div></div>
       ${grande ? `<div class="cg-card"><b style="font-size:14px">Che macchina installi?</b><div style="margin-top:6px">
-        <button class="uf-chip ${trMac === 'colibri' ? 'on' : ''}" data-a="trMac" data-p="colibri" data-c="${id}">🐦 Colibrì</button><button class="uf-chip ${trMac === 'solista' ? 'on' : ''}" data-a="trMac" data-p="solista" data-c="${id}">⬛ ${GRANDE.nome} · +${GRANDE.extra}</button></div>
+        <button class="uf-chip ${trMac === 'colibri' ? 'on' : ''}" data-a="trMac" data-p="colibri" data-c="${id}">🐦 Colibrì</button><button class="uf-chip ${trMac === 'solista' ? 'on' : ''}" data-a="trMac" data-p="solista" data-c="${id}">⬛ ${GRANDE.nome} · +${GRANDE.extra}</button>${regina ? `<button class="uf-chip ${trMac === 'bianchi' ? 'on' : ''}" data-a="trMac" data-p="bianchi" data-c="${id}">👑 ${BIG.nome} · +${BIG.extra}</button>` : ''}</div>
+        ${trMac === 'bianchi' ? '<div style="margin-top:4px"><small style="color:#6a7a72">Tiene più del doppio, vende di più, ha gli accessori. Ma si intasa spesso.</small></div>' : ''}
         ${trMac === 'solista' ? `<div style="margin-top:4px"><small style="color:#6a7a72">Vende di più e ha il quarto bussolotto. Polvere:</small><br>${EXTRA.map((e) => `<button class="uf-chip ${trPol === e.id ? 'on' : ''}" data-a="trPol" data-p="${e.id}" data-c="${id}">${e.icona} ${e.nome}</button>`).join('')}</div>` : ''}</div>` : ''}
       ${offerte.map((o) => `<button class="tr-of" data-a="offri" data-p="${o.k}" data-c="${id}" data-prob="${o.p}" data-costo="${o.costo}" ${s.chicchi < o.costo ? 'disabled' : ''}>
         <div><b>${o.t}</b><small>${o.d}</small></div><span class="tr-p">${o.costo ? `${CHICCO} ${o.costo}<br>` : ''}<small>${prob(o.p)}</small></span></button>`).join('')}
@@ -898,6 +913,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       s.chicchi -= costo; // la macchina nuova si paga sempre
       s.clienti.push(id); s.contratti[id] = { sconto: k === 'basso' ? .8 : 1, dal: s.giorno }; s.macchine[id] = macchinaNuova(true);
       if (grande && trMac === 'solista') Object.assign(s.macchine[id], { tipo: 'solista', extraTipo: trPol, extraVend: 0 });
+      if (grande && trMac === 'bianchi') { s.macchine[id].tipo = 'bianchi'; for (const t of IN_PIU_BIG) s.macchine[id].liv[t] = 0; }
       g.note.push(`🤝 ${c.nome}: nuovo cliente! (−${costo} macchina nuova)`); salva(); vibra([30, 50, 30, 50, 80]);
       const d = document.createElement('div'); d.className = 'cg-velo';
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🤝</div><h3>Affare fatto!</h3><p>${c.nome} è un tuo cliente. La macchina è appena installata ed è <b>vuota</b>: caricala adesso.</p><button class="cg-b" data-chiudi>Apri la macchina</button></div>`;
@@ -988,12 +1004,14 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
 
 
   const RICH_EXTRA = ['su', 'cupola', 'grande'];
-  const RICH = { extra: RICH_EXTRA, ginseng: RICH_EXTRA, orzo: RICH_EXTRA, deca: RICH_EXTRA, grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
+  const RICH = { topping: ['su'], sciroppo: ['su'], carta: ['su'], biscotti: ['su'], extra: RICH_EXTRA, ginseng: RICH_EXTRA, orzo: RICH_EXTRA, deca: RICH_EXTRA, grani: ['su', 'cupola'], latte: ['su', 'cupola', 'grande'], cioc: ['su', 'cupola', 'grande'], te: ['su', 'cupola', 'piccolo'],
     zucchero: ['su', 'aletta'], palette: ['su'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
     mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su', 'aletta'], gettoniera: ['su'] };
   const NOMI = { corrente: 'chiavetta 🔌', su: 'sportello sopra 🔑', giu: 'sportello sotto 🔑', cupola: 'cupola ✋', grande: 'coperchio grande ✋', piccolo: 'coperchio piccolo ✋', aletta: 'aletta dello zucchero ✋' };
+  NOMI.torre = 'torre dei bicchieri ✋ (tocca la base grigia: gira in fuori)';
   NOMI.tetto = 'tetto ✋ (toccalo: si alza)';
   const manca = (k) => { const st = c3?.stato?.() || {}; let m = (RICH[k] || k).filter((r) => !st[r]);
+    if (c3?.tipo === 'bianchi') m = [...new Set(m.map((r) => (['cupola', 'grande', 'piccolo', 'aletta'].includes(r) ? 'torre' : r)))]; // nella più grande si gira in fuori la torre dei bicchieri
     if (c3?.tipo === 'solista') m = [...new Set(m.map((r) => (['cupola', 'grande', 'piccolo'].includes(r) ? 'tetto' : r)))]; // nella grande si alza tutto il tetto
     return m; };
   const aiuto = (k) => { const m = manca(k); return m.length ? ` · 🔒 ${m.map((r) => NOMI[r]).join(' + ')}` : ''; };
@@ -1003,7 +1021,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   // nome del pezzo 3D → cosa è per il gioco
   function chiDi(pezzo = '') {
     const t = [['Sportello di sopra', 'su'], ['Sportello di sotto', 'giu'], ['Presa della chiavetta', 'presa'], ['Cupola:', 'cupola'], ['Coperchio', 'coperchio'],
-      ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Quarto bussolotto', 'extra'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
+      ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Quarto bussolotto', 'extra'], ['Fila dei contenitori', 'fila'], ['Il pennello', 'pennelloBensi'], ['Topping', 'topping'], ['Sciroppi', 'sciroppo'], ['Bicchieri di carta', 'carta'], ['Scatola dei bicchieri di carta', 'carta'], ['Biscotti', 'biscotti'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
       ['Apertura per il caffè', 'grani'], ['Pozzo te', 'te'], ['Pozzo latte', 'latte'], ['Pozzo cioc', 'cioc'], ['Cupola dei grani', 'grani'], ['Carosello', 'bicchieri'], ['Mixer latte', 'mixer'], ['Mixer del tè', 'mixerTe'],
       ['Cassetto (cesto', 'cassetto'], ['Secchio', 'secchio'], ['Cestino dei fondi', 'fondi'], ['Cassetta delle monete', 'incasso'], ['Vano del bicchiere', 'vaschetta'], ['Cassettino', 'vaschetta']];
     return (t.find(([n]) => pezzo.startsWith(n)) || [])[1]; }
@@ -1060,6 +1078,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   }
   function aggiornaLivelli(id) { const m = s.macchine[id]; if (!c3?.livelli || !m) return;
     c3.livelli({ ...Object.fromEntries(PRODOTTI.map((p) => [p.id, m.liv[p.id] / capDi(m, p.id)])), secchio: Math.min(1, m.secchio), fondi: Math.min(1, m.fondi),
+      ...(m.tipo === 'bianchi' ? Object.fromEntries(IN_PIU_BIG.map((t) => [t, (m.liv[t] || 0) / capDi(m, t)])) : {}),
       ...(m.tipo === 'solista' ? { extra: m.extraTipo ? (m.liv[m.extraTipo] || 0) / capDi(m, m.extraTipo) : 0, extraColore: m.extraTipo ? P[m.extraTipo].colore : null } : {}) }); }
 
   function visita(id) {
@@ -1077,16 +1096,17 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
     root.dataset.visita = id;
     c3?.distruggi(); c3 = null;
-    (s.macchine[id].tipo === 'solista' ? startSolista3D : startColibri3D)({ dentro: root.querySelector('.vs-3d'), comandi: false, iniziale, onCambia: () => pannello(), onPezzo: (info) => tocco(id, info), onPremi: (info) => premi(id, info), onRilascia: (x) => rilascia(id, x?.annulla) })
+    ({ solista: startSolista3D, bianchi: startBianchi3D }[s.macchine[id].tipo] || startColibri3D)({ dentro: root.querySelector('.vs-3d'), comandi: false, iniziale, onCambia: () => pannello(), onPezzo: (info) => tocco(id, info), onPremi: (info) => premi(id, info), onRilascia: (x) => rilascia(id, x?.annulla) })
       .then((x) => { if (root.dataset.visita === id) { c3 = x; root._c3 = x; pannello(); requestAnimationFrame(muoviSegnaposti); } else x.distruggi(); });
     pannello(); aggiornaAttrezzi();
     if (iniziale) msg('🚪 È ancora aperta come l\'avevi lasciata!');
     const gu = s.macchine[id].guasto; if (gu && !(s.guastiVisti || []).includes(gu)) setTimeout(() => { if (root.dataset.visita === id) guidaGuasto(gu); }, 700);
   }
   function aggiornaAttrezzi() { root.querySelectorAll('.vs-at').forEach((b) => b.classList.toggle('on', b.dataset.p === attrezzo));
-    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
+    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca la base grigia della TORRE dei bicchieri per girarla in fuori · poi tocca i contenitori in fondo per versare · tocca bicchieri, topping, sciroppi e biscotti per aggiungerne' : attrezzo === 'chiavi' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca lo sportello: qui ce n\'è uno solo' : attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
   function tocco(id, info) { // un pezzo della macchina toccato con l'attrezzo in mano
-    const k = chiDi(info.pezzo), st = c3?.stato?.() || {};
+    let k = chiDi(info.pezzo); const st = c3?.stato?.() || {};
+    if (attrezzo === 'chiavi' && c3?.tipo === 'bianchi' && !st.su) k = 'su'; // sportello unico chiuso: ovunque tocchi con le chiavi, lo apri
     if (attrezzo === 'chiavi' && k === 'bicchieri' && st.su) return tocco(id, { ...info, pezzo: 'Sportello di sopra' }); // le colonne sono sul retro dello sportello
     if (attrezzo === 'chiavi') {
       if (k === 'su' && st.su && st.corrente) { portaBloccata(id, 'chiavetta'); return true; }
@@ -1112,6 +1132,13 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (k === 'bicchieri') { if (serve('bicchieri')) caricaPezzo(id, 'bicchieri'); return true; }
     if (k === 'grani' && !st.cupola) { msg(c3?.tipo === 'solista' ? 'Alza il tetto nero (toccalo) e tieni premuto sulla campana dei grani' : 'Apri la cupola: tocca la parte grigia'); return true; }
     if (k === 'extra') { if (serve('extra')) quarto(id); return true; }
+    if (k === 'pennelloBensi') { // sorpresa nascosta voluta da Kamy: se lo tocca lui (Nico) o Andrea lo raccolgono, gli altri no
+      const chi = String(rete?.ioNome || '').toLowerCase(), amico = /^(nico|kamy|andrea)/.test(chi) || chiave.includes('prova');
+      if (amico) { c3?.nascondi?.('Il pennello per terra'); msg('🖌️ Ah, ecco dov\'era il pennello!'); vibra([20, 30, 20, 30, 60]); }
+      else { msg('🖌️ Non si usa il pennello del Bensi!'); vibra([20, 30, 20]); }
+      return true; }
+    if (k === 'fila') { if (serve('grani')) { tabVis = 'fila'; pannello(); msg('Scegli il contenitore qui sotto e <b>tieni premuto</b> per versare'); } return true; }
+    if (AGGIUNTE.some((e) => e.id === k)) { if (serve(k)) caricaPezzo(id, k); return true; }
     if (P[k]) { if (serve(k)) msg(`${P[k].icona} ${P[k].nome}: <b>tieni premuto</b> per versare`); return true; }
     if (k === 'mixer' || k === 'mixerTe') { msg('Per pulire il mixer prendi il 🖌️ pennello'); return true; }
     if (k === 'cassetto') { msg('Il cassetto si pulisce col 🖌️ pennello'); return true; }
@@ -1220,6 +1247,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     kpiDisegna(id);
     root.querySelectorAll('.vs-b[data-a="tabVis"]').forEach((b) => b.classList.toggle('on', b.dataset.p === tabVis));
     const corpo = {
+      fila: `<div class="vs-tit">🫙 Contenitori <small>tieni premuto per versare · fermati prima del massimo</small></div><div class="cg-az">${['grani', 'zucchero', 'te', 'ginseng', 'cioc', 'latte', 'deca'].map((k) => { m.liv[k] ??= 0;
+        return `<button class="cg-azb" data-versa="${k}" ${s.furgone[k] <= .05 ? 'disabled' : ''}>${P[k].icona} ${P[k].nome}<small>${m.liv[k].toFixed(1)}/${num(capDi(m, k))} · furgone ${num(s.furgone[k])}</small></button>`; }).join('')}</div>`,
       prove: `<div class="vs-tit">🧪 Bevande di prova <small>servono lo sportello aperto e la chiavetta · 1′</small></div><div class="cg-az">${PROVE.map(([k, t]) => `<button class="cg-azb" data-a="prova" data-p="${k}" ${manca('prova').length ? 'disabled' : ''}>${t}</button>`).join('')}</div>
         ${manca('prova').length ? `<div class="vs-esito">🔒 ${aiuto('prova').replace(' · 🔒 ', '')}</div>` : v.esito ? `<div class="vs-esito">${v.esito}</div>` : ''}`,
       ripara: `<div class="vs-tit">🔧 Riparazioni</div><div class="cg-az">
@@ -1238,8 +1267,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   function kpiDisegna(id) {
     const kpi = root.querySelector('.vs-kpi'), m = s.macchine[id], v = g?.visitati[id]; if (!kpi || !m || !v) return;
     const chip = (ok, testo, male) => `<span class="kc ${male ? 'kc-r' : ok ? 'kc-v' : ''}">${testo}</span>`;
-    const voci = m.tipo === 'solista' && m.extraTipo ? [...PRODOTTI, P[m.extraTipo]] : PRODOTTI;
-    kpi.innerHTML = `<div class="kp-liv" style="grid-template-columns:repeat(${voci.length},1fr)">${voci.map((p) => { m.liv[p.id] ??= 0; const cap = capDi(m, p.id), pc = Math.min(100, m.liv[p.id] / cap * 100);
+    const voci = m.tipo === 'bianchi' ? [...PRODOTTI, ...IN_PIU_BIG.map((t) => P[t])] : m.tipo === 'solista' && m.extraTipo ? [...PRODOTTI, P[m.extraTipo]] : PRODOTTI;
+    kpi.innerHTML = `<div class="kp-liv" style="grid-template-columns:repeat(${Math.min(voci.length, 7)},1fr);row-gap:6px">${voci.map((p) => { m.liv[p.id] ??= 0; const cap = capDi(m, p.id), pc = Math.min(100, m.liv[p.id] / cap * 100);
       return `<div class="kl ${pc < 8 ? 'kl-r' : pc < 35 ? 'kl-g' : ''}" data-k="${p.id}"><span>${p.icona}</span><b>${m.liv[p.id].toFixed(1)}<i>/${num(cap)}</i></b><u><em style="width:${pc}%"></em></u><small>🚐 ${num(s.furgone[p.id])}</small></div>`; }).join('')}</div>
       <div class="kp-chip">
         ${m.tipo === 'solista' ? `<button class="kc ${m.richiesta ? 'kc-r' : ''}" data-a="quarto" style="border:0">${m.extraTipo ? `${P[m.extraTipo].icona} vendute ${(m.extraVend || 0).toFixed(1)}` : '➕ quarto bussolotto vuoto'}${m.richiesta ? ` · chiedono ${P[m.richiesta].icona}` : ''}</button>` : ''}
@@ -1353,7 +1382,9 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         <div style="display:grid;gap:8px">${EXTRA.map((e) => `<button class="cg-b" data-e="${e.id}">${e.icona} ${e.nome}</button>`).join('')}<button class="cg-b cg-sec" data-chiudi>Annulla</button></div></div>`;
       root.append(d); d.addEventListener('click', (ev) => { if (ev.target.closest('[data-chiudi]')) return d.remove(); const x = ev.target.closest('[data-e]'); if (!x) return; d.remove();
         s.chicchi -= GRANDE.costo; m.tipo = 'solista'; m.extraTipo = x.dataset.e; m.liv[m.extraTipo] = 0; m.extraVend = 0; vibra([20, 40, 20]); salva(); ufficio(); }); return; }
-    if (a === 'piccola') { const m = s.macchine[b.dataset.c]; if (!m || m.tipo !== 'solista' || s.chicchi < GRANDE.giu) return; s.chicchi -= GRANDE.giu; m.tipo = 'colibri';
+    if (a === 'regina') { const m = s.macchine[b.dataset.c]; if (!m || m.tipo === 'bianchi' || s.chicchi < BIG.costo) return; s.chicchi -= BIG.costo; m.tipo = 'bianchi';
+      if (m.liv.orzo) delete m.liv.orzo; delete m.extraTipo; delete m.richiesta; for (const t of IN_PIU_BIG) m.liv[t] ??= 0; vibra([20, 40, 20, 40, 60]); salva(); return ufficio(); }
+    if (a === 'piccola') { const m = s.macchine[b.dataset.c]; if (!m || (m.tipo !== 'solista' && m.tipo !== 'bianchi') || s.chicchi < GRANDE.giu) return; for (const e of AGGIUNTE) delete m.liv[e.id]; s.chicchi -= GRANDE.giu; m.tipo = 'colibri';
       for (const q of PRODOTTI) m.liv[q.id] = Math.min(m.liv[q.id], q.cap); for (const e of EXTRA) delete m.liv[e.id]; delete m.extraTipo; delete m.richiesta; vibra(20); salva(); return ufficio(); }
     if (a === 'trMac') { trMac = p; return trattativa(b.dataset.c); }
     if (a === 'trPol') { trPol = p; return trattativa(b.dataset.c); }
@@ -1405,6 +1436,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   }
   function fineVersa() { if (!versa) return; tut(5, 6); clearInterval(versa); versa = null; for (const k of Object.keys(s.furgone)) s.furgone[k] = Math.round(s.furgone[k] * 20) / 20; pannello(); }
 
+  root.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-versa]'), id = root.dataset.visita; if (!b || b.disabled || !g || !id) return; e.preventDefault(); iniziaVersa(id, b.dataset.versa); });
+  for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, () => { if (versa && tabVis === 'fila') fineVersa(); });
   window.addEventListener('resize', () => { if (g && root.querySelector('.cg-mapbox')) mappa(); });
 
   avvio();

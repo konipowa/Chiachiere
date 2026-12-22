@@ -451,3 +451,18 @@ Richieste di Kamy dopo aver provato la v2:
 - DA FARE, in attesa di Kamy: una macchina BIANCHI come upgrade («tipo Desco», «una bella macchina dove si intasa sempre tutto» → più guasti
   ai mixer). Le foto della Bianchi Lei sono già descritte in idee/colibri-macchine.md; servono le foto giuste se è un altro modello.
 - DA FARE, in attesa di Kamy: merce in più come upgrade: sciroppo, topping, bicchieri di carta, biscotti (tipo Lotus) e bustine del tè.
+
+## MACCHINA DI TERZO LIVELLO «Regina» (22 dic 2026 sera — idea di Andrea, foto sue) — js/bianchi3d.js
+- Prova da sola: prova-colibri.html?modo=bi (&su &torre &on &giro=N &alto=N &subito). Nel gioco: tipo 'bianchi', nome mostrato «Regina»
+  (inventato, DA CONFERMARE), 520 chicchi come upgrade, +400 sull'installazione da un cliente nuovo.
+- Tiene più del doppio (×2.2: ci vai meno volte), vende il 50% in più, ha ginseng e decaffeinato fissi e gli ACCESSORI nuovi (merce nuova in
+  magazzino solo se ne hai una): 🍡 topping (3), 🍯 sciroppi (4), 🥡 bicchieri XL di carta (2), 🍪 biscotti e bustine del tè (4).
+  Ogni posto ha i suoi gusti anche per questi. In cambio «si intasa sempre tutto»: guasto quasi 2 giorni su 5, quasi sempre i mixer.
+- Uno sportello solo (con le chiavi tocchi dove vuoi). Con la ✋: tocchi la base grigia della TORRE dei bicchieri e gira in fuori (Kamy: «esce
+  come quella della Colibrì»); poi tocchi la fila dei contenitori e si apre la scheda coi bottoni da TENERE PREMUTO per versare
+  (i contenitori sono troppo sottili per il dito). Bicchieri, topping, sciroppi, biscotti, palette: un tocco = +1.
+- Sorpresa nascosta (Kamy): il pennello per terra. Toccandolo con la mano: «Non si usa il pennello del Bensi!»; se gioca Nico o Andrea
+  (nome utente che inizia per nico/kamy/andrea) lo raccolgono: «Ah, ecco dov'era il pennello!».
+- NON ANCORA VISIBILE IN APP: serve l'opzione `regina: true` di startColibriGiro (oggi solo nella pagina di prova). Dopo l'ok di Kamy:
+  mettere regina = true di default e alzare le versioni (file nuovo: js/bianchi3d.js).
+- Già attivo per tutti alla prossima pubblicazione: ⏩ viaggio veloce ×5.

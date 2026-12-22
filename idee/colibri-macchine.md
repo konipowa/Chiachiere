@@ -61,3 +61,16 @@ Le foto della Colibrì vera arriveranno a parte.
   - griglia nera del vano bicchiere in basso.
 - Mobiletto sotto: **sacco dei fondi bianco**, **tanica dell'acqua col tappo rosso**, scorte di bicchieri.
 - Retro dello sportello: scheda elettronica, anello che tiene il bicchiere.
+
+## La macchina grande a sportello unico (foto di Andrea, 22 dic 2026 — è quella che lui chiama «tipo Desco»)
+«Una bella macchina dove si intasa sempre tutto». Nel gioco: la più costosa in listino, più capiente (ci si va meno volte), con gli accessori.
+- Fuori: armadio nero largo, UNO sportello alto quanto la macchina. Grande schermo a tocco con le bevande; a destra adesivi, lettore carte,
+  monete, tasto del resto; sotto due vani: a SINISTRA escono gli «accessori», al CENTRO il bicchiere con la bevanda. Serratura a sinistra.
+- Dietro lo sportello: 4 contenitori dei TOPPING con l'etichetta verde 1-4 (granella di amaretti, caramelle gommose, marshmallow…),
+  sopra una scatola di bicchieri di carta, sotto lo scivolo nero del bicchiere.
+- Dentro, da sinistra: colonna a spirali con BISCOTTI (tipo Lotus) e BUSTINE DEL TÈ; tubo trasparente delle palette XL; la TORRE dei bicchieri
+  (bianchi normali e gialli XL di carta, col coperchio) che GIRA IN FUORI come la colonna della Colibrì; dietro la fila dei contenitori:
+  zucchero, tè, ginseng, DUE di grani (due miscele), cioccolata, latte, decaffeinato (su una slitta). Sotto: due macinini, mixer marroni,
+  gruppo caffè nero, tubi marroni a mazzo. In fondo: secchio marrone col galleggiante, bidone dei fondi col sacco nero, un pennello per terra.
+- Sciroppi: vaniglia e caramello. Chiavetta VERDE FLUO sul fianco tra la colonna degli snack e le polveri. In alto una barra con l'interruttore rosso.
+- Le foto hanno adesivi e numeri della ditta: non vanno nel repo.
