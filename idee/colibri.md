@@ -468,3 +468,7 @@ Richieste di Kamy dopo aver provato la v2:
 - Già attivo per tutti alla prossima pubblicazione: ⏩ viaggio veloce ×5.
 - (22 dic) Gli OPERAI caricano anche la merce in più delle macchine grandi (polvere del quarto bussolotto della Corista, accessori della Regina). Nel repo, esce alla prossima pubblicazione.
 - (22 dic, dalla scheda tecnica) Regina: il tubo trasparente è dei COPERCHI XL (merce nuova 🧢 coperchi, 1 chicco), le palette hanno la loro palettiera sulla torre. Merce della Regina: ginseng, deca, topping, sciroppi, bicchieri XL, coperchi XL, biscotti/bustine.
+- (22 dic 21:30, Kamy) OPERAI rifatti: la merce che caricano la paghi tu (a prezzo di magazzino); caricano tutto, anche la merce in più.
+  Non lavorano tutti uguale e costano diverso: Bepi ★★★ paga 4 · Nini ★★★★ paga 6 · Mara ★★★★★ paga 9 (assunzione 200/320/480).
+  Sulla Colibrì nessuna differenza; sulla Corista un po'; sulla Regina tanta: chi è meno bravo riempie meno, ogni tanto scorda un accessorio
+  o una pulizia (lo vedi a fine giornata: «🙈 ha scordato…») e ripara meno guasti. Nel repo, NON ancora pubblicato.

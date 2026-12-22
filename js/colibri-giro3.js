@@ -22,8 +22,11 @@ const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
 const CASELLE_BASE = 22;
 const FURGONI = [[22, 0], [28, 120], [34, 220], [42, 380]]; // [caselle, costo]
-const OPERAI = [{ id: 'bepi', nome: 'Bepi', ico: '👨‍🔧', costo: 200 }, { id: 'nini', nome: 'Nini', ico: '👩‍🔧', costo: 320 }, { id: 'mara', nome: 'Mara', ico: '🧑‍🔧', costo: 480 }];
-const PAGA = 6; // chicchi al giorno per operaio
+// Kamy (22 dic): non tutti lavorano bene uguale e costano diverso. brav = bravura (0..1), paga = chicchi al giorno.
+// Sulle macchine semplici non si sente la differenza, su quelle complesse sì. La merce che caricano la paghi tu.
+const OPERAI = [{ id: 'bepi', nome: 'Bepi', ico: '👨‍🔧', costo: 200, brav: .5, paga: 4 }, { id: 'nini', nome: 'Nini', ico: '👩‍🔧', costo: 320, brav: .75, paga: 6 }, { id: 'mara', nome: 'Mara', ico: '🧑‍🔧', costo: 480, brav: 1, paga: 9 }];
+const DIFFICILE = { colibri: 0, solista: .5, bianchi: 1 }; // quanto è complessa la macchina
+const PAGA = 6; // (vecchio: ora ogni operaio ha la sua paga)
 
 const GUASTI = { mixer: { nome: 'Mixer intasato', peso: 4 }, mixerTe: { nome: 'Mixer del tè incrostato', peso: 2.5 }, paletta: { nome: 'Paletta incastrata', peso: 2.5 }, gettoniera: { nome: 'Gettoniera incastrata', peso: 2 }, caldaia: { nome: 'Caldaia guasta', peso: 1 } };
 function guastoACaso() { let t = Object.values(GUASTI).reduce((a, x) => a + x.peso, 0) * Math.random(); for (const [k, x] of Object.entries(GUASTI)) { if ((t -= x.peso) <= 0) return k; } return 'mixer'; }
@@ -733,11 +736,11 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       furgone: `<div class="cg-card" style="text-align:center"><div style="font-size:52px">🚐</div><b>Il tuo furgone: ${s.caselle} posti</b>
         ${prossimo ? `<p style="color:#6a7a72;margin:6px 0 10px">Il prossimo ne ha <b>${prossimo[0]}</b>: più merce, meno ritorni al magazzino.</p>
         <button class="cg-b" data-a="compraFurgone" ${s.chicchi < prossimo[1] ? 'disabled' : ''}>Compralo · ${CHICCO} ${prossimo[1]}</button>` : '<p>Hai già il furgone più grande!</p>'}</div>`,
-      operai: `<div class="cg-card" style="color:#6a7a72;font-size:14px">Un operaio fa il giro al posto tuo da <b>2 clienti</b>: carica, pulisce, fa l'incasso (tiene il 30%) e sistema i guasti semplici. Prende <b>${PAGA} chicchi al giorno</b>.</div>
+      operai: `<div class="cg-card" style="color:#6a7a72;font-size:14px">Un operaio fa il giro al posto tuo da <b>2 clienti</b>: carica tutto (la <b>merce la paghi tu</b>), pulisce, fa l'incasso (tiene il 30%) e sistema i guasti semplici. <b>Non lavorano tutti uguale</b>: sulla Colibrì vanno bene tutti, sulle macchine grandi chi è meno bravo dimentica qualcosa.</div>
         ${OPERAI.map((o) => { const h = s.operai.find((x) => x.id === o.id);
-          if (!h) return `<div class="cg-card cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>da assumere</small></div>
+          if (!h) return `<div class="cg-card cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>${'★'.repeat(Math.round(o.brav * 4) + 1)}${'☆'.repeat(4 - Math.round(o.brav * 4))} · ${o.paga} chicchi al giorno</small></div>
             <button class="cg-b" data-a="assumi" data-p="${o.id}" ${s.chicchi < o.costo ? 'disabled' : ''}>${CHICCO} ${o.costo}</button></div>`;
-          return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>copre ${h.clienti.length}/2 clienti · tocca per assegnare</small></div></div>
+          return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>${'★'.repeat(Math.round(o.brav * 4) + 1)}${'☆'.repeat(4 - Math.round(o.brav * 4))} · ${o.paga} al giorno · copre ${h.clienti.length}/2 · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
       macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">👑 La <b>${BIG.nome}</b> è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri XL di carta coi 🧢 coperchi, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
@@ -1313,13 +1316,16 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     for (const c of attivi()) {
       const m = s.macchine[c.id], v = g.visitati[c.id], op = coperto(c.id);
       if (!v && op) { // l'operaio fa il giro al posto tuo
-        for (const p of PRODOTTI) m.liv[p.id] = Math.max(m.liv[p.id], capDi(m, p.id) * .85);
-        // Kamy: gli operai caricano anche la merce in più delle macchine grandi (la polvere del quarto bussolotto, gli accessori)
-        for (const t of m.tipo === 'bianchi' ? IN_PIU_BIG : m.tipo === 'solista' && m.extraTipo ? [m.extraTipo] : []) m.liv[t] = Math.max(m.liv[t] || 0, capDi(m, t) * .85);
-        m.secchio = 0; m.fondi = 0; m.cassetto = 0; if (m.guasto && m.guasto !== 'caldaia' && Math.random() < .6) m.guasto = null;
+        const O = OPERAI.find((x) => x.id === op.id) || OPERAI[1], sbaglio = (DIFFICILE[m.tipo] || 0) * (1 - O.brav), scordati = []; let merce = 0; // sbaglio: 0 sulla Colibrì, fino a 0.5 con Bepi sulla più grande
+        const carica = (t, fino) => { const prima = m.liv[t] || 0, dopo = Math.max(prima, capDi(m, t) * fino); merce += (dopo - prima) * (PREZZO[t] || 2); m.liv[t] = dopo; };
+        for (const p of PRODOTTI) carica(p.id, .85 * (1 - sbaglio * .5));
+        for (const t of m.tipo === 'bianchi' ? IN_PIU_BIG : m.tipo === 'solista' && m.extraTipo ? [m.extraTipo] : []) { if (Math.random() < sbaglio) scordati.push(P[t].nome.toLowerCase()); else carica(t, .85); }
+        m.sp ||= { polvere: null, secchio: 0, vaschetta: 0 };
+        for (const [k, nome, fai] of [['secchio', 'il secchio', () => { m.secchio = 0; m.sp.secchio = 0; }], ['fondi', 'i fondi', () => { m.fondi = 0; }], ['cassetto', 'il cassetto', () => { m.cassetto = 0; m.sp.vaschetta = 0; m.sp.polvere = null; }]]) { if (Math.random() < sbaglio * .6) scordati.push(nome); else fai(); }
+        if (m.guasto && m.guasto !== 'caldaia' && Math.random() < .6 * (1 - sbaglio * .8)) { m.guasto = null; m.giorniGuasto = 0; }
         let inc = 0; if (m.incasso <= 2) { inc = Math.round(m.monete * (s.contratti[c.id]?.sconto || 1) / 10 * .7); m.monete = 0; m.incasso = 11; }
-        const guad = 6 + inc; chicchi += guad; m.noto = { liv: { ...m.liv }, giorniFa: 0 };
-        righe.push(`👷 ${op.nome} da ${c.icona} ${c.nome}: caricato e pulito${inc ? `, incasso +${inc}` : ''}${m.guasto ? ' · ⚠️ guasto rimasto' : ''} → <b>+${guad}</b>`); continue; }
+        merce = Math.round(merce); const guad = 6 + inc - merce; chicchi += guad; m.noto = { liv: { ...m.liv }, giorniFa: 0 };
+        righe.push(`👷 ${op.nome} da ${c.icona} ${c.nome}: caricato e pulito${merce ? `, merce −${merce}` : ''}${inc ? `, incasso +${inc}` : ''}${scordati.length ? ` · 🙈 ha scordato ${scordati.join(', ')}` : ''}${m.guasto ? ' · ⚠️ guasto rimasto' : ''} → <b>${guad >= 0 ? '+' : ''}${guad}</b>`); continue; }
       if (!v) { righe.push(`⏭️ ${c.nome}: saltato`); continue; }
       const pieno = PRODOTTI.reduce((t, p) => t + Math.min(1, m.liv[p.id] / capDi(m, p.id)), 0) / PRODOTTI.length;
       const pul = ['secchio', 'cassetto', 'fondi'].filter((k) => v.fatto[k]).length;
@@ -1334,7 +1340,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     { const avanzo = Math.max(0, g.fine - g.t), molt = +(0.9 + 0.4 * Math.min(1, avanzo / 90)).toFixed(2), base = chicchi - g.chicchiOggi;
       if (base > 0) { const extra = Math.round(base * molt) - base; chicchi += extra;
         righe.push(`⏱️ Rientro alle ${ora(g.t)} (limite ${ora(g.fine)}): velocità <b>×${molt}</b> → <b>${extra >= 0 ? '+' : ''}${extra}</b>`); } }
-    if (s.operai.length) { const paga = s.operai.length * PAGA; chicchi -= paga; righe.push(`👷 Paga degli operai: <b>−${paga}</b>`); }
+    if (s.operai.length) { const paga = s.operai.reduce((t, o) => t + (OPERAI.find((x) => x.id === o.id)?.paga ?? PAGA), 0); chicchi -= paga; righe.push(`👷 Paga degli operai: <b>−${paga}</b>`); }
     s.chicchi = Math.max(0, s.chicchi + chicchi);
     s.storia.push({ giorno: s.giorno, chicchi, ora: Math.round(g.t) }); if (s.storia.length > 60) s.storia.shift();
     const nuovoRecord = chicchi > s.record; if (nuovoRecord) s.record = chicchi;
