@@ -58,6 +58,8 @@ In cima al codice di ogni gioco c'è un commento `DA FARE` con i punti aperti.
 
 - (22 dic 21:20) v244 pubblicata dalla chat di Colibrì a mano: viaggio veloce ×5. La macchina «Regina» (js/bianchi3d.js) è nel repo ma spenta (regina = false).
 
+- (22 dic 22:27) v245 pubblicata dalla chat di Colibrì: macchina «Regina» accesa (js/bianchi3d.js), operai con bravura e paga diverse che pagano la merce, buono regalo (gifts con action.colibri = regina).
+
 ## ⚠️ Due sessioni pubblicano sullo stesso repo (15 dic 2026)
 Dal 13 al 15 dicembre due sessioni di Claude hanno pubblicato in parallelo: i push di una venivano rifiutati in silenzio
 (Astro nuovo, fix chat e Pollaio non erano online). Unite il 15/12 nella versione 201.

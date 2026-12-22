@@ -13,10 +13,10 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=244';
-import { startSolista3D } from './solista3d.js?v=244';
-import { startBianchi3D } from './bianchi3d.js?v=244';
-import { creaMusica } from './colibri-musica.js?v=244';
+import { startColibri3D } from './colibri3d.js?v=245';
+import { startSolista3D } from './solista3d.js?v=245';
+import { startBianchi3D } from './bianchi3d.js?v=245';
+import { creaMusica } from './colibri-musica.js?v=245';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -483,7 +483,7 @@ export const OBIETTIVI = [
 ];
 
 // rete = gioco con la chat (vedi js/colibri-rete.js): senza rete si gioca contro due aziende finte.
-export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true, regina = false, buoni = [] } = {}) { // buoni = buoni regalo per un'installazione gratuita della Regina (id dei regali; ognuno vale una volta sola)
+export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true, regina = true, buoni = [] } = {}) { // buoni = buoni regalo per un'installazione gratuita della Regina (id dei regali; ognuno vale una volta sola)
   // regina = si può installare la macchina più grande (per ora solo in prova, in attesa dell'ok di Kamy)
   // grande = si può installare la macchina grande «Corista» (confermata da Kamy il 21 dic)
   if (!document.getElementById('cg2-css')) { const st = document.createElement('style'); st.id = 'cg2-css'; st.textContent = CSS; document.head.append(st); }
