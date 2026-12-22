@@ -1313,6 +1313,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       const m = s.macchine[c.id], v = g.visitati[c.id], op = coperto(c.id);
       if (!v && op) { // l'operaio fa il giro al posto tuo
         for (const p of PRODOTTI) m.liv[p.id] = Math.max(m.liv[p.id], capDi(m, p.id) * .85);
+        // Kamy: gli operai caricano anche la merce in più delle macchine grandi (la polvere del quarto bussolotto, gli accessori)
+        for (const t of m.tipo === 'bianchi' ? IN_PIU_BIG : m.tipo === 'solista' && m.extraTipo ? [m.extraTipo] : []) m.liv[t] = Math.max(m.liv[t] || 0, capDi(m, t) * .85);
         m.secchio = 0; m.fondi = 0; m.cassetto = 0; if (m.guasto && m.guasto !== 'caldaia' && Math.random() < .6) m.guasto = null;
         let inc = 0; if (m.incasso <= 2) { inc = Math.round(m.monete * (s.contratti[c.id]?.sconto || 1) / 10 * .7); m.monete = 0; m.incasso = 11; }
         const guad = 6 + inc; chicchi += guad; m.noto = { liv: { ...m.liv }, giorniFa: 0 };

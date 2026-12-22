@@ -466,3 +466,4 @@ Richieste di Kamy dopo aver provato la v2:
 - NON ANCORA VISIBILE IN APP: serve l'opzione `regina: true` di startColibriGiro (oggi solo nella pagina di prova). Dopo l'ok di Kamy:
   mettere regina = true di default e alzare le versioni (file nuovo: js/bianchi3d.js).
 - Già attivo per tutti alla prossima pubblicazione: ⏩ viaggio veloce ×5.
+- (22 dic) Gli OPERAI caricano anche la merce in più delle macchine grandi (polvere del quarto bussolotto della Corista, accessori della Regina). Nel repo, esce alla prossima pubblicazione.
