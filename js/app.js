@@ -2845,7 +2845,10 @@ async function openColibri() {
   let ultima = localStorage.getItem(CH);
   const carica = () => { const x = localStorage.getItem(CH); if (!x || x === ultima) return; ultima = x; try { sb.from('colibri_partite').upsert({ user_id: S.me.id, dati: JSON.parse(x), aggiornato: new Date().toISOString() }).then(() => {}, () => {}); } catch {} };
   const copia = setInterval(carica, 20000);
+  // 🎁 buoni regalo per Colibrì (22 dic): un regalo con action.colibri = 'regina' vale un'installazione gratuita della macchina più grande, una volta sola
+  let buoni = []; try { const { data } = await sb.from('gifts').select('id,action').eq('user_id', S.me.id); buoni = (data || []).filter((x) => x.action?.colibri === 'regina').map((x) => x.id); } catch {}
   startColibriGiro({
+    buoni,
     rete: S.circleId && S.me?.id ? reteColibri(sb, S.circleId, S.me) : null,
     onFineGiornata: async ({ giorno, chicchi: chicchiOggi, totale, obiettivi }) => {
       ggSegna('colibri', Math.max(1, chicchiOggi));

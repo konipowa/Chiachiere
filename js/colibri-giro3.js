@@ -483,7 +483,8 @@ export const OBIETTIVI = [
 ];
 
 // rete = gioco con la chat (vedi js/colibri-rete.js): senza rete si gioca contro due aziende finte.
-export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true, regina = false } = {}) { // regina = si può installare la macchina più grande (per ora solo in prova, in attesa dell'ok di Kamy)
+export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_giro_v1', rete = null, grande = true, regina = false, buoni = [] } = {}) { // buoni = buoni regalo per un'installazione gratuita della Regina (id dei regali; ognuno vale una volta sola)
+  // regina = si può installare la macchina più grande (per ora solo in prova, in attesa dell'ok di Kamy)
   // grande = si può installare la macchina grande «Corista» (confermata da Kamy il 21 dic)
   if (!document.getElementById('cg2-css')) { const st = document.createElement('style'); st.id = 'cg2-css'; st.textContent = CSS; document.head.append(st); }
   const carica = () => { try { const x = JSON.parse(localStorage.getItem(chiave)); if (x?.macchine) return completa(x); } catch {} return nuovaPartita(); };
@@ -493,6 +494,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   document.body.append(root); document.body.style.overflow = 'hidden';
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
   const attivi = () => CLIENTI.filter((c) => s.clienti.includes(c.id));
+  const buono = () => buoni.find((b) => !(s.buoniUsati || []).includes(b)); // il primo buono non ancora usato
+  const usaBuono = () => { const b = buono(); if (b) (s.buoniUsati ||= []).push(b); return !!b; };
   // ═══════════ IL MONDO: azienda, clienti liberi, rivali ═══════════
   let IO = 'io', inRete = false;
   const RIVALI = [{ id: 'r1', nome: 'Caffè Rossi', ico: '🔴' }, { id: 'r2', nome: 'Vending Giuliano', ico: '🔵' }];
@@ -743,10 +746,10 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
           return `<div class="cg-card"><div class="cg-riga"><span style="font-size:34px">${o.ico}</span><div class="cg-nm">${o.nome}<small>${'★'.repeat(Math.round(o.brav * 4) + 1)}${'☆'.repeat(4 - Math.round(o.brav * 4))} · ${o.paga} al giorno · copre ${h.clienti.length}/2 · tocca per assegnare</small></div></div>
             <div style="margin-top:6px">${attivi().map((c) => { const altro = coperto(c.id); const on = h.clienti.includes(c.id);
               return `<button class="uf-chip ${on ? 'on' : ''}" data-a="assegna" data-p="${o.id}" data-c="${c.id}" ${(!on && (altro || h.clienti.length >= 2)) ? 'disabled' : ''}>${c.icona} ${c.nome}</button>`; }).join('')}</div></div>`; }).join('')}`,
-      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">👑 La <b>${BIG.nome}</b> è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri XL di carta coi 🧢 coperchi, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
+      macchine: `<div class="cg-card" style="color:#6a7a72;font-size:14px;${regina ? '' : 'display:none'}">${buono() ? '🎁 <b>Hai un buono per un\'installazione gratuita della ' + BIG.nome + '!</b> Scegli tu da quale cliente: qui sotto, oppure da un cliente nuovo quando lo convinci.<br><br>' : ''}👑 La <b>${BIG.nome}</b> (idea di Andrea, il manutentore) è la più costosa: un armadio a sportello unico. Tiene <b>più del doppio</b> (ci vai meno volte), <b>vende il 50% in più</b> e ha ginseng, decaffeinato e gli accessori: 🍡 topping, 🍯 sciroppi, 🥡 bicchieri XL di carta coi 🧢 coperchi, 🍪 biscotti e bustine del tè. Però <b>i mixer si intasano spesso</b>.</div><div class="cg-card" style="color:#6a7a72;font-size:14px">La <b>${GRANDE.nome}</b> è la macchina grande: alta, nera, col tetto che si alza. Tiene il <b>60% di merce in più</b>, <b>vende il 30% in più</b> e ha un <b>quarto bussolotto</b> per ginseng, orzo o decaffeinato: <b>la polvere la scegli quando la installi</b>. Puoi anche tornare alla Colibrì. La merce che c'è dentro resta.</div>
         ${attivi().map((c) => { const m = s.macchine[c.id]; return `<div class="cg-card cg-riga"><span style="font-size:28px">${c.icona}</span><div class="cg-nm">${c.nome}<small>${m.tipo === 'bianchi' ? `👑 ${BIG.nome}` : m.tipo === 'solista' ? `⬛ ${GRANDE.nome}${m.extraTipo ? ` · ${P[m.extraTipo].icona} ${P[m.extraTipo].nome}` : ''}` : '🐦 Colibrì'}</small></div>
           <div style="display:grid;gap:6px">${m.tipo !== 'solista' && m.tipo !== 'bianchi' ? `<button class="cg-b" data-a="grande" data-c="${c.id}" ${s.chicchi < GRANDE.costo ? 'disabled' : ''}>⬆️ ${GRANDE.nome} ${CHICCO} ${GRANDE.costo}</button>` : ''}
-            ${regina && m.tipo !== 'bianchi' ? `<button class="cg-b cg-oro" data-a="regina" data-c="${c.id}" ${s.chicchi < BIG.costo ? 'disabled' : ''}>⬆️ ${BIG.nome} ${CHICCO} ${BIG.costo}</button>` : ''}
+            ${regina && m.tipo !== 'bianchi' ? (buono() ? `<button class="cg-b cg-oro" data-a="regina" data-c="${c.id}">🎁 ${BIG.nome} GRATIS col buono</button>` : `<button class="cg-b cg-oro" data-a="regina" data-c="${c.id}" ${s.chicchi < BIG.costo ? 'disabled' : ''}>⬆️ ${BIG.nome} ${CHICCO} ${BIG.costo}</button>`) : ''}
             ${m.tipo === 'solista' || m.tipo === 'bianchi' ? `<button class="cg-b cg-sec" data-a="piccola" data-c="${c.id}" ${s.chicchi < GRANDE.giu ? 'disabled' : ''}>⬇️ Colibrì ${CHICCO} ${GRANDE.giu}</button>` : ''}</div></div>`; }).join('')}`,
       obiettivi: `<div class="cg-card">${OBIETTIVI.map(([k, ico, nome, desc]) => `<div class="cg-ob ${s.obiettivi.includes(k) ? 'cg-ok' : ''}"><span>${s.obiettivi.includes(k) ? ico : '🔒'}</span><div><b>${nome}</b><small>${desc}</small></div></div>`).join('')}</div>
         <div class="cg-card" style="text-align:center"><button class="cg-b cg-sec" data-a="aiuto">❓ Come si gioca</button>${s.record ? `<div style="margin-top:8px;color:#6a7a72">🏆 Record di una giornata: <b>${s.record}</b> chicchi</div>` : ''}</div>`,
@@ -882,10 +885,11 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   let trMac = 'colibri', trPol = 'orzo', trId = null;
   function trattativa(id) {
     if (trId !== id || !grande) { trId = id; trMac = 'colibri'; }
-    const piu2 = trMac === 'solista' ? GRANDE.extra : trMac === 'bianchi' ? BIG.extra : 0;
+    const gratis = trMac === 'bianchi' && !!buono(); // buono regalo: installazione gratuita
+    const piu2 = trMac === 'solista' ? GRANDE.extra : trMac === 'bianchi' ? (gratis ? 0 : BIG.extra) : 0;
     const c = C[id], media = mediaMia(), altro = c.owner && c.owner !== IO, loro = +c.stelle || 3.5;
     // Kamy: se un'altra azienda tiene male le macchine e tu nella media le tieni meglio, il cliente passa a te
-    const bonus = altro ? (media > loro ? (media - loro) * .35 - .15 : -.45) : (media - 3.5) * .08, inst = (c.inst || 80) + piu2; // la macchina grande costa di più da installare
+    const bonus = altro ? (media > loro ? (media - loro) * .35 - .15 : -.45) : (media - 3.5) * .08, inst = gratis ? 0 : (c.inst || 80) + piu2; // la macchina grande costa di più da installare
     const offerte = [
       { k: 'basso', t: '💸 Prezzi bassi', d: 'incassi il 20% in meno, per sempre', p: .85 - c.diff + bonus, costo: inst },
       { k: 'normale', t: '🤝 Prezzi normali', d: 'incasso pieno', p: .5 - c.diff * 1.4 + bonus, costo: inst },
@@ -897,7 +901,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         ? `Buongiorno. Veramente la macchina ce l'ha già <b>${nomeDi(c.owner)}</b> (per noi vale ⭐${loro.toFixed(1)}).${loro < 3.2 ? ' Però spesso è vuota o sporca…' : ' E finora ci troviamo bene.'}<br><small>Le tue macchine in media: ⭐${media.toFixed(1)}</small>`
         : `Buongiorno! Stiamo cercando chi ci metta una <b>macchina del caffè</b>. Consuma ${c.c.bicchieri >= 1 ? 'tanto' : c.c.bicchieri >= .8 ? 'abbastanza' : 'poco'}${c.pubblico ? ', ed è un posto pubblico' : ''}. Cosa ci offre?`}</div></div>
       ${grande ? `<div class="cg-card"><b style="font-size:14px">Che macchina installi?</b><div style="margin-top:6px">
-        <button class="uf-chip ${trMac === 'colibri' ? 'on' : ''}" data-a="trMac" data-p="colibri" data-c="${id}">🐦 Colibrì</button><button class="uf-chip ${trMac === 'solista' ? 'on' : ''}" data-a="trMac" data-p="solista" data-c="${id}">⬛ ${GRANDE.nome} · +${GRANDE.extra}</button>${regina ? `<button class="uf-chip ${trMac === 'bianchi' ? 'on' : ''}" data-a="trMac" data-p="bianchi" data-c="${id}">👑 ${BIG.nome} · +${BIG.extra}</button>` : ''}</div>
+        <button class="uf-chip ${trMac === 'colibri' ? 'on' : ''}" data-a="trMac" data-p="colibri" data-c="${id}">🐦 Colibrì</button><button class="uf-chip ${trMac === 'solista' ? 'on' : ''}" data-a="trMac" data-p="solista" data-c="${id}">⬛ ${GRANDE.nome} · +${GRANDE.extra}</button>${regina ? `<button class="uf-chip ${trMac === 'bianchi' ? 'on' : ''}" data-a="trMac" data-p="bianchi" data-c="${id}">👑 ${BIG.nome} · ${buono() ? '🎁 gratis col buono' : '+' + BIG.extra}</button>` : ''}</div>
         ${trMac === 'bianchi' ? '<div style="margin-top:4px"><small style="color:#6a7a72">Tiene più del doppio, vende di più, ha gli accessori. Ma si intasa spesso.</small></div>' : ''}
         ${trMac === 'solista' ? `<div style="margin-top:4px"><small style="color:#6a7a72">Vende di più e ha il quarto bussolotto. Polvere:</small><br>${EXTRA.map((e) => `<button class="uf-chip ${trPol === e.id ? 'on' : ''}" data-a="trPol" data-p="${e.id}" data-c="${id}">${e.icona} ${e.nome}</button>`).join('')}</div>` : ''}</div>` : ''}
       ${offerte.map((o) => `<button class="tr-of" data-a="offri" data-p="${o.k}" data-c="${id}" data-prob="${o.p}" data-costo="${o.costo}" ${s.chicchi < o.costo ? 'disabled' : ''}>
@@ -917,7 +921,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       s.chicchi -= costo; // la macchina nuova si paga sempre
       s.clienti.push(id); s.contratti[id] = { sconto: k === 'basso' ? .8 : 1, dal: s.giorno }; s.macchine[id] = macchinaNuova(true);
       if (grande && trMac === 'solista') Object.assign(s.macchine[id], { tipo: 'solista', extraTipo: trPol, extraVend: 0 });
-      if (grande && trMac === 'bianchi') { s.macchine[id].tipo = 'bianchi'; for (const t of IN_PIU_BIG) s.macchine[id].liv[t] = 0; }
+      if (grande && trMac === 'bianchi') { usaBuono(); s.macchine[id].tipo = 'bianchi'; for (const t of IN_PIU_BIG) s.macchine[id].liv[t] = 0; }
       g.note.push(`🤝 ${c.nome}: nuovo cliente! (−${costo} macchina nuova)`); salva(); vibra([30, 50, 30, 50, 80]);
       const d = document.createElement('div'); d.className = 'cg-velo';
       d.innerHTML = `<div class="cg-foglio" style="text-align:center"><div style="font-size:60px">🤝</div><h3>Affare fatto!</h3><p>${c.nome} è un tuo cliente. La macchina è appena installata ed è <b>vuota</b>: caricala adesso.</p><button class="cg-b" data-chiudi>Apri la macchina</button></div>`;
@@ -1391,7 +1395,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
         <div style="display:grid;gap:8px">${EXTRA.map((e) => `<button class="cg-b" data-e="${e.id}">${e.icona} ${e.nome}</button>`).join('')}<button class="cg-b cg-sec" data-chiudi>Annulla</button></div></div>`;
       root.append(d); d.addEventListener('click', (ev) => { if (ev.target.closest('[data-chiudi]')) return d.remove(); const x = ev.target.closest('[data-e]'); if (!x) return; d.remove();
         s.chicchi -= GRANDE.costo; m.tipo = 'solista'; m.extraTipo = x.dataset.e; m.liv[m.extraTipo] = 0; m.extraVend = 0; vibra([20, 40, 20]); salva(); ufficio(); }); return; }
-    if (a === 'regina') { const m = s.macchine[b.dataset.c]; if (!m || m.tipo === 'bianchi' || s.chicchi < BIG.costo) return; s.chicchi -= BIG.costo; m.tipo = 'bianchi';
+    if (a === 'regina') { const m = s.macchine[b.dataset.c]; if (!m || m.tipo === 'bianchi') return; if (!usaBuono()) { if (s.chicchi < BIG.costo) return; s.chicchi -= BIG.costo; } m.tipo = 'bianchi';
       if (m.liv.orzo) delete m.liv.orzo; delete m.extraTipo; delete m.richiesta; for (const t of IN_PIU_BIG) m.liv[t] ??= 0; vibra([20, 40, 20, 40, 60]); salva(); return ufficio(); }
     if (a === 'piccola') { const m = s.macchine[b.dataset.c]; if (!m || (m.tipo !== 'solista' && m.tipo !== 'bianchi') || s.chicchi < GRANDE.giu) return; for (const e of AGGIUNTE) delete m.liv[e.id]; s.chicchi -= GRANDE.giu; m.tipo = 'colibri';
       for (const q of PRODOTTI) m.liv[q.id] = Math.min(m.liv[q.id], q.cap); for (const e of EXTRA) delete m.liv[e.id]; delete m.extraTipo; delete m.richiesta; vibra(20); salva(); return ufficio(); }

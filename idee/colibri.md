@@ -472,3 +472,7 @@ Richieste di Kamy dopo aver provato la v2:
   Non lavorano tutti uguale e costano diverso: Bepi ★★★ paga 4 · Nini ★★★★ paga 6 · Mara ★★★★★ paga 9 (assunzione 200/320/480).
   Sulla Colibrì nessuna differenza; sulla Corista un po'; sulla Regina tanta: chi è meno bravo riempie meno, ogni tanto scorda un accessorio
   o una pulizia (lo vedi a fine giornata: «🙈 ha scordato…») e ripara meno guasti. Nel repo, NON ancora pubblicato.
+- (22 dic 21:40, Kamy) BUONO REGALO: un regalo (tabella gifts) con action.colibri = 'regina' vale UNA installazione gratuita della Regina
+  (in Ufficio → Macchine su un cliente che hai, oppure da un cliente nuovo nella trattativa). app.js openColibri legge i regali e passa `buoni`
+  al gioco; quelli usati restano in s.buoniUsati nella partita (una per persona, quindi vale una volta sola in tutto, in qualunque chat).
+  Il primo va ad Andrea (l'idea è sua) alle 22:27 del 22 dic, insieme all'uscita della Regina. A lui NON va spiegato il limite della chat.
