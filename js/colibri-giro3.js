@@ -385,6 +385,7 @@ const CSS = `
 .cg-van.sx svg{transform:scaleX(-1)}
 .cg-stock{display:flex;gap:6px;overflow-x:auto;padding:8px 10px;background:#fffdf8;box-shadow:0 -2px 10px rgba(0,0,0,.06);z-index:3}
 .cg-stock span{flex:0 0 auto;background:#f1ebdf;border-radius:10px;padding:5px 8px;font-weight:800;font-size:13px}
+.cg-x5{right:auto!important;left:10px;width:auto!important;padding:0 12px;font-size:15px!important;font-weight:800;color:#2c3e36}.cg-x5.on{background:#2f6d5a!important;color:#fff}
 .cg-centra{position:absolute;right:10px;bottom:10px;z-index:4;width:44px;height:44px;border-radius:14px;border:0;background:#fffdf8;font-size:20px;box-shadow:0 4px 12px rgba(0,0,0,.25)}
 
 /* ── visita: macchina a schermo intero + attrezzi ── */
@@ -762,7 +763,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (!g) return;
       if (s.tut && !g.viaggio) return; // durante il tutorial l'orologio è fermo (tranne in viaggio)
       if (root.querySelector('.cg-guida')) return; // e anche mentre leggi la guida del guasto
-      g.t += 0.1 / SEC_PER_MIN;
+      g.t += 0.1 / SEC_PER_MIN * (g.viaggio && s.veloce ? 5 : 1); // ⏩ idea di Andrea (manutentore): in viaggio il tempo può correre ×5
       for (const ch of g.chiamate) if (!ch.fatta && g.t >= ch.quando && !g.visitati[ch.id]) {
         ch.fatta = true; const seconda = !!ch.seconda; s.macchine[ch.id].stelle = Math.max(1, s.macchine[ch.id].stelle - (seconda ? .25 : .5)); g.chicchiOggi -= seconda ? 3 : 5; // Kamy 20 dic: malus più leggeri (prima −10/−5 e −1/−0.5 stelle)
         g.note.push(`📞 ${C[ch.id].nome} ${seconda ? 'ha richiamato, arrabbiato' : 'ha chiamato'}: ${ch.cosa === 'guasto' ? 'macchina guasta' : 'finito ' + ch.cosa.toLowerCase()} (−${seconda ? 3 : 5})`);
@@ -792,7 +793,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     delete root.dataset.visita; c3?.distruggi(); c3 = null;
     root.innerHTML = hud(`Giorno ${s.giorno} · Il giro`, 'Trascina la mappa · tocca un posto per andarci', '<span class="cg-pill cg-ora"></span>') + `
       <div class="cg-mapbox"><div class="cg-mondo">${mappaSVG()}<div class="cg-pins"></div><div class="cg-van">${FURGONE_SVG}</div></div>
-        <button class="cg-centra" data-a="centra" aria-label="Vai al furgone">🚐</button></div>
+        <button class="cg-centra" data-a="centra" aria-label="Vai al furgone">🚐</button>
+        <button class="cg-centra cg-x5 ${s.veloce ? 'on' : ''}" data-a="veloce" aria-label="Viaggio veloce">${s.veloce ? '⏩ ×5' : '▶️ ×1'}</button></div>
       ${stockHTML()}
       <div class="cg-fondo" style="position:relative;background:#f6f0e4"><button class="cg-b cg-sec" data-a="rientra">🏁 Rientra in magazzino</button></div>`;
     root.querySelector('.cg-ora').textContent = `🕗 ${ora(g.t)}`;
@@ -1358,6 +1360,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (a === 'assumi') { const o = OPERAI.find((x) => x.id === p); if (!o || s.chicchi < o.costo || s.operai.some((x) => x.id === p)) return; s.chicchi -= o.costo; s.operai.push({ id: o.id, nome: o.nome, clienti: [] }); vibra([20, 40, 20]); salva(); return ufficio(); }
     if (a === 'assegna') { const h = s.operai.find((x) => x.id === p), cid = b.dataset.c; if (!h) return; if (h.clienti.includes(cid)) h.clienti = h.clienti.filter((x) => x !== cid); else if (h.clienti.length < 2 && !coperto(cid)) h.clienti.push(cid); salva(); return ufficio(); }
     if (a === 'vai') return vai(b.dataset.c);
+    if (a === 'veloce') { s.veloce = !s.veloce; salva(); b.classList.toggle('on', s.veloce); b.textContent = s.veloce ? '⏩ ×5' : '▶️ ×1'; return vibra(10); }
     if (a === 'centra') { g.mossoA = 0; const q = g.viaggio ? puntoA(g.viaggio.pc, Math.min(1, (g.t - g.viaggio.partenza) / g.viaggio.durata)) : nodo(g.pos); return centra(q.x, q.y, 1); }
     if (a === 'rientra') return vai('magazzino');
     if (a === 'offri') return offri(b.dataset.c, p, +b.dataset.prob, b, +b.dataset.costo);

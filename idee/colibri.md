@@ -444,3 +444,10 @@ Richieste di Kamy dopo aver provato la v2:
   Dai clienti NUOVI, nella trattativa scegli la macchina: Colibrì oppure Corista (+170 sull'installazione) e la polvere.
 - (21 dic 15:58) Kamy ha CONFERMATO: aspetto, nome «Corista», prezzi (260 / +170 / 40) e upgrade immediati. La macchina grande ora è accesa
   di suo nel gioco (grande = true di default): NON serve toccare app.js. PER PUBBLICARE basta alzare le versioni (c'è un file nuovo: js/solista3d.js).
+
+## Idee di Andrea, il manutentore (22 dic 2026, da WhatsApp)
+- FATTO (nel repo, da pubblicare): bottone ⏩ ×5 sulla mappa: mentre il furgone guida il tempo corre 5 volte più veloce (come nei Topolini).
+  I minuti di gioco del viaggio sono gli stessi: si aspetta solo meno.
+- DA FARE, in attesa di Kamy: una macchina BIANCHI come upgrade («tipo Desco», «una bella macchina dove si intasa sempre tutto» → più guasti
+  ai mixer). Le foto della Bianchi Lei sono già descritte in idee/colibri-macchine.md; servono le foto giuste se è un altro modello.
+- DA FARE, in attesa di Kamy: merce in più come upgrade: sciroppo, topping, bicchieri di carta, biscotti (tipo Lotus) e bustine del tè.
