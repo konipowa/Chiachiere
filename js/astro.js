@@ -1,9 +1,9 @@
 // 🚀 Astro Assalto: sparatutto spaziale a scorrimento orizzontale. Idea di Ciuchino.
 // Trascina il dito per muovere l'astronave (spara da sola), raccogli i potenziamenti, batti i boss.
-import { beep, noise, audio } from './retro/core.js?v=245';
-import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=245';
-import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=245';
-import { musicaBattaglia } from './astro-musica.js?v=245';
+import { beep, noise, audio } from './retro/core.js?v=246';
+import { NAVI, ABIL, BOSS, BOSS_NOMI, costruisci } from './astro-dati.js?v=246';
+import { MISSIONE, CAPO, costruisciMissioni } from './astro-missioni.js?v=246';
+import { musicaBattaglia } from './astro-musica.js?v=246';
 
 const TAU = Math.PI * 2;
 const rnd = (a, b) => a + Math.random() * (b - a);

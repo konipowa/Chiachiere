@@ -99,3 +99,6 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - Un gioco nuovo da mettere offline: riga in SOLO_OFF + catalogo; se usa altre rpc, aggiungerle in `rispondi()`.
 - ⏸️ IN PAUSA dal 22 dic (APP_SEPARATE = false). 📲 App separate: `/home/claude/oflinegamechiachiere` (repo Oflinegamechiachiere → /Oflinegamechiachiere/<cartella>/, maiuscola compresa). NON metterle sotto /Chiachiere/: Chrome non fa installare un'app dentro un'altra già installata. `crea.py` genera icone, manifest, pagina e sw; in app.js `APP_GIOCHI`. iPhone: da decidere (memoria separata per ogni icona).
 - 🎓 Schermata di avvio: chi ha un gioco offline vede ⋯ e «Entra» (una volta per apertura); la prima volta giro obbligato (`guida` in caricamento.js, segno `offline-tutorial`). Regalo: action `tutorial-offline:<id>`.
+
+- 22 dic: astro_premi_capitoli si bloccava («nave» variabile = colonna): nessuno poteva chiudere un capitolo. Corretto; Mario risarcito.
+- ⭐ 23 dic: «I miei giochi» in cima alla Home dei giochi (tabella giochi_preferiti, max 10; `mieiGiochi`, `scegliPreferiti`, `stellina` in app.js).

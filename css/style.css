@@ -4039,3 +4039,10 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .ga-casa h1 { margin: 10px 0 0; font-size: 2rem; } .ga-casa small { font-weight: 700; opacity: .85; }
 .ga-gioca { margin-top: 22px; border: 0; border-radius: 99px; padding: 16px 46px; font: 900 1.25rem system-ui; background: linear-gradient(180deg,#ffe07a,#f2b01e); color: #4a3200; box-shadow: 0 8px 0 rgba(0,0,0,.18); }
 .ga-nota { font-size: .85rem; font-weight: 700; opacity: .9; margin: 14px 0 0; } .ga-altro { margin-top: 26px; border: 0; background: rgba(255,255,255,.18); color: #fff; border-radius: 99px; padding: 10px 18px; font: 700 .9rem system-ui; }
+
+.gr-stella { flex-shrink: 0; border: 0; background: none; font-size: 1.5rem; line-height: 1; width: 40px; height: 44px; padding: 0; color: #c9b27a; cursor: pointer; } .gr-stella.on { animation: pf-pop .3s; } @keyframes pf-pop { 50% { transform: scale(1.35); } }
+.pf-vuoto { display: flex; width: 100%; align-items: center; gap: 12px; text-align: left; border: 2px dashed rgba(242,176,30,.6); font: inherit; color: inherit; cursor: pointer; } .pf-vuoto span { font-size: 1.8rem; } .pf-vuoto div { flex: 1; } .pf-vuoto small { display: block; } .pf-vuoto i { font-style: normal; font-size: 1.4rem; opacity: .5; }
+.pf-piu { background: rgba(127,127,127,.14); border: 2px dashed rgba(127,127,127,.45); box-shadow: none !important; color: inherit; }
+.pf-gr { grid-template-columns: repeat(4, 1fr); row-gap: 14px; } .pf-v .gt-ico { opacity: .55; transition: .15s; } .pf-v.on .gt-ico { opacity: 1; outline: 4px solid #f2b01e; outline-offset: 1px; }
+.pf-n { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; border-radius: 12px; background: #f2b01e; color: #3a2800; font: 900 .85rem/24px system-ui; text-align: center; } .pf-n:empty { display: none; }
+.pf-ok { position: sticky; bottom: 0; margin-top: 14px; }
