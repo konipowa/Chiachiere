@@ -64,3 +64,11 @@ Cosa è difficile:
 - Quanto fedele a Trieste vera (mappa reale rimpicciolita o di fantasia).
 - Budget per i modelli 3D.
 - Nomi inventati per fazioni e personaggi (niente nomi di giochi esistenti dentro il gioco).
+
+## La mappa di gioco (idea di Kamy, 24 dic)
+Kamy vuole la mappa costruita sulla Trieste vera, riportata al medioevo (boschi, saline, mura dove c'erano).
+Come farla (parere dato a Kamy):
+1. **Terreno dai dati veri di altezza** (mappe libere, non Google Maps: non dà le altezze e le sue immagini non si possono usare in un gioco). Rimpicciolito.
+2. **Ricerca storica seria** su com'era Trieste nel medioevo: mura, porte, porto antico, saline (dove oggi c'è il Borgo Teresiano), boschi, vigne. DA VERIFICARE con fonti e mappe storiche, non a memoria.
+3. **Pezzi fatti con Meshy** (case, mura, torri, castello, barche, alberi): pochi modelli buoni, ripetuti. Meshy NON sa fare la mappa intera: fa oggetti singoli.
+**Primo test di Meshy**: personaggio animato + una casa + un tratto di mura + una torre.
