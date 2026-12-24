@@ -72,3 +72,9 @@ Come farla (parere dato a Kamy):
 2. **Ricerca storica seria** su com'era Trieste nel medioevo: mura, porte, porto antico, saline (dove oggi c'è il Borgo Teresiano), boschi, vigne. DA VERIFICARE con fonti e mappe storiche, non a memoria.
 3. **Pezzi fatti con Meshy** (case, mura, torri, castello, barche, alberi): pochi modelli buoni, ripetuti. Meshy NON sa fare la mappa intera: fa oggetti singoli.
 **Primo test di Meshy**: personaggio animato + una casa + un tratto di mura + una torre.
+
+## Strada consigliata: partire GRATIS (Kamy ha detto sì, 24 dic)
+- Il progetto si può fare anche senza Meshy. La prova tecnica e il primo pezzo giocabile si fanno con **pacchetti 3D gratuiti e liberi** (personaggi animati, case medievali, mura, torri, alberi, armi, mostri).
+- Meshy si aggiunge DOPO, solo per le cose speciali: il personaggio di Kamy e i castelli veri di Trieste (San Giusto, Duino, Miramare).
+- I modelli si possono sostituire in qualsiasi momento senza rifare il gioco: costruire il codice in modo che cambiare un modello sia facile.
+- Senza Meshy i castelli sarebbero generici oppure costruiti col codice, più semplici.
