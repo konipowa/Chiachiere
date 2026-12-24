@@ -13,10 +13,10 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=246';
-import { startSolista3D } from './solista3d.js?v=246';
-import { startBianchi3D } from './bianchi3d.js?v=246';
-import { creaMusica } from './colibri-musica.js?v=246';
+import { startColibri3D } from './colibri3d.js?v=247';
+import { startSolista3D } from './solista3d.js?v=247';
+import { startBianchi3D } from './bianchi3d.js?v=247';
+import { creaMusica } from './colibri-musica.js?v=247';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -1111,7 +1111,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const gu = s.macchine[id].guasto; if (gu && !(s.guastiVisti || []).includes(gu)) setTimeout(() => { if (root.dataset.visita === id) guidaGuasto(gu); }, 700);
   }
   function aggiornaAttrezzi() { root.querySelectorAll('.vs-at').forEach((b) => b.classList.toggle('on', b.dataset.p === attrezzo));
-    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca la base grigia della TORRE dei bicchieri per girarla in fuori · poi tocca i contenitori in fondo per versare · tocca bicchieri, topping, sciroppi e biscotti per aggiungerne' : attrezzo === 'chiavi' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca lo sportello: qui ce n\'è uno solo' : attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
+    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca la base grigia della TORRE dei bicchieri per girarla in fuori · poi tocca i contenitori in fondo per versare · tocca bicchieri, topping, sciroppi e biscotti per aggiungerne' : attrezzo === 'chiavi' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca lo sportello: qui ce n\'è uno solo' : attrezzo === 'chiavetta' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca il quadrato GIALLO a sinistra, a metà altezza, vicino ai biscotti' : attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
   function tocco(id, info) { // un pezzo della macchina toccato con l'attrezzo in mano
     let k = chiDi(info.pezzo); const st = c3?.stato?.() || {};
     if (attrezzo === 'chiavi' && c3?.tipo === 'bianchi' && !st.su) k = 'su'; // sportello unico chiuso: ovunque tocchi con le chiavi, lo apri
@@ -1120,7 +1120,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (k === 'su' && st.su && st.corrente) { portaBloccata(id, 'chiavetta'); return true; }
       if ((k === 'su' || k === 'giu') && st[k] && s.macchine[id].porta && Math.random() < .35) { portaBloccata(id, 'difetto', k); return true; }
       if (k === 'su' || k === 'giu') { c3.cambia(k); vibra(20); } else msg('🔑 Le chiavi servono per gli sportelli'); return true; }
-    if (attrezzo === 'chiavetta') { if (k === 'presa') { if (!st.su) msg('Prima apri lo sportello di sopra'); else if (st.corrente) c3.togliChiavetta(); else if (s.chiavette <= 0) msg('😬 Non hai la chiavetta! Comprala al magazzino'); else c3.chiavetta(); } else msg('🔌 La chiavetta va nella presa gialla in alto'); return true; }
+    if (attrezzo === 'chiavetta') { if (k === 'presa') { if (!st.su) msg(c3.tipo === 'bianchi' ? 'Prima apri lo sportello' : 'Prima apri lo sportello di sopra'); else if (st.corrente) c3.togliChiavetta(); else if (s.chiavette <= 0) msg('😬 Non hai la chiavetta! Comprala al magazzino'); else c3.chiavetta(); } else msg(c3.tipo === 'bianchi' ? '🔌 La chiavetta va nel quadrato giallo a sinistra, a metà altezza' : '🔌 La chiavetta va nella presa gialla in alto'); return true; }
     if (attrezzo === 'pennello') {
       if (k === 'mixer' || k === 'mixerTe') { if (serve(k)) miniMixer(id, k); return true; }
       if (k === 'cassetto') { if (serve('cassetto')) pulisci(id, 'cassetto'); return true; }

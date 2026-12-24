@@ -189,10 +189,11 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
   { const cm = new THREE.Group(); cm.position.set(-1.25, Y0 + 3.5, 2.0); const man = new THREE.Mesh(new THREE.TorusGeometry(.2, .04, 6, 16, Math.PI), mat(0x6f767c)); man.position.set(0, -.05, .52); man.rotation.z = Math.PI;
     cm.add(sc(.8, 1.0, 1.0, zinc, 0, 0, 0), man, zona(1.0, 1.5, 1.3)); mac.add(cm); tocca(cm, 'Cassetta delle monete'); }
   // presa della chiavetta sulla barra in alto + chiavetta verde fluo
-  const presa = new THREE.Group(); presa.position.set(-2.2, Y0 + 8.1, 2.45); // sul fianco, tra la colonna degli snack e la torre dei bicchieri (Andrea) mac.add(presa);
+  const presa = new THREE.Group(); presa.position.set(-2.2, Y0 + 8.1, 2.45); // sul fianco, tra la colonna degli snack e la torre dei bicchieri (Andrea)
+  mac.add(presa);
   const led = new THREE.Mesh(new THREE.SphereGeometry(.07, 10, 8), new THREE.MeshBasicMaterial({ color: 0xc0392b })); led.position.set(.3, .25, .2);
   const chiave = new THREE.Group();
-  { presa.add(sc(.7, .7, .35, mat(0x8a9197, { metalness: .4 }), 0, 0, 0), sc(.4, .12, .02, mat(0x3aa0d8), 0, .15, .18, false), led, zona(.9, 1.5, .7, 0, -.25, .25));
+  { presa.add(sc(1.1, 1.1, .35, new THREE.MeshBasicMaterial({ color: 0xffd21f }), 0, 0, 0), sc(.8, .8, .04, mat(0x22262a), 0, 0, .18, false), sc(.4, .14, .03, new THREE.MeshBasicMaterial({ color: 0x7dff3a }), 0, -.15, .2, false), led, zona(1.5, 2.2, 1.0, 0, -.3, .3));
     const c1 = new THREE.Mesh(rbox(.34, .8, .12, .08), new THREE.MeshBasicMaterial({ color: 0x7dff3a })); c1.position.set(0, -.65, .2); chiave.add(c1); presa.add(chiave); tocca(presa, 'Presa della chiavetta', 'chiavetta'); }
   const luceInt = new THREE.PointLight(0xfff2d8, 0, 18); luceInt.position.set(0, Y0 + 10, 2); mac.add(luceInt);
   const luceFissa = new THREE.PointLight(0xffffff, 9, 14); luceFissa.position.set(0, Y0 + 9, 2.2); mac.add(luceFissa);

@@ -139,8 +139,8 @@ function tick() {
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
 const ESTERNE = {
-  astro: async () => { const m = await import('./astro-musica.js?v=246'); const e = m.musicaMenu(); return () => e.stop(); },
-  ponzi: async () => { const m = await import('./ponzi.js?v=246'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+  astro: async () => { const m = await import('./astro-musica.js?v=247'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=247'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
 };
 function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {

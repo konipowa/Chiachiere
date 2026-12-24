@@ -102,3 +102,4 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 
 - 22 dic: astro_premi_capitoli si bloccava («nave» variabile = colonna): nessuno poteva chiudere un capitolo. Corretto; Mario risarcito.
 - ⭐ 23 dic: «I miei giochi» in cima alla Home dei giochi (tabella giochi_preferiti, max 10; `mieiGiochi`, `scegliPreferiti`, `stellina` in app.js).
+- 24 dic: pubblicata v247 — Regina: la presa della chiavetta non era nella scena (non si vedeva e non si poteva toccare). Ora è un quadrato giallo a sinistra a metà altezza, con zona da toccare più grande, e i suggerimenti della chiavetta parlano della Regina.
