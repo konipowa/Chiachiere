@@ -59,6 +59,7 @@ const CSS = `
 const W = 7, D = 6, Y0 = 0.6, H = 16.2;
 const Y_TOP = Y0 + H, CY = 8.8;
 // in fondo a destra, in fila: polveri sottili e i due contenitori grandi dei grani in mezzo
+const NOMI_CONT = { zucchero: 'Contenitore dello zucchero', te: 'Contenitore del tè', ginseng: 'Contenitore del ginseng', grani: 'Contenitore dei grani', grani2: 'Contenitore dei grani', cioc: 'Contenitore del cioccolato', latte: 'Contenitore del latte', deca: 'Contenitore del decaffeinato' };
 export const CONTENITORI = [['zucchero', 'ZUC', 0xfbfaf6, .42], ['te', 'TÈ', 0xd9a441, .42], ['ginseng', 'GIN', 0xc9a66b, .42], ['grani', 'GRANI', 0x4a2a17, .7], ['grani2', 'GRANI', 0x55301a, .7], ['cioc', 'CIOC', 0x5b3a27, .42], ['latte', 'LATTE', 0xf4ecd8, .42], ['deca', 'DEK', 0x3d2a1e, .42]];
 
 function frontale() { // niente marchi: grande schermo con le bevande, a destra adesivi, lettori e monete, sotto i due vani
@@ -157,11 +158,11 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
   refs.bicchieri = []; refs.carta = [];
   for (const [nome, xs, col, chi] of [['Carosello dei bicchieri (colonne bianche)', [-1.05, -.4], 0xfbfbf8, 'bicchieri'], ['Bicchieri di carta (colonne gialle)', [.3, .95], 0xe9d48a, 'carta']]) {
     const g = new THREE.Group(); g.position.set(1.5, Y0 + 8.4, 0);
-    for (const x of xs) { const t = cil(.31, 6.8, vetro(0xf4f6f7, .22), x, 3.4, 0, .31, true); t.userData.tieni = true; const p = livello(cil(.25, 6.5, mat(col, { roughness: .55 }), x, 3.25, 0, .2), 0, 6.5); refs[chi].push(p); g.add(p, t); }
-    g.add(zona(1.25, 7.0, .9, (xs[0] + xs[1]) / 2, 3.4, 0)); torre.add(g); tocca(g, nome); }
+    for (const x of xs) { const t = cil(.31, 6.8, vetro(0xf4f6f7, .55), x, 3.4, 0, .31, true); t.userData.tieni = true; const p = livello(cil(.25, 6.5, mat(col, { roughness: .55 }), x, 3.25, 0, .2), 0, 6.5); refs[chi].push(p); g.add(p, t); }
+    g.add(sc(1.45, .3, .8, zinc, (xs[0] + xs[1]) / 2, 6.95, 0), zona(1.25, 7.0, .9, (xs[0] + xs[1]) / 2, 3.4, 0)); torre.add(g); tocca(g, nome); } // cappello di lamiera: la torre si deve vedere bene, sennò sembra di toccare i contenitori dietro
   { const pg = new THREE.Group(); pg.position.set(.78, Y0 + 8.4, .45); const pl = livello(sc(.2, 6.6, .12, mat(0xe6d2a4, { roughness: .7 }), 0, 3.3, .2, false), 0, 6.6); refs.palette = pl; // la palettiera: una colonna stretta di lamiera sulla torre
     pg.add(sc(.3, 7.0, .4, zinc, 0, 3.5, 0), pl, zona(.5, 7.0, .7, 0, 3.5, .1)); torre.add(pg); tocca(pg, 'Palette (palettiera sulla torre)'); }
-  { const m = new THREE.Group(); m.add(sc(.16, 7.2, .5, zinc, 2.12, Y0 + 11.8, .4), sc(2.9, 1.1, 1.6, zinc, 1.45, Y0 + 7.85, 0), sc(.5, .5, .2, neroOp, 2.6, Y0 + 7.85, .85), zona(3.0, 1.4, 1.8, 1.45, Y0 + 7.85, .1));
+  { const m = new THREE.Group(); m.add(sc(.16, 7.2, .5, zinc, 2.12, Y0 + 11.8, .4), sc(2.9, 1.1, 1.6, zinc, 1.45, Y0 + 7.85, 0), sc(.5, .5, .2, neroOp, 2.6, Y0 + 7.85, .85), sc(1.3, .5, .25, new THREE.MeshBasicMaterial({ color: 0x7dff3a }), 1.3, Y0 + 7.85, .9), zona(3.0, 1.4, 1.8, 1.45, Y0 + 7.85, .1)); // maniglia verde: è qui che si tocca per girare la torre
     torre.add(m); tocca(m, 'Torre dei bicchieri (gira in fuori)', 'aletta'); }
   { const st = new THREE.Group(); st.position.set(-.1, Y0 + 4.6, 1.7); const imb = cil(.95, 1.1, neroOp, 0, 2.3, 0, .5, true); imb.material = mat(0x16171a, { side: THREE.DoubleSide });
     st.add(new THREE.Mesh(rbox(2.0, 3.4, 1.9, .3), neroOp), imb); mac.add(st); tocca(st, 'Stazione del bicchiere');
@@ -174,8 +175,13 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
       const v = new THREE.Mesh(new THREE.BoxGeometry(w, h, 2.6), vetro(gr ? 0xd9b46a : 0xf3efe4, gr ? .38 : .3)); v.userData.tieni = true;
       const pol = livello(new THREE.Mesh(new THREE.BoxGeometry(w - .06, h - .12, 2.5), mat(col, { roughness: .95 })), -h / 2 + .06, h - .12); if (gr) refs.grani.push(pol); else refs[id] = pol;
       const e = new THREE.Mesh(new THREE.PlaneGeometry(Math.min(w - .04, .6), .34), new THREE.MeshBasicMaterial({ map: etichetta(et, gr ? 200 : 128, gr ? 110 : 150) })); e.position.set(0, .9, 1.31);
-      const becco = sc(w * .7, .7, .5, gr ? marrone : bianco, 0, -h / 2 - .25, 1.0); g.add(pol, v, e, becco); gruppi[id] = g; }
-    fila.add(zona(x - XC0, HC + 1.6, 2.8, (XC0 + x) / 2, YC - .2, -1.0)); tocca(fila, 'Fila dei contenitori (polveri e grani)'); }
+      const becco = sc(w * .7, .7, .5, gr ? marrone : bianco, 0, -h / 2 - .25, 1.0); g.add(pol, v, e, becco, zona(w, h + .3, 2.7, 0, .1, 0)); gruppi[id] = g;
+      tocca(g, NOMI_CONT[id]); } } // Kamy: ogni contenitore si tocca da solo (tieni premuto per versare), niente menù
+  // polvere sbordata (Kamy: si deve capire!): un mucchio chiaro sotto i contenitori e sul fondo, si vede solo quando hai sbordato
+  const sbordo = new THREE.Group(); sbordo.visible = false; mac.add(sbordo);
+  { const mp = new THREE.MeshBasicMaterial({ color: 0xf3dfae });
+    for (let i = 0; i < 9; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.28 + (i % 3) * .1, 8, 6), mp); m.scale.y = .35; m.position.set(XC0 + .3 + i * .45, YC - HC / 2 - .55, .75 + (i % 2) * .25); sbordo.add(m); }
+    for (let i = 0; i < 6; i++) { const m = new THREE.Mesh(new THREE.SphereGeometry(.3 + (i % 2) * .15, 8, 6), mp); m.scale.y = .25; m.position.set(-1 + i * .7, Y0 + .25, 2.2 + (i % 3) * .2); sbordo.add(m); } }
   mac.add(sc(2.6, .25, .5, zinc, 2.0, Y_TOP - .55, .2), sc(.22, .14, .05, mat(0xd33a2c), 1.0, Y_TOP - .55, .47, false));
   const UG = [.6, Y0 + 6.3, .9];
   { const mx = [-.52, -.07, 1.85, 2.55]; mx.forEach((x, i) => { const g = new THREE.Group(); g.position.set(x, YC - HC / 2 - 1.5, .1); mac.add(g);
@@ -215,6 +221,7 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
 
   // ─── comandi ───
   const ap = { su: false, torre: false }, ang = { su: 0, torre: 0 }; let corrente = false, tFum = 0;
+  let vista = null; // dove sta andando la vista da sola (null = ferma)
   let yaw = dentro ? .06 : .3, pitch = .1, yawT = yaw, pitchT = pitch, dist = 40;
   const vibra = (ms) => { try { navigator.vibrate?.(ms); } catch {} };
   function dici(t) { fum.textContent = t; fum.style.opacity = 1; clearTimeout(tFum); tFum = setTimeout(() => (fum.style.opacity = 0), 2200); }
@@ -225,7 +232,7 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
     bar.replaceChildren(bottone(ap.su ? '🚪 Chiudi' : '🚪 Apri lo sportello', ap.su, () => cambia('su')), bottone(corrente ? '🔌 Togli chiavetta' : '🔌 Chiavetta', corrente, () => (corrente ? togliChiavetta() : chiavettaOn()), ap.su), bottone(ap.torre ? '🥤 Rimetti la torre' : '🥤 Gira la torre', ap.torre, () => cambia('aletta'), ap.su));
     chiave.visible = corrente; led.material.color.set(corrente ? 0x2ecc71 : 0xc0392b); luceInt.intensity = corrente ? 26 : 0; onCambia?.(stato());
   }
-  function cambia(q) { if (['aletta', 'torre', 'cupola', 'grande', 'piccolo'].includes(q)) { if (!ap.su) return dici('Prima apri lo sportello'); ap.torre = !ap.torre; vibra(20); return aggiorna(); }
+  function cambia(q) { if (['aletta', 'torre', 'cupola', 'grande', 'piccolo'].includes(q)) { if (!ap.su) return dici('Prima apri lo sportello'); ap.torre = !ap.torre; vista = ap.torre ? { d: Math.min(dist, 22), x: .7, y: YC - 1.3 } : { d: distBase, x: 0, y: CY }; vibra(20); return aggiorna(); } // Kamy: i contenitori sono stretti → quando la torre gira in fuori la vista si avvicina da sola alla fila
     if (q !== 'su' && q !== 'giu') return; ap.su = !ap.su; if (!ap.su) { corrente = false; ap.torre = false; } vibra(20); aggiorna(); }
   const tappo = () => {};
   function togliChiavetta() { if (!corrente) return; corrente = false; vibra(15); aggiorna(); }
@@ -247,11 +254,11 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
   const dita = new Map(); let pizzico = null, tgtX = 0, tgtY = CY, distBase = 40;
   const rz = document.createElement('button'); rz.className = 'c3-rz'; rz.textContent = '⤢'; rz.setAttribute('aria-label', 'Torna a vedere tutta la macchina'); box.append(rz);
   rz.addEventListener('pointerdown', (e) => e.stopPropagation());
-  rz.onclick = (e) => { e.stopPropagation(); dist = distBase; tgtX = 0; tgtY = CY; rz.style.display = 'none'; };
+  rz.onclick = (e) => { e.stopPropagation(); vista = null; dist = distBase; tgtX = 0; tgtY = CY; rz.style.display = 'none'; };
   const segnaZoom = () => { rz.style.display = Math.abs(dist - distBase) > 1.5 || Math.abs(tgtY - CY) > .5 || Math.abs(tgtX) > .5 ? 'block' : 'none'; };
   const misura = () => { const [a, b] = [...dita.values()]; return { d: Math.hypot(a.x - b.x, a.y - b.y) || 1, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 }; };
   box.addEventListener('pointerdown', (e) => { dita.set(e.pointerId, { x: e.clientX, y: e.clientY });
-    if (dita.size === 2) { if (tenuto) { tenuto = false; onRilascia?.({ annulla: true }); } x0 = null; const m = misura(); pizzico = { ...m, dist, tx: tgtX, ty: tgtY }; return; }
+    if (dita.size === 2) { if (tenuto) { tenuto = false; onRilascia?.({ annulla: true }); } x0 = null; vista = null; const m = misura(); pizzico = { ...m, dist, tx: tgtX, ty: tgtY }; return; }
     if (dita.size > 2 || pizzico) return;
     x0 = e.clientX; y0 = e.clientY; trasc = false; box.setPointerCapture(e.pointerId);
     tenuto = false; if (onPremi) { const h = colpito(e); if (h && onPremi({ pezzo: h.object.userData.pezzo })) { tenuto = true; x0 = null; } } });
@@ -282,7 +289,7 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
         else dici(u.pezzo + (corrente || !ap.su ? '' : ' · prima la chiavetta!')); }
     }
     x0 = null; });
-  box.addEventListener('wheel', (e) => { dist = Math.max(10, Math.min(58, dist + e.deltaY * .02)); segnaZoom(); }, { passive: true });
+  box.addEventListener('wheel', (e) => { vista = null; dist = Math.max(10, Math.min(58, dist + e.deltaY * .02)); segnaZoom(); }, { passive: true });
 
   let aspPrima = 0;
   function ridimensiona() { const w = box.clientWidth, h = box.clientHeight; renderer.setSize(w, h, false); cam.aspect = w / h; cam.updateProjectionMatrix();
@@ -295,6 +302,7 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
     const k = 1 - Math.pow(.0015, dt);
     yaw += (yawT - yaw) * Math.min(1, dt * 10); pitch += (pitchT - pitch) * Math.min(1, dt * 10);
     ang.su += ((ap.su ? 1 : 0) - ang.su) * k; porta.rotation.y = ang.su * 1.75; ang.torre += ((ap.torre ? 1 : 0) - ang.torre) * k; torre.rotation.y = -ang.torre * 1.75; // sportello unico
+    if (vista) { const kv = Math.min(1, dt * 5); dist += (vista.d - dist) * kv; tgtX += (vista.x - tgtX) * kv; tgtY += (vista.y - tgtY) * kv; if (Math.abs(vista.d - dist) < .05 && Math.abs(vista.y - tgtY) < .03) vista = null; segnaZoom(); }
     const tgt = new THREE.Vector3(Math.cos(yaw) * tgtX, tgtY, -Math.sin(yaw) * tgtX); // lo spostamento a due dita segue la direzione da cui guardi
     cam.position.set(tgt.x + Math.sin(yaw) * Math.cos(pitch) * dist, tgt.y + Math.sin(pitch) * dist + 1.5, tgt.z + Math.cos(yaw) * Math.cos(pitch) * dist);
     cam.lookAt(tgt); renderer.render(scena, cam); requestAnimationFrame(disegna);
@@ -302,6 +310,7 @@ porta.add(sc(1.4, 3.0, .8, zinc, -1.25, 9.8, -.5)); }
   requestAnimationFrame(disegna);
   function livelli(L = {}) {
     const f = (v) => Math.max(0, Math.min(1, v ?? 0)), alza = (o, v) => { o.visible = v > .01; o.scale.y = Math.max(.01, v); o.position.y = o.userData.base + o.userData.h * v / 2; };
+    if ('sbordato' in L) sbordo.visible = !!L.sbordato;
     for (const [k, v] of Object.entries(L)) { const r = refs[k]; if (!r) continue;
       if (k === 'biscotti') { const n = Math.round(r.length * f(v)); r.forEach((b, i) => (b.visible = i >= r.length - n)); continue; }
       for (const o of Array.isArray(r) ? r : [r]) alza(o, f(v)); }

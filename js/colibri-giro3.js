@@ -13,10 +13,10 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=247';
-import { startSolista3D } from './solista3d.js?v=247';
-import { startBianchi3D } from './bianchi3d.js?v=247';
-import { creaMusica } from './colibri-musica.js?v=247';
+import { startColibri3D } from './colibri3d.js?v=248';
+import { startSolista3D } from './solista3d.js?v=248';
+import { startBianchi3D } from './bianchi3d.js?v=248';
+import { creaMusica } from './colibri-musica.js?v=248';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -424,6 +424,16 @@ const CSS = `
 .vs-b.on{background:#1f3b33;color:#fff;border-color:#1f3b33}
 .vs-b.vs-esci{background:#2f6d5a;color:#fff;border-color:#2f6d5a}
 .vs-3d{position:absolute;inset:0}
+.vs-barra{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:5;pointer-events:none;background:rgba(29,43,37,.92);color:#fff;border-radius:16px;padding:10px 14px;width:min(78%,300px);text-align:center;font-size:14px;box-shadow:0 6px 18px rgba(0,0,0,.25)}
+.vs-barra b{display:block;font-size:16px;margin-bottom:6px}
+.vs-barra .vb-b{height:16px;border-radius:9px;background:rgba(255,255,255,.2);overflow:hidden;margin-bottom:6px}
+.vs-barra .vb-b i{display:block;height:100%;background:#3ecf8e;border-radius:9px}
+.vs-barra.quasi .vb-b i{background:#f5a623}
+.vs-barra.quasi span{color:#ffd58a;font-weight:700}
+.vs-barra.rosso{background:#b3261e;animation:vbTrema .35s 3}
+.vs-barra.rosso .vb-b i{background:#fff}
+.vs-barra.rosso span{font-weight:800;font-size:15px}
+@keyframes vbTrema{0%,100%{transform:translateX(-50%)}25%{transform:translateX(calc(-50% - 7px))}75%{transform:translateX(calc(-50% + 7px))}}
 .vs-msg{position:absolute;left:10px;right:10px;bottom:10px;z-index:4;text-align:center;pointer-events:none}
 .vs-msg span{display:inline-block;background:rgba(29,43,37,.88);color:#fff;font-weight:600;font-size:13px;padding:7px 12px;border-radius:12px;max-width:92%}
 .vs-hot{position:absolute;inset:0;z-index:3;pointer-events:none}
@@ -1016,7 +1026,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     zucchero: ['su', 'aletta'], palette: ['su'], bicchieri: ['su'], secchio: ['giu'], cassetto: ['giu'], fondi: ['giu'], incasso: ['su'],
     mixer: ['su', 'corrente'], mixerTe: ['su', 'corrente'], prova: ['su', 'corrente'], paletta: ['su', 'aletta'], gettoniera: ['su'] };
   const NOMI = { corrente: 'chiavetta 🔌', su: 'sportello sopra 🔑', giu: 'sportello sotto 🔑', cupola: 'cupola ✋', grande: 'coperchio grande ✋', piccolo: 'coperchio piccolo ✋', aletta: 'aletta dello zucchero ✋' };
-  NOMI.torre = 'torre dei bicchieri ✋ (tocca la base grigia: gira in fuori)';
+  NOMI.torre = 'torre dei bicchieri ✋ (tocca la maniglia verde: gira in fuori)';
   NOMI.tetto = 'tetto ✋ (toccalo: si alza)';
   const manca = (k) => { const st = c3?.stato?.() || {}; let m = (RICH[k] || k).filter((r) => !st[r]);
     if (c3?.tipo === 'bianchi') m = [...new Set(m.map((r) => (['cupola', 'grande', 'piccolo', 'aletta'].includes(r) ? 'torre' : r)))]; // nella più grande si gira in fuori la torre dei bicchieri
@@ -1028,7 +1038,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   let attrezzo = 'chiavi', tabVis = null, focus = null;
   // nome del pezzo 3D → cosa è per il gioco
   function chiDi(pezzo = '') {
-    const t = [['Sportello di sopra', 'su'], ['Sportello di sotto', 'giu'], ['Presa della chiavetta', 'presa'], ['Cupola:', 'cupola'], ['Coperchio', 'coperchio'],
+    const t = [['Contenitore dello zucchero', 'zucchero'], ['Contenitore del tè', 'te'], ['Contenitore del ginseng', 'ginseng'], ['Contenitore dei grani', 'grani'], ['Contenitore del cioccolato', 'cioc'], ['Contenitore del latte', 'latte'], ['Contenitore del decaffeinato', 'deca'], ['Stazione del bicchiere', 'vaschetta'], ['Sportello di sopra', 'su'], ['Sportello di sotto', 'giu'], ['Presa della chiavetta', 'presa'], ['Cupola:', 'cupola'], ['Coperchio', 'coperchio'],
       ['Palette (', 'palette'], ['Aletta', 'aletta'], ['Zucchero', 'zucchero'], ['Quarto bussolotto', 'extra'], ['Fila dei contenitori', 'fila'], ['Il pennello', 'pennelloBensi'], ['Topping', 'topping'], ['Sciroppi', 'sciroppo'], ['Bicchieri di carta', 'carta'], ['Scatola dei bicchieri di carta', 'carta'], ['Biscotti', 'biscotti'], ['Coperchi', 'coperchi'], ['Bussolotto tè', 'te'], ['Bussolotto latte', 'latte'], ['Bussolotto cioccolato', 'cioc'],
       ['Apertura per il caffè', 'grani'], ['Pozzo te', 'te'], ['Pozzo latte', 'latte'], ['Pozzo cioc', 'cioc'], ['Cupola dei grani', 'grani'], ['Carosello', 'bicchieri'], ['Mixer latte', 'mixer'], ['Mixer del tè', 'mixerTe'],
       ['Cassetto (cesto', 'cassetto'], ['Secchio', 'secchio'], ['Cestino dei fondi', 'fondi'], ['Cassetta delle monete', 'incasso'], ['Vano del bicchiere', 'vaschetta'], ['Cassettino', 'vaschetta']];
@@ -1080,13 +1090,13 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   }
   function muoviSegnaposti() {
     const box = root.querySelector('.vs-hot'); if (!box || !root.dataset.visita) return;
-    if (c3?.dove) for (const el of box.children) { const k = el.dataset.p, d = c3.dove(k === 'pol' ? NOME[s.macchine[root.dataset.visita]?.sp?.polvere] || NOME.grani : NOME[k]); if (!d) { el.style.display = 'none'; continue; }
+    if (c3?.dove) for (const el of box.children) { const k = el.dataset.p, d = c3.dove(k === 'pol' ? (c3.tipo === 'bianchi' ? 'Contenitore del cioccolato' : NOME[s.macchine[root.dataset.visita]?.sp?.polvere] || NOME.grani) : NOME[k]); if (!d) { el.style.display = 'none'; continue; }
       const [ox, oy] = SPOSTA[k] || [0, 0]; el.style.display = d.ok ? '' : 'none'; el.style.left = d.x + ox + 'px'; el.style.top = d.y + oy + 'px'; }
    
   }
   function aggiornaLivelli(id) { const m = s.macchine[id]; if (!c3?.livelli || !m) return;
     c3.livelli({ ...Object.fromEntries(PRODOTTI.map((p) => [p.id, m.liv[p.id] / capDi(m, p.id)])), secchio: Math.min(1, m.secchio), fondi: Math.min(1, m.fondi),
-      ...(m.tipo === 'bianchi' ? Object.fromEntries(IN_PIU_BIG.map((t) => [t, (m.liv[t] || 0) / capDi(m, t)])) : {}),
+      ...(m.tipo === 'bianchi' ? { ...Object.fromEntries(IN_PIU_BIG.map((t) => [t, (m.liv[t] || 0) / capDi(m, t)])), sbordato: m.sp?.polvere ? 1 : 0 } : {}),
       ...(m.tipo === 'solista' ? { extra: m.extraTipo ? (m.liv[m.extraTipo] || 0) / capDi(m, m.extraTipo) : 0, extraColore: m.extraTipo ? P[m.extraTipo].colore : null } : {}) }); }
 
   function visita(id) {
@@ -1111,7 +1121,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     const gu = s.macchine[id].guasto; if (gu && !(s.guastiVisti || []).includes(gu)) setTimeout(() => { if (root.dataset.visita === id) guidaGuasto(gu); }, 700);
   }
   function aggiornaAttrezzi() { root.querySelectorAll('.vs-at').forEach((b) => b.classList.toggle('on', b.dataset.p === attrezzo));
-    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca la base grigia della TORRE dei bicchieri per girarla in fuori · poi tocca i contenitori in fondo per versare · tocca bicchieri, topping, sciroppi e biscotti per aggiungerne' : attrezzo === 'chiavi' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca lo sportello: qui ce n\'è uno solo' : attrezzo === 'chiavetta' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca il quadrato GIALLO a sinistra, a metà altezza, vicino ai biscotti' : attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
+    msg(attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? (c3?.stato?.().torre ? 'TIENI PREMUTO su un contenitore per versare · maniglia verde per richiudere la torre' : 'Tocca la MANIGLIA VERDE: la torre gira in fuori e vedi i contenitori · tocca bicchieri, topping, sciroppi e biscotti per aggiungerne') : attrezzo === 'chiavi' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca lo sportello: qui ce n\'è uno solo' : attrezzo === 'chiavetta' && s.macchine[root.dataset.visita]?.tipo === 'bianchi' ? 'Tocca il quadrato GIALLO a sinistra, a metà altezza, vicino ai biscotti' : attrezzo === 'mano' && s.macchine[root.dataset.visita]?.tipo === 'solista' ? 'Tocca il TETTO nero per alzarlo · TIENI PREMUTO su grani e bussolotti per versare · tocca il 4° bussolotto per scegliere la polvere' : SPIEGA[attrezzo]); }
   function tocco(id, info) { // un pezzo della macchina toccato con l'attrezzo in mano
     let k = chiDi(info.pezzo); const st = c3?.stato?.() || {};
     if (attrezzo === 'chiavi' && c3?.tipo === 'bianchi' && !st.su) k = 'su'; // sportello unico chiuso: ovunque tocchi con le chiavi, lo apri
@@ -1125,7 +1135,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (k === 'mixer' || k === 'mixerTe') { if (serve(k)) miniMixer(id, k); return true; }
       if (k === 'cassetto') { if (serve('cassetto')) pulisci(id, 'cassetto'); return true; }
       if (k === 'vaschetta') { pulisci(id, 'vaschetta'); return true; }
-      if (s.macchine[id].sp?.polvere && (VERSABILI.includes(k) || k === 'cupola')) { pulisci(id, 'pol'); return true; }
+      if (s.macchine[id].sp?.polvere && (versabili().includes(k) || k === 'cupola')) { pulisci(id, 'pol'); return true; }
       if (k === 'secchio') { if (!serve('secchio')) return true; if (!g.visitati[id].fatto.secchio && s.macchine[id].secchio > .05) { msg('Prima svuota il secchio con la ✋ mano, poi lo spennelli'); return true; } pulisci(id, 'pSecchio'); return true; }
       if (k === 'fondi') { msg('Il sacco dei fondi non si spennella: prendi il 🗑️ sacco e cambialo'); return true; }
       msg('🖌️ Il pennello serve per mixer, cassetto, secchio, vaschetta e la polvere'); return true; }
@@ -1136,16 +1146,15 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (k === 'secchio') { if (serve('secchio')) pulisci(id, 'secchio'); return true; }
     if (k === 'incasso') { if (!serve('incasso')) return true; if (s.macchine[id].guasto === 'gettoniera') { g.t += 2; piu('+2′', root.querySelector('.vs-msg')); riparato(id, 'gettoniera'); if (!g.visitati[id].fatto.incasso) pulisci(id, 'incasso'); msg('💶 Hai tolto la moneta incastrata: la gettoniera è sbloccata, e hai fatto l\'incasso'); return true; } pulisci(id, 'incasso'); return true; }
     if (k === 'palette') { if (serve('palette')) caricaPezzo(id, 'palette'); return true; } // il portapalette sta davanti all'aletta: +1 pacco
-    if (k === 'aletta') { if (st.su) c3.cambia('aletta'); return true; } // l'aletta si apre e si chiude toccandola
+    if (k === 'aletta') { if (st.su) { c3.cambia('aletta'); if (c3.tipo === 'bianchi') msg(c3.stato().torre ? 'Ora TIENI PREMUTO su un contenitore per versare. Guarda la barra in alto: fermati prima del massimo!' : 'Torre richiusa'); } return true; } // l'aletta si apre e si chiude toccandola
     if (k === 'bicchieri') { if (serve('bicchieri')) caricaPezzo(id, 'bicchieri'); return true; }
-    if (k === 'grani' && !st.cupola) { msg(c3?.tipo === 'solista' ? 'Alza il tetto nero (toccalo) e tieni premuto sulla campana dei grani' : 'Apri la cupola: tocca la parte grigia'); return true; }
+    if (k === 'grani' && !st.cupola && c3?.tipo !== 'bianchi') { msg(c3?.tipo === 'solista' ? 'Alza il tetto nero (toccalo) e tieni premuto sulla campana dei grani' : 'Apri la cupola: tocca la parte grigia'); return true; }
     if (k === 'extra') { if (serve('extra')) quarto(id); return true; }
     if (k === 'pennelloBensi') { // sorpresa nascosta voluta da Kamy: se lo tocca lui (Nico) o Andrea lo raccolgono, gli altri no
       const chi = String(rete?.ioNome || '').toLowerCase(), amico = /^(nico|kamy|andrea)/.test(chi) || chiave.includes('prova');
       if (amico) { c3?.nascondi?.('Il pennello per terra'); msg('🖌️ Ah, ecco dov\'era il pennello!'); vibra([20, 30, 20, 30, 60]); }
       else { msg('🖌️ Non si usa il pennello del Bensi!'); vibra([20, 30, 20]); }
       return true; }
-    if (k === 'fila') { if (serve('grani')) { tabVis = 'fila'; pannello(); msg('Scegli il contenitore qui sotto e <b>tieni premuto</b> per versare'); } return true; }
     if (AGGIUNTE.some((e) => e.id === k)) { if (serve(k)) caricaPezzo(id, k); return true; }
     if (P[k]) { if (serve(k)) msg(`${P[k].icona} ${P[k].nome}: <b>tieni premuto</b> per versare`); return true; }
     if (k === 'mixer' || k === 'mixerTe') { msg('Per pulire il mixer prendi il 🖌️ pennello'); return true; }
@@ -1209,6 +1218,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       pannello(); msg(`${P[n].icona} ${P[n].nome}: ora <b>tieni premuto</b> sul quarto bussolotto per versare`); });
   }
   const VERSABILI = ['grani', 'latte', 'cioc', 'te', 'zucchero'];
+  const versabili = () => (c3?.tipo === 'bianchi' ? [...VERSABILI, 'ginseng', 'deca'] : VERSABILI); // nella Regina ogni contenitore della fila si versa tenendo premuto
   function premi(id, info) { // tieni premuto sul pezzo giusto con la mano = versi
     if (attrezzo !== 'mano' || !g) return false; let k = chiDi(info.pezzo);
     if (k === 'cupola' && c3?.stato?.().cupola) k = 'grani'; // a cupola aperta tutta la cupola serve per versare il caffè
@@ -1216,7 +1226,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       if (!t) return false; // mai scelta: un tocco apre la scelta
       if (s.furgone[t] <= .05) { msg(`Nel furgone non c'è più ${P[t].nome.toLowerCase()}`); return true; } k = t;
       clearTimeout(premuto?.t); premuto = { info, t: setTimeout(() => { premuto.t = null; iniziaVersa(id, k); }, 180) }; return true; }
-    if (!VERSABILI.includes(k) || manca(k).length) return false;
+    if (!versabili().includes(k) || manca(k).length) return false;
     if (s.furgone[k] <= .05) { msg(`Nel furgone non c'è più ${P[k].nome.toLowerCase()}`); return true; }
     // si versa solo se tieni premuto: un tocco veloce resta un tocco (es. chiudere la cupola)
     clearTimeout(premuto?.t); premuto = { info, t: setTimeout(() => { premuto.t = null; iniziaVersa(id, k); }, 180) }; return true;
@@ -1240,7 +1250,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (p === 'incasso' && v.fatto.incasso) { msg('Incasso già fatto ✔'); return; }
     const tempo = { secchio: m.secchio >= 1 ? 6 : 3, cassetto: m.cassetto >= 3 ? 6 : 3, fondi: m.fondi >= 1 ? 4 : 2, incasso: 4, pol: 2, pSecchio: 2, vaschetta: 2 }[p];
     m.sp ||= { polvere: null, secchio: 0, vaschetta: 0 };
-    if (p === 'pol') { m.sp.polvere = null; msg('🖌️ Polvere pulita: niente più sporco'); g.t += 2; piu('+2′', root.querySelector('.vs-msg')); vibra(15); return pannello(); }
+    if (p === 'pol') { m.sp.polvere = null; aggiornaLivelli(id); msg('🖌️ Polvere pulita: niente più sporco'); g.t += 2; piu('+2′', root.querySelector('.vs-msg')); vibra(15); return pannello(); }
     if (p === 'pSecchio') { m.sp.secchio = 0; msg(m.secchio > .3 ? '🖌️ Spennellato, ma il secchio è ancora pieno: svuotalo con la ✋' : '🖌️ Secchio spennellato: niente puzza'); }
     if (p === 'vaschetta') { m.sp.vaschetta = 0; msg('🖌️ Vaschetta del bicchiere pulita'); }
     if (p === 'secchio') { if (m.secchio >= 1) m.stelle = Math.max(1, m.stelle - .5); m.secchio = 0; msg('🪣 Secchio svuotato in bagno e pulito'); }
@@ -1442,12 +1452,20 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     versa = setInterval(() => {
       const t1 = performance.now(), q = Math.min((t1 - t0) / 1000 * .9, s.furgone[p]); t0 = t1; if (q <= 0) return fineVersa();
       s.furgone[p] -= q; m.liv[p] += q;
-      if (m.liv[p] > cap + .02) { m.liv[p] = cap; s.furgone[p] = Math.max(0, s.furgone[p] - .25); (m.sp ||= { polvere: null, secchio: 0, vaschetta: 0 }).polvere = p; fineVersa(); msg('💥 Sbordato! Polvere dappertutto: passa il 🖌️ pennello o il cliente vende meno.'); vibra([60, 40, 60]); return; }
-      msg(`${pr.icona} ${pr.nome}: <b>${m.liv[p].toFixed(1)}/${num(cap)}</b> · nel furgone ${num(s.furgone[p])}`);
+      if (m.liv[p] > cap + .02) { m.liv[p] = cap; s.furgone[p] = Math.max(0, s.furgone[p] - .25); (m.sp ||= { polvere: null, secchio: 0, vaschetta: 0 }).polvere = p; fineVersa(); msg('💥 Sbordato! Polvere dappertutto: prendi il 🖌️ pennello e tocca un contenitore per pulire, sennò il cliente vende meno.'); barra(pr, 1, cap, cap, true); aggiornaLivelli(id); vibra([60, 40, 60]); return; }
+      msg(`${pr.icona} ${pr.nome}: <b>${m.liv[p].toFixed(1)}/${num(cap)}</b> · nel furgone ${num(s.furgone[p])}`); barra(pr, m.liv[p] / cap, m.liv[p], cap);
       kpiDisegna(id); aggiornaLivelli(id);
     }, 50);
   }
-  function fineVersa() { if (!versa) return; tut(5, 6); clearInterval(versa); versa = null; for (const k of Object.keys(s.furgone)) s.furgone[k] = Math.round(s.furgone[k] * 20) / 20; pannello(); }
+  // barra grande mentre versi (Kamy: non si capiva quando sbordava): verde, poi arancione «quasi pieno», poi rossa «SBORDATO»
+  let barraT = null;
+  function barra(pr, f, liv, cap, sbordato) { const sc = root.querySelector('.vs-scena'); if (!sc) return; let el = sc.querySelector('.vs-barra'); if (!el) { el = document.createElement('div'); el.className = 'vs-barra'; sc.appendChild(el); }
+    const stato = sbordato ? 'rosso' : f > .85 ? 'quasi' : '';
+    el.className = 'vs-barra ' + stato; el.style.display = '';
+    el.innerHTML = `<b>${pr.icona} ${pr.nome}</b><div class="vb-b"><i style="width:${Math.round(Math.min(1, f) * 100)}%"></i></div><span>${sbordato ? '💥 SBORDATO! Hai sporcato la macchina' : f > .85 ? `⚠️ Quasi pieno: fermati! ${liv.toFixed(1)}/${num(cap)}` : `${liv.toFixed(1)} / ${num(cap)}`}</span>`;
+    clearTimeout(barraT); if (sbordato) barraT = setTimeout(() => { el.style.display = 'none'; }, 4500); }
+  function barraVia() { const el = root.querySelector('.vs-barra'); if (el && !el.classList.contains('rosso')) { clearTimeout(barraT); barraT = setTimeout(() => { el.style.display = 'none'; }, 1200); } }
+  function fineVersa() { if (!versa) return; barraVia(); tut(5, 6); clearInterval(versa); versa = null; for (const k of Object.keys(s.furgone)) s.furgone[k] = Math.round(s.furgone[k] * 20) / 20; pannello(); }
 
   root.addEventListener('pointerdown', (e) => { const b = e.target.closest('[data-versa]'), id = root.dataset.visita; if (!b || b.disabled || !g || !id) return; e.preventDefault(); iniziaVersa(id, b.dataset.versa); });
   for (const ev of ['pointerup', 'pointercancel', 'pointerleave']) root.addEventListener(ev, () => { if (versa && tabVis === 'fila') fineVersa(); });

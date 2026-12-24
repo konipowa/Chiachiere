@@ -78,3 +78,8 @@ Le foto della Colibrì vera arriveranno a parte.
   zucchero, 4 topping da 1,5 l). Correzioni prese dalla scheda: il tubo trasparente è dei COPERCHI Ø80 (200 pezzi), non delle palette;
   le palette stanno in una palettiera (440 automatiche); bicchieri piccoli 600, grandi 400; modulo mini-snack: 6 cassetti × 2 spirali, 354 pezzi;
   il vano di sinistra è per snack, bustine e coperchi; quello al centro ha il tamburo rotante. Misure: 183 × 88 × 98 cm. Nel gioco niente marca.
+
+### Regina — come si carica (dal 24 dic, v248)
+- Niente menù: tocchi la **maniglia verde** sotto i bicchieri, la torre gira in fuori e la vista si avvicina alla fila dei contenitori.
+- Ogni contenitore (zucchero, tè, ginseng, grani ×2, cioccolato, latte, deca) si versa **tenendo premuto** proprio su quello.
+- Mentre versi c'è una barra grande in alto: verde, arancione «quasi pieno», rossa «SBORDATO». Se sbordi si vede la polvere sotto i contenitori: pennello + tocco su un contenitore per pulire.
