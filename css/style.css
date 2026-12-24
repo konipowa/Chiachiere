@@ -4046,3 +4046,16 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .pf-gr { grid-template-columns: repeat(4, 1fr); row-gap: 14px; } .pf-v .gt-ico { opacity: .55; transition: .15s; } .pf-v.on .gt-ico { opacity: 1; outline: 4px solid #f2b01e; outline-offset: 1px; }
 .pf-n { position: absolute; top: -8px; right: -8px; min-width: 24px; height: 24px; border-radius: 12px; background: #f2b01e; color: #3a2800; font: 900 .85rem/24px system-ui; text-align: center; } .pf-n:empty { display: none; }
 .pf-ok { position: sticky; bottom: 0; margin-top: 14px; }
+
+/* 📬 casella della posta e pacco di Natale (25 dic 2026) */
+.tf-posta { position: relative; flex-shrink: 0; border: 0; background: #f3efe5; border-radius: 999px; width: 38px; height: 36px; font-size: 1.15rem; display: grid; place-items: center; box-shadow: 0 2px 6px rgba(0,0,0,.08); cursor: pointer; }
+.tf-posta .cdot { position: absolute; top: -5px; right: -5px; min-width: 19px; height: 19px; padding: 0 5px; border-radius: 10px; background: #e5262d; color: #fff; border: 2px solid #fff; font: 900 .68rem/15px system-ui; text-align: center; box-sizing: border-box; animation: ps-batti 1.6s ease-in-out infinite; }
+.tf-posta.nuova { animation: nz-bussa 3.2s ease-in-out infinite; } @keyframes ps-batti { 50% { transform: scale(1.18); } }
+.ps-riga { display: flex; align-items: center; gap: 12px; width: 100%; text-align: left; border: 0; font: inherit; color: inherit; background: rgba(127,127,127,.08); border-radius: 18px; padding: 12px; margin-bottom: 9px; cursor: pointer; opacity: .75; }
+.ps-riga.nuova { opacity: 1; background: linear-gradient(135deg, #fff3d6, #ffe6e0); color: #3a2a20; } .ps-riga.dono { background: linear-gradient(135deg, #ffe0ea, #ffd3b8); color: #3a2a20; opacity: 1; } .ps-riga.dono.nat { background: linear-gradient(135deg, #c62f3b, #8e1622); color: #fff; }
+.ps-ico { font-size: 1.8rem; width: 44px; text-align: center; flex-shrink: 0; } .ps-txt { flex: 1; min-width: 0; } .ps-txt b, .ps-txt small, .ps-txt i { display: block; } .ps-txt small { opacity: .85; line-height: 1.35; } .ps-riga:not(.esteso) .ps-txt small { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; } .ps-txt i { font-style: normal; font-size: .72rem; opacity: .6; margin-top: 2px; }
+.ps-riga em { font-style: normal; font-weight: 900; color: #e5262d; } .ps-riga.dono em { background: #fff; color: #c62f3b; border-radius: 99px; padding: 8px 14px; font-size: .9rem; }
+.ps-vuota { text-align: center; padding: 26px 10px; } .ps-vuota div { font-size: 3rem; } .ps-vuota b, .ps-vuota small { display: block; }
+.gf-ov.natale { background: radial-gradient(circle at 50% 45%, #1d6b45 0%, #0f4029 55%, #061d13 100%); }
+.gf-ov.natale .gf-body { background: linear-gradient(90deg, transparent 42%, #ffe08a 42% 58%, transparent 58%), linear-gradient(160deg, #e0404c, #a3121f); } .gf-ov.natale .gf-lid { background: linear-gradient(90deg, transparent 42%, #ffe08a 42% 58%, transparent 58%), linear-gradient(160deg, #f0606a, #bf1f2d); } .gf-ov.natale .gf-hint { color: #d6f5e2; }
+.gf-neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .gf-neve i { position: absolute; top: -30px; color: rgba(255,255,255,.75); font-style: normal; animation: gf-neve linear infinite; } @keyframes gf-neve { to { transform: translate(30px, 105vh) rotate(220deg); } }
