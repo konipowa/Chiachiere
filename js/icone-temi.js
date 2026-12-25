@@ -1,3 +1,4 @@
+import { ICONE_N26 } from './tema-natale26.js?v=250';
 // 🎨 Icone disegnate a mano per i temi del negozio (viewBox 28×28, stile piatto con contorno sottile).
 // Chiavi: muro, oggi, chat, extra, amici, profilo (schede) + mic, cam, clip (pulsanti della chat).
 const S = (body) => `<svg viewBox="0 0 28 28" aria-hidden="true">${body}</svg>`;
@@ -8,6 +9,7 @@ const neve = S(`<g stroke="#7cc4ef" stroke-width="2.2" stroke-linecap="round"><p
 const pupazzo = S(`<circle cx="14" cy="19" r="7" fill="#fff" stroke="${K}" stroke-width="1.2"/><circle cx="14" cy="9.5" r="5" fill="#fff" stroke="${K}" stroke-width="1.2"/><path d="M9.5 6.5h9l-1-4h-7z" fill="#2b2440"/><rect x="9" y="6" width="10" height="1.6" rx=".8" fill="#e74c3c"/><circle cx="12.3" cy="9" r=".9" fill="${K}"/><circle cx="15.7" cy="9" r=".9" fill="${K}"/><path d="M14 10.5l3 1-3 .6z" fill="#ff8a3d"/><circle cx="14" cy="17" r=".9" fill="${K}"/><circle cx="14" cy="20.5" r=".9" fill="${K}"/><path d="M9 13.5c-2 .5-4-.5-5 1" stroke="#e74c3c" stroke-width="2" stroke-linecap="round" fill="none"/>`);
 
 export const ICONE = {
+  natale26: ICONE_N26,
   spazio: {
     muro: S(`<circle cx="14" cy="14" r="12" fill="#2a1f5c"/><path d="M14 14c3-1 5 2 3 4.5-2.5 3-8 1.5-8.5-3C8 10 13 6.5 18 8c4.5 1.5 6 7 3.5 11" stroke="#b9a8ff" stroke-width="2" fill="none" stroke-linecap="round"/><circle cx="14" cy="14" r="2" fill="#fff3b0"/><circle cx="7" cy="8" r=".9" fill="#fff"/><circle cx="21" cy="22" r=".9" fill="#fff"/><circle cx="22" cy="7" r=".6" fill="#fff"/>`),
     oggi: S(`<ellipse cx="14" cy="15" rx="12.5" ry="4" fill="none" stroke="#ffcf7a" stroke-width="2" transform="rotate(-18 14 15)"/><circle cx="14" cy="14" r="7.5" fill="#f2994a" stroke="${K}" stroke-width="1.2"/><path d="M8 12.5c3 1 9 1 12-1M8.5 16c3 1 8 1 11-.5" stroke="#d9772b" stroke-width="1.4" fill="none"/><path d="M2.6 18.6c3.5 1.8 18.5-3 22.8-8.3" stroke="#ffcf7a" stroke-width="2" fill="none" stroke-linecap="round"/>`),

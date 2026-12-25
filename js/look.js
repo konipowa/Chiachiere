@@ -1,3 +1,4 @@
+import { scenaNatale26 } from './tema-natale26.js?v=250';
 // 👕 Avatar animati e cornici: premi dei trofei d'oro e dei campioni della settimana.
 // Ogni avatar è un piccolo SVG animato via CSS (classi lk-*), così pesa poco anche in una chat piena.
 
@@ -137,6 +138,7 @@ export function fxSvg(id) {
 // 🛍️ Negozio: temi animati per lo sfondo (7 giorni) ed emoji animate per la faccina (7 giorni o per sempre)
 // prezzi uguali a negozio_catalogo() sul server
 export const TEMI = {
+  natale26: { name: 'Natale 2026', ico: '🎄', dono: 'Regalo del Natale 2026', bg: 'linear-gradient(180deg,#0b1437 0%,#1a2f66 46%,#3d4f8f 72%,#0a1433 100%)', parts: [], mode: 'n26', icone: { muro: '🔮', oggi: '🌟', chat: '💌', extra: '🎁', amici: '🍪', profilo: '🐦' }, dark: true, scena: scenaNatale26 },
   neve: { name: 'Neve', ico: '❄️', sett: 40, bg: 'linear-gradient(180deg,#dfefff,#f7fbff)', parts: ['❄️', '❅', '❆', '•'], mode: 'fall', icone: { oggi: '🌨️', amici: '⛄', mic: '❄️' } },
   natale: { name: 'Natale', ico: '🎄', sett: 60, bg: 'linear-gradient(180deg,#fde6e6,#eaf7ea)', parts: ['❄️', '⭐', '🎁', '🔔', '•'], mode: 'fall', icone: { muro: '❄️', oggi: '⭐', chat: '💌', extra: '🎁', amici: '⛄', profilo: '🎅', mic: '🔔', cam: '🎄', clip: '🍬' }, lights: true },
   mare: { name: 'Mare di Barcola', ico: '🌊', sett: 40, bg: 'linear-gradient(180deg,#d9f1ff,#bfe6fb)', parts: ['⛵', '🐟', '🫧', '🐚'], mode: 'drift', icone: { muro: '🌊', oggi: '🐚', chat: '🐬', extra: '⚓', amici: '🐟', profilo: '🦀', mic: '🐳', cam: '🐠', clip: '🪝' }, waves: true },
@@ -175,6 +177,7 @@ export function emojiEl(id) {
 export function temaLayer(id) {
   const t = TEMI[id]; if (!t) return null;
   const el = document.createElement('div'); el.className = `tema tm-${t.mode}${t.dark ? ' tm-dark' : ''}`; el.style.background = t.bg;
+  if (t.scena) { el.innerHTML = t.scena(); return el; } // sfondi disegnati a mano
   if (t.aurora) el.insertAdjacentHTML('beforeend', '<div class="tm-aurora"></div>');
   if (t.grid) el.insertAdjacentHTML('beforeend', '<div class="tm-grid"></div><div class="tm-sun"></div>');
   if (t.badges) el.insertAdjacentHTML('beforeend', Array.from({ length: 9 }, (_, i) => `<b class="tm-badge" style="left:${8 + ((i * 37) % 84)}%;animation-delay:${-i * 1.7}s;animation-duration:${11 + (i % 4) * 2}s">${['1', '3', '9+', '❤️ 12', '2', '👍 5', '99+', '💬 4', '7'][i]}</b>`).join(''));

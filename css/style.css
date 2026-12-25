@@ -4059,3 +4059,30 @@ body > [class$="-root"] ~ .overlay, body > [class*="-root "] ~ .overlay { z-inde
 .gf-ov.natale { background: radial-gradient(circle at 50% 45%, #1d6b45 0%, #0f4029 55%, #061d13 100%); }
 .gf-ov.natale .gf-body { background: linear-gradient(90deg, transparent 42%, #ffe08a 42% 58%, transparent 58%), linear-gradient(160deg, #e0404c, #a3121f); } .gf-ov.natale .gf-lid { background: linear-gradient(90deg, transparent 42%, #ffe08a 42% 58%, transparent 58%), linear-gradient(160deg, #f0606a, #bf1f2d); } .gf-ov.natale .gf-hint { color: #d6f5e2; }
 .gf-neve { position: absolute; inset: 0; overflow: hidden; pointer-events: none; } .gf-neve i { position: absolute; top: -30px; color: rgba(255,255,255,.75); font-style: normal; animation: gf-neve linear infinite; } @keyframes gf-neve { to { transform: translate(30px, 105vh) rotate(220deg); } }
+
+/* 🎄 sfondo «Natale 2026» (js/tema-natale26.js) */
+.tm-n26 > * { position: absolute; pointer-events: none; }
+.n26-cielo { inset: 0; } .n26-s { position: absolute; width: 2px; height: 2px; border-radius: 50%; background: #fff; animation: n26-br 4s ease-in-out infinite; } .n26-s.g { width: 3.5px; height: 3.5px; background: #ffeeb8; box-shadow: 0 0 7px #ffe9a0; }
+@keyframes n26-br { 50% { opacity: .2; } }
+.n26-luna { right: 9%; top: 15%; width: 58px; height: 58px; border-radius: 50%; background: radial-gradient(circle at 34% 34%, #fffdf0, #ffeec2 62%, #f0d594); box-shadow: 0 0 30px 8px rgba(255,238,190,.38); }
+.n26-luna::before, .n26-luna::after { content: ''; position: absolute; border-radius: 50%; background: rgba(205,170,100,.3); } .n26-luna::before { width: 13px; height: 13px; left: 30px; top: 13px; } .n26-luna::after { width: 8px; height: 8px; left: 17px; top: 33px; box-shadow: 18px 3px 0 -1px rgba(205,170,100,.28); }
+.n26-cadente { top: 14%; left: 62%; width: 90px; height: 2px; border-radius: 2px; background: linear-gradient(90deg, #fff, transparent); opacity: 0; transform: rotate(-24deg); animation: n26-cad 19s linear 5s infinite; } @keyframes n26-cad { 0% { opacity: 0; transform: rotate(-24deg) translateX(60px); } 1% { opacity: 1; } 4.5% { opacity: 0; transform: rotate(-24deg) translateX(-190px); } 100% { opacity: 0; } }
+.n26-slitta { top: 27%; right: -130px; width: 118px; animation: n26-sli 46s linear 4s infinite; } @keyframes n26-sli { 0% { transform: translate(-120vw, 40px) rotate(-5deg); } 12% { transform: translate(-60vw, -6px) rotate(-1deg); } 24% { transform: translate(20px, -46px) rotate(-6deg); } 100% { transform: translate(20px, -46px); } }
+.n26-ala { transform-origin: 20px 22px; animation: n26-ala .7s ease-in-out infinite alternate; } @keyframes n26-ala { to { transform: scaleY(-.45); } }
+.n26-filo { top: calc(50px + var(--safe-t, 0px)); left: 0; width: 100%; height: 44px; overflow: visible; }
+.n26-piazza { left: 0; bottom: 0; width: 100%; height: min(54%, 480px); }
+.n26-l { animation: n26-luc 2.7s ease-in-out infinite; } .n26-l.l1 { animation-delay: -.9s; } .n26-l.l2 { animation-delay: -1.8s; } @keyframes n26-luc { 0%, 55%, 100% { opacity: 1; } 78% { opacity: .28; } }
+.n26-v { animation: n26-fin 14s steps(1) infinite; } @keyframes n26-fin { 0%, 100% { fill: #ffd98a; } 55% { fill: #16254a; } 82% { fill: #ffc862; } }
+.n26-r { animation: n26-rif 3.4s ease-in-out infinite; opacity: .75; } .n26-r.l1 { animation-delay: -1.1s; } .n26-r.l2 { animation-delay: -2.3s; } @keyframes n26-rif { 50% { opacity: .22; transform: translateX(5px); } }
+.n26-alone { transform-box: fill-box; transform-origin: center; animation: n26-alo 2.4s ease-in-out infinite; } @keyframes n26-alo { 50% { transform: scale(1.4); opacity: .7; } }
+.n26-fascio { transform-box: view-box; transform-origin: 28px 113px; animation: n26-fas 11s ease-in-out infinite; } @keyframes n26-fas { 0%, 100% { transform: rotate(-26deg); opacity: .2; } 50% { transform: rotate(7deg); opacity: 1; } }
+.n26-barca { transform-box: fill-box; transform-origin: 50% 90%; animation: n26-bar 4.6s ease-in-out infinite alternate; } @keyframes n26-bar { from { transform: rotate(-3deg); } to { transform: rotate(3deg) translateY(1.5px); } }
+.n26-neve { inset: -240px 0 0; background-repeat: repeat; will-change: transform; animation: n26-nev linear infinite; }
+.n26-neve.a { animation-duration: 21s; }
+.n26-neve.b { animation-duration: 13s; }
+.n26-neve.c { animation-duration: 8.5s; }
+@keyframes n26-nev { from { transform: translate3d(-10px, 0, 0); } 50% { transform: translate3d(12px, 120px, 0); } to { transform: translate3d(-10px, 240px, 0); } }
+.sh-prev .n26-piazza { height: auto; aspect-ratio: 4 / 3; transform: translateY(24%); } .sh-prev .n26-filo { top: 0; height: 18px; } .sh-prev .n26-luna { transform: scale(.45); transform-origin: 100% 0; top: 12%; } .sh-prev .n26-slitta { display: none; }
+@media (prefers-reduced-motion: reduce) { .tm-n26, .tm-n26 * { animation: none !important; } }
+/* barre più chiare: sul blu notte le scritte si devono leggere bene */
+body:has(#tema-bg[data-id=natale26]) .nav { background: rgba(255,255,255,.9) !important; } body:has(#tema-bg[data-id=natale26]):not(:has(.muro)) .topfix { background: rgba(250,250,255,.86) !important; }
