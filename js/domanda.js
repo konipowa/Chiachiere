@@ -2,8 +2,8 @@
 // Giro: uno indovina e sceglie la categoria; gli altri vedono una domanda e rispondono; lui vede le risposte e scopre 5 domande UNA alla volta,
 // mettendole sul termometro da «gelo» (0) a «fogo» (4) senza poterle più spostare. Prende i punti dello scalino dov'è finita quella vera.
 // Regola nostra: se indovina bene (3 o 4) prende 1 punto anche chi ha risposto, così conviene dare risposte sincere e non bugie.
-import { CAT, DOMANDE } from './domanda-dati.js?v=251';
-import { carte } from './muro-audio.js?v=251';
+import { CAT, DOMANDE } from './domanda-dati.js?v=252';
+import { carte } from './muro-audio.js?v=252';
 const clone = (x) => JSON.parse(JSON.stringify(x)), rnd = (n) => Math.floor(Math.random() * n);
 const SCALA = [['🧊', 'Gelo', 0], ['🌬️', 'Fresco', 1], ['🌤️', 'Tiepido', 2], ['☀️', 'Caldo', 3], ['🔥', 'Fogo!', 4]];
 const fuori = (s) => s.abbandoni || [];

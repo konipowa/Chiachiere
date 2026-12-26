@@ -1,15 +1,17 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=251';
-import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=251';
-import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=251';
-import { TAPPE, DORSI } from './mahjong-viaggio.js?v=251';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=251';
-import { suono, musicaPer, fermaMusica, sblocca, setMuto, eMuto } from './muro-audio.js?v=251';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=251';
+import { CHI } from './muro-dati.js?v=252';
+import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=252';
+import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=252';
+import { TAPPE, DORSI } from './mahjong-viaggio.js?v=252';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=252';
+import { suono, musicaPer, fermaMusica, sblocca, setMuto, eMuto, acceso } from './muro-audio.js?v=252';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=252';
 let D = null;
 const VIDEO = { domanda: ['domanda', 'Vedi solo le risposte degli amici: qual era la domanda?'] }; // giochi col filmato: img/<nome>.mp4 e .jpg
+const conFilm = (k = '') => k.startsWith('novita:') && !!VIDEO[k.split(':')[1]];
+const musicaCard = (k) => (conFilm(k) ? fermaMusica() : musicaPer(k)); // il filmato ha la sua colonna sonora
 export function initMuro(deps) { D = deps; }
 
 const SCENE = {
@@ -48,9 +50,12 @@ export async function openMuro(root) {
   const { h, S, sb } = D, me = S.me.id, circle = S.circleId, ids = [...S.members.keys()], others = ids.filter((x) => x !== me);
   const wall = h('div', { class: 'muro' }), sentinel = h('div', { class: 'mc-sent' });
   // 🎵 audio del Muro: il primo tocco sblocca i suoni; il tasto 🔊/🔇 li spegne (Kamy, 21 dic)
-  const audioBtn = h('button', { class: 'mc-audio', 'aria-label': 'Suoni del Muro', onclick: (e) => { e.stopPropagation(); setMuto(!eMuto()); audioBtn.textContent = eMuto() ? '🔇' : '🔊'; if (!eMuto()) musicaPer(wall.querySelector('.mc.live')?.dataset.k); } }, eMuto() ? '🔇' : '🔊');
+  const audioBtn = h('button', { class: 'mc-audio', 'aria-label': 'Suoni del Muro', onclick: (e) => { e.stopPropagation(); setMuto(!eMuto()); audioBtn.textContent = eMuto() ? '🔇' : '🔊'; dispatchEvent(new Event('muro-audio')); if (!eMuto()) musicaCard(wall.querySelector('.mc.live')?.dataset.k); } }, eMuto() ? '🔇' : '🔊');
   root.append(wall, audioBtn);
-  wall.addEventListener('pointerdown', () => { if (!eMuto()) { sblocca(); musicaPer(wall.querySelector('.mc.live')?.dataset.k); } }, { once: true, passive: true });
+  // il telefono dà il permesso di suonare solo quando il dito si ALZA da un tocco (non mentre scorri): provo a ogni tocco finché suona davvero (26 dic)
+  const TOCCHI = ['pointerup', 'touchend', 'click'];
+  const sveglia = (e) => { if (eMuto() || !wall.isConnected || e.target.closest?.('.mc-audio')) return; if (acceso()) { TOCCHI.forEach((t) => document.removeEventListener(t, sveglia, true)); return; } sblocca(); musicaCard(wall.querySelector('.mc.live')?.dataset.k); setTimeout(() => dispatchEvent(new Event('muro-audio')), 150); };
+  TOCCHI.forEach((t) => document.addEventListener(t, sveglia, { capture: true, passive: true }));
   setTimeout(() => D.accessi?.(), 700); // 📅 pop-up del calendario degli accessi, davanti al Muro
   wall.append(h('div', { class: 'mc mc-load' }, h('div', { class: 'mc-in' }, h('div', { class: 'mc-spin' }, '🌀'), h('p', {}, 'Preparo il Muro…'))));
   const react = new Map(); // card -> [{user_id, emoji}]
@@ -325,8 +330,14 @@ export async function openMuro(root) {
   // 🎬 giochi nuovi col filmato: parte muto quando la card è sullo schermo, col tasto si sente l'audio
   function film(nome) {
     const v = h('video', { src: `./img/${nome}.mp4`, poster: `./img/${nome}.jpg`, preload: 'none' }); v.muted = v.loop = v.playsInline = true; v.setAttribute('playsinline', ''); v.setAttribute('muted', '');
-    const b = h('button', { 'aria-label': 'Audio del video', onclick: (e) => { e.stopPropagation(); v.muted = !v.muted; b.textContent = v.muted ? '🔇 Senti le carte' : '🔊'; if (!v.muted) { fermaMusica(); v.currentTime = 0; } v.play().catch(() => {}); } }, '🔇 Senti le carte');
-    new IntersectionObserver(([x]) => { if (x.isIntersecting) v.play().catch(() => {}); else { v.pause(); v.muted = true; b.textContent = '🔇 Senti le carte'; } }, { threshold: 0.6 }).observe(v);
+    let vista = false;
+    const segna = () => { b.textContent = v.muted ? '🔇 Tocca per l\'audio' : '🔊'; };
+    const parti = async (conAudio) => { v.muted = !conAudio; try { await v.play(); } catch { if (conAudio && vista) { v.muted = true; await v.play().catch(() => {}); } } segna(); if (vista && !v.muted) fermaMusica(); };
+    const b = h('button', { 'aria-label': 'Audio del video', onclick: (e) => { e.stopPropagation(); if (v.muted) { v.currentTime = 0; parti(true); } else { v.muted = true; segna(); } } }, '🔇');
+    segna(); // segue il tasto 🔊 del Muro: se i suoni sono accesi e il telefono lo permette, il filmato si sente da solo
+    const segui = () => { if (!v.isConnected) return removeEventListener('muro-audio', segui); if (vista) { const si = !eMuto() && acceso(); if (si === v.muted) parti(si); } };
+    addEventListener('muro-audio', segui);
+    new IntersectionObserver(([x]) => { vista = x.isIntersecting; if (vista) { v.currentTime = 0; parti(!eMuto() && acceso()); } else { v.pause(); v.muted = true; segna(); } }, { threshold: 0.6 }).observe(v);
     return h('div', { class: 'mc-film' }, v, b);
   }
   function cardNovita(g) {
@@ -407,7 +418,7 @@ export async function openMuro(root) {
     return shell('gioco', 'agg:stanze-libere', h('div', { class: 'mc-novita' }, '📣 STANZE LIBERE'),
       h('h1', {}, 'Giocate in compagnia!'),
       h('div', { class: 'msl' }, passo(1, 'Apri un gioco da tavolo (Extra → Giochi da tavolo)'), passo(2, '«Nuova partita» → «📣 Libera in chat»'), passo(3, 'La sfida va in chat e qui nel Muro: entra chi vuole'), passo(4, '⏱️ Tempo per turno e 🗳️ voto per buttare fuori chi blocca')),
-      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=251').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=252').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
   }
   // ☀️ benvenuto: la prima volta al giorno, in cima, cosa c'è di nuovo
   function cardBenvenuto() {
@@ -454,8 +465,8 @@ export async function openMuro(root) {
         h('p', { class: 'mc-sub' }, g.created_by === me ? 'La tua sfida è nel Muro di tutta la cerchia!' : `${P(g.created_by).username} cerca avversari: ci stai?`),
         h('div', { class: 'ms-avs' }, g.players.map((id) => D.avatarEl({ ...P(id), id }, '')), Array.from({ length: Math.max(0, (g.max_players || g.players.length + 1) - g.players.length) }, () => h('span', { class: 'ms-posto' }, '?'))),
         h('small', { class: 'mc-dim ms-tempo', 'data-scade': g.invito_scade || '' }, `${g.players.length}/${g.max_players || '∞'} giocatori${g.invito_scade ? ` · si parte tra ${tempoA(g.invito_scade)}` : ''}`),
-        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=251').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=251').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
-        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=251').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=251').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
+        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=252').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=252').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
+        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=252').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=252').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
     };
     disegna(b); el._sfida = disegna;
     return el;
@@ -486,7 +497,7 @@ export async function openMuro(root) {
   }
   const io = new IntersectionObserver((es) => es.forEach((e) => {
     e.target.classList.toggle('live', e.intersectionRatio >= 0.35);
-    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; musicaPer(k); visti.add(k); contaScrigno(k, e.target); clearTimeout(saveT);
+    if (e.isIntersecting && e.intersectionRatio > 0.6) { const k = e.target.dataset.k; if (!k) return; musicaCard(k); visti.add(k); contaScrigno(k, e.target); clearTimeout(saveT);
       saveT = setTimeout(() => { try { localStorage.setItem('muro-pos', JSON.stringify({ circle, k, t: Date.now() })); localStorage.setItem('muro-visti', JSON.stringify([...visti].slice(-300))); } catch {} }, 400); }
   }), { root: wall, threshold: [0.35, 0.65] });
   function add(n) {
@@ -503,5 +514,5 @@ export async function openMuro(root) {
     const r = p.new?.card ? p.new : p.old; if (!r?.card || !react.has(r.card)) return;
     clearTimeout(ch.t); ch.t = setTimeout(() => loadReact([r.card]), 300);
   }).subscribe();
-  return () => { sb.removeChannel(ch); sb.removeChannel(sfideCh); clearInterval(sfideT); io.disconnect(); fermaMusica(); audioBtn.remove(); };
+  return () => { sb.removeChannel(ch); sb.removeChannel(sfideCh); clearInterval(sfideT); io.disconnect(); fermaMusica(); audioBtn.remove(); TOCCHI.forEach((t) => document.removeEventListener(t, sveglia, true)); };
 }

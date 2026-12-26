@@ -1,6 +1,6 @@
 // 😢 Richiami (21 dic 2026, idea di Kamy): cosa vede chi apre l'app dopo una notifica del Cocàl.
 // Le regole di chi riceve cosa stanno sul server (richiami_scegli). Qui: il fumettone «manigoldo», quello triste, o il labirinto.
-import { faccina } from './mascotte.js?v=251';
+import { faccina } from './mascotte.js?v=252';
 const MANIGOLDO = [
   ['Il segreto è che…', 'ieri non hai fatto la sfida, manigoldo! 😤'],
   ['Ho visto tutto.', 'Ieri niente sfida. Malandrino che non sei altro! 👀'],
@@ -9,7 +9,7 @@ const MANIGOLDO = [
 export async function controllaRichiamo({ sb, h, vaiSfida, eroe }) {
   const { data: r } = await sb.rpc('richiami_apri');
   if (!r?.tipo) return;
-  if (r.tipo === 'labirinto') { const { apriLabirinto } = await import('./labirinto.js?v=251'); if (await apriLabirinto({ h })) eroe?.(); return; }
+  if (r.tipo === 'labirinto') { const { apriLabirinto } = await import('./labirinto.js?v=252'); if (await apriLabirinto({ h })) eroe?.(); return; }
   await fumettone({ h, vaiSfida, r });
 }
 export function fumettone({ h, vaiSfida, r }) {

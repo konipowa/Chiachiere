@@ -60,13 +60,14 @@ export function suono(tipo) {
 }
 
 // ───── 🃏 carte vere: tutto rumore filtrato, come carta che sfrega e che scatta (26 dic 2026)
-function sfrega(t, dur, v, da, a) { // fruscio: la carta scivola
+const CARTA = 2.3; // la carta è un rumore leggero: sugli altoparlanti dei telefoni va alzata
+function sfrega(t, dur, v, da, a) { v *= CARTA; // fruscio: la carta scivola
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = rumoreBuf; s.loop = true;
   f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(da, t); f.frequency.exponentialRampToValueAtTime(a, t + dur);
   g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * .35); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
   s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.random() * .3); s.stop(t + dur + .02);
 }
-function scatta(t, v, tono = 2600) { // tic: il bordo della carta che scatta
+function scatta(t, v, tono = 2600) { v *= CARTA; // tic: il bordo della carta che scatta
   const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = rumoreBuf; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = tono * (.85 + Math.random() * .3);
   g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .028); s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.random() * .4); s.stop(t + .04);
 }
@@ -178,8 +179,8 @@ function tick() {
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
 const ESTERNE = {
-  astro: async () => { const m = await import('./astro-musica.js?v=251'); const e = m.musicaMenu(); return () => e.stop(); },
-  ponzi: async () => { const m = await import('./ponzi.js?v=251'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+  astro: async () => { const m = await import('./astro-musica.js?v=252'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=252'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
 };
 function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {
@@ -214,6 +215,7 @@ export function musicaPer(k) {
 }
 export function fermaMusica() { temaVoluto = null; if (AC) cambia(null); }
 export function eMuto() { return muto; }
+export const acceso = () => !!AC && AC.state === 'running'; // il telefono lo fa suonare davvero?
 export function setMuto(v) {
   muto = !!v; try { localStorage.setItem('muro-audio', muto ? 'no' : 'si'); } catch {}
   if (muto) { inGioco = null; aggiornaTasto(); if (AC) { master.gain.setTargetAtTime(0, AC.currentTime, .05); cambia(null); } return; }

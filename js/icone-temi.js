@@ -1,4 +1,4 @@
-import { ICONE_N26 } from './tema-natale26.js?v=251';
+import { ICONE_N26 } from './tema-natale26.js?v=252';
 // 🎨 Icone disegnate a mano per i temi del negozio (viewBox 28×28, stile piatto con contorno sottile).
 // Chiavi: muro, oggi, chat, extra, amici, profilo (schede) + mic, cam, clip (pulsanti della chat).
 const S = (body) => `<svg viewBox="0 0 28 28" aria-hidden="true">${body}</svg>`;
