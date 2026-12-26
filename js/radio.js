@@ -1,8 +1,8 @@
 // 📻 La radio con la manopola (idea di Kamy, 26 dic 2026). Canali nella tabella `radio_canali` (si cambiano senza pubblicare),
 // controllati ogni 6 ore dalla funzione `radio-controllo`. Abbonamento a gemme: `radio_accesso` + RPC `radio_attiva` (prova / giorno / settimana).
 // L'audio va dalla radio al telefono: non passa da Supabase. Per zittire il resto dell'app: js/porta-audio.js.
-import { zittisci, collegaRadio } from './porta-audio.js?v=255';
-import { tour } from './tour.js?v=255';
+import { zittisci, collegaRadio } from './porta-audio.js?v=256';
+import { tour } from './tour.js?v=256';
 let D = null, A = null, canali = [], acc = undefined, ora = -1, stato = 'spenta', tentativo = 0, sveglia = null, casa = null, fruscio = null, attesa = false;
 const K = 'radio-canali', valida = () => !!acc && new Date(acc.fino) > new Date();
 const leggi = () => { try { return JSON.parse(localStorage.getItem(K)) || []; } catch { return []; } };

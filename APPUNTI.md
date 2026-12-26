@@ -130,3 +130,9 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 ## 🎲 Giochi da tavolo: un telefono gratis, QR a pagamento (26 dic 2026, idea di Kamy)
 - «📱 Siamo insieme» (passaSetup) è GRATIS per tutti i giochi, nella finestra di ogni gioco. «📶 Ospita col QR» serve `offline:<gioco>` (150 💎, prima 400) o il pacco `offline:tavolo` (600 💎): `ownedUntil` dà tutti i giochi di GIOCHI_OFF a chi ha il pacco, anche i futuri. «📷 Entra da un amico» è gratis.
 - Negozio: scheda «🎲 Tavolo» (GIOCHI_OFF + pacco), «📴 Offline» ora solo giochi da soli. Card Muro `agg:un-telefono`. Scacchi e biliardo da valutare a parte. Prova: test/tv.mjs e tw.mjs.
+- Offline (26 dic, segnalato da Kamy): «un-telefono» = tessera gratis per tutti nella schermata di avvio, nella pagina «Sei offline» e nel negozio (`apriUnTelefono`). Nella schermata di avvio ha classe `uni`: NON deve bloccare l'ingresso come i giochi comprati. Prova: test/ofg.mjs.
+
+## 🔔 Notifiche: controllo generale (26 dic 2026, segnalato da Bruna)
+- Le iscrizioni si salvano SOLO con la RPC `push_salva` (cambia account, toglie i doppioni nati entro 2 minuti, dice se `era` già sul server). Se il telefono è iscritto ma il server no = morta: `rinnovaSeMorta` la rifà da sola all'apertura. `visto_at` = ultima apertura con notifiche vive.
+- localStorage `notifiche`: 'si' attive, 'no' spente apposta, assente = mai chieste. Chi le aveva (gemme.notifiche) e non ha più telefoni iscritti trova «🔕 Le tue notifiche si sono spente» nella posta (pushPerse, una a settimana).
+- Prima: chi aveva già preso i 25 💎 non veniva più avvisato di nulla se l'iscrizione moriva; `saveSub` nascondeva gli errori; tocchi ripetuti su «Attiva» creavano iscrizioni multiple.

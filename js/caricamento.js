@@ -44,6 +44,7 @@
 @keyframes cr-batte{50%{outline-width:8px;outline-color:#fff3b0}}
 #carica .cr-nuv{position:absolute;left:20px;right:20px;margin:auto;max-width:340px;background:#fff;color:#2a2440;border-radius:20px;padding:16px 18px;box-shadow:0 14px 34px rgba(0,0,0,.35);text-align:center;font-size:1.05rem}
 #carica .cr-nuv small{display:block;font-weight:800;color:#ff6a4d;margin-bottom:4px}#carica .cr-nuv b{font-size:1.15rem}#carica .cr-nuv p{margin:8px 0 0;font-weight:600;line-height:1.4}
+#carica .cr-salta{position:absolute;left:14px;top:calc(14px + env(safe-area-inset-top));border:0;border-radius:99px;padding:10px 16px;background:rgba(255,255,255,.92);color:#2a2440;font:800 .92rem system-ui;box-shadow:0 4px 14px rgba(0,0,0,.3)}
 #carica .cr-nuv.su{animation:cr-scuoti .4s}@keyframes cr-scuoti{25%{transform:translateX(-8px)}75%{transform:translateX(8px)}}
 @keyframes cr-pop{from{transform:scale(.5);opacity:0}}
 #carica .cr-gioco{z-index:2;position:relative;display:flex;flex-direction:column;align-items:center}
@@ -112,16 +113,18 @@
   function guida(tend, bott, quale) {
     const r = document.createElement('div'); r.className = 'cr-guida';
     r.innerHTML = '<div class="cr-buco"></div><div class="cr-nuv"></div>'; el.append(r);
-    const buco = r.firstChild, nuv = r.lastChild; let meta = bott, vivo = true;
+    const buco = r.firstChild, nuv = r.lastChild, tel = quale.dataset.k === 'un-telefono'; let meta = bott, vivo = true;
+    if (tel) { const s = document.createElement('button'); s.className = 'cr-salta'; s.textContent = 'Salta ›'; s.onclick = (e) => { e.stopPropagation(); vivo = false; fatta(); r.remove(); segnaEntrato(); chiudi(); }; r.append(s); }
     const testo = (n, t, sotto) => { nuv.innerHTML = `<small>${n} di 2</small><b>${t}</b>${sotto ? `<p>${sotto}</p>` : ''}`; };
     const segui = () => { if (!vivo || !r.isConnected) return; const q = meta.getBoundingClientRect(), m = 7;
       Object.assign(buco.style, { left: q.left - m + 'px', top: q.top - m + 'px', width: q.width + m * 2 + 'px', height: q.height + m * 2 + 'px', borderRadius: meta === bott ? '50%' : '20px' });
       nuv.style.top = q.bottom + 26 + 'px'; requestAnimationFrame(segui); };
-    testo(1, 'Qui ci sono i tuoi giochi senza internet', 'Tocca il cerchietto ⋯'); segui();
+    const fatta = () => { try { localStorage.setItem(tel ? 'un-telefono-tutorial' : 'offline-tutorial', '1'); } catch {} };
+    if (tel) testo(1, '🎁 Novità: giochi da tavolo gratis!', 'Si gioca in tanti con un telefono solo, anche senza internet. Tocca il cerchietto ⋯'); else testo(1, 'Qui ci sono i tuoi giochi senza internet', 'Tocca il cerchietto ⋯'); segui();
     r.onclick = (e) => { const q = meta.getBoundingClientRect(); if (e.clientX < q.left - 10 || e.clientX > q.right + 10 || e.clientY < q.top - 10 || e.clientY > q.bottom + 10) { nuv.classList.remove('su'); void nuv.offsetWidth; nuv.classList.add('su'); return; }
       navigator.vibrate?.(15);
-      if (meta === bott) { tend.classList.add('open'); meta = quale; testo(2, `Eccolo: ${quale.dataset.nome}!`, 'Toccalo e giochi, anche in aereo o senza giga. Lo ritrovi sempre qui quando apri Chiacchiere.'); setTimeout(() => quale.scrollIntoView({ block: 'nearest' }), 420); return; }
-      vivo = false; try { localStorage.setItem('offline-tutorial', '1'); } catch {} r.remove(); quale.click(); };
+      if (meta === bott) { tend.classList.add('open'); meta = quale; tel ? testo(2, 'Giochi da tavolo, un telefono per tutti', 'Undici giochi gratis, anche senza internet: scegli, metti i nomi e passatevi il telefono. Toccalo!') : testo(2, `Eccolo: ${quale.dataset.nome}!`, 'Toccalo e giochi, anche in aereo o senza giga. Lo ritrovi sempre qui quando apri Chiacchiere.'); setTimeout(() => quale.scrollIntoView({ block: 'nearest' }), 420); return; }
+      vivo = false; fatta(); r.remove(); quale.click(); };
   }
 
   // ── decorazioni ──
@@ -228,6 +231,7 @@
     SKIN,
     pronto() { pronta = true; if (!el || anteprima) return; if (giocato || !navigator.onLine) return entra();
       // hai almeno un gioco offline: non si entra da soli, si sceglie (gioco offline o «Entra»). Una volta per apertura
+      if (el.querySelector('.cr-guida')) return entra(); // tutorial in corso
       if (el.querySelector('.cr-ti:not(.uni)') && (el.querySelector('.cr-guida') || (!giaEntrato() && !daNotifica))) return entra();
       chiudi(); },
     ripeti() { mostra(skinScelta()); pronta = true; }, // la schermata di avvio, riaperta da dentro l'app (tutorial)
@@ -242,12 +246,14 @@
       const voce = (ico, nome, sotto, bg, f, cls = '') => { const v = document.createElement('button'); v.className = 'cr-ti ' + cls; v.style.background = bg; v.innerHTML = `<span>${ico}</span><div>${nome}<small>${sotto}</small></div>`; v.dataset.k = f; v.dataset.nome = nome; v.onclick = () => { segnaEntrato(); chiudi(); scegli(f); }; return v; };
       const tt = document.createElement('div'); tt.className = 'cr-tlt'; tt.textContent = '📴 Giochi offline'; l.append(tt);
       lista.forEach(([k, nome, ico, bg, pz]) => l.append(voce(ico, nome, pz ? '👤 da solo · 💾 il punteggio si salva' : '🤖 computer · 📱 passa il telefono · 📶 amici', bg, k)));
-      if (!lista.length) l.append(voce('🛍️', 'Nessun gioco offline', 'Li trovi nello shop quando torni online', 'rgba(0,0,0,.55)', 'pagina'));
+      if (!lista.length) l.append(voce('🛍️', 'Nessun gioco offline', 'Li trovi nello shop quando torni online', 'rgba(0,0,0,.55)', 'pagina', 'uni'));
+      l.append(voce('🎲', 'Giochi da tavolo', '📱 un telefono per tutti · gratis', '', 'un-telefono', 'uni')); // gratis per tutti: «uni» = non blocca l'ingresso
       l.append(voce('📶', 'Unisciti a un amico', 'Gioca col suo gioco, senza internet', '', 'unisciti', 'uni'));
       [...l.children].forEach((v, i) => (v.style.animationDelay = i * 0.05 + 's'));
       t.append(b, l); el.append(t);
       let fatto = true; try { fatto = localStorage.getItem('offline-tutorial') === '1'; } catch {}
-      if (lista.length && (!fatto || primo)) { const q = l.querySelector(`.cr-ti[data-k="${primo || lista[0][0]}"]`); if (q) guida(t, b, q); }
+      if (lista.length && !fatto && primo === 'un-telefono') primo = null; // prima il giro dei giochi comprati, la prossima volta questo
+      if ((lista.length && !fatto) || primo) { const q = l.querySelector(`.cr-ti[data-k="${primo || lista[0][0]}"]`); if (q) guida(t, b, q); }
     },
   };
   // partenza: la skin scelta (ricordata sul telefono)
