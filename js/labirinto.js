@@ -1,7 +1,7 @@
 // 🌀 Labirinto in prima persona (21 dic 2026, idea di Kamy): chi torna dopo tanto tempo deve ritrovare la strada per Chiacchiere.
 // Finto 3D (raycasting): avanti, gira a sinistra, gira a destra. Il labirinto è sempre diverso e si può sempre finire:
 // ogni punto è collegato, e l'uscita è il punto più lontano dalla partenza. C'è sempre «Salta».
-import { faccina } from './mascotte.js?v=250';
+import { faccina } from './mascotte.js?v=251';
 const DIR = [[0, -1], [1, 0], [0, 1], [-1, 0]]; // nord est sud ovest
 
 export function creaLabirinto(C = 4, R = 5, caso = Math.random) {
@@ -105,7 +105,7 @@ export function apriLabirinto({ h, onFine } = {}) {
       disegna(); requestAnimationFrame(giro);
     }
     function vinci() {
-      finito = true; navigator.vibrate?.([40, 60, 120]); import('./muro-audio.js?v=250').then((m) => m.suono('monete')).catch(() => {});
+      finito = true; navigator.vibrate?.([40, 60, 120]); import('./muro-audio.js?v=251').then((m) => m.suono('monete')).catch(() => {});
       fac.innerHTML = faccina('felice', 46); dico.textContent = `Eccoti a casa! 🎉 Trovata in ${passi} passi.`;
       root.classList.add('vinto'); root.append(h('div', { class: 'lab-fine' }, h('div', { style: 'font-size:64px' }, '🏠'), h('h2', {}, 'Bentornato a Chiacchiere!'), h('p', {}, 'Ci sei mancato, dai. Entra che è caldo.'), h('button', { class: 'btn', onclick: () => chiudi(true) }, 'Entra')));
     }

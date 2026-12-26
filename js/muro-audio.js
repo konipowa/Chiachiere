@@ -59,6 +59,45 @@ export function suono(tipo) {
   } else if (tipo === 'tocco') { nota(sfx, 84, t, .06, .05, 'sine'); }
 }
 
+// ───── 🃏 carte vere: tutto rumore filtrato, come carta che sfrega e che scatta (26 dic 2026)
+function sfrega(t, dur, v, da, a) { // fruscio: la carta scivola
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = rumoreBuf; s.loop = true;
+  f.type = 'bandpass'; f.Q.value = .8; f.frequency.setValueAtTime(da, t); f.frequency.exponentialRampToValueAtTime(a, t + dur);
+  g.gain.setValueAtTime(.0001, t); g.gain.linearRampToValueAtTime(v, t + dur * .35); g.gain.exponentialRampToValueAtTime(.0001, t + dur);
+  s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.random() * .3); s.stop(t + dur + .02);
+}
+function scatta(t, v, tono = 2600) { // tic: il bordo della carta che scatta
+  const s = AC.createBufferSource(), f = AC.createBiquadFilter(), g = AC.createGain(); s.buffer = rumoreBuf; f.type = 'bandpass'; f.Q.value = 1.1; f.frequency.value = tono * (.85 + Math.random() * .3);
+  g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .028); s.connect(f); f.connect(g); g.connect(sfx); s.start(t, Math.random() * .4); s.stop(t + .04);
+}
+function tonfo(t, v) { // la carta o il mazzo che tocca il tavolo
+  const o = AC.createOscillator(), g = AC.createGain(); o.frequency.setValueAtTime(190, t); o.frequency.exponentialRampToValueAtTime(75, t + .07); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + .09);
+  o.connect(g); g.connect(sfx); o.start(t); o.stop(t + .1); scatta(t, v * 1.1, 1500);
+}
+function carteA(t, tipo, n = 1) {
+  if (tipo === 'taglio') { sfrega(t, .2, .3, 1800, 3800); scatta(t + .02, .25, 2000); }
+  else if (tipo === 'mescola') { for (let k = 0; k < n; k++) { const q = t + .17 + k * .042; scatta(q, .3 + Math.random() * .22, 2300 + k * 70); scatta(q + .019, .16, 3600); } sfrega(t + .12, n * .042 + .15, .07, 2500, 4200); }
+  else if (tipo === 'pareggia') { tonfo(t + .02, .3); tonfo(t + .13, .36); }
+  else if (tipo === 'apri') { for (let k = 0; k < n; k++) { sfrega(t + k * .045, .1, .2, 2200, 4600); scatta(t + .09 + k * .045, .2); } }
+  else if (tipo === 'scambia') { sfrega(t, .17, .27, 3200, 1700); scatta(t + .2, .26, 1900); }
+  else if (tipo === 'pesca') { sfrega(t, .3, .38, 1600, 5200); scatta(t + .03, .3, 3000); }
+  else if (tipo === 'gira') { sfrega(t + .06, .22, .22, 1200, 3000); scatta(t + .3, .5, 2100); scatta(t + .325, .3, 3400); }
+  else if (tipo === 'pop') { nota(sfx, 79, t, .07, .12, 'sine'); nota(sfx, 86, t + .05, .1, .1, 'sine'); } // è arrivata una risposta
+  else if (tipo === 'rullo') { for (let k = 0; k < 26; k++) { const v = .08 + k * .009; scatta(t + k * .036, v, 900); if (k % 2) tonfo(t + k * .036, v * .35); } tonfo(t + .96, .6); rumore(sfx, t + .96, .5, .13, 5000); }
+  else if (tipo === 'esito') { // n = punti: da gelo a fogo
+    if (n >= 4) { [72, 76, 79, 84].forEach((m, i) => { nota(sfx, m, t + i * .09, .3, .13, 'square', { filtro: 3200 }); nota(sfx, m - 12, t + i * .09, .3, .08); }); [84, 88, 91].forEach((m) => nota(sfx, m, t + .4, .9, .09)); sfrega(t, .9, .22, 400, 2600); for (let k = 0; k < 22; k++) scatta(t + .3 + Math.random() * 1.1, .1 + Math.random() * .22, 1800 + Math.random() * 2500); }
+    else if (n === 3) [76, 79, 84].forEach((m, i) => nota(sfx, m, t + i * .1, .45, .13));
+    else if (n === 2) { nota(sfx, 72, t, .25, .12); nota(sfx, 72, t + .2, .4, .1); }
+    else if (n === 1) { nota(sfx, 69, t, .25, .12); nota(sfx, 65, t + .22, .5, .11); }
+    else { [96, 91, 87, 82].forEach((m, i) => nota(sfx, m, t + i * .13, .7, .08, 'sine')); [55, 54, 53, 52].forEach((m, i) => nota(sfx, m, t + i * .2, i === 3 ? .7 : .2, .12, 'sawtooth', { filtro: 700 })); }
+  } else if (tipo === 'vittoria') { [[67, 0], [67, .13], [67, .26], [72, .39], [76, .62], [72, .8], [79, .95]].forEach(([m, d], i) => { const l = i === 6 ? 1.1 : .22; nota(sfx, m, t + d, l, .13, 'square', { filtro: 3000 }); nota(sfx, m + 4, t + d, l, .07); }); [60, 64, 67, 84].forEach((m) => nota(sfx, m, t + .95, 1.2, .07)); rumore(sfx, t + .95, .9, .06, 7000); }
+  else if (tipo === 'posa') { sfrega(t, .26, .2, 4200, 1600); tonfo(t + .31, .45); }
+}
+export function carte(tipo, n) {
+  globalThis.__carte?.push([performance.now(), tipo, n]); // per registrare i video
+  if (muto || !avvia()) return; sbloccato = true; AC.resume?.(); carteA(AC.currentTime + .005, tipo, n);
+}
+
 // ───── musica
 // ascensore: bossa nova morbida (accordi di settima, basso che cammina, spazzole)
 const ASCENSORE = { bpm: 104, acc: [[65, 69, 72, 76], [62, 65, 69, 72], [67, 70, 74, 77], [60, 64, 67, 70]], basso: [41, 38, 43, 36],
@@ -70,7 +109,7 @@ const PROPRI = {
 const STILI_GIOCO = { // che tipo di musichetta per ogni gioco (gli altri a caso, ma sempre la stessa per lo stesso gioco)
   chip: ['astro', 'palline', 'topolini', 'grotta', 'ponzi', 'riflessi', 'blocchi', 'bus', 'imperial', 'parola-inf', 'retro', 'flipper'],
   calmo: ['sudoku', 'puzzle', 'ponti', 'mahjong', 'travasi', 'viti', 'parola', 'parole', 'audiolibri', 'tesserato'],
-  festa: ['tavolo', 'tombola', 'scacchi', 'biliardo', 'carte', 'castei', 'borgo', 'trivial', 'affari', 'paese', 'calcetto'],
+  festa: ['tavolo', 'tombola', 'scacchi', 'biliardo', 'carte', 'castei', 'borgo', 'trivial', 'domanda', 'affari', 'paese', 'calcetto'],
 };
 const hash = (s) => { let x = 2166136261; for (const c of s) x = Math.imul(x ^ c.charCodeAt(0), 16777619); return x >>> 0; };
 function rng(seme) { let s = seme || 1; return () => ((s = Math.imul(s ^ (s >>> 15), 2246822507) ^ Math.imul(s ^ (s >>> 13), 3266489909), (s >>>= 0) / 4294967296)); }
@@ -139,8 +178,8 @@ function tick() {
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
 const ESTERNE = {
-  astro: async () => { const m = await import('./astro-musica.js?v=250'); const e = m.musicaMenu(); return () => e.stop(); },
-  ponzi: async () => { const m = await import('./ponzi.js?v=250'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+  astro: async () => { const m = await import('./astro-musica.js?v=251'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=251'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
 };
 function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {
@@ -181,6 +220,14 @@ export function setMuto(v) {
   sblocca(); master.gain.setTargetAtTime(1, AC.currentTime, .05); if (temaVoluto) cambia(temaVoluto);
 }
 // per le prove: suona offline un pezzo (chiave card o suono) e restituisce l'AudioBuffer
+export async function _registraCarte(eventi, secondi) { // colonna sonora di un video: [[secondo, tipo, n], …]
+  const salva = [AC, master, bus, sfx, rumoreBuf, muto, sbloccato];
+  AC = new OfflineAudioContext(1, Math.ceil(44100 * secondi), 44100); master = AC.createGain(); master.connect(AC.destination); bus = AC.createGain(); bus.gain.value = .32; bus.connect(master); sfx = AC.createGain(); sfx.gain.value = 1.1; sfx.connect(master);
+  rumoreBuf = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate); const d = rumoreBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  const T = temaGioco('domanda'), s = 60 / T.bpm / 4; for (let p = 0, t = .05; t < secondi - .6; p++, t += s) suonaPasso(T, p, t, s);
+  eventi.forEach(([t, tipo, n]) => carteA(t, tipo, n)); const buf = await AC.startRendering();
+  [AC, master, bus, sfx, rumoreBuf, muto, sbloccato] = salva; return buf;
+}
 export async function _registra(cosa, secondi = 8) {
   const salva = [AC, master, bus, sfx, rumoreBuf, muto, sbloccato];
   AC = new OfflineAudioContext(1, 44100 * secondi, 44100); muto = false; sbloccato = true;

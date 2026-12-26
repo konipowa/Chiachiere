@@ -3,12 +3,12 @@
 // l'amico lo inquadra e mostra il proprio, chi ospita lo inquadra. Niente server, niente internet.
 // Chi ospita tiene la partita (anche le carte segrete) e manda a ciascuno solo quello che può vedere.
 // Partite per divertimento: niente punti, niente gemme.
-import { mod, openBoard, closeBoard, BOTS } from './tavolo.js?v=250';
+import { mod, openBoard, closeBoard, BOTS } from './tavolo.js?v=251';
 
 let D = null;
 export const initVicino = (deps) => (D = deps);
 const fill = (el, ...k) => el.replaceChildren(...k.flat().filter((x) => x != null && x !== false));
-const COLORI = ['#e74c3c', '#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#e86fa0'];
+const COLORI = ['#e74c3c', '#2f80ed', '#27ae60', '#f2994a', '#9b51e0', '#e86fa0', '#16a3a3', '#8a6d3b'];
 
 /* ───────── codici: la descrizione della connessione, compressa, va dentro il QR ───────── */
 const b64 = (u8) => btoa(String.fromCharCode(...u8)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -154,7 +154,7 @@ export async function ospita(kind) {
         ospiti.filter((o) => o.nome || o.on).map((o) => riga({ id: o.id, username: o.nome || 'Amico', avatar: o.avatar || '🙂', color: o.color, on: o.on }, D.h('small', {}, o.on ? '✅ collegato' : '📴 scollegato'))),
         Array.from({ length: bot }, (_, i) => riga({ id: BOTS[i].id, username: BOTS[i].username + ' 🤖', avatar: BOTS[i].avatar, color: BOTS[i].color }))),
       tot < M.max ? D.h('button', { class: 'btn block', onclick: aggiungi }, '➕ Aggiungi un amico') : null,
-      D.h('div', { class: 'row', style: 'gap:6px;justify-content:center;margin:8px 0' },
+      !M.bot ? null : D.h('div', { class: 'row', style: 'gap:6px;justify-content:center;margin:8px 0' },
         D.h('button', { class: 'btn small ghost', disabled: !bot, onclick: () => { bot--; disegna(); } }, '− 🤖'),
         D.h('span', { class: 'muted small' }, `computer: ${bot}`),
         D.h('button', { class: 'btn small ghost', disabled: tot >= M.max, onclick: () => { bot++; disegna(); } }, '+ 🤖')),
@@ -165,7 +165,7 @@ export async function ospita(kind) {
   async function inizia(opzioni) {
     const pronti = connessi(), me = io();
     const umani = ['r:0', ...pronti.map((o) => o.id)], players = [...umani, ...BOTS.slice(0, bot).map((b) => b.id)];
-    const nomi = { 'r:0': { id: 'r:0', ...me } }; pronti.forEach((o, i) => (nomi[o.id] = { id: o.id, username: o.nome || 'Amico', avatar: o.avatar || '🙂', color: o.color || COLORI[(i + 1) % 6] }));
+    const nomi = { 'r:0': { id: 'r:0', ...me } }; pronti.forEach((o, i) => (nomi[o.id] = { id: o.id, username: o.nome || 'Amico', avatar: o.avatar || '🙂', color: o.color || COLORI[(i + 1) % 8] }));
     const opts = Object.fromEntries((M.options || []).map((o) => [o.key, o.def]));
     local = { kind, modo: 'rete', level, sec: {}, nomi, io: 'r:0', botAl: [], g: { id: 'rete-' + Date.now(), kind, players, accepted: players, created_by: 'r:0', status: 'in_corso', turn: players[0], version: 1, turn_secs: null, winner: null, state: M.initialState(players, opzioni || opts) } };
     local.rete = { host: true, cambio, persi: () => ospiti.filter((o) => !o.on && players.includes(o.id) && !local.botAl.includes(o.id)).map((o) => o.id),
