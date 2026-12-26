@@ -118,3 +118,11 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - Audio del Muro muto dopo lo scorrimento (corretto 26 dic): `pointerdown` col dito NON sblocca l'audio su Android; ora si riprova a ogni pointerup/touchend/click finché `acceso()`. Il filmato segue il tasto 🔊. Prova: test/dqau.mjs (usa CDP con userGesture:false, page.evaluate falsa il risultato).
 - Idea in attesa: foto/video degli utenti nel Muro stile storie (10 s, 24 ore, solo cerchia). Traffico Supabase gratis: 5 GB + 5 GB in cache al mese; se cresce, valutare Pro (25 $) o un deposito esterno per i video.
 - Musica delle card del Muro SEMPRE zitta (corretto 26 dic): `.muro` è position:fixed, quindi `offsetParent` è null e il controllo «Muro nascosto» era sempre vero. Ora `getClientRects().length`. Volumi pareggiati con `forza(tema)` + limitatore. Prova che misura i dB di ogni card: test/dqdb.mjs (non basta guardare `_stato()`).
+- Sulle card di notizie (`nz:`, `notizie:`, `dici:`) niente musica: `NOTIZIA` in muro.js.
+
+## 📻 Radio con la manopola (26 dic 2026, idea di Kamy)
+- js/radio.js (manopola, lettore, tutorial, prezzi) + js/porta-audio.js (PRIMO import di app.js: si mette tra ogni motore audio e l'altoparlante; radio accesa = tutto zitto; vocali e audiolibri mettono in pausa la radio e poi riprende). Un nuovo gioco non deve fare niente.
+- Tabella `radio_canali` (18 stazioni, `url` + `riserva`): si aggiungono/tolgono (`attiva=false`) da lì senza pubblicare. Cron `radio-controllo` ogni 6 ore → funzione edge che le prova, scambia la riserva, scrive ok/errore; quelle con ok=false non si vedono.
+- `radio_accesso` + RPC `radio_attiva('prova'|'giorno'|'settimana')`: gratis 24 h una volta, 20 💎 = 24 h, 100 💎 = 7 giorni; se attiva si allunga. Card Muro `agg:radio`.
+- Deejay, Radio Italia, m2o e Capital sono in formato HLS: dove il browser non lo legge non compaiono. Prova: test/ra.mjs.
+- Se una radio chiede di essere tolta: `attiva=false` subito. Se le gemme si potranno mai comprare con soldi veri, la radio va resa gratis o serve l'accordo con le radio.
