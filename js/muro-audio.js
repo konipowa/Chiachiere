@@ -15,7 +15,8 @@ function avvia() {
   if (AC) return true;
   try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch { return false; }
   master = AC.createGain(); master.gain.value = muto ? 0 : 1; master.connect(AC.destination);
-  bus = AC.createGain(); bus.gain.value = 0; bus.connect(master);
+  bus = AC.createGain(); bus.gain.value = 0;
+  const lim = AC.createDynamicsCompressor(); lim.threshold.value = -12; lim.ratio.value = 8; lim.attack.value = .004; lim.release.value = .15; bus.connect(lim); lim.connect(master); // tiene a bada i picchi
   sfx = AC.createGain(); sfx.gain.value = .9; sfx.connect(master);
   rumoreBuf = AC.createBuffer(1, AC.sampleRate * .5, AC.sampleRate); const d = rumoreBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
   document.addEventListener('visibilitychange', () => { if (document.hidden) AC.suspend?.(); else if (sbloccato) AC.resume?.(); });
@@ -158,29 +159,32 @@ function suonaPasso(T, p, t, s) {
 // il gioco è chiuso solo se l'app sotto si vede per 1,8 s di fila: tra il menu e la partita (che carica) si vede un attimo
 const vistaDa = {};
 function uscito(chi, siVede) { if (!siVede) { vistaDa[chi] = 0; return false; } vistaDa[chi] ||= Date.now(); if (Date.now() - vistaDa[chi] < 1800) return false; vistaDa[chi] = 0; return true; }
+// ogni stile portato allo stesso volume delle musiche di Ponzi e Astro (misurato il 26 dic); dentro i giochi un po' meno
+const forza = (T) => ({ chip: 2.4, calmo: 3.4, festa: 4.2, bossa: 4.6 }[T?.stile] || 3);
 function tick() {
   if (!AC) return;
-  if (esternaDi && !inGioco) { const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (!muro?.offsetParent || !(al && muro.contains(al)) || document.hidden) { const id = esternaDi; fermaEsterna(); temaVoluto = 'gioco:' + id; } return; }
+  if (esternaDi && !inGioco) { const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2); if (!muro?.getClientRects().length || !(al && muro.contains(al)) || document.hidden) { const id = esternaDi; fermaEsterna(); temaVoluto = 'gioco:' + id; } return; }
   if (inGioco) { // musica dentro un gioco: si ferma quando il gioco si chiude (torna a vedersi l'app sotto)
     const al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
     if (Date.now() - inGiocoDa > 1500 && uscito('musica', !!al?.closest?.('#content, .muro'))) { inGioco = null; tastoGioco(false); cambia(temaVoluto && document.querySelector('.muro') ? temaVoluto : null); return; }
-    bus.gain.setTargetAtTime(document.hidden ? 0 : .6, AC.currentTime, .3);
+    bus.gain.setTargetAtTime(document.hidden ? 0 : .6 * forza(tema) * .6, AC.currentTime, .3);
     const s = 60 / tema.bpm / 4; while (prossimo < AC.currentTime + .15) { suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
     return;
   }
   if (!tema) return;
+  // (il Muro è position:fixed: offsetParent è sempre null, si guarda getClientRects)
   // niente musica se c'è un gioco aperto sopra, se il Muro non si vede, o se il telefono suona già altro
   // se al centro dello schermo non c'è il Muro (un gioco aperto sopra, un'altra scheda, un foglio) sto zitto
   const muro = document.querySelector('.muro'), al = document.elementFromPoint(innerWidth / 2, innerHeight / 2);
-  const zitto = !muro?.offsetParent || !(al && (muro.contains(al) || al.closest?.('.mc-audio')));
-  bus.gain.setTargetAtTime(zitto ? 0 : (tema === ASCENSORE ? .55 : .7), AC.currentTime, .3);
+  const zitto = !muro?.getClientRects().length || !(al && (muro.contains(al) || al.closest?.('.mc-audio')));
+  bus.gain.setTargetAtTime(zitto ? 0 : .7 * forza(tema), AC.currentTime, .3);
   if (!tema) return;
   const s = 60 / tema.bpm / 4;
   while (prossimo < AC.currentTime + .15) { if (!zitto) suonaPasso(tema, passo, prossimo, s); passo++; prossimo += s; }
 }
 const ESTERNE = {
-  astro: async () => { const m = await import('./astro-musica.js?v=252'); const e = m.musicaMenu(); return () => e.stop(); },
-  ponzi: async () => { const m = await import('./ponzi.js?v=252'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
+  astro: async () => { const m = await import('./astro-musica.js?v=253'); const e = m.musicaMenu(); return () => e.stop(); },
+  ponzi: async () => { const m = await import('./ponzi.js?v=253'); let fine = false; const st = m.suonaElisa(() => fine); return () => { fine = true; try { st?.(); } catch {} }; },
 };
 function fermaEsterna() { const e = esterna; esterna = null; esternaDi = null; if (typeof e === 'function') e(); else if (e?.then) e.then((f) => f?.()); }
 function cambia(chiave) {
