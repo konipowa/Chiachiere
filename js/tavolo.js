@@ -1,4 +1,4 @@
-import { cercaAmici } from './cercamici.js?v=254';
+import { cercaAmici } from './cercamici.js?v=255';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -6,7 +6,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { domanda: () => import('./domanda.js?v=254'), trivial: () => import('./trivial.js?v=254'), conquista: () => import('./conquista.js?v=254'), affari: () => import('./affari.js?v=254'), delitto: () => import('./delitto.js?v=254'), forza: () => import('./forza.js?v=254'), dama: () => import('./dama.js?v=254'), navale: () => import('./navale.js?v=254'), ludo: () => import('./ludo.js?v=254'), carcarso: () => import('./carcarso.js?v=254'), pollaio: () => import('./pollaio.js?v=254') };
+const MODS = { domanda: () => import('./domanda.js?v=255'), trivial: () => import('./trivial.js?v=255'), conquista: () => import('./conquista.js?v=255'), affari: () => import('./affari.js?v=255'), delitto: () => import('./delitto.js?v=255'), forza: () => import('./forza.js?v=255'), dama: () => import('./dama.js?v=255'), navale: () => import('./navale.js?v=255'), ludo: () => import('./ludo.js?v=255'), carcarso: () => import('./carcarso.js?v=255'), pollaio: () => import('./pollaio.js?v=255') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -47,7 +47,8 @@ export async function openLobby(kind) {
   const live = rows.filter((g) => g.status !== 'finita'), done = rows.filter((g) => g.status === 'finita').slice(0, 5);
   fill(body,
     D.h('button', { class: 'btn block', onclick: () => newBoard(kind) }, '🎲 Nuova partita con gli amici'),
-    M.passaSempre ? D.h('button', { class: 'btn block ghost', style: 'margin-top:8px', onclick: () => passaSetup(kind) }, '📱 Siamo insieme: tutti su questo telefono') : null,
+    D.h('button', { class: 'btn block ghost', style: 'margin-top:8px', onclick: () => passaSetup(kind) }, '📱 Siamo insieme: un telefono solo'), // gratis per tutti i giochi (Kamy, 26 dic)
+    D.h('div', { class: 'bg-qr' }, D.h('button', { class: 'btn ghost', onclick: () => { D.closeSheet(); if (D.hoQR(kind)) D.ospitaQR(kind); else D.negozioTavolo(); } }, D.hoQR(kind) ? '📶 Ospita col QR' : '📶 Ospita col QR 💎'), D.h('button', { class: 'btn ghost', onclick: () => { D.closeSheet(); D.entraQR(); } }, '📷 Entra da un amico')),
     M.bot ? D.h('button', { class: 'btn block ghost', style: 'margin-top:8px', onclick: () => botSetup(kind) }, botSaved(kind) ? '🤖 Riprendi la partita col computer' : '🤖 Gioca contro il computer') : null,
     live.length ? D.h('div', { class: 'bg-list' }, D.h('div', { class: 'muted small', style: 'font-weight:700;margin:14px 0 6px' }, 'In corso'), live.map(row)) : D.h('p', { class: 'muted small center', style: 'margin-top:14px' }, 'Nessuna partita in corso: creane una!'),
     done.length ? D.h('div', { class: 'bg-list' }, D.h('div', { class: 'muted small', style: 'font-weight:700;margin:14px 0 6px' }, 'Finite di recente'), done.map(row)) : null);
@@ -92,7 +93,7 @@ export async function newBoard(kind, { tutorial = false } = {}) {
   }
   // 🧭 la guida alla stanza libera: parte da sola la prima volta, poi col pulsante «❓»
   async function guida() {
-    const { tour } = await import('./tour.js?v=254');
+    const { tour } = await import('./tour.js?v=255');
     if (!libera) { libera = true; scade = 15; chosen = [me]; draw(); }
     tour([
       { testo: `🎲 Vuoi giocare a ${M.name} in compagnia ma non sai chi è libero? Apri una stanza libera: entra chi vuole!` },
@@ -408,7 +409,7 @@ export async function passaSetup(kind) {
     } }, saved ? '🆕 Nuova partita' : '🎲 Si gioca!'));
   draw();
   D.openSheet(D.h('div', {}, D.h('div', { class: 'row' }, D.h('h2', { style: 'margin:0;flex:1' }, `📱 ${M.name}: passa il telefono`), D.h('button', { class: 'btn plain', onclick: D.closeSheet }, '✕')),
-    D.h('p', { class: 'muted small' }, 'Giocate tutti su questo telefono, a turno. Funziona anche senza internet. Partita per divertimento: niente punti né gemme.'), body));
+    D.h('p', { class: 'muted small' }, 'Giocate tutti su questo telefono, a turno. Partita per divertimento: niente punti né gemme.'), body));
 }
 export const GIOCHI_TAVOLO = Object.keys(MODS);
 

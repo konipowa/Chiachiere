@@ -1,4 +1,4 @@
-import { scenaNatale26 } from './tema-natale26.js?v=254';
+import { scenaNatale26 } from './tema-natale26.js?v=255';
 // 👕 Avatar animati e cornici: premi dei trofei d'oro e dei campioni della settimana.
 // Ogni avatar è un piccolo SVG animato via CSS (classi lk-*), così pesa poco anche in una chat piena.
 

@@ -15,7 +15,7 @@
 // DA FARE: gesti veri (caricare, mixer, pennellino).
 
 import * as THREE from '../lib/three.module.min.js';
-import { frontaleSVG } from './colibri.js?v=254';
+import { frontaleSVG } from './colibri.js?v=255';
 
 // misure (1 unità ≈ 10 cm). Foto di Kamy (19 dic): la Colibrì vera è una macchina bassa e tozza (alta ~1,3 volte la larghezza)
 // appoggiata su un mobiletto più alto, con una cupola grande quasi quanto la larghezza.

@@ -126,3 +126,7 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - `radio_accesso` + RPC `radio_attiva('prova'|'giorno'|'settimana')`: gratis 24 h una volta, 20 💎 = 24 h, 100 💎 = 7 giorni; se attiva si allunga. Card Muro `agg:radio`.
 - Deejay, Radio Italia, m2o e Capital sono in formato HLS: dove il browser non lo legge non compaiono. Prova: test/ra.mjs.
 - Se una radio chiede di essere tolta: `attiva=false` subito. Se le gemme si potranno mai comprare con soldi veri, la radio va resa gratis o serve l'accordo con le radio.
+
+## 🎲 Giochi da tavolo: un telefono gratis, QR a pagamento (26 dic 2026, idea di Kamy)
+- «📱 Siamo insieme» (passaSetup) è GRATIS per tutti i giochi, nella finestra di ogni gioco. «📶 Ospita col QR» serve `offline:<gioco>` (150 💎, prima 400) o il pacco `offline:tavolo` (600 💎): `ownedUntil` dà tutti i giochi di GIOCHI_OFF a chi ha il pacco, anche i futuri. «📷 Entra da un amico» è gratis.
+- Negozio: scheda «🎲 Tavolo» (GIOCHI_OFF + pacco), «📴 Offline» ora solo giochi da soli. Card Muro `agg:un-telefono`. Scacchi e biliardo da valutare a parte. Prova: test/tv.mjs e tw.mjs.
