@@ -1,14 +1,15 @@
 // 🌀 Il Muro: si scorre in verticale come i video, una schermata alla volta.
 // Mescola le cose vere della cerchia (record, trofei, campioni, foto, sfide di oggi, borgo)
 // con contenuti che non finiscono mai (quiz lampo, anagrammi, "chi è più probabile che…").
-import { CHI } from './muro-dati.js?v=257';
-import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=257';
-import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=257';
-import { TAPPE, DORSI } from './mahjong-viaggio.js?v=257';
-import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=257';
-import { suono, musicaPer, fermaMusica, sblocca, setMuto, eMuto, acceso } from './muro-audio.js?v=257';
-import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=257';
+import { CHI } from './muro-dati.js?v=258';
+import { cardCoppaAttiva, cardCoppaFinita } from './coppa.js?v=258';
+import { cardAstroAggiornato, cardTesseratoAggiornato, cardGrottaTimavo, cardPonziCustom, cardTopoliniCandy, cardColibri } from './muro-astro.js?v=258';
+import { TAPPE, DORSI } from './mahjong-viaggio.js?v=258';
+import { nuovaDomanda, PAROLE_LAMPO } from './muro-lampo.js?v=258';
+import { suono, musicaPer, fermaMusica, sblocca, setMuto, eMuto, acceso } from './muro-audio.js?v=258';
+import { TROFEI, CAMPIONI, FX, CAMPIONE_FX } from './look.js?v=258';
 let D = null;
+let fissi = null;
 const VIDEO = { domanda: ['domanda', 'Vedi solo le risposte degli amici: qual era la domanda?'] }; // giochi col filmato: img/<nome>.mp4 e .jpg
 const conFilm = (k = '') => k.startsWith('novita:') && !!VIDEO[k.split(':')[1]];
 const NOTIZIA = /^(nz|notizie|dici):/; // 📰 sulle notizie silenzio: possono essere brutte (Kamy, 26 dic)
@@ -65,16 +66,20 @@ export async function openMuro(root) {
 
   // ───── dati veri della cerchia
   const since = new Date(Date.now() - 14 * 864e5).toISOString();
-  const [prog, scores, trof, posts, rioni, blds, votes, plays, popolari, NZ, sfide] = await Promise.all([
+  // questi cambiano piano: se torno sul Muro entro un minuto uso quelli di prima (erano 8 richieste a ogni apertura)
+  const chiaveM = `${circle}|${me}|${today}|${ids.length}`;
+  if (fissi?.k !== chiaveM || Date.now() - fissi.t > 60e3) { const f = { k: chiaveM, t: Date.now(), p: Promise.all([
     sb.from('game_progress').select('user_id,game,level,updated_at').in('game', PROG.map((p) => p[0])).in('user_id', ids).then((r) => r.data || []),
     sb.from('game_scores').select('user_id,game,score').eq('day', today).in('user_id', ids).then((r) => r.data || []),
     sb.from('trofei').select('user_id,trofeo,tier,earned_at').in('user_id', ids).gte('earned_at', since).order('earned_at', { ascending: false }).limit(20).then((r) => r.data || []),
     sb.from('posts').select('id,user_id,body,image_path,day').eq('circle_id', circle).order('day', { ascending: false }).limit(15).then((r) => r.data || []),
     sb.from('borgo_rioni').select('user_id,name,lots').in('user_id', ids).then((r) => r.data || []),
     sb.from('borgo_buildings').select('user_id,kind,level').in('user_id', ids).then((r) => r.data || []),
-    sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
     sb.from('game_plays').select('game,user_id,n').or(`user_id.eq.${me},circle_id.eq.${circle}`).then((r) => r.data || []),
     sb.from('muro_react').select('card,user_id').eq('circle_id', circle).limit(3000).then((r) => r.data || []),
+  ]) }; fissi = f; f.p.then((x) => { if (!x.some((y) => y.length) && fissi === f) fissi = null; }, () => { if (fissi === f) fissi = null; }); } // senza rete non ricordo il vuoto
+  const [[prog, scores, trof, posts, rioni, blds, plays, popolari], votes, NZ, sfide] = await Promise.all([fissi.p,
+    sb.from('muro_voti').select('card,user_id,choice').eq('circle_id', circle).like('card', `chi:${today}:%`).then((r) => r.data || []),
     Promise.resolve(D.notizie?.()).catch(() => []).then((x) => x || []),
     // 📣 sfide aperte pubblicate nel Muro: prima di tutto, in ordine di pubblicazione
     Promise.all([sb.from('board_games').select('id,kind,created_by,players,max_players,min_players,invito_scade,state,created_at').eq('circle_id', circle).eq('status', 'invito').eq('aperta', true).eq('nel_muro', true).then((r) => r.data || []),
@@ -434,7 +439,7 @@ export async function openMuro(root) {
     return shell('gioco', 'agg:stanze-libere', h('div', { class: 'mc-novita' }, '📣 STANZE LIBERE'),
       h('h1', {}, 'Giocate in compagnia!'),
       h('div', { class: 'msl' }, passo(1, 'Apri un gioco da tavolo (Extra → Giochi da tavolo)'), passo(2, '«Nuova partita» → «📣 Libera in chat»'), passo(3, 'La sfida va in chat e qui nel Muro: entra chi vuole'), passo(4, '⏱️ Tempo per turno e 🗳️ voto per buttare fuori chi blocca')),
-      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=257').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
+      h('button', { class: 'btn mc-btn mc-pulse', onclick: () => import('./tavolo.js?v=258').then((m) => m.newBoard('carcarso', { tutorial: true })) }, '🧭 Mostrami come'));
   }
   // ☀️ benvenuto: la prima volta al giorno, in cima, cosa c'è di nuovo
   function cardBenvenuto() {
@@ -481,8 +486,8 @@ export async function openMuro(root) {
         h('p', { class: 'mc-sub' }, g.created_by === me ? 'La tua sfida è nel Muro di tutta la cerchia!' : `${P(g.created_by).username} cerca avversari: ci stai?`),
         h('div', { class: 'ms-avs' }, g.players.map((id) => D.avatarEl({ ...P(id), id }, '')), Array.from({ length: Math.max(0, (g.max_players || g.players.length + 1) - g.players.length) }, () => h('span', { class: 'ms-posto' }, '?'))),
         h('small', { class: 'mc-dim ms-tempo', 'data-scade': g.invito_scade || '' }, `${g.players.length}/${g.max_players || '∞'} giocatori${g.invito_scade ? ` · si parte tra ${tempoA(g.invito_scade)}` : ''}`),
-        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=257').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=257').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
-        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=257').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=257').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
+        dentro ? h('button', { class: 'btn mc-btn', onclick: () => (g.scacchi ? import('./scacchi.js?v=258').then((m) => m.openChessGame(g.id)) : import('./tavolo.js?v=258').then((m) => m.openBoard(g.id))) }, g.created_by === me ? '🎲 Apri la sfida' : '✅ Sei dentro: apri') :
+        h('button', { class: 'btn mc-btn mc-pulse', disabled: pieni, onclick: async (e) => { e.target.disabled = true; const ok = await (g.scacchi ? import('./scacchi.js?v=258').then((m) => m.entraScacchi(g.id)) : import('./tavolo.js?v=258').then((m) => m.entraStanza(g.id))); if (!ok) e.target.disabled = false; } }, pieni ? 'Piena' : '🙋 Accetto la sfida!'));
     };
     disegna(b); el._sfida = disegna;
     return el;
