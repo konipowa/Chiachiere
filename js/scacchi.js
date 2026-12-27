@@ -1,4 +1,5 @@
-import { cercaAmici } from './cercamici.js?v=256';
+import { cercaAmici } from './cercamici.js?v=257';
+import { lotto, perId } from './lotti.js?v=257';
 // ♟️ Scacchi di Chiacchiere: sfide 1 contro 1 o a squadre (una mossa a testa), tifosi, tempi.
 // Le regole le controlla chess.js; il server controlla turni, orologi e risultato.
 import { Chess } from './vendor/chess.js';
@@ -169,11 +170,9 @@ export function chessChatCard(gameId) {
   fillCard(box, gameId);
   return box;
 }
-async function fillCard(box, gameId) {
-  const [{ data: g }, { data: ch }] = await Promise.all([
-    D.sb.from('chess_games').select('*').eq('id', gameId).maybeSingle(),
-    D.sb.from('chess_cheers').select('user_id,target').eq('game_id', gameId),
-  ]);
+const partita = lotto(async (ids) => { const [g, ch] = await Promise.all([D.sb.from('chess_games').select('*').in('id', ids), D.sb.from('chess_cheers').select('game_id,target').in('game_id', ids)]); const m = perId(g); m.forEach((x) => { x._tifo = []; }); (ch.data || []).forEach((c) => m.get(c.game_id)?._tifo.push(c)); return m; });
+async function fillCard(box, gameId, fresca = false) {
+  const g = await partita(gameId, fresca), ch = g?._tifo;
   if (!g) return box.replaceChildren(D.h('p', { class: 'muted small' }, '♟️ Partita non più disponibile'));
   const me = D.S.me.id, side = sideOf(g, me), chess = rebuild(g);
   const last = chess.history({ verbose: true }).at(-1);
@@ -204,7 +203,7 @@ async function fillCard(box, gameId) {
 }
 export function refreshChess(gameId) {
   const set = liveCards.get(gameId);
-  if (set) for (const el of [...set]) { if (!el.isConnected) set.delete(el); else fillCard(el, gameId); }
+  if (set) for (const el of [...set]) { if (!el.isConnected) set.delete(el); else fillCard(el, gameId, true); }
   if (view && view.id === gameId) view.reload();
 }
 
@@ -562,7 +561,8 @@ export function newChallenge() {
       if (teams.w.length > 4 || teams.b.length > 4) return (err.textContent = 'Massimo 4 per squadra.');
       white = teams.w; black = teams.b;
     }
-    const { data, error } = await D.sb.rpc('chess_create', { p_circle: D.S.circleId, p_white: white, p_black: black, p_base: tempo.base, p_inc: tempo.inc });
+    if (D.creoSfida) return; D.creoSfida = true; // un secondo tocco creava due partite
+    const { data, error } = await D.sb.rpc('chess_create', { p_circle: D.S.circleId, p_white: white, p_black: black, p_base: tempo.base, p_inc: tempo.inc }).then((r) => r, (e) => ({ error: e })); D.creoSfida = false;
     if (error) return (err.textContent = D.errMsg(error));
     D.closeSheet(); D.toast('Sfida lanciata! È anche in chat ♟️'); openChessGame(data);
   }

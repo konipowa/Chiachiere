@@ -31,6 +31,10 @@ const durOf = (b) => (CAT[b.kind]?.secs || 0) * b.level * 1000;
 const mmss = (ms) => { const s = Math.max(0, Math.ceil(ms / 1000)); return s >= 3600 ? `${Math.floor(s / 3600)}h ${Math.floor((s % 3600) / 60)}m` : `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 export function initBorgo(deps) { D = deps; }
 
+// i prezzi cambiano una volta al giorno: li chiedo una volta sola, tutti insieme
+let prezzi = null;
+async function prezziOggi() { const oggi = new Date().toLocaleDateString('sv', { timeZone: 'Europe/Rome' }); if (prezzi?.oggi !== oggi) { const { data } = await D.sb.rpc('borgo_prezzi', { p_beni: Object.keys(GOODS) }); if (!data) return null; prezzi = { oggi, data }; } return prezzi.data; }
+
 export async function openBorgo() {
   const circle = D.S.circleId, me = D.S.me.id;
   const root = D.h('div', { class: 'bo-root' });
@@ -42,11 +46,12 @@ export async function openBorgo() {
   ['borgo_towns', 'borgo_offers'].forEach((t) => ch.on('postgres_changes', { event: '*', schema: 'public', table: t, filter: `circle_id=eq.${circle}` }, () => soon()));
   ['borgo_rioni', 'borgo_buildings'].forEach((t) => ch.on('postgres_changes', { event: '*', schema: 'public', table: t }, (p) => { const u = p.new?.user_id || p.old?.user_id; if (!u || D.S.members.has(u)) soon(); }));
   ch.subscribe();
-  let soonT = null; const soon = () => { clearTimeout(soonT); soonT = setTimeout(load, 250); };
+  let soonT = null; const soon = () => { clearTimeout(soonT); soonT = setTimeout(load, Date.now() - ultimo < 1500 ? 1500 : 250); }; let ultimo = 0; // dopo una mia azione ho già ricaricato: non subito un'altra volta
   let W = null; // il mondo 3D
   const close = () => { alive = false; W?.dispose(); D.sb.removeChannel(ch); if (document.fullscreenElement) document.exitFullscreen?.().catch(() => {}); root.remove(); document.body.style.overflow = ''; };
   const rpc = async (fn, args, ok) => { const { data, error } = await D.sb.rpc(fn, args); if (error) { D.toast(D.errMsg(error)); return null; } if (ok) D.toast(typeof ok === 'function' ? ok(data) : ok); await load(); return data ?? true; };
   async function load() {
+    clearTimeout(soonT); ultimo = Date.now();
     const { data: t, error } = await D.sb.rpc('borgo_town', { p_circle: circle });
     if (error) return D.toast(D.errMsg(error));
     const [{ data: s }, { data: b }, { data: o }, { data: ord }, ...pr] = await Promise.all([
@@ -55,13 +60,13 @@ export async function openBorgo() {
       D.sb.from('borgo_offers').select('*').eq('circle_id', circle).eq('status', 'aperta').order('created_at', { ascending: false }),
       D.sb.rpc('borgo_orders', { p_circle: circle }),
       D.sb.from('borgo_towns').select('level'),
-      ...Object.keys(GOODS).map((g) => D.sb.rpc('borgo_price', { g })),
+      prezziOggi(),
     ]);
     const tl = pr.shift(); myBest = Math.max(1, ...(tl.data || []).map((x) => x.level));
     if (!alive) return;
     const lvPrima = town?.level; if (PREMIUM && lvPrima && t.level > lvPrima) setTimeout(() => festaLivello(t), 400);
     town = t; shops = (s || []).sort((a, c) => (a.user_id < c.user_id ? -1 : 1)); blds = b || []; offers = o || []; orders = ord || [];
-    Object.keys(GOODS).forEach((g, i) => (prices[g] = pr[i].data || BASE[g]));
+    Object.keys(GOODS).forEach((g, i) => (prices[g] = pr[0]?.[g] || BASE[g]));
     if (!W) await setup();
     W?.sync(); hud();
     if (panelKey) openPanel(panelKey);

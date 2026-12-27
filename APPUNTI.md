@@ -136,3 +136,8 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - Le iscrizioni si salvano SOLO con la RPC `push_salva` (cambia account, toglie i doppioni nati entro 2 minuti, dice se `era` già sul server). Se il telefono è iscritto ma il server no = morta: `rinnovaSeMorta` la rifà da sola all'apertura. `visto_at` = ultima apertura con notifiche vive.
 - localStorage `notifiche`: 'si' attive, 'no' spente apposta, assente = mai chieste. Chi le aveva (gemme.notifiche) e non ha più telefoni iscritti trova «🔕 Le tue notifiche si sono spente» nella posta (pushPerse, una a settimana).
 - Prima: chi aveva già preso i 25 💎 non veniva più avvisato di nulla se l'iscrizione moriva; `saveSub` nascondeva gli errori; tocchi ripetuti su «Attiva» creavano iscrizioni multiple.
+
+## 🐢 Blocchi del server (27 dic 2026, segnalato da Kamy: «lagga»)
+- Il server gratuito risponde in ~30 ms ma con raffiche di 20-30 richieste insieme si impianta anche 20 secondi (10:04 Borgo + navale, 10:11 pagina giochi). Regola: MAI una richiesta per scheda o per gioco, sempre raccolte. Attrezzi in js/lotti.js: `lotto` (schede in chat → una `in(id,…)`, le finite in memoria) e `condivisa` (numerini «tocca a te»).
+- Borgo: `borgo_prezzi` una volta al giorno invece di 6 `borgo_price` a ogni tocco; niente doppio ricaricamento dopo una propria azione. Tavolo: mai due `load` insieme, la propria mossa non si ricarica due volte. Navale: un colpo alla volta. `bg_create`: un tocco solo (nascevano partite doppie). `coppa_stato` dava errore senza coppa attiva.
+- Prova che conta le richieste: test/conta.mjs vecchia|nuova. pubblica.sh rifatto (sta solo nella cartella sorgente).

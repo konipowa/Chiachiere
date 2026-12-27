@@ -1,6 +1,7 @@
-import { cercaAmici } from './cercamici.js?v=256';
+import { cercaAmici } from './cercamici.js?v=257';
+import { lotto, perId } from './lotti.js?v=257';
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=256';
+import * as P from './biliardo-fisica.js?v=257';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
@@ -60,8 +61,9 @@ export function poolChatCard(id) {
   cards.get(id).add(box); fillCard(box, id);
   return box;
 }
-async function fillCard(box, id) {
-  const [{ data: g }, { data: ch }] = await Promise.all([D.sb.from('pool_games').select('*').eq('id', id).maybeSingle(), D.sb.from('pool_cheers').select('target').eq('game_id', id)]);
+const partita = lotto(async (ids) => { const [g, ch] = await Promise.all([D.sb.from('pool_games').select('*').in('id', ids), D.sb.from('pool_cheers').select('game_id,target').in('game_id', ids)]); const m = perId(g); m.forEach((x) => { x._tifo = []; }); (ch.data || []).forEach((c) => m.get(c.game_id)?._tifo.push(c)); return m; });
+async function fillCard(box, id, fresca = false) {
+  const g = await partita(id, fresca), ch = g?._tifo;
   if (!g) return fill(box, D.h('p', { class: 'muted small' }, '🎱 Partita non più disponibile'));
   const me = D.S.me.id, mine = teamOf(g, me), must = g.status === 'invito' && mine && !g.accepted.includes(me);
   const t1 = (ch || []).filter((c) => c.target === '1').length, t2 = (ch || []).filter((c) => c.target === '2').length;
@@ -81,7 +83,7 @@ async function fillCard(box, id) {
 }
 export function refreshPool(id) {
   const set = cards.get(id);
-  if (set) for (const el of [...set]) { if (!el.isConnected) set.delete(el); else fillCard(el, id); }
+  if (set) for (const el of [...set]) { if (!el.isConnected) set.delete(el); else fillCard(el, id, true); }
   if (view && view.id === id) view.remote();
 }
 
@@ -148,7 +150,8 @@ export function newPoolChallenge() {
       if (teams[1].length > 4 || teams[2].length > 4) return (err.textContent = 'Massimo 4 per squadra.');
       t1 = teams[1]; t2 = teams[2];
     }
-    const { data, error } = await D.sb.rpc('pool_create', { p_circle: D.S.circleId, p_team1: t1, p_team2: t2, p_secs: secs, p_state: P.newState() });
+    if (D.creoSfida) return; D.creoSfida = true; // un secondo tocco creava due partite
+    const { data, error } = await D.sb.rpc('pool_create', { p_circle: D.S.circleId, p_team1: t1, p_team2: t2, p_secs: secs, p_state: P.newState() }).then((r) => r, (e) => ({ error: e })); D.creoSfida = false;
     if (error) return (err.textContent = D.errMsg(error));
     D.closeSheet(); D.toast('Sfida lanciata! È anche in chat 🎱'); openPoolGame({ mode: 'online', id: data });
   }

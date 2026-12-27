@@ -1,4 +1,5 @@
-import { cercaAmici } from './cercamici.js?v=256';
+import { cercaAmici } from './cercamici.js?v=257';
+import { lotto, perId, condivisa } from './lotti.js?v=257';
 // 🎲 Base comune dei giochi da tavolo della cerchia: inviti, turni, tempo per turno, scheda in chat.
 // Ogni gioco è un modulo a parte (conquista.js, affari.js, delitto.js…) con:
 // { kind, name, emoji, min, max, desc, options?, initialState(players, opts), view(el, ctx), skip?(state, ctx), status?(g) }
@@ -6,7 +7,7 @@ let D = null;
 const fill = (el, ...kids) => el.replaceChildren(...kids.flat().filter((k) => k != null && k !== false));
 export const initTavolo = (deps) => (D = deps);
 
-const MODS = { domanda: () => import('./domanda.js?v=256'), trivial: () => import('./trivial.js?v=256'), conquista: () => import('./conquista.js?v=256'), affari: () => import('./affari.js?v=256'), delitto: () => import('./delitto.js?v=256'), forza: () => import('./forza.js?v=256'), dama: () => import('./dama.js?v=256'), navale: () => import('./navale.js?v=256'), ludo: () => import('./ludo.js?v=256'), carcarso: () => import('./carcarso.js?v=256'), pollaio: () => import('./pollaio.js?v=256') };
+const MODS = { domanda: () => import('./domanda.js?v=257'), trivial: () => import('./trivial.js?v=257'), conquista: () => import('./conquista.js?v=257'), affari: () => import('./affari.js?v=257'), delitto: () => import('./delitto.js?v=257'), forza: () => import('./forza.js?v=257'), dama: () => import('./dama.js?v=257'), navale: () => import('./navale.js?v=257'), ludo: () => import('./ludo.js?v=257'), carcarso: () => import('./carcarso.js?v=257'), pollaio: () => import('./pollaio.js?v=257') };
 const cache = {};
 export async function mod(kind) { if (!cache[kind]) cache[kind] = (await MODS[kind]()).default; return cache[kind]; }
 export const TEMPI = [[null, 'Senza tempo'], [60, '1 min'], [120, '2 min'], [300, '5 min'], [3600, '1 ora'], [43200, '12 ore'], [86400, '24 ore']];
@@ -23,12 +24,10 @@ function left(deadline) {
 }
 
 /* ---------------- lobby di un gioco ---------------- */
-export async function myBoardTurns(kind) {
-  if (!D.S.circleId) return 0;
-  const { count } = await D.sb.from('board_games').select('id', { count: 'exact', head: true }).eq('circle_id', D.S.circleId).eq('kind', kind).eq('status', 'in_corso').eq('turn', D.S.me.id);
-  const { data: inv } = await D.sb.from('board_games').select('accepted').eq('circle_id', D.S.circleId).eq('kind', kind).eq('status', 'invito').contains('players', [D.S.me.id]);
-  return (count || 0) + (inv || []).filter((g) => !g.accepted.includes(D.S.me.id)).length;
-}
+// una domanda sola per tutti i giochi da tavolo (prima 2 per gioco = 22 insieme a ogni apertura della pagina)
+const mieiTurni = condivisa(async () => { const me = D.S.me.id, { data } = await D.sb.from('board_games').select('kind,status,turn,accepted').eq('circle_id', D.S.circleId).in('status', ['in_corso', 'invito']).contains('players', [me]);
+  const n = {}; (data || []).forEach((g) => { if (g.status === 'in_corso' ? g.turn === me : !g.accepted.includes(me)) n[g.kind] = (n[g.kind] || 0) + 1; }); return n; });
+export async function myBoardTurns(kind) { return D.S.circleId ? (await mieiTurni(D.S.circleId))[kind] || 0 : 0; }
 export async function openLobby(kind) {
   const M = await mod(kind);
   const body = D.h('div', {}, D.h('p', { class: 'muted' }, 'Carico…'));
@@ -83,7 +82,12 @@ export async function newBoard(kind, { tutorial = false } = {}) {
       libera ? D.h('button', { class: 'btn block bg-apri', onclick: create }, '📣 Apri la stanza') :
       D.h('button', { class: 'btn block', disabled: chosen.length < M.min, onclick: create }, chosen.length < M.min ? `Scegli almeno ${M.min - chosen.length} ${M.min - chosen.length === 1 ? 'giocatore' : 'giocatori'}` : '🎲 Invia gli inviti'));
   }
+  let creo = false; // con la rete lenta un secondo tocco creava la partita due volte (27 dic)
   async function create() {
+    if (creo) return; creo = true; try { await creaDavvero(); } finally { creo = false; }
+  }
+  async function creaDavvero() {
+    D.toast('🎲 Preparo la partita…', 2000);
     // nella stanza libera i giocatori non si sanno ancora: lo stato iniziale lo prepara il primo telefono quando si parte
     const base = { _nome: `${M.emoji} ${M.name}`, _opts: opts }, state = libera ? { ...base, _rifare: true } : { ...M.initialState(chosen, opts), ...base };
     const { data: id, error } = await D.sb.rpc('bg_create', { p_circle: D.S.circleId, p_kind: kind, p_players: libera ? [me] : chosen, p_turn_secs: secs, p_state: state, p_aperta: libera, p_scade_min: scade, p_min: M.min, p_max: M.max, p_muro: libera && muro });
@@ -93,7 +97,7 @@ export async function newBoard(kind, { tutorial = false } = {}) {
   }
   // 🧭 la guida alla stanza libera: parte da sola la prima volta, poi col pulsante «❓»
   async function guida() {
-    const { tour } = await import('./tour.js?v=256');
+    const { tour } = await import('./tour.js?v=257');
     if (!libera) { libera = true; scade = 15; chosen = [me]; draw(); }
     tour([
       { testo: `🎲 Vuoi giocare a ${M.name} in compagnia ma non sai chi è libero? Apri una stanza libera: entra chi vuole!` },
@@ -159,7 +163,7 @@ export async function openBoard(id, local = null) {
   let g = null, M = null, secret = null, ticker = null, alive = true, uiState = {}, voti = [], rifacendo = false;
   let me = local?.io || D.S.me.id, copertina = false;
   const ch = local ? null : D.sb.channel('bg-' + id + Math.random())
-    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'board_games', filter: `id=eq.${id}` }, () => load())
+    .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'board_games', filter: `id=eq.${id}` }, (p) => { if (g && p.new?.version != null && p.new.version <= g.version && p.new.status === g.status) return; load(); }) // la mia mossa l'ho già caricata
     .on('postgres_changes', { event: '*', schema: 'public', table: 'board_secrets', filter: `game_id=eq.${id}` }, () => load())
     .on('postgres_changes', { event: '*', schema: 'public', table: 'board_voti', filter: `game_id=eq.${id}` }, () => load());
   ch?.subscribe();
@@ -177,7 +181,10 @@ export async function openBoard(id, local = null) {
   const save = () => { if (local.rete) return; try { const { rete, ...dati } = local; localStorage.setItem(LS(local.kind, local.modo), JSON.stringify(dati)); } catch {} };
   let prevTurn;
   const turnBuzz = () => { if (g && prevTurn !== undefined && g.turn === me && prevTurn !== me && g.status === 'in_corso') navigator.vibrate?.([40, 60, 40]); prevTurn = g?.turn; };
-  async function load() {
+  // mai due caricamenti insieme: se ne arrivano altri mentre carico, ne faccio uno solo alla fine
+  let caricando = null, ancora = false;
+  function load() { if (local) return carica(); if (caricando) { ancora = true; return caricando; } caricando = (async () => { do { ancora = false; await carica(); } while (ancora && alive); })().finally(() => { caricando = null; }); return caricando; }
+  async function carica() {
     if (local) {
       g = local.g; M = M || (await mod(g.kind)); if (!alive) return;
       // passa il telefono: «io» è chi deve giocare adesso; tra un giocatore e l'altro copro lo schermo
@@ -202,7 +209,7 @@ export async function openBoard(id, local = null) {
       rifacendo = true;
       const { _nome, _opts } = g.state, nuovo = { ...M.initialState(g.players, _opts || {}), _nome, _opts };
       const { error } = await D.sb.rpc('bg_rifai', { p_game: id, p_version: g.version, p_state: nuovo });
-      rifacendo = false; if (error) D.toast(D.errMsg(error)); return load();
+      rifacendo = false; if (error) D.toast(D.errMsg(error)); return carica();
     }
     render();
   }
@@ -415,10 +422,11 @@ export const GIOCHI_TAVOLO = Object.keys(MODS);
 
 /* ---------------- scheda in chat ---------------- */
 export async function entraStanza(id) { const { error } = await D.sb.rpc('bg_entra', { p_game: id }); if (error) { D.toast(D.errMsg(error)); return false; } openBoard(id); return true; }
+const partita = lotto((ids) => D.sb.from('board_games').select('id,kind,status,players,accepted,aperta,max_players,invito_scade,turn,turn_secs,winner').in('id', ids).then(perId));
 export function boardChatCard(id) {
   const box = D.h('div', { class: 'chess-card' }, D.h('p', { class: 'muted small' }, '🎲 Carico la partita…'));
   (async () => {
-    const { data: g } = await D.sb.from('board_games').select('*').eq('id', id).maybeSingle();
+    const g = await partita(id);
     if (!g) return fill(box, D.h('p', { class: 'muted small' }, '🎲 Partita non più disponibile'));
     const M = await mod(g.kind), me = D.S.me.id, must = g.status === 'invito' && g.players.includes(me) && !g.accepted.includes(me);
     const aperta = g.status === 'invito' && g.aperta, dentro = g.players.includes(me);

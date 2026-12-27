@@ -126,7 +126,9 @@ export default {
       h('div', { class: 'nv-lbl' }, `🛟 La tua flotta · navi rimaste ${left(opp)}`), mine,
       h('div', { class: 'cq-log' }, (s.log || []).slice(-3).reverse().map((l) => h('div', {}, l))));
     async function fire(i) {
+      if (ctx.ui.sparo === g.version) return; ctx.ui.sparo = g.version; // un colpo alla volta: i tocchi ripetuti ingolfavano il server
       const { data, error } = await ctx.rpc('navale_fire', { p_game: g.id, p_version: g.version, p_cell: i });
+      if (error) ctx.ui.sparo = null;
       if (error) return ctx.toast(ctx.errMsg(error));
       navigator.vibrate?.(data?.hit ? [30, 40, 60] : 10);
       ctx.toast(data?.done ? '🏆 Flotta nemica affondata!' : data?.sunk ? '💥 Affondata!' : data?.hit ? '🔥 Colpito!' : '💦 Acqua…');

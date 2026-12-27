@@ -1,4 +1,4 @@
-import { QUIZ } from './muro-dati.js?v=256';
+import { QUIZ } from './muro-dati.js?v=257';
 
 // ⚡ Domande e parole lampo del Muro: tante e sempre diverse.
 // Oltre alle domande scritte a mano, alcune si costruiscono da tabelle (capitali, bandiere, capoluoghi,
