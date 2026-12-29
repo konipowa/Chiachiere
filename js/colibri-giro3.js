@@ -13,10 +13,10 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=258';
-import { startSolista3D } from './solista3d.js?v=258';
-import { startBianchi3D } from './bianchi3d.js?v=258';
-import { creaMusica } from './colibri-musica.js?v=258';
+import { startColibri3D } from './colibri3d.js?v=259';
+import { startSolista3D } from './solista3d.js?v=259';
+import { startBianchi3D } from './bianchi3d.js?v=259';
+import { creaMusica } from './colibri-musica.js?v=259';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -98,10 +98,24 @@ const centroLotto = (r, c) => { const p = [incrocio(r, c), incrocio(r, c + 1), i
   return { x: p.reduce((t, q) => t + q[0], 0) / 4 + (caso('lx' + r + c) - .5) * 24, y: p.reduce((t, q) => t + q[1], 0) / 4 + (caso('ly' + r + c) - .5) * 20 }; };
 let RIGHE = 5, MONDO = { w: 800, h: 1130 }, INCROCI = {}, CLIENTI = [], C = {}, STRADE = null;
 const camminiCache = {};
+// 🏘️ QUARTIERI (Kamy, 29 dic 2026: niente limite di giocatori per chat). La città cresce verso il basso senza fine e ogni quartiere ha il suo posto
+// per il magazzino: chi arriva nuovo parte in un quartiere con spazio, col cliente e i posti liberi VICINO alla sua ditta. Il quartiere 0 è quello di sempre.
+const DITTE_PER_QUARTIERE = 3, BASE0 = { x: MAGAZZINO.x, y: MAGAZZINO.y };
+const baseDi = (z) => (z ? centroLotto(3 + z * 5, 1) : BASE0);
+const quartiereDi = (y) => { let z = 0; while (Math.abs(baseDi(z + 1).y - y) < Math.abs(baseDi(z).y - y)) z++; return z; };
+const vicinoBase = (p) => { const q = quartiereDi(p.y); return [q ? q - 1 : 0, q, q + 1].some((z) => Math.hypot(p.x - baseDi(z).x, p.y - baseDi(z).y) < 90); }; // posto riservato a un magazzino
+function impostaBase(z) { const b = baseDi(z); MAGAZZINO.x = b.x; MAGAZZINO.y = b.y; }
+function scegliQuartiere(defs, io, salvato) {
+  const casa = (chi) => { const y = defs.filter((d) => d.owner === chi).map((d) => posDi(d).y); return y.length ? quartiereDi(y.reduce((t, v) => t + v, 0) / y.length) : null; };
+  const miei = defs.filter((d) => d.owner === io).map(posDi);
+  if (miei.length) return salvato != null && miei.some((p) => Math.hypot(p.x - baseDi(salvato).x, p.y - baseDi(salvato).y) < 900) ? salvato : casa(io);
+  const ditte = {}; for (const chi of new Set(defs.map((d) => d.owner).filter(Boolean))) { const z = casa(chi); ditte[z] = (ditte[z] || 0) + 1; }
+  for (let z = 0; ; z++) if ((ditte[z] || 0) < DITTE_PER_QUARTIERE && defs.filter((d) => quartiereDi(posDi(d).y) === z).length < 11 && !defs.some((d) => { const p = posDi(d), b = baseDi(z); return Math.hypot(p.x - b.x, p.y - b.y) < 80; })) return z;
+}
 function posDi(d) { if (d.x != null) return { x: d.x, y: d.y }; const [r, c] = d.lotto.split('_').map(Number); return centroLotto(r, c); }
 function impostaMondo(defs) {
   CLIENTI = defs.map((d) => ({ ...d, ...posDi(d) })); C = Object.fromEntries(CLIENTI.map((c) => [c.id, c]));
-  const giu = Math.max(1000, ...CLIENTI.map((c) => c.y)); RIGHE = Math.max(5, Math.ceil((giu - 970) / 210) + 6);
+  const giu = Math.max(1000, MAGAZZINO.y, ...CLIENTI.map((c) => c.y)); RIGHE = Math.max(5, Math.ceil((giu - 970) / 210) + 6);
   INCROCI = {}; for (let r = 0; r < RIGHE; r++) for (let c = 0; c < 4; c++) INCROCI[`n${r}_${c}`] = incrocio(r, c);
   MONDO = { w: 800, h: Math.round(incrocio(RIGHE - 1, 0)[1] + 150) };
   for (const k in camminiCache) delete camminiCache[k];
@@ -109,7 +123,7 @@ function impostaMondo(defs) {
 }
 function lottiLiberi(quanti) { // i posti liberi più vicini al magazzino
   const L = []; for (let r = 0; r < RIGHE + 3; r++) for (let c = 0; c < 3; c++) { const p = centroLotto(r, c);
-    if (Math.hypot(p.x - MAGAZZINO.x, p.y - MAGAZZINO.y) < 90 || CLIENTI.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < 80)) continue;
+    if (vicinoBase(p) || CLIENTI.some((k) => Math.hypot(k.x - p.x, k.y - p.y) < 80)) continue;
     L.push({ lotto: `${r}_${c}`, d: Math.hypot(p.x - MAGAZZINO.x, p.y - MAGAZZINO.y) }); }
   return L.sort((a, b) => a.d - b.d).slice(0, quanti).map((l) => l.lotto);
 }
@@ -511,10 +525,11 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   const RIVALI = [{ id: 'r1', nome: 'Caffè Rossi', ico: '🔴' }, { id: 'r2', nome: 'Vending Giuliano', ico: '🔵' }];
   const nomeDi = (owner) => (s.mondo.aziende.find((a) => a.id === owner)?.nome || 'un\'altra azienda');
   const mediaMia = () => { const a = attivi(); return a.length ? a.reduce((t, x) => t + s.macchine[x.id].stelle, 0) / a.length : 3.5; };
-  function applica() { // il mondo → mappa e i miei clienti
+  const liberiVicini = () => s.mondo.clienti.filter((c) => { if (c.owner) return false; const p = posDi(c); return Math.hypot(p.x - MAGAZZINO.x, p.y - MAGAZZINO.y) < 700; }).length; // 2-3 liberi in OGNI quartiere, non in tutta la città
+  function applica(cambioChat = false) { // il mondo → mappa e i miei clienti
     impostaMondo(s.mondo.clienti);
     const miei = s.mondo.clienti.filter((c) => c.owner === IO).map((c) => c.id), persi = s.clienti.filter((id) => !miei.includes(id));
-    for (const id of persi) { const c = C[id]; s.avvisi.push(`📉 <b>${c?.nome || 'Un cliente'}</b> è passato a <b>${c ? nomeDi(c.owner) : '?'}</b>: «Le vostre macchine erano spesso vuote o sporche.»`);
+    for (const id of persi) { const c = C[id]; if (!cambioChat) s.avvisi.push(`📉 <b>${c?.nome || 'Un cliente'}</b> è passato a <b>${c ? nomeDi(c.owner) : '?'}</b>: «Le vostre macchine erano spesso vuote o sporche.»`);
       for (const o of s.operai) o.clienti = o.clienti.filter((x) => x !== id); }
     for (const id of miei) s.macchine[id] ||= macchinaNuova(true);
     s.clienti = miei;
@@ -522,6 +537,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
   function liberi() { return s.mondo.clienti.filter((c) => !c.owner).length; }
   function nuoviLiberi(quanti) { impostaMondo(s.mondo.clienti); return lottiLiberi(quanti).map((l) => generaCliente(l)); }
   function preparaLocale() {
+    impostaBase(0);
     if (!s.mondo.aziende.length) s.mondo.aziende = RIVALI.map((r) => ({ ...r }));
     impostaMondo(s.mondo.clienti);
     if (!s.mondo.clienti.some((c) => c.owner === IO)) { const [l] = lottiLiberi(1); const d = generaCliente(l, { owner: IO, diff: .05 }); s.mondo.clienti.push(d);
@@ -534,16 +550,20 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     applica();
   }
   async function preparaRete() {
-    const w = await rete.carica();
+    const w = await rete.carica(), cambioChat = !!s.citta && s.citta !== rete.citta; // ho aperto il gioco da un'altra chat: è un'altra città
     const ids = new Set(w.clienti.map((c) => c.id));
-    const mancanti = s.clienti.filter((id) => !ids.has(id) && C[id]).map((id) => { const d = { ...C[id], owner: IO, ownerNome: s.azienda, stelle: s.macchine[id]?.stelle || 4 }; delete d.x; delete d.y;
+    const mancanti = (cambioChat ? [] : s.clienti).filter((id) => !ids.has(id) && C[id]).map((id) => { const d = { ...C[id], owner: IO, ownerNome: s.azienda, stelle: s.macchine[id]?.stelle || 4 }; delete d.x; delete d.y;
       const v2 = CLIENTI_V2.find((x) => x.id === id); return v2 ? { ...d, x: v2.x, y: v2.y } : { ...d, lotto: C[id].lotto }; });
-    s.mondo = { clienti: w.clienti, aziende: w.aziende }; impostaMondo(s.mondo.clienti);
+    s.mondo = { clienti: w.clienti, aziende: w.aziende };
+    s.basi ||= {}; const prima = s.basi[rete.citta] ?? 0, z = scegliQuartiere([...w.clienti, ...mancanti], IO, s.basi[rete.citta]);
+    if (z !== prima && (s.giorno > 1 || s.clienti.length)) s.avvisi.push('🏭 La tua ditta ha un <b>magazzino nuovo</b>, vicino ai tuoi clienti: meno strada da fare!');
+    s.basi[rete.citta] = z; impostaBase(z); impostaMondo(s.mondo.clienti);
     if (mancanti.length) { await rete.nuovi(mancanti); s.mondo.clienti.push(...mancanti); }
     if (!s.mondo.clienti.some((c) => c.owner === IO)) { impostaMondo(s.mondo.clienti); const [l] = lottiLiberi(1); const d = generaCliente(l, { owner: IO, ownerNome: s.azienda, diff: .05 });
       await rete.nuovi([d]); s.mondo.clienti.push(d); impostaMondo(s.mondo.clienti); s.macchine[d.id] = macchinaNuova(); s.clienti = [d.id]; }
-    if (liberi() < 2) { const n = nuoviLiberi(3 - liberi()); await rete.nuovi(n); s.mondo.clienti.push(...n); }
-    applica();
+    { let n = liberiVicini() < 2 ? nuoviLiberi(3 - liberiVicini()).filter((d) => { const p = posDi(d); return Math.hypot(p.x - MAGAZZINO.x, p.y - MAGAZZINO.y) < 700; }) : []; // solo se nel quartiere c'è ancora posto
+      if (!n.length && liberi() < 2) n = nuoviLiberi(3 - liberi()); if (n.length) { await rete.nuovi(n); s.mondo.clienti.push(...n); } }
+    applica(cambioChat); s.citta = rete.citta;
     for (const e of await rete.eventi()) s.avvisi.push(`📣 ${e.testo}`);
   }
   async function preparaMondo() {
@@ -604,7 +624,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     { su: 'visita', dove: '.vs-at[data-p=chiavi]', testo: 'Finito? Riprendi le 🔑 chiavi.', fatto: () => attrezzo === 'chiavi' },
     { su: 'visita', dove: '.vs-scena', testo: 'Chiudi lo sportello di sopra e quello di sotto. (Se avevi messo la 🔌 chiavetta, toglila prima!)', fatto: () => !st3().su && !st3().giu },
     { su: 'visita', dove: '[data-a=esciVisita]', testo: 'Tocca «Riparti →».', fatto: () => schermo() !== 'visita' },
-    { su: 'mappa', dove: () => { const c = CLIENTI.find((x) => !x.owner && !s.clienti.includes(x.id)); return c ? `.cg-pin[data-c="${c.id}"]` : null; }, avanti: true,
+    { su: 'mappa', dove: () => { const q = nodo(g?.pos || 'magazzino'), c = CLIENTI.filter((x) => !x.owner && !s.clienti.includes(x.id)).sort((a, b) => Math.hypot(a.x - q.x, a.y - q.y) - Math.hypot(b.x - q.x, b.y - q.y))[0]; return c ? `.cg-pin[data-c="${c.id}"]` : null; }, avanti: true,
       testo: 'I posti col 🔒 sono clienti LIBERI: chi della chat arriva prima se li prende (paghi la macchina). Quelli «di …» sono di altre aziende: se li tengono male, glieli puoi soffiare!' },
     { su: 'mappa', dove: '[data-a=rientra]', testo: 'Per oggi basta: tocca 🏁 Rientra. Più presto rientri, più chicchi guadagni. Buon lavoro! ☕', fatto: () => schermo() !== 'mappa' || g?.viaggio?.a === 'magazzino' },
   ];
@@ -631,6 +651,8 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     if (!tutEl) return; const W = innerWidth, H = innerHeight, [b0, b1, b2, b3] = tutEl.querySelectorAll('.cgt-buio'), an = tutEl.querySelector('.cgt-anello'), nv = tutEl.querySelector('.cgt-nuvola');
     const sel = typeof p.dove === 'function' ? p.dove() : p.dove, el = sel && root.querySelector(sel);
     const at = (e, x, y, w, h) => Object.assign(e.style, { left: x + 'px', top: y + 'px', width: Math.max(0, w) + 'px', height: Math.max(0, h) + 'px' });
+    if (el?.dataset.c && !g?.viaggio && C[el.dataset.c]) { const m = root.querySelector('.cg-mapbox')?.getBoundingClientRect(), q = el.getBoundingClientRect(), c = C[el.dataset.c]; // il posto indicato è fuori dallo schermo: ci porto la mappa (prima il tutorial si bloccava qui)
+      if (m && (q.top < m.top || q.bottom > m.bottom || q.left < m.left || q.right > m.right)) centra(c.x, c.y, 1); }
     if (!el) { at(b0, 0, 0, W, H); [b1, b2, b3].forEach((b) => at(b, 0, 0, 0, 0)); an.style.display = 'none';
       nv.style.left = Math.max(12, (W - nv.offsetWidth) / 2) + 'px'; nv.style.top = Math.max(12, (H - nv.offsetHeight) / 2) + 'px'; nv.dataset.freccia = ''; return; }
     const r = el.getBoundingClientRect(), x = Math.max(0, r.left - 6), y = Math.max(0, r.top - 6), x2 = Math.min(W, r.right + 6), y2 = Math.min(H, r.bottom + 6);
@@ -872,7 +894,7 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
       const sotto = mag ? (s.azienda || 'Magazzino') : !mio ? (attesa ? `${c.nome}<small>riprova tra ${s.tratt[c.id] - s.giorno} gg</small>` : altro ? `${c.nome}<small>di ${nomeDi(c.owner)} ⭐${(+c.stelle || 3).toFixed(1)}</small>` : `${c.nome}<small>🔒 libero</small>`) : c.nome;
       return `<button class="cg-pin ${cls} ${chiama || porta ? 'cg-allarme' : ''}" data-a="vai" data-c="${c.id}" style="left:${c.x * scala}px;top:${c.y * scala}px">
         <div class="cg-tondo">${mag ? '🏭' : c.icona}${chiama || porta ? `<span class="cg-badge">${porta ? '🚪' : '📞'}</span>` : ''}${inc ? '<span class="cg-badge cg-inc">€</span>' : ''}${op ? `<span class="cg-badge cg-op">👷</span>` : ''}</div>
-        <div class="cg-et">${sotto}${!g.viaggio && c.id !== g.pos ? `<small>🚐 ${minuti(g.pos, c.id)}′</small>` : g.viaggio?.a === c.id ? '<small>🚐 ci vado</small>' : ''}</div></button>`;
+        <div class="cg-et">${sotto}${!g.viaggio && c.id !== g.pos && Math.hypot(c.x - nodo(g.pos).x, c.y - nodo(g.pos).y) < 1100 ? `<small>🚐 ${minuti(g.pos, c.id)}′</small>` : g.viaggio?.a === c.id ? '<small>🚐 ci vado</small>' : ''}</div></button>`;
     }).join('');
   }
   function vai(id, forzato = false) {

@@ -1,5 +1,5 @@
-import { cercaAmici } from './cercamici.js?v=258';
-import { lotto, perId } from './lotti.js?v=258';
+import { cercaAmici } from './cercamici.js?v=259';
+import { lotto, perId } from './lotti.js?v=259';
 // ♟️ Scacchi di Chiacchiere: sfide 1 contro 1 o a squadre (una mossa a testa), tifosi, tempi.
 // Le regole le controlla chess.js; il server controlla turni, orologi e risultato.
 import { Chess } from './vendor/chess.js';

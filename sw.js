@@ -1,8 +1,8 @@
 // Service worker: rete prima, cache come riserva (solo file dell'app, mai i dati).
-const CACHE = 'chiacchiere-v258';
+const CACHE = 'chiacchiere-v259';
 // file dell'avvio già con la loro versione: li scarico in anticipo, così la prima apertura dopo un aggiornamento è veloce
-const SHELL = ['./', './index.html', './css/style.css?v=258', './js/app.js?v=258', './js/filtro-rete.js?v=258', './js/caricamento.js?v=258', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
-  ...['icone-temi', 'tema-natale26', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'offline', 'offline-client', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=258`)];
+const SHELL = ['./', './index.html', './css/style.css?v=259', './js/app.js?v=259', './js/filtro-rete.js?v=259', './js/caricamento.js?v=259', './js/vendor/supabase.js', './js/parole.js', './js/vendor/chess.js', './manifest.webmanifest', './icons/icon-192.png',
+  ...['icone-temi', 'tema-natale26', 'balilla', 'biliardo-fisica', 'biliardo', 'calendario', 'look', 'muro-dati', 'muro', 'offline', 'offline-client', 'paese', 'ponti', 'puzzle', 'scacchi', 'sudoku', 'tavolo'].map((f) => `./js/${f}.js?v=259`)];
 self.addEventListener('install', (e) => { e.waitUntil(caches.open(CACHE).then((c) => Promise.all(SHELL.map((u) => c.add(u).catch(() => {}))))); self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
   e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k.startsWith('chiacchiere-v') && k !== CACHE).map((k) => caches.delete(k)))));
@@ -24,7 +24,7 @@ self.addEventListener('fetch', (e) => {
     return;
   }
   if (e.request.method !== 'GET' || url.origin !== location.origin || url.pathname.endsWith('.mp4')) return; // i video li gestisce il browser (a pezzi)
-  // ⚡ file con la versione nel nome (…?v=258) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
+  // ⚡ file con la versione nel nome (…?v=259) o che non cambiano mai: dal telefono, subito, senza chiedere a internet
   const fisso = url.searchParams.has('v') || /\/(icons|fonts|giochi|vendor)\//.test(url.pathname) || /\.(png|jpg|jpeg|webp|svg|woff2?|mp3|ogg)$/.test(url.pathname);
   if (fisso) {
     e.respondWith(caches.match(e.request).then((hit) => hit || fetch(e.request).then((r) => { if (r.ok) { const copy = r.clone(); caches.open(CACHE).then((c) => c.put(e.request, copy)); } return r; })));
