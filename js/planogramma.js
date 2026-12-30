@@ -1,0 +1,312 @@
+// 🗂️ Planogramma del distributore (Kamy, 30 dic 2026): il foglio A4 bianco coi ripiani e le caselle (prodotto + prezzo),
+// da compilare e scaricare in PDF uguale a come si vede. IN PROVA: lo vedono solo Nico e ikimus (PLG_CHI in app.js).
+// - Ogni ripiano ha al massimo 10 posti; una casella può essere larga 2, 3, 4… posti (campo `l`): «Unisci» e «Dividi».
+// - Un solo disegno (`disegna`) per lo schermo (SVG) e per il PDF (jsPDF in js/vendor, caricato solo quando serve).
+// - I dati restano SOLO sul telefono: localStorage `planogramma-<id utente>`. Niente server.
+// DA FARE: più planogrammi (uno per macchina/cliente), salvataggio in rete, sfumatura azzurrina dello sfondo come nel modello.
+const G = {};
+(function (G) {
+  const W = 794, H = 1123, M = 34;
+  const CB = ['#7a6cae', '#5a86a8', '#f0983e'];   // colori del numero
+  const CP = ['#1d3b5e', '#2e8a93'];              // colori del prezzo
+  const BLU = '#1d3b5e', BORDO = '#7d8a9c', NERO = '#0d1420';
+
+  function aCapo(B, testo, size, maxw) {
+    const righe = [];
+    for (const pezzo of String(testo || '').split('\n')) {
+      let riga = '';
+      for (const p of pezzo.split(/\s+/).filter(Boolean)) {
+        const prova = riga ? riga + ' ' + p : p;
+        if (riga && B.tw(prova, size, true) > maxw) { righe.push(riga); riga = p; }
+        else riga = prova;
+      }
+      if (riga) righe.push(riga);
+    }
+    return righe;
+  }
+
+  function disegna(B, S, sel) {
+    B.rect(0, 0, W, H, '#ffffff');
+
+    // Intestazione
+    const titolo = String(S.titolo || '').toUpperCase();
+    let ts = 23; const tmax = 515;
+    const tl = B.tw(titolo, ts, true); if (tl > tmax) ts = ts * tmax / tl;
+    B.text(titolo, M, 72, ts, true, NERO, 'left');
+    let ss = 16.5; const sl = B.tw(S.sotto || '', ss, false); if (sl > tmax) ss = ss * tmax / sl;
+    B.text(S.sotto || '', M, 98, ss, false, NERO, 'left');
+    B.rrect(566, 38, 194, 78, 8, null, '#c3ccd8', 1.2);
+    B.rect(564, 46, 4, 62, '#ffffff');
+    B.line(566, 50, 566, 104, BORDO, 1.3);
+    const info = ['Codice: ' + (S.codice || ''), 'Ripiani: ' + S.ripiani.length, 'Stato: ' + (S.stato || '')];
+    info.forEach((t, i) => {
+      let z = 13; const l = B.tw(t, z, false); if (l > 170) z = z * 170 / l;
+      B.text(t, 580, 62 + i * 18, z, false, NERO, 'left');
+    });
+    B.hit(M, 40, W - 2 * M, 80, 'testa');
+    if (sel && sel.t === 'testa') B.sel(M - 6, 36, W - 2 * M + 12, 86);
+
+    // Ripiani
+    const alto = 140, basso = H - 64, n = S.ripiani.length;
+    const passo = Math.min(156, (basso - alto) / n);
+    const hc = Math.max(40, passo - 52);
+    S.ripiani.forEach((r, i) => {
+      const y0 = alto + i * passo;
+      const et = 'RIPIANO ' + (i + 1);
+      B.tab(M, y0, B.tw(et, 13, true) + 36, 22, BLU);
+      B.text(et, M + 10, y0 + 16, 13, true, '#ffffff', 'left');
+      B.line(M, y0 + 22, W - M, y0 + 22, BLU, 1.6);
+      B.hit(M, y0 - 4, W - 2 * M, 30, 'r' + i);
+      if (sel && sel.t === 'r' && sel.i === i) B.sel(M - 5, y0 - 5, W - 2 * M + 10, passo - 10);
+
+      // ogni casella occupa "l" posti: una casella unita è larga come 2, 3, 4... caselle piccole
+      const U = r.reduce((q, c) => q + (c.l || 1), 0), gap = 10, uw = (W - 2 * M - gap * (U - 1)) / U, y = y0 + 34;
+      let pos = 0;
+      r.forEach((c, j) => {
+        const l = c.l || 1, w = l * uw + (l - 1) * gap, x = M + pos * (uw + gap), cx = x + w / 2;
+        pos += l;
+        B.rrect(x, y, w, hc, 8, '#ffffff', null, 0);
+        const bw = Math.min(22, w * 0.45), bh = 20;
+        B.rrect(x, y, bw, bh, 7, CB[c.b || 0], null, 0);
+        B.rect(x + bw - 7, y, 7, 7, CB[c.b || 0]);
+        B.rect(x, y + bh - 7, 7, 7, CB[c.b || 0]);
+        B.rrect(x, y, w, hc, 8, null, BORDO, 1.4);
+        B.text(String(j + 1), x + bw / 2, y + 14.5, 12, true, '#ffffff', 'center');
+
+        // prezzo
+        const ph = Math.min(22, hc * 0.3), py = y + hc - ph - Math.min(12, hc * 0.12);
+        const et2 = c.p ? '€ ' + c.p : '€';
+        let ps = Math.min(13.5, ph * 0.62); let pw = B.tw(et2, ps, true) + 16;
+        if (pw > w - 6) { ps = ps * (w - 22) / (pw - 16); pw = w - 6; }
+        B.rrect(cx - pw / 2, py, pw, ph, 6, CP[c.c || 0], null, 0);
+        B.text(et2, cx, py + ph / 2 + ps * 0.36, ps, true, '#ffffff', 'center');
+
+        // nome
+        let z = w < 84 ? 13 : 14.5, righe;
+        const maxw = w - 10, spazio = py - (y + 8);
+        for (;;) {
+          righe = aCapo(B, c.n, z, maxw);
+          const larga = righe.some(t => B.tw(t, z, true) > maxw);
+          if ((!larga && righe.length * z * 1.2 <= spazio) || z <= 6) break;
+          z -= 0.5;
+        }
+        const lh = z * 1.2, cy = (y + 8 + py) / 2;
+        righe.forEach((t, q) => B.text(t, cx, cy - (righe.length - 1) * lh / 2 + q * lh + z * 0.36, z, true, NERO, 'center'));
+
+        B.hit(x, y, w, hc, 'c' + i + '_' + j);
+        if (sel && sel.t === 'c' && sel.i === i && sel.j === j) B.sel(x - 3, y - 3, w + 6, hc + 6);
+      });
+    });
+
+    // Note
+    const yn = alto + n * passo + 6;
+    const note = aCapo(B, 'NOTE: ' + (S.nota || ''), 12.5, W - 2 * M).slice(0, 3);
+    note.forEach((t, q) => B.text(t, M, yn + q * 16, 12.5, false, NERO, 'left'));
+    B.hit(M, yn - 14, W - 2 * M, 16 * Math.max(1, note.length) + 6, 'testa');
+  }
+
+  // ---- Schermo: SVG ----
+  function penSVG() {
+    const cv = document.createElement('canvas').getContext('2d');
+    const e = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+    const F = 'Helvetica, Arial, "Liberation Sans", sans-serif';
+    const o = [];
+    return {
+      o,
+      tw(t, z, b) { cv.font = (b ? 'bold ' : '') + z + 'px ' + F; return cv.measureText(t).width; },
+      rect(x, y, w, h, f) { o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"/>`); },
+      rrect(x, y, w, h, r, f, s, sw) { o.push(`<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${r}" fill="${f || 'none'}"${s ? ` stroke="${s}" stroke-width="${sw}"` : ''}/>`); },
+      line(a, b, c, d, s, sw) { o.push(`<line x1="${a}" y1="${b}" x2="${c}" y2="${d}" stroke="${s}" stroke-width="${sw}"/>`); },
+      tab(x, y, w, h, f) { o.push(`<polygon points="${x},${y} ${x + w - 14},${y} ${x + w},${y + h} ${x},${y + h}" fill="${f}"/>`); },
+      text(t, x, y, z, b, f, al) { o.push(`<text x="${x}" y="${y}" font-size="${z}" font-weight="${b ? 700 : 400}" fill="${f}" text-anchor="${al === 'center' ? 'middle' : 'start'}" font-family='${F}'>${e(t)}</text>`); },
+      hit(x, y, w, h, k) { o.push(`<rect class="tocco" data-k="${k}" x="${x}" y="${y}" width="${w}" height="${h}" fill="transparent"/>`); },
+      sel(x, y, w, h) { o.push(`<rect class="scelta" x="${x}" y="${y}" width="${w}" height="${h}" rx="10" fill="none" stroke="#e11d74" stroke-width="3" stroke-dasharray="8 5" pointer-events="none"/>`); }
+    };
+  }
+  function svg(S, sel) {
+    const B = penSVG(); disegna(B, S, sel);
+    return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" role="img" aria-label="Planogramma">${B.o.join('')}</svg>`;
+  }
+
+  // ---- PDF: jsPDF, foglio A4 ----
+  function pdf(jsPDF, S) {
+    const d = new jsPDF({ unit: 'pt', format: 'a4' });
+    const k = d.internal.pageSize.getWidth() / W;
+    const font = (z, b) => { d.setFont('helvetica', b ? 'bold' : 'normal'); d.setFontSize(z * k); };
+    const B = {
+      tw(t, z, b) { font(z, b); return d.getTextWidth(t) / k; },
+      rect(x, y, w, h, f) { d.setFillColor(f); d.rect(x * k, y * k, w * k, h * k, 'F'); },
+      rrect(x, y, w, h, r, f, s, sw) {
+        if (f) d.setFillColor(f);
+        if (s) { d.setDrawColor(s); d.setLineWidth(sw * k); }
+        d.roundedRect(x * k, y * k, w * k, h * k, r * k, r * k, f && s ? 'FD' : f ? 'F' : 'S');
+      },
+      line(a, b, c, e, s, sw) { d.setDrawColor(s); d.setLineWidth(sw * k); d.line(a * k, b * k, c * k, e * k); },
+      tab(x, y, w, h, f) {
+        d.setFillColor(f); d.rect(x * k, y * k, (w - 14) * k, h * k, 'F');
+        d.triangle((x + w - 14.2) * k, y * k, (x + w) * k, (y + h) * k, (x + w - 14.2) * k, (y + h) * k, 'F');
+      },
+      text(t, x, y, z, b, f, al) { font(z, b); d.setTextColor(f); d.text(String(t), x * k, y * k, { align: al }); },
+      hit() { }, sel() { }
+    };
+    disegna(B, S, null);
+    return d;
+  }
+
+  G.Planogramma = { svg, pdf, disegna, W, H };
+})(G);
+const Planogramma = G.Planogramma;
+
+// ---------- Schermata ----------
+const CSS = `
+.plg-root{position:fixed;inset:0;z-index:45;background:#dfe5ec;color:#0d1420;overflow-y:auto;color-scheme:light;font:16px/1.3 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;padding-top:var(--safe-t,0px)}
+.plg-root *{box-sizing:border-box}
+.plg-root button{cursor:pointer;border:1.5px solid #9aa6b6;background:#fff;color:#0d1420;border-radius:9px;padding:8px 12px;font:inherit;font-weight:600}
+.plg-root button.pieno{background:#1d3b5e;border-color:#1d3b5e;color:#fff}
+.plg-root button.rosso{border-color:#c0392b;color:#c0392b}
+.plg-barra{position:sticky;top:0;z-index:5;display:flex;flex-wrap:wrap;gap:8px;padding:10px;background:#fff;border-bottom:1.5px solid #9aa6b6;align-items:center}
+.plg-barra b{flex:1 1 100%;font-size:17px;display:flex;justify-content:space-between;align-items:center}
+.plg-aiuto{margin:10px 12px 0;font-size:13.5px;color:#465263;text-align:center}
+.plg-avviso{margin:8px 12px 0;padding:8px 12px;border-radius:9px;background:#fff;border:1.5px solid #2e8a93;font-size:14.5px;text-align:center}
+.plg-avviso:empty{display:none}
+.plg-foglio{max-width:794px;margin:12px auto 24px;padding:0 10px}
+.plg-foglio svg{display:block;width:100%;height:auto;background:#fff;border:1.5px solid #7d8a9c;box-shadow:0 3px 14px rgba(20,40,70,.22)}
+.plg-foglio .tocco{cursor:pointer}
+.plg-foglio .scelta{scroll-margin-top:170px}
+.plg-pan{position:fixed;left:0;right:0;bottom:0;z-index:6;background:#fff;border-top:2px solid #1d3b5e;box-shadow:0 -4px 16px rgba(20,40,70,.25);padding:10px 12px calc(14px + env(safe-area-inset-bottom,0px));max-height:62vh;overflow:auto}
+.plg-pan[hidden]{display:none}
+.plg-pan h2{margin:0 0 8px;font-size:16px;display:flex;justify-content:space-between;align-items:center;color:#0d1420}
+.plg-pan label{display:block;font-size:13px;font-weight:600;color:#465263;margin-bottom:8px}
+.plg-pan input,.plg-pan textarea{display:block;width:100%;margin-top:3px;border:1.5px solid #9aa6b6;border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-weight:400;color:#0d1420}
+.plg-pan .due{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.plg-pan .riga{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+.plg-pan .riga span{font-size:13px;font-weight:600;color:#465263}
+.plg-root button.col{width:36px;height:36px;padding:0;border-radius:50%;border:3px solid #fff;outline:1.5px solid #9aa6b6}
+.plg-root button.col.si{outline:3px solid #0d1420}
+`;
+const CB = ['#7a6cae', '#5a86a8', '#f0983e'], CP = ['#1d3b5e', '#2e8a93'];
+const s = (n, p, b = 0, c = 0, l = 1) => ({ n, p, b, c, l });
+const ESEMPIO = () => ({
+  titolo: 'Planogramma distributore automatico', sotto: 'Configurazione Prodotto e Prezzo - Layout Aggiornato',
+  codice: 'VEND-02', stato: 'Aggiornato - Approvato', nota: 'Configurazione aggiornata layout distributore automatico snack & drink',
+  ripiani: [
+    [s('B-Ready', '1,50', 0, 0, 2), s('Sensation', '1,50', 0, 0, 2), s('Mikado', '1,50', 0, 0, 2), s('Abaribi', '1,50', 0, 1, 2), s('Varie', '3,50', 0, 1, 2)],
+    [s('Snack', '0,50', 2, 0, 4), s('Barrette energetiche', '2,50', 0, 1, 3), s('Gomme / caramelle', '2,00', 0, 1, 3)],
+    [s('Milka', '2,50'), s('Test di Gravidanza', '10,00'), s('Gel', '10,00'), s('Toys', '20,00'), s('Condom', '8,00', 0, 1), s('Condom', '7,00', 1, 1), s('Hit', '1,50', 1, 1), s('Varie', '3,50', 2, 1)],
+    [s('Brick', '0,80'), s('Yoga 25', '1,50'), s('Caffè mio / Mogu', '2,00', 0, 1), s('Baby / Estathé / Nesquik', '1,50', 1, 1)],
+    [s('Bravo', '1,50', 0, 0, 10)],
+    [s('Monster', '2,50', 0, 0, 10)]
+  ] });
+const MAXC = 10, MAXR = 10;
+const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+const posti = (r) => r.reduce((q, c) => q + (c.l || 1), 0);
+const fmt = (v) => { v = String(v).trim().replace('€', '').trim().replace('.', ','); if (!v) return ''; const x = parseFloat(v.replace(',', '.')); return isNaN(x) ? v : x.toFixed(2).replace('.', ','); };
+let jsP = null;
+const caricaPdf = () => jsP ||= new Promise((ok, ko) => { if (window.jspdf) return ok(window.jspdf.jsPDF); const t = document.createElement('script'); t.src = new URL('./vendor/jspdf.umd.min.js', import.meta.url).href; t.onload = () => ok(window.jspdf.jsPDF); t.onerror = () => { jsP = null; ko(new Error('rete')); }; document.head.append(t); });
+
+let root = null;
+export function chiudiPlanogramma() { if (root) { root.remove(); root = null; document.body.style.overflow = ''; } }
+export function apriPlanogramma({ uid = 'io' } = {}) {
+  chiudiPlanogramma();
+  const CHIAVE = 'planogramma-' + uid;
+  let S, sel = null; const storia = [];
+  try { S = JSON.parse(localStorage.getItem(CHIAVE)); } catch { }
+  if (!S || !Array.isArray(S.ripiani) || !S.ripiani.length) S = ESEMPIO();
+  root = document.createElement('div'); root.className = 'plg-root'; document.body.style.overflow = 'hidden';
+  root.innerHTML = `<style>${CSS}</style>
+  <div class="plg-barra"><b>🗂️ Planogramma <button data-b="x" aria-label="Chiudi">✕</button></b>
+    <button class="pieno" data-b="pdf">Scarica PDF</button><button data-b="rip">+ Ripiano</button><button data-b="testa">Intestazione</button><button data-b="ann">↩ Annulla</button><button data-b="svu">Svuota</button></div>
+  <p class="plg-aiuto">Tocca una casella per cambiarla o unirla a quella vicina. Tocca la scritta «RIPIANO» per aggiungere caselle o spostare il ripiano.</p>
+  <div class="plg-avviso" role="status"></div><div class="plg-foglio"></div><div class="plg-pan" hidden></div>`;
+  document.body.append(root);
+  const $ = (q) => root.querySelector(q), F = $('.plg-foglio'), P = $('.plg-pan'), A = $('.plg-avviso');
+  let tA; const avviso = (t) => { A.textContent = t; clearTimeout(tA); if (t) tA = setTimeout(() => { A.textContent = ''; }, 6000); };
+  const salva = () => { try { localStorage.setItem(CHIAVE, JSON.stringify(S)); } catch { } };
+  const ricorda = () => { storia.push(JSON.stringify(S)); if (storia.length > 30) storia.shift(); };
+  const foglio = () => { F.innerHTML = Planogramma.svg(S, sel); };
+  const tutto = () => { salva(); foglio(); pannello(); };
+  const scegli = (n) => { sel = n; foglio(); pannello(); const q = F.querySelector('.scelta'); if (q) setTimeout(() => q.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
+
+  F.addEventListener('click', (e) => {
+    const k = e.target.dataset && e.target.dataset.k; if (!k) return scegli(null);
+    if (k === 'testa') scegli({ t: 'testa' });
+    else if (k[0] === 'r') scegli({ t: 'r', i: +k.slice(1) });
+    else { const [i, j] = k.slice(1).split('_').map(Number); scegli({ t: 'c', i, j }); }
+  });
+
+  function pannello() {
+    if (!sel) { P.hidden = true; P.innerHTML = ''; F.style.paddingBottom = ''; return; }
+    const chiudi = '<button data-a="chiudi" class="pieno">Fatto</button>';
+    if (sel.t === 'c') {
+      const r = S.ripiani[sel.i], c = r && r[sel.j]; if (!c) { sel = null; return pannello(); }
+      P.innerHTML = `<h2>Ripiano ${sel.i + 1} · Casella ${sel.j + 1}${(c.l || 1) > 1 ? ' (larga ' + c.l + ')' : ''} ${chiudi}</h2>
+      <div class="due"><label>Prodotto<input data-f="n" value="${esc(c.n)}" placeholder="Nome prodotto" autocomplete="off"></label>
+      <label>Prezzo €<input data-f="p" value="${esc(c.p)}" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
+      <div class="riga"><span>Colore numero</span>${CB.map((x, q) => `<button class="col${(c.b || 0) === q ? ' si' : ''}" data-a="b${q}" style="background:${x}" aria-label="Colore numero ${q + 1}"></button>`).join('')}
+      <span style="margin-left:8px">Colore prezzo</span>${CP.map((x, q) => `<button class="col${(c.c || 0) === q ? ' si' : ''}" data-a="p${q}" style="background:${x}" aria-label="Colore prezzo ${q + 1}"></button>`).join('')}</div>
+      <div class="riga"><button data-a="usx">⇤ Unisci a sinistra</button><button data-a="udx">Unisci a destra ⇥</button>${(c.l || 1) > 1 ? '<button data-a="div">Dividi</button>' : ''}</div>
+      <div class="riga"><button data-a="sx">← Sposta</button><button data-a="dx">Sposta →</button><button data-a="piu">+ Casella accanto</button><button data-a="via" class="rosso">Togli casella</button></div>`;
+    } else if (sel.t === 'r') {
+      if (!S.ripiani[sel.i]) { sel = null; return pannello(); }
+      P.innerHTML = `<h2>Ripiano ${sel.i + 1} ${chiudi}</h2>
+      <div class="riga"><button data-a="rpiu">+ Casella</button><button data-a="rmeno">− Casella</button><button data-a="su">↑ Sposta su</button><button data-a="giu">↓ Sposta giù</button><button data-a="rvia" class="rosso">Togli ripiano</button></div>`;
+    } else {
+      P.innerHTML = `<h2>Intestazione e note ${chiudi}</h2>
+      <label>Titolo<input data-t="titolo" value="${esc(S.titolo)}"></label>
+      <label>Sottotitolo<input data-t="sotto" value="${esc(S.sotto)}"></label>
+      <div class="due"><label>Stato<input data-t="stato" value="${esc(S.stato)}"></label><label>Codice<input data-t="codice" value="${esc(S.codice)}"></label></div>
+      <label>Note<textarea data-t="nota" rows="2">${esc(S.nota)}</textarea></label>`;
+    }
+    P.hidden = false; F.style.paddingBottom = (P.offsetHeight + 20) + 'px';
+  }
+  P.addEventListener('input', (e) => {
+    const d = e.target.dataset;
+    if (d.f && sel && sel.t === 'c') { S.ripiani[sel.i][sel.j][d.f] = e.target.value; salva(); foglio(); }
+    if (d.t) { S[d.t] = e.target.value; salva(); foglio(); }
+  });
+  P.addEventListener('change', (e) => { if (e.target.dataset.f === 'p' && sel && sel.t === 'c') { e.target.value = S.ripiani[sel.i][sel.j].p = fmt(e.target.value); salva(); foglio(); } });
+  P.addEventListener('focusin', (e) => { const d = e.target.dataset; if ((d.f || d.t) && !d.r) { ricorda(); d.r = 1; } });
+  P.addEventListener('click', (e) => {
+    const a = e.target.dataset.a; if (!a) return;
+    if (a === 'chiudi') return scegli(null);
+    const R = S.ripiani, i = sel.i, j = sel.j, r = R[i];
+    if (a[0] === 'b' && a.length === 2) { ricorda(); r[j].b = +a[1]; }
+    else if (a[0] === 'p' && a.length === 2) { ricorda(); r[j].c = +a[1]; }
+    else if (a === 'sx') { if (j < 1) return; ricorda(); [r[j - 1], r[j]] = [r[j], r[j - 1]]; sel.j--; }
+    else if (a === 'dx') { if (j >= r.length - 1) return; ricorda(); [r[j + 1], r[j]] = [r[j], r[j + 1]]; sel.j++; }
+    else if (a === 'udx') { if (j >= r.length - 1) return avviso('Non c\'è una casella a destra.'); ricorda(); r[j].l = (r[j].l || 1) + (r[j + 1].l || 1); r.splice(j + 1, 1); }
+    else if (a === 'usx') { if (j < 1) return avviso('Non c\'è una casella a sinistra.'); ricorda(); r[j].l = (r[j].l || 1) + (r[j - 1].l || 1); r.splice(j - 1, 1); sel.j--; }
+    else if (a === 'div') { if ((r[j].l || 1) < 2) return; ricorda(); r[j].l--; r.splice(j + 1, 0, s('', '')); }
+    else if (a === 'piu' || a === 'rpiu') { if (posti(r) >= MAXC) return avviso('Il ripiano è pieno: massimo ' + MAXC + ' posti. Dividi una casella larga per farne una nuova.'); ricorda(); if (a === 'piu') { r.splice(j + 1, 0, s('', '')); sel.j++; } else r.push(s('', '')); }
+    else if (a === 'via') { ricorda(); if (r.length > 1) { r.splice(j, 1); sel.j = Math.min(j, r.length - 1); } else r[0] = s('', '', 0, 0, r[0].l || 1); }
+    else if (a === 'rmeno') { if (r.length < 2) return; ricorda(); r.pop(); }
+    else if (a === 'su') { if (i < 1) return; ricorda(); [R[i - 1], R[i]] = [R[i], R[i - 1]]; sel.i--; }
+    else if (a === 'giu') { if (i >= R.length - 1) return; ricorda(); [R[i + 1], R[i]] = [R[i], R[i + 1]]; sel.i++; }
+    else if (a === 'rvia') { if (R.length < 2) return avviso('Deve restare almeno un ripiano.'); ricorda(); R.splice(i, 1); sel = null; }
+    tutto();
+  });
+
+  let tS;
+  $('.plg-barra').addEventListener('click', async (e) => {
+    const b = e.target.dataset.b, B = e.target; if (!b) return;
+    if (b === 'x') return chiudiPlanogramma();
+    if (b === 'rip') { if (S.ripiani.length >= MAXR) return avviso('Massimo ' + MAXR + ' ripiani.'); ricorda(); S.ripiani.push(Array.from({ length: 10 }, () => s('', ''))); sel = { t: 'r', i: S.ripiani.length - 1 }; return tutto(); }
+    if (b === 'testa') return scegli({ t: 'testa' });
+    if (b === 'ann') { const v = storia.pop(); if (!v) return avviso('Niente da annullare.'); S = JSON.parse(v); sel = null; return tutto(); }
+    if (b === 'svu') {
+      if (B.dataset.ok) { clearTimeout(tS); delete B.dataset.ok; B.textContent = 'Svuota'; ricorda(); S.ripiani.forEach((r) => r.forEach((c) => { c.n = ''; c.p = ''; })); sel = null; return tutto(); }
+      B.dataset.ok = 1; B.textContent = 'Sicuro? Tocca ancora'; tS = setTimeout(() => { delete B.dataset.ok; B.textContent = 'Svuota'; }, 3000); return;
+    }
+    if (b === 'pdf') {
+      let J; try { J = await caricaPdf(); } catch { return avviso('Non riesco a preparare il PDF: manca la connessione. Riprova.'); }
+      const nome = 'Planogramma ' + (S.codice || 'distributore').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + '.pdf';
+      const blob = Planogramma.pdf(J, S).output('blob');
+      try {
+        const file = new File([blob], nome, { type: 'application/pdf' });
+        if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; }
+      } catch (err) { if (err && err.name === 'AbortError') return; }
+      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); avviso('PDF pronto.');
+    }
+  });
+  foglio(); pannello();
+}
