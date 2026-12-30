@@ -148,3 +148,4 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - 🖼️ 30 dic: icona maskable nuova (`icon-maskable-2-512.png`, fondo bianco): sui Samsung si vedeva il bianco di Chrome attorno al quadrato arancione. Nome nuovo apposta, così Chrome si accorge del cambio. La vecchia resta.
 - 🗂️ 30 dic: v262 pubblicata a mano da una chat a parte — «Planogramma distributore» nelle Utilità (js/planogramma.js + js/vendor/jspdf.umd.min.js). IN PROVA: la card si vede solo a Nico e Andrea il Manutentore, NON ikimus (v263; `PLG_CHI` in app.js, per id). Dati solo sul telefono (`planogramma-<id>`). Scheda: idee/planogramma.md.
 - 30 dic: v264 — tolta dalla card del Planogramma la scritta «in prova: lo vedete solo…» (Kamy: non serve).
+- 🎨 30 dic: Planogramma, colori liberi per numeri e prezzi (tavolozza).

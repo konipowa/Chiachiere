@@ -9,6 +9,8 @@ const G = {};
   const W = 794, H = 1123, M = 34;
   const CB = ['#7a6cae', '#5a86a8', '#f0983e'];   // colori del numero
   const CP = ['#1d3b5e', '#2e8a93'];              // colori del prezzo
+  const tinta = (v, L) => (typeof v === 'string' && /^#[0-9a-f]{6}$/i.test(v) ? v : L[v || 0] || L[0]); // v: indice (i primi 5 colori) oppure colore libero
+  const sopra = (x) => { const n = parseInt(x.slice(1), 16); return ((n >> 16) * 299 + (n >> 8 & 255) * 587 + (n & 255) * 114) / 1000 > 180 ? NERO : '#ffffff'; }; // scritta scura sui colori chiari
   const BLU = '#1d3b5e', BORDO = '#7d8a9c', NERO = '#0d1420';
 
   function aCapo(B, testo, size, maxw) {
@@ -67,19 +69,19 @@ const G = {};
         pos += l;
         B.rrect(x, y, w, hc, 8, '#ffffff', null, 0);
         const bw = Math.min(22, w * 0.45), bh = 20;
-        B.rrect(x, y, bw, bh, 7, CB[c.b || 0], null, 0);
-        B.rect(x + bw - 7, y, 7, 7, CB[c.b || 0]);
-        B.rect(x, y + bh - 7, 7, 7, CB[c.b || 0]);
+        B.rrect(x, y, bw, bh, 7, tinta(c.b, CB), null, 0);
+        B.rect(x + bw - 7, y, 7, 7, tinta(c.b, CB));
+        B.rect(x, y + bh - 7, 7, 7, tinta(c.b, CB));
         B.rrect(x, y, w, hc, 8, null, BORDO, 1.4);
-        B.text(String(j + 1), x + bw / 2, y + 14.5, 12, true, '#ffffff', 'center');
+        B.text(String(j + 1), x + bw / 2, y + 14.5, 12, true, sopra(tinta(c.b, CB)), 'center');
 
         // prezzo
         const ph = Math.min(22, hc * 0.3), py = y + hc - ph - Math.min(12, hc * 0.12);
         const et2 = c.p ? '€ ' + c.p : '€';
         let ps = Math.min(13.5, ph * 0.62); let pw = B.tw(et2, ps, true) + 16;
         if (pw > w - 6) { ps = ps * (w - 22) / (pw - 16); pw = w - 6; }
-        B.rrect(cx - pw / 2, py, pw, ph, 6, CP[c.c || 0], null, 0);
-        B.text(et2, cx, py + ph / 2 + ps * 0.36, ps, true, '#ffffff', 'center');
+        B.rrect(cx - pw / 2, py, pw, ph, 6, tinta(c.c, CP), null, 0);
+        B.text(et2, cx, py + ph / 2 + ps * 0.36, ps, true, sopra(tinta(c.c, CP)), 'center');
 
         // nome
         let z = w < 84 ? 13 : 14.5, righe;
@@ -153,7 +155,7 @@ const G = {};
     return d;
   }
 
-  G.Planogramma = { svg, pdf, disegna, W, H };
+  G.Planogramma = { tinta, svg, pdf, disegna, W, H };
 })(G);
 const Planogramma = G.Planogramma;
 
@@ -183,6 +185,12 @@ const CSS = `
 .plg-pan .riga span{font-size:13px;font-weight:600;color:#465263}
 .plg-root button.col{width:36px;height:36px;padding:0;border-radius:50%;border:3px solid #fff;outline:1.5px solid #9aa6b6}
 .plg-root button.col.si{outline:3px solid #0d1420}
+.plg-root button.arco{background:conic-gradient(#f33,#fc3,#3c3,#3cc,#36f,#c3c,#f33)}
+.plg-tav{border:1.5px solid #9aa6b6;border-radius:12px;padding:10px;margin-bottom:10px}
+.plg-quad{position:relative;height:130px;border-radius:9px;touch-action:none;cursor:crosshair;background-image:linear-gradient(to top,#000,transparent),linear-gradient(to right,#fff,transparent)}
+.plg-hue{position:relative;height:30px;border-radius:15px;margin:12px 0;touch-action:none;cursor:pointer;background:linear-gradient(to right,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)}
+.plg-quad i,.plg-hue i{position:absolute;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;border:3px solid #fff;box-shadow:0 0 0 1.5px #0d1420;pointer-events:none}
+.plg-hue i{top:50%}
 `;
 const CB = ['#7a6cae', '#5a86a8', '#f0983e'], CP = ['#1d3b5e', '#2e8a93'];
 const s = (n, p, b = 0, c = 0, l = 1) => ({ n, p, b, c, l });
@@ -225,7 +233,7 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
   const ricorda = () => { storia.push(JSON.stringify(S)); if (storia.length > 30) storia.shift(); };
   const foglio = () => { F.innerHTML = Planogramma.svg(S, sel); };
   const tutto = () => { salva(); foglio(); pannello(); };
-  const scegli = (n) => { sel = n; foglio(); pannello(); const q = F.querySelector('.scelta'); if (q) setTimeout(() => q.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
+  const scegli = (n) => { sel = n; tav = null; foglio(); pannello(); const q = F.querySelector('.scelta'); if (q) setTimeout(() => q.scrollIntoView({ block: 'start', behavior: 'smooth' }), 30); };
 
   F.addEventListener('click', (e) => {
     const k = e.target.dataset && e.target.dataset.k; if (!k) return scegli(null);
@@ -233,6 +241,22 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     else if (k[0] === 'r') scegli({ t: 'r', i: +k.slice(1) });
     else { const [i, j] = k.slice(1).split('_').map(Number); scegli({ t: 'c', i, j }); }
   });
+
+  // 🎨 Colori liberi: i soliti pronti, quelli già usati nel foglio e la tavolozza (tinta sulla barra, tonalità nel quadrato)
+  let tav = null, hsv = [0, 0, 0];
+  const aHex = ([h, q, v]) => '#' + [5, 3, 1].map((n) => { const k = (n + h / 60) % 6; return Math.round(255 * (v - v * q * Math.max(0, Math.min(k, 4 - k, 1)))).toString(16).padStart(2, '0'); }).join('');
+  const aHsv = (x) => { const [r, g, b] = [1, 3, 5].map((n) => parseInt(x.slice(n, n + 2), 16) / 255), M = Math.max(r, g, b), d = M - Math.min(r, g, b); return [d ? 60 * (M === r ? ((g - b) / d + 6) % 6 : M === g ? (b - r) / d + 2 : (r - g) / d + 4) : 0, M ? d / M : 0, M]; };
+  const rigaColori = (f, nome, L, v) => { const ora = Planogramma.tinta(v, L), usati = [...new Set(S.ripiani.flat().map((c) => c[f]).filter((x) => typeof x === 'string'))].filter((x) => !L.includes(x)).slice(-5);
+    return `<div class="riga"><span>${nome}</span>${[...L, ...usati].map((x) => `<button class="col${ora === x ? ' si' : ''}" data-a="col" data-c="${f}" data-x="${x}" style="background:${x}" aria-label="${nome} ${x}"></button>`).join('')}<button class="col arco${tav === f ? ' si' : ''}" data-a="tav" data-c="${f}" aria-label="${nome}: tutti i colori"></button></div>`; };
+  const tavolozza = (v, L) => { hsv = aHsv(Planogramma.tinta(v, L)); return `<div class="plg-tav"><div class="plg-quad" data-g="q" style="background-color:hsl(${hsv[0]} 100% 50%)"><i style="left:${hsv[1] * 100}%;top:${(1 - hsv[2]) * 100}%"></i></div><div class="plg-hue" data-g="h"><i style="left:${hsv[0] / 3.6}%"></i></div><button data-a="tav" data-c="${tav}">Colore ok</button></div>`; };
+  let tiro = null;
+  const muovi = (e) => { if (!tiro || sel?.t !== 'c') return; const b = tiro.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)), T = tiro.parentElement, Q = T.querySelector('.plg-quad');
+    if (tiro.dataset.g === 'h') { hsv[0] = x * 359.9; if (hsv[1] < .05) hsv[1] = .7; if (hsv[2] < .15) hsv[2] = .75; } else { hsv[1] = x; hsv[2] = 1 - y; } // da grigio o nero la barra non farebbe vedere niente
+    Q.style.backgroundColor = `hsl(${hsv[0]} 100% 50%)`; Q.firstChild.style.cssText = `left:${hsv[1] * 100}%;top:${(1 - hsv[2]) * 100}%`; T.querySelector('.plg-hue i').style.left = hsv[0] / 3.6 + '%';
+    S.ripiani[sel.i][sel.j][tav] = aHex(hsv); foglio(); };
+  P.addEventListener('pointerdown', (e) => { const g = e.target.closest('[data-g]'); if (!g) return; e.preventDefault(); ricorda(); tiro = g; try { g.setPointerCapture(e.pointerId); } catch { } muovi(e); });
+  P.addEventListener('pointermove', muovi);
+  for (const t of ['pointerup', 'pointercancel']) P.addEventListener(t, () => { if (tiro) { tiro = null; salva(); } });
 
   function pannello() {
     if (!sel) { P.hidden = true; P.innerHTML = ''; F.style.paddingBottom = ''; return; }
@@ -242,8 +266,8 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
       P.innerHTML = `<h2>Ripiano ${sel.i + 1} · Casella ${sel.j + 1}${(c.l || 1) > 1 ? ' (larga ' + c.l + ')' : ''} ${chiudi}</h2>
       <div class="due"><label>Prodotto<input data-f="n" value="${esc(c.n)}" placeholder="Nome prodotto" autocomplete="off"></label>
       <label>Prezzo €<input data-f="p" value="${esc(c.p)}" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
-      <div class="riga"><span>Colore numero</span>${CB.map((x, q) => `<button class="col${(c.b || 0) === q ? ' si' : ''}" data-a="b${q}" style="background:${x}" aria-label="Colore numero ${q + 1}"></button>`).join('')}
-      <span style="margin-left:8px">Colore prezzo</span>${CP.map((x, q) => `<button class="col${(c.c || 0) === q ? ' si' : ''}" data-a="p${q}" style="background:${x}" aria-label="Colore prezzo ${q + 1}"></button>`).join('')}</div>
+      ${rigaColori('b', 'Colore numero', CB, c.b)}${tav === 'b' ? tavolozza(c.b, CB) : ''}
+      ${rigaColori('c', 'Colore prezzo', CP, c.c)}${tav === 'c' ? tavolozza(c.c, CP) : ''}
       <div class="riga"><button data-a="usx">⇤ Unisci a sinistra</button><button data-a="udx">Unisci a destra ⇥</button>${(c.l || 1) > 1 ? '<button data-a="div">Dividi</button>' : ''}</div>
       <div class="riga"><button data-a="sx">← Sposta</button><button data-a="dx">Sposta →</button><button data-a="piu">+ Casella accanto</button><button data-a="via" class="rosso">Togli casella</button></div>`;
     } else if (sel.t === 'r') {
@@ -270,8 +294,8 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     const a = e.target.dataset.a; if (!a) return;
     if (a === 'chiudi') return scegli(null);
     const R = S.ripiani, i = sel.i, j = sel.j, r = R[i];
-    if (a[0] === 'b' && a.length === 2) { ricorda(); r[j].b = +a[1]; }
-    else if (a[0] === 'p' && a.length === 2) { ricorda(); r[j].c = +a[1]; }
+    if (a === 'tav') { tav = tav === e.target.dataset.c ? null : e.target.dataset.c; return pannello(); }
+    if (a === 'col') { ricorda(); r[j][e.target.dataset.c] = e.target.dataset.x; }
     else if (a === 'sx') { if (j < 1) return; ricorda(); [r[j - 1], r[j]] = [r[j], r[j - 1]]; sel.j--; }
     else if (a === 'dx') { if (j >= r.length - 1) return; ricorda(); [r[j + 1], r[j]] = [r[j], r[j + 1]]; sel.j++; }
     else if (a === 'udx') { if (j >= r.length - 1) return avviso('Non c\'è una casella a destra.'); ricorda(); r[j].l = (r[j].l || 1) + (r[j + 1].l || 1); r.splice(j + 1, 1); }

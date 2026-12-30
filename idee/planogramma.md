@@ -11,6 +11,7 @@ Il foglio A4 bianco del distributore: ripiani, caselle numerate, prodotto e prez
 ## Com'è fatto
 - js/planogramma.js: `disegna` fa lo stesso disegno per lo schermo (SVG) e per il PDF (jsPDF). Tocchi una casella → pannello sotto.
 - PDF: sul telefono si apre «Condividi» col file; sul computer si scarica.
+- Colori (30 dic, Kamy: «solo 4 sono pochi»): `b` e `c` della casella sono un indice (vecchi dati) o un colore libero #rrggbb scelto dalla tavolozza; sui colori chiari la scritta diventa scura.
 - Dati solo sul telefono (localStorage `planogramma-<id utente>`).
 
 ## DA FARE
