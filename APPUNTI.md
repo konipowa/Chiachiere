@@ -151,3 +151,5 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - 🎨 30 dic: Planogramma, colori liberi per numeri e prezzi (tavolozza).
 - 30 dic: il Planogramma parte vuoto, 6 ripiani da 10 caselle (idea di Andrea).
 - 🔢 30 dic: Planogramma, numeri di selezione modificabili (casella o ripiano intero).
+- 📁 30 dic: Planogramma, ARCHIVIO (js/planogramma-archivio.js, tabella `planogrammi`, RLS: ognuno solo i suoi; niente delete, solo `tolto`). Ogni «Scarica PDF» salva il foglio in macchina → data; senza numero avvisa → «Senza descrizione»; senza data = oggi. «Codice» è diventato «Macchina» + «Data». ⚠️ Mai includere `planogrammi` nelle pulizie: sono dati di lavoro, stagionali. Prove: test/arch.mjs. DA DECIDERE con Kamy: copia automatica su un suo PC (sola lettura, senza account gemello).
+- 🔒 Planogramma: cosa di LAVORO, mai pubblica. Blocco doppio: card (`PLG_CHI`) e server (tabella `planogrammi_accesso`: Nico e Andrea). Niente novità, Muro o notifiche.

@@ -4,6 +4,7 @@
 // - Un solo disegno (`disegna`) per lo schermo (SVG) e per il PDF (jsPDF in js/vendor, caricato solo quando serve).
 // - I dati restano SOLO sul telefono: localStorage `planogramma-<id utente>`. Niente server.
 // DA FARE: più planogrammi (uno per macchina/cliente), salvataggio in rete, sfumatura azzurrina dello sfondo come nel modello.
+import { archivio, schermataArchivio, chiediMacchina, CSS_ARCH, oggi, dataIt, pulisci } from './planogramma-archivio.js?v=268';
 const G = {};
 (function (G) {
   const W = 794, H = 1123, M = 34;
@@ -40,10 +41,10 @@ const G = {};
     B.rrect(566, 38, 194, 78, 8, null, '#c3ccd8', 1.2);
     B.rect(564, 46, 4, 62, '#ffffff');
     B.line(566, 50, 566, 104, BORDO, 1.3);
-    const info = ['Codice: ' + (S.codice || ''), 'Ripiani: ' + S.ripiani.length, 'Stato: ' + (S.stato || '')];
+    const info = ['Macchina: ' + (S.macchina || ''), 'Data: ' + dataIt(S.data), 'Ripiani: ' + S.ripiani.length, 'Stato: ' + (S.stato || '')];
     info.forEach((t, i) => {
-      let z = 13; const l = B.tw(t, z, false); if (l > 170) z = z * 170 / l;
-      B.text(t, 580, 62 + i * 18, z, false, NERO, 'left');
+      let z = 13; const l = B.tw(t, z, i < 1); if (l > 170) z = z * 170 / l;
+      B.text(t, 580, 57 + i * 16.5, z, i < 1, NERO, 'left');
     });
     B.hit(M, 40, W - 2 * M, 80, 'testa');
     if (sel && sel.t === 'testa') B.sel(M - 6, 36, W - 2 * M + 12, 86);
@@ -199,7 +200,7 @@ const CB = ['#7a6cae', '#5a86a8', '#f0983e'], CP = ['#1d3b5e', '#2e8a93'];
 const s = (n, p, b = 0, c = 0, l = 1) => ({ n, p, b, c, l });
 const FOGLIO_NUOVO = () => ({
   titolo: 'Planogramma distributore automatico', sotto: 'Configurazione Prodotto e Prezzo - Layout Aggiornato',
-  codice: 'VEND-02', stato: 'Aggiornato - Approvato', nota: 'Configurazione aggiornata layout distributore automatico snack & drink',
+  macchina: '', data: '', stato: 'Aggiornato - Approvato', nota: 'Configurazione aggiornata layout distributore automatico snack & drink',
   ripiani: Array.from({ length: 6 }, () => Array.from({ length: 10 }, () => s('', ''))) }); // si parte dal foglio vuoto (Andrea, 30 dic)
 const MAXC = 10, MAXR = 10;
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
@@ -210,16 +211,18 @@ const caricaPdf = () => jsP ||= new Promise((ok, ko) => { if (window.jspdf) retu
 
 let root = null;
 export function chiudiPlanogramma() { if (root) { root.remove(); root = null; document.body.style.overflow = ''; } }
-export function apriPlanogramma({ uid = 'io' } = {}) {
+export function apriPlanogramma({ uid = 'io', sb = null } = {}) {
   chiudiPlanogramma();
   const CHIAVE = 'planogramma-' + uid;
   let S, sel = null; const storia = [];
   try { S = JSON.parse(localStorage.getItem(CHIAVE)); } catch { }
   if (!S || !Array.isArray(S.ripiani) || !S.ripiani.length) S = FOGLIO_NUOVO();
+  if ('codice' in S) { if (S.codice && S.codice !== 'VEND-02') S.macchina ||= S.codice; delete S.codice; } // fogli di prima: «Codice» è diventato «Macchina»
+  const AR = archivio(uid, sb); AR.allinea(); caricaPdf().catch(() => { }); // il PDF pronto subito: su iPhone «Condividi» vuole il tocco fresco
   root = document.createElement('div'); root.className = 'plg-root'; document.body.style.overflow = 'hidden';
-  root.innerHTML = `<style>${CSS}</style>
+  root.innerHTML = `<style>${CSS}${CSS_ARCH}</style>
   <div class="plg-barra"><b>🗂️ Planogramma <button data-b="x" aria-label="Chiudi">✕</button></b>
-    <button class="pieno" data-b="pdf">Scarica PDF</button><button data-b="rip">+ Ripiano</button><button data-b="testa">Intestazione</button><button data-b="ann">↩ Annulla</button><button data-b="svu">Svuota</button></div>
+    <button class="pieno" data-b="pdf">Scarica PDF</button><button data-b="arch">📁 Archivio</button><button data-b="rip">+ Ripiano</button><button data-b="testa">Intestazione</button><button data-b="ann">↩ Annulla</button><button data-b="svu">Svuota</button></div>
   <p class="plg-aiuto">Tocca una casella per cambiarla o unirla a quella vicina. Tocca la scritta «RIPIANO» per aggiungere caselle o spostare il ripiano.</p>
   <div class="plg-avviso" role="status"></div><div class="plg-foglio"></div><div class="plg-pan" hidden></div>`;
   document.body.append(root);
@@ -274,9 +277,10 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
       <div class="riga"><span>Numeri di selezione, a partire da</span><input data-r1 value="${esc(S.ripiani[sel.i][0].k || 1)}" inputmode="numeric" maxlength="4" aria-label="Primo numero del ripiano" autocomplete="off"><button data-a="num">Numera il ripiano</button></div>`;
     } else {
       P.innerHTML = `<h2>Intestazione e note ${chiudi}</h2>
+      <label>Numero macchina<input data-t="macchina" value="${esc(S.macchina || '')}" maxlength="60" placeholder="Serve per la cartella dell'archivio" autocomplete="off"></label>
       <label>Titolo<input data-t="titolo" value="${esc(S.titolo)}"></label>
       <label>Sottotitolo<input data-t="sotto" value="${esc(S.sotto)}"></label>
-      <div class="due"><label>Stato<input data-t="stato" value="${esc(S.stato)}"></label><label>Codice<input data-t="codice" value="${esc(S.codice)}"></label></div>
+      <div class="due"><label>Stato<input data-t="stato" value="${esc(S.stato)}"></label><label>Data<input type="date" data-t="data" value="${esc(S.data || '')}"></label></div>
       <label>Note<textarea data-t="nota" rows="2">${esc(S.nota)}</textarea></label>`;
     }
     P.hidden = false; F.style.paddingBottom = (P.offsetHeight + 20) + 'px';
@@ -314,6 +318,10 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     const b = e.target.dataset.b, B = e.target; if (!b) return;
     if (b === 'x') return chiudiPlanogramma();
     if (b === 'rip') { if (S.ripiani.length >= MAXR) return avviso('Massimo ' + MAXR + ' ripiani.'); ricorda(); S.ripiani.push(Array.from({ length: 10 }, () => s('', ''))); sel = { t: 'r', i: S.ripiani.length - 1 }; return tutto(); }
+    if (b === 'arch') return schermataArchivio(root, AR, {
+      apri: (r) => { ricorda(); S = { ...JSON.parse(JSON.stringify(r.foglio)), macchina: r.macchina || '', data: r.data, arch: r.id }; sel = null; tutto(); avviso('Planogramma aperto. Dopo le modifiche premi «Scarica PDF» per salvarlo.'); },
+      base: (r) => { ricorda(); S = { ...JSON.parse(JSON.stringify(r.foglio)), macchina: r.macchina || '', data: '' }; sel = null; tutto(); avviso('Copia pronta: prende la data di oggi, se non ne metti un\'altra.'); },
+      pdf: (r) => daiPdf({ ...r.foglio, macchina: r.macchina || '', data: r.data }) });
     if (b === 'testa') return scegli({ t: 'testa' });
     if (b === 'ann') { const v = storia.pop(); if (!v) return avviso('Niente da annullare.'); S = JSON.parse(v); sel = null; return tutto(); }
     if (b === 'svu') {
@@ -321,15 +329,23 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
       B.dataset.ok = 1; B.textContent = 'Sicuro? Tocca ancora'; tS = setTimeout(() => { delete B.dataset.ok; B.textContent = 'Svuota'; }, 3000); return;
     }
     if (b === 'pdf') {
-      let J; try { J = await caricaPdf(); } catch { return avviso('Non riesco a preparare il PDF: manca la connessione. Riprova.'); }
-      const nome = 'Planogramma ' + (S.codice || 'distributore').replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + '.pdf';
-      const blob = Planogramma.pdf(J, S).output('blob');
-      try {
-        const file = new File([blob], nome, { type: 'application/pdf' });
-        if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; }
-      } catch (err) { if (err && err.name === 'AbortError') return; }
-      const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000); avviso('PDF pronto.');
+      if (S.dataAuto && S.dataAuto === S.data && S.data !== oggi()) S.data = ''; // la data messa da sola ieri non vale per oggi
+      let senza = false;
+      if (!pulisci(S.macchina)) { const m = await chiediMacchina(root, !S.data); if (m === null) return; if (m) S.macchina = m; else senza = true; }
+      if (!S.data) S.data = S.dataAuto = oggi();
+      tutto(); const S0 = S, salvato = AR.salva(S).then((x) => { S0.arch = x.id; salva(); return x; }), dove = senza ? '«Senza descrizione»' : 'Macchina ' + pulisci(S.macchina), giorno = dataIt(S.data);
+      await daiPdf(S); const x = await salvato;
+      avviso(!x.qui && !x.su ? '⚠️ PDF fatto, ma NON sono riuscito a salvarlo in archivio: riprova con la rete.' : `📁 Salvato in ${dove}, ${giorno}${x.su ? '.' : ' (per ora sul telefono: va online appena c\'è rete).'}`);
     }
   });
+  async function daiPdf(S) {
+    let J; try { J = await caricaPdf(); } catch { return avviso('Non riesco a preparare il PDF: manca la connessione. Riprova.'); }
+    const nome = ('Planogramma ' + (pulisci(S.macchina) || 'senza descrizione') + ' ' + dataIt(S.data).replace(/\//g, '-')).replace(/[^\p{L}\p{N} ._-]/gu, '').trim() + '.pdf', blob = Planogramma.pdf(J, S).output('blob');
+    try {
+      const file = new File([blob], nome, { type: 'application/pdf' });
+      if (matchMedia('(pointer:coarse)').matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: nome }); return; }
+    } catch (err) { if (err && err.name === 'AbortError') return; }
+    const u = URL.createObjectURL(blob), a = document.createElement('a'); a.href = u; a.download = nome; document.body.append(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(u), 20000);
+  }
   foglio(); pannello();
 }
