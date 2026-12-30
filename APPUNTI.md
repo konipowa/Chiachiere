@@ -150,3 +150,4 @@ Regola: PRIMA di pubblicare fare `git fetch` e unire il lavoro dell'altra; pubbl
 - 30 dic: v264 — tolta dalla card del Planogramma la scritta «in prova: lo vedete solo…» (Kamy: non serve).
 - 🎨 30 dic: Planogramma, colori liberi per numeri e prezzi (tavolozza).
 - 30 dic: il Planogramma parte vuoto, 6 ripiani da 10 caselle (idea di Andrea).
+- 🔢 30 dic: Planogramma, numeri di selezione modificabili (casella o ripiano intero).
