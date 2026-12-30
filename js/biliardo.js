@@ -1,7 +1,7 @@
-import { cercaAmici } from './cercamici.js?v=260';
-import { lotto, perId } from './lotti.js?v=260';
+import { cercaAmici } from './cercamici.js?v=261';
+import { lotto, perId } from './lotti.js?v=261';
 // 🎱 Biliardo palla 8 di Chiacchiere: allenamento, contro il computer, sfide nella cerchia (anche a squadre).
-import * as P from './biliardo-fisica.js?v=260';
+import * as P from './biliardo-fisica.js?v=261';
 
 let D;
 export function initBiliardo(deps) { D = deps; }
