@@ -1,5 +1,5 @@
 // 🗂️ Planogramma del distributore (Kamy, 30 dic 2026): il foglio A4 bianco coi ripiani e le caselle (prodotto + prezzo),
-// da compilare e scaricare in PDF uguale a come si vede. IN PROVA: lo vedono solo Nico e ikimus (PLG_CHI in app.js).
+// da compilare e scaricare in PDF uguale a come si vede. IN PROVA: lo vedono solo Nico e Andrea (PLG_CHI in app.js).
 // - Ogni ripiano ha al massimo 10 posti; una casella può essere larga 2, 3, 4… posti (campo `l`): «Unisci» e «Dividi».
 // - Un solo disegno (`disegna`) per lo schermo (SVG) e per il PDF (jsPDF in js/vendor, caricato solo quando serve).
 // - I dati restano SOLO sul telefono: localStorage `planogramma-<id utente>`. Niente server.

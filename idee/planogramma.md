@@ -6,7 +6,7 @@ Il foglio A4 bianco del distributore: ripiani, caselle numerate, prodotto e prez
 - Deve essere identico al foglio modello: sfondo bianco, bordi visibili (anche col telefono in scuro).
 - Massimo 10 posti per ripiano. Le caselle si UNISCONO: una diventa larga 2, 3, 4… e le altre restano piccole; lo spazio del ripiano non cambia.
 - Tasto per il PDF: deve uscire uguale al foglio.
-- Per ora la vedono solo Nico e ikimus (il collaudatore).
+- Per ora la vedono solo Nico e Andrea (il collaudatore).
 
 ## Com'è fatto
 - js/planogramma.js: `disegna` fa lo stesso disegno per lo schermo (SVG) e per il PDF (jsPDF). Tocchi una casella → pannello sotto.
