@@ -467,12 +467,13 @@ const G = {};
         const l = c.l || 1, w = l * uw + (l - 1) * gap, x = M + pos * (uw + gap), cx = x + w / 2;
         pos += l;
         B.rrect(x, y, w, hc, 8, '#ffffff', null, 0);
-        const bw = Math.min(22, w * 0.45), bh = 20;
+        const num = String(c.k || j + 1), bh = 20; let ns = 12, bw = Math.max(Math.min(22, w * 0.45), B.tw(num, ns, true) + 10); // k: numero di selezione scritto a mano
+        if (bw > w * 0.7) { ns = ns * (w * 0.7 - 8) / (bw - 10); bw = w * 0.7; }
         B.rrect(x, y, bw, bh, 7, tinta(c.b, CB), null, 0);
         B.rect(x + bw - 7, y, 7, 7, tinta(c.b, CB));
         B.rect(x, y + bh - 7, 7, 7, tinta(c.b, CB));
         B.rrect(x, y, w, hc, 8, null, BORDO, 1.4);
-        B.text(String(j + 1), x + bw / 2, y + 14.5, 12, true, sopra(tinta(c.b, CB)), 'center');
+        B.text(num, x + bw / 2, y + 14.5, ns, true, sopra(tinta(c.b, CB)), 'center');
 
         // prezzo
         const ph = Math.min(22, hc * 0.3), py = y + hc - ph - Math.min(12, hc * 0.12);
@@ -580,6 +581,8 @@ const CSS = `
 .plg-pan label{display:block;font-size:13px;font-weight:600;color:#465263;margin-bottom:8px}
 .plg-pan input,.plg-pan textarea{display:block;width:100%;margin-top:3px;border:1.5px solid #9aa6b6;border-radius:8px;padding:8px 10px;background:#fff;font:inherit;font-weight:400;color:#0d1420}
 .plg-pan .due{display:grid;grid-template-columns:2fr 1fr;gap:8px}
+.plg-pan .due.tre{grid-template-columns:72px 2fr 1fr}
+.plg-pan .riga input{width:84px;margin:0}
 .plg-pan .riga{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
 .plg-pan .riga span{font-size:13px;font-weight:600;color:#465263}
 .plg-root button.col{width:36px;height:36px;padding:0;border-radius:50%;border:3px solid #fff;outline:1.5px solid #9aa6b6}
@@ -641,6 +644,7 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
   const rigaColori = (f, nome, L, v) => { const ora = Planogramma.tinta(v, L), usati = [...new Set(S.ripiani.flat().map((c) => c[f]).filter((x) => typeof x === 'string'))].filter((x) => !L.includes(x)).slice(-5);
     return `<div class="riga"><span>${nome}</span>${[...L, ...usati].map((x) => `<button class="col${ora === x ? ' si' : ''}" data-a="col" data-c="${f}" data-x="${x}" style="background:${x}" aria-label="${nome} ${x}"></button>`).join('')}<button class="col arco${tav === f ? ' si' : ''}" data-a="tav" data-c="${f}" aria-label="${nome}: tutti i colori"></button></div>`; };
   const tavolozza = (v, L) => { hsv = aHsv(Planogramma.tinta(v, L)); return `<div class="plg-tav"><div class="plg-quad" data-g="q" style="background-color:hsl(${hsv[0]} 100% 50%)"><i style="left:${hsv[1] * 100}%;top:${(1 - hsv[2]) * 100}%"></i></div><div class="plg-hue" data-g="h"><i style="left:${hsv[0] / 3.6}%"></i></div><button data-a="tav" data-c="${tav}">Colore ok</button></div>`; };
+  const scambia = (r, a, b) => { const ka = r[a].k, kb = r[b].k; [r[a], r[b]] = [r[b], r[a]]; for (const [c, k] of [[r[a], ka], [r[b], kb]]) if (k) c.k = k; else delete c.k; }; // il numero di selezione resta al suo posto sulla macchina
   let tiro = null;
   const muovi = (e) => { if (!tiro || sel?.t !== 'c') return; const b = tiro.getBoundingClientRect(), x = Math.max(0, Math.min(1, (e.clientX - b.left) / b.width)), y = Math.max(0, Math.min(1, (e.clientY - b.top) / b.height)), T = tiro.parentElement, Q = T.querySelector('.plg-quad');
     if (tiro.dataset.g === 'h') { hsv[0] = x * 359.9; if (hsv[1] < .05) hsv[1] = .7; if (hsv[2] < .15) hsv[2] = .75; } else { hsv[1] = x; hsv[2] = 1 - y; } // da grigio o nero la barra non farebbe vedere niente
@@ -656,7 +660,7 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     if (sel.t === 'c') {
       const r = S.ripiani[sel.i], c = r && r[sel.j]; if (!c) { sel = null; return pannello(); }
       P.innerHTML = `<h2>Ripiano ${sel.i + 1} · Casella ${sel.j + 1}${(c.l || 1) > 1 ? ' (larga ' + c.l + ')' : ''} ${chiudi}</h2>
-      <div class="due"><label>Prodotto<input data-f="n" value="${esc(c.n)}" placeholder="Nome prodotto" autocomplete="off"></label>
+      <div class="due tre"><label>Numero<input data-f="k" value="${esc(c.k || sel.j + 1)}" inputmode="numeric" maxlength="5" autocomplete="off"></label><label>Prodotto<input data-f="n" value="${esc(c.n)}" placeholder="Nome prodotto" autocomplete="off"></label>
       <label>Prezzo €<input data-f="p" value="${esc(c.p)}" inputmode="decimal" placeholder="0,00" autocomplete="off"></label></div>
       ${rigaColori('b', 'Colore numero', CB, c.b)}${tav === 'b' ? tavolozza(c.b, CB) : ''}
       ${rigaColori('c', 'Colore prezzo', CP, c.c)}${tav === 'c' ? tavolozza(c.c, CP) : ''}
@@ -665,7 +669,8 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     } else if (sel.t === 'r') {
       if (!S.ripiani[sel.i]) { sel = null; return pannello(); }
       P.innerHTML = `<h2>Ripiano ${sel.i + 1} ${chiudi}</h2>
-      <div class="riga"><button data-a="rpiu">+ Casella</button><button data-a="rmeno">− Casella</button><button data-a="su">↑ Sposta su</button><button data-a="giu">↓ Sposta giù</button><button data-a="rvia" class="rosso">Togli ripiano</button></div>`;
+      <div class="riga"><button data-a="rpiu">+ Casella</button><button data-a="rmeno">− Casella</button><button data-a="su">↑ Sposta su</button><button data-a="giu">↓ Sposta giù</button><button data-a="rvia" class="rosso">Togli ripiano</button></div>
+      <div class="riga"><span>Numeri di selezione, a partire da</span><input data-r1 value="${esc(S.ripiani[sel.i][0].k || 1)}" inputmode="numeric" maxlength="4" aria-label="Primo numero del ripiano" autocomplete="off"><button data-a="num">Numera il ripiano</button></div>`;
     } else {
       P.innerHTML = `<h2>Intestazione e note ${chiudi}</h2>
       <label>Titolo<input data-t="titolo" value="${esc(S.titolo)}"></label>
@@ -677,7 +682,7 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
   }
   P.addEventListener('input', (e) => {
     const d = e.target.dataset;
-    if (d.f && sel && sel.t === 'c') { S.ripiani[sel.i][sel.j][d.f] = e.target.value; salva(); foglio(); }
+    if (d.f && sel && sel.t === 'c') { const c = S.ripiani[sel.i][sel.j]; c[d.f] = d.f === 'k' ? e.target.value.trim() : e.target.value; if (d.f === 'k' && !c.k) delete c.k; salva(); foglio(); } // numero vuoto = torna quello automatico
     if (d.t) { S[d.t] = e.target.value; salva(); foglio(); }
   });
   P.addEventListener('change', (e) => { if (e.target.dataset.f === 'p' && sel && sel.t === 'c') { e.target.value = S.ripiani[sel.i][sel.j].p = fmt(e.target.value); salva(); foglio(); } });
@@ -688,8 +693,9 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
     const R = S.ripiani, i = sel.i, j = sel.j, r = R[i];
     if (a === 'tav') { tav = tav === e.target.dataset.c ? null : e.target.dataset.c; return pannello(); }
     if (a === 'col') { ricorda(); r[j][e.target.dataset.c] = e.target.dataset.x; }
-    else if (a === 'sx') { if (j < 1) return; ricorda(); [r[j - 1], r[j]] = [r[j], r[j - 1]]; sel.j--; }
-    else if (a === 'dx') { if (j >= r.length - 1) return; ricorda(); [r[j + 1], r[j]] = [r[j], r[j + 1]]; sel.j++; }
+    else if (a === 'num') { const da = parseInt(P.querySelector('[data-r1]').value, 10); if (!(da >= 0)) return avviso('Scrivi il primo numero del ripiano, per esempio 11.'); ricorda(); r.forEach((c, q) => { c.k = String(da + q); }); avviso(`Ripiano numerato da ${da} a ${da + r.length - 1}.`); }
+    else if (a === 'sx') { if (j < 1) return; ricorda(); scambia(r, j - 1, j); sel.j--; }
+    else if (a === 'dx') { if (j >= r.length - 1) return; ricorda(); scambia(r, j, j + 1); sel.j++; }
     else if (a === 'udx') { if (j >= r.length - 1) return avviso('Non c\'è una casella a destra.'); ricorda(); r[j].l = (r[j].l || 1) + (r[j + 1].l || 1); r.splice(j + 1, 1); }
     else if (a === 'usx') { if (j < 1) return avviso('Non c\'è una casella a sinistra.'); ricorda(); r[j].l = (r[j].l || 1) + (r[j - 1].l || 1); r.splice(j - 1, 1); sel.j--; }
     else if (a === 'div') { if ((r[j].l || 1) < 2) return; ricorda(); r[j].l--; r.splice(j + 1, 0, s('', '')); }
