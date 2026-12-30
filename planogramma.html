@@ -593,17 +593,10 @@ const CSS = `
 `;
 const CB = ['#7a6cae', '#5a86a8', '#f0983e'], CP = ['#1d3b5e', '#2e8a93'];
 const s = (n, p, b = 0, c = 0, l = 1) => ({ n, p, b, c, l });
-const ESEMPIO = () => ({
+const FOGLIO_NUOVO = () => ({
   titolo: 'Planogramma distributore automatico', sotto: 'Configurazione Prodotto e Prezzo - Layout Aggiornato',
   codice: 'VEND-02', stato: 'Aggiornato - Approvato', nota: 'Configurazione aggiornata layout distributore automatico snack & drink',
-  ripiani: [
-    [s('B-Ready', '1,50', 0, 0, 2), s('Sensation', '1,50', 0, 0, 2), s('Mikado', '1,50', 0, 0, 2), s('Abaribi', '1,50', 0, 1, 2), s('Varie', '3,50', 0, 1, 2)],
-    [s('Snack', '0,50', 2, 0, 4), s('Barrette energetiche', '2,50', 0, 1, 3), s('Gomme / caramelle', '2,00', 0, 1, 3)],
-    [s('Milka', '2,50'), s('Test di Gravidanza', '10,00'), s('Gel', '10,00'), s('Toys', '20,00'), s('Condom', '8,00', 0, 1), s('Condom', '7,00', 1, 1), s('Hit', '1,50', 1, 1), s('Varie', '3,50', 2, 1)],
-    [s('Brick', '0,80'), s('Yoga 25', '1,50'), s('Caffè mio / Mogu', '2,00', 0, 1), s('Baby / Estathé / Nesquik', '1,50', 1, 1)],
-    [s('Bravo', '1,50', 0, 0, 10)],
-    [s('Monster', '2,50', 0, 0, 10)]
-  ] });
+  ripiani: Array.from({ length: 6 }, () => Array.from({ length: 10 }, () => s('', ''))) }); // si parte dal foglio vuoto (Andrea, 30 dic)
 const MAXC = 10, MAXR = 10;
 const esc = (t) => String(t ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 const posti = (r) => r.reduce((q, c) => q + (c.l || 1), 0);
@@ -618,7 +611,7 @@ export function apriPlanogramma({ uid = 'io' } = {}) {
   const CHIAVE = 'planogramma-' + uid;
   let S, sel = null; const storia = [];
   try { S = JSON.parse(localStorage.getItem(CHIAVE)); } catch { }
-  if (!S || !Array.isArray(S.ripiani) || !S.ripiani.length) S = ESEMPIO();
+  if (!S || !Array.isArray(S.ripiani) || !S.ripiani.length) S = FOGLIO_NUOVO();
   root = document.createElement('div'); root.className = 'plg-root'; document.body.style.overflow = 'hidden';
   root.innerHTML = `<style>${CSS}</style>
   <div class="plg-barra"><b>🗂️ Planogramma <button data-b="x" aria-label="Chiudi">✕</button></b>
