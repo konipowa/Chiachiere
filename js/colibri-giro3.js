@@ -13,10 +13,10 @@
 // DA FARE: macchine più grandi (prima la Canto, più avanti — Kamy), salvataggi nel cloud, chicchi → monete del Borgo,
 // giro del giorno uguale per tutti, eventi (ferie, caldo, fiera), richieste di polveri, gesto vero per secchio/sacco/incasso.
 
-import { startColibri3D } from './colibri3d.js?v=259';
-import { startSolista3D } from './solista3d.js?v=259';
-import { startBianchi3D } from './bianchi3d.js?v=259';
-import { creaMusica } from './colibri-musica.js?v=259';
+import { startColibri3D } from './colibri3d.js?v=260';
+import { startSolista3D } from './solista3d.js?v=260';
+import { startBianchi3D } from './bianchi3d.js?v=260';
+import { creaMusica } from './colibri-musica.js?v=260';
 
 const INIZIO = 8 * 60, FINE = 12 * 60 + 30; // il giro va dalle 8:00 alle 12:30
 const SEC_PER_MIN = 1.5; // secondi veri per ogni minuto di gioco (Kamy: il tempo era troppo poco; prima 0.8)
@@ -599,9 +599,13 @@ export function startColibriGiro({ onClose, onFineGiornata, chiave = 'colibri_gi
     d.innerHTML = `<div class="cg-foglio"><h3>📰 Novità in città</h3>${lista.map((t) => `<p>${t}</p>`).join('')}<button class="cg-b" data-chiudi>Ok</button></div>`;
     root.append(d); d.querySelector('[data-chiudi]').onclick = () => d.remove();
   }
+  function regaloBug() { // 🎁 29 dic 2026 (Kamy): scuse per il bug dei clienti lontanissimi, 100 chicchi a tutti una volta sola (fino al 31 gennaio)
+    if ((s.regali ||= []).includes('bug-29dic') || Date.now() > Date.parse('2027-02-01T00:00:00+01:00')) return;
+    s.regali.push('bug-29dic'); s.chicchi += 100; s.avvisi.unshift('🛠️ <b>Bug corretto!</b> Chi arrivava da poco aveva il cliente troppo lontano e il tutorial si bloccava. Ora ogni ditta parte vicino ai suoi clienti.', '🎁 Per scusarci, ecco <b>100 chicchi</b> per te!'); salva();
+  }
   async function avvio() {
     if (!s.azienda) return chiediAzienda();
-    await preparaMondo(); magazzino();
+    await preparaMondo(); regaloBug(); magazzino();
   }
   // ═══════════ TUTORIAL (Kamy: nello stile del giro guidato dell'app: schermo scuro, si accende solo il pezzo giusto + nuvoletta) ═══════════
   const schermo = () => (root.dataset.visita ? 'visita' : root.querySelector('.cg-mapbox') ? 'mappa' : root.querySelector('.mg') ? 'mag' : 'altro');
