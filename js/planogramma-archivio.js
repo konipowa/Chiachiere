@@ -87,13 +87,22 @@ export function chiediMacchina(root, senzaData) {
   });
 }
 
+// «Nuovo» con un foglio non ancora in archivio: 'salva', 'butta' o null (annulla)
+export function chiediNuovo(root) {
+  return new Promise((ok) => {
+    const el = document.createElement('div'); el.className = 'plg-avv';
+    el.innerHTML = `<div role="dialog" aria-modal="true"><h2>📄 Foglio nuovo</h2><p>Questo planogramma ha modifiche che non sono in archivio. Cosa faccio?</p><div class="bot"><button class="pieno" data-r="salva">Salvalo in archivio e fanne uno nuovo</button><button data-r="butta" class="rosso">Fanne uno nuovo senza salvare</button><button data-r="x">Annulla</button></div></div>`;
+    root.append(el); el.addEventListener('click', (e) => { const r = e.target.dataset.r; if (!r) return; el.remove(); ok(r === 'x' ? null : r); });
+  });
+}
+
 // La schermata con le cartelle. azioni: apri(r), base(r), pdf(r)
 export function schermataArchivio(root, A, { apri, base, pdf }) {
   const el = document.createElement('div'); el.className = 'plg-arch';
-  el.innerHTML = `<h2>📁 Archivio <button data-x aria-label="Chiudi archivio">✕</button></h2><div class="cerca"><input type="search" data-q placeholder="Numero macchina o data" autocomplete="off" aria-label="Cerca"><button data-pul>Tutti</button></div>
+  el.innerHTML = `<h2>📁 Archivio <button data-x aria-label="Chiudi archivio">✕</button></h2><div class="cerca"><input type="search" data-q placeholder="Macchina, data o titolo" autocomplete="off" aria-label="Cerca"><button data-pul>Tutti</button></div>
     <label><small>Oppure scegli il giorno</small><input type="date" data-g></label><p><small data-stato></small></p><div data-lista></div>`;
   root.append(el); const $ = (q) => el.querySelector(q), Q = $('[data-q]'), G = $('[data-g]'), Li = $('[data-lista]'), St = $('[data-stato]'); let aperto = null, tolto = null;
-  const testo = (r) => { const [a, m, g] = r.data.split('-'); return `${cartella(r.macchina) || 'SENZA DESCRIZIONE'} ${g}/${m}/${a} ${+g}/${+m}/${a} ${g}-${m}-${a} ${+g} ${MESI[m - 1]} ${a}`.toUpperCase(); };
+  const testo = (r) => { const [a, m, g] = r.data.split('-'); return `${cartella(r.macchina) || 'SENZA DESCRIZIONE'} ${g}/${m}/${a} ${+g}/${+m}/${a} ${g}-${m}-${a} ${+g} ${MESI[m - 1]} ${a} ${r.foglio.titolo || ''}`.toUpperCase(); }; // anche il titolo: Andrea ci scrive il cliente
   const perNome = new Intl.Collator('it', { numeric: true }).compare;
   function lista() {
     const q = Q.value.trim().toUpperCase().split(/\s+/).filter(Boolean), g = G.value, tutti = A.tutti(), V = tutti.filter((r) => (!g || r.data === g) && q.every((p) => testo(r).includes(p))), filtro = q.length || g;
