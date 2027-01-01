@@ -4,7 +4,7 @@
 // - Un solo disegno (`disegna`) per lo schermo (SVG) e per il PDF (jsPDF in js/vendor, caricato solo quando serve).
 // - I dati restano SOLO sul telefono: localStorage `planogramma-<id utente>`. Niente server.
 // DA FARE: più planogrammi (uno per macchina/cliente), salvataggio in rete, sfumatura azzurrina dello sfondo come nel modello.
-import { archivio, schermataArchivio, chiediMacchina, chiediNuovo, CSS_ARCH, oggi, dataIt, pulisci } from './planogramma-archivio.js?v=269';
+import { archivio, schermataArchivio, chiediMacchina, chiediNuovo, CSS_ARCH, oggi, dataIt, pulisci } from './planogramma-archivio.js?v=270';
 const G = {};
 (function (G) {
   const W = 794, H = 1123, M = 34;

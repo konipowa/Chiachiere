@@ -1,8 +1,9 @@
 // 🟦 Blocchi 8×8 — trascina i pezzi sulla griglia, completa righe e colonne per farle esplodere.
 // Combo se fai sparire linee di fila (hai 3 mosse per tenerla viva), bonus "Perfetto!" se svuoti la griglia.
 // La partita si salva a ogni mossa: se chiudi, riprendi da dove eri.
-import { beep, noise, audio } from './retro/core.js?v=269';
-import * as PT from './blocchi-porto.js?v=269'; // 🚢 skin «Porto de Trieste»
+// 👀 Sotto i tre pezzi si vede già la mano dopo (`st.dopo`), idea di ZioTibia, 1 gen 2027. Simulato (test/simb.mjs): la difficoltà resta quella di prima.
+import { beep, noise, audio } from './retro/core.js?v=270';
+import * as PT from './blocchi-porto.js?v=270'; // 🚢 skin «Porto de Trieste»
 
 const N = 8, SAVE = 'blocchi-partita';
 const COLORS = [ // [base, chiaro, scuro]
@@ -35,11 +36,11 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
   root.innerHTML = `<div class="bk-hud"><button class="bk-b bk-x" aria-label="Chiudi">✕</button><div class="bk-score"><small>PUNTI</small><b>0</b></div><div class="bk-best"><small>🏆 RECORD</small><b>${best.toLocaleString('it-IT')}</b></div><button class="bk-b bk-snd" aria-label="Suono">${audio.on ? '🔊' : '🔇'}</button></div><canvas class="bk-cv"></canvas><div class="bk-combo"></div>`;
   document.body.append(root); document.body.style.overflow = 'hidden';
   const cv = root.querySelector('canvas'), ctx = cv.getContext('2d'), scoreEl = root.querySelector('.bk-score b'), bestEl = root.querySelector('.bk-best b'), comboEl = root.querySelector('.bk-combo');
-  let W = 0, H = 0, dpr = 1, cell = 0, bx = 0, by = 0, trayY = 0, slotW = 0;
+  let W = 0, H = 0, dpr = 1, cell = 0, bx = 0, by = 0, trayY = 0, slotW = 0, dopoY = 0;
   let lavori = [], carr = { x: 0 }; // 🏗️ la gru (solo nella skin del porto)
   let st = null, drag = null, fx = [], texts = [], shake = 0, over = false, raf = 0, last = performance.now(), dead = false, pops = new Map();
 
-  function fresh() { const s = { board: Array.from({ length: N }, () => Array(N).fill(-1)), score: 0, combo: 0, left: 0, moves: 0, tray: [] }; s.tray = deal(s); return s; }
+  function fresh() { const s = { board: Array.from({ length: N }, () => Array(N).fill(-1)), score: 0, combo: 0, left: 0, moves: 0, tray: [] }; s.tray = deal(s); s.dopo = deal(s); return s; }
   function load() { try { const s = JSON.parse(localStorage.getItem(SAVE)); return s && s.board?.length === N ? s : null; } catch { return null; } }
   function save() { try { localStorage.setItem(SAVE, JSON.stringify(st)); } catch {} }
   const fits = (b, c, gx, gy) => c.every(([x, y]) => { const X = gx + x, Y = gy + y; return X >= 0 && Y >= 0 && X < N && Y < N && b[Y][X] < 0; });
@@ -59,14 +60,25 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
     return best3;
   }
 
-  st = load() || fresh();
+  // arriva la mano che si vedeva già: i pezzi non si cambiano di nascosto. Paracadute: se non ne entra nessuno (1 partita su 100) uno si scambia, e si dice.
+  function avanti() {
+    st.tray = st.dopo; const t = performance.now();
+    if (!st.tray.some((p) => canPlace(st.board, p.c)) && st.board.some((r) => r.some((v) => v < 0))) {
+      let c = null; for (let q = 0; q < 200 && !c; q++) { const k = pickShape(st); if (canPlace(st.board, k)) c = k; }
+      st.tray[1] = { c: c || [[0, 0]], col: st.tray[1].col }; texts.push({ s: '🎁 Pezzo di scorta!', x: W / 2, y: by + cell * 5, c: '#7dfcff', size: cell * 0.55, t0: t + 200, d: 1800 });
+    }
+    st.dopo = deal(st); st.tray.forEach((x) => (x.born = t + 60)); st.dopo.forEach((x) => (x.born = t + 160));
+  }
+
+  st = load() || fresh(); if (!Array.isArray(st.dopo) || st.dopo.length !== 3) st.dopo = deal(st); // partite lasciate a metà prima dell'anteprima
 
   /* ---------- disegno ---------- */
   function resize() {
     dpr = Math.min(window.devicePixelRatio || 1, 2.5); W = root.clientWidth; H = root.clientHeight - 64;
     cv.width = W * dpr; cv.height = H * dpr; cv.style.width = W + 'px'; cv.style.height = H + 'px';
-    const size = Math.min(W - (PORTO ? 80 : 28), H * 0.62, 520); cell = Math.floor(size / N); bx = Math.round((W - cell * N) / 2); by = Math.round(Math.max(PORTO ? cell * 2.2 : 10, (H - cell * N - cell * 4.2) / 2.2));
-    trayY = by + cell * N + cell * 0.7; slotW = Math.min(W / 3, cell * N / 3 + 20);
+    const size = Math.min(W - (PORTO ? 80 : 28), PORTO ? H * 8 / 15.9 : H * 8 / 14, 520); // sotto devono starci il vassoio e la mano dopo
+    cell = Math.floor(size / N); bx = Math.round((W - cell * N) / 2); by = Math.round(Math.max(PORTO ? cell * 2.2 : 10, (H - cell * N - cell * 5.8) / 2.2));
+    trayY = by + cell * N + cell * 0.7; dopoY = trayY + cell * 3.3; slotW = Math.min(W / 3, cell * N / 3 + 20);
   }
   function block(x, y, s, col, a = 1, scale = 1) {
     if (PORTO) return PT.container(ctx, rr, x, y, s, col, a, scale);
@@ -124,6 +136,12 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
       const ok = canPlace(st.board, p.c), bob = p.born ? Math.max(0, 1 - (t - p.born) / 350) : 0;
       p.c.forEach(([x, y]) => block(cx - (pw * s) / 2 + x * s, cy - (ph * s) / 2 + y * s + bob * 60, s, ok ? p.col : 8, ok ? 1 - bob * 0.6 : 0.45));
     });
+    // 👀 la mano dopo, in piccolo
+    { const h = cell * 1.55, w = cell * N + 16, x0 = bx - 8; ctx.fillStyle = PORTO ? 'rgba(30,24,20,.55)' : 'rgba(10,14,40,.45)'; rr(x0, dopoY, w, h, cell * 0.3); ctx.fill();
+      const fs = Math.max(9, cell * 0.24); ctx.font = `800 ${fs}px system-ui,sans-serif`; ctx.textAlign = 'left'; ctx.textBaseline = 'middle'; ctx.fillStyle = PORTO ? '#f2c230' : 'rgba(255,255,255,.75)'; ctx.fillText('DOPO', x0 + cell * 0.3, dopoY + h / 2); ctx.textBaseline = 'alphabetic';
+      const sx0 = x0 + cell * 0.45 + fs * 2.9, sw = (x0 + w - sx0 - cell * 0.15) / 3;
+      st.dopo.forEach((p, i) => { const [pw, ph] = pieceSize(p.c), s = Math.min(cell * 0.36, (sw - 8) / pw, (h - 10) / ph), bob = p.born ? Math.min(1, Math.max(0, 1 - (t - p.born) / 350)) : 0;
+        p.c.forEach(([x, y]) => block(sx0 + sw * (i + 0.5) - (pw * s) / 2 + x * s, dopoY + h / 2 - (ph * s) / 2 + y * s + bob * 20, s, p.col, 0.85 * (1 - bob))); }); }
     if (drag) { const p = st.tray[drag.i], [pw, ph] = pieceSize(p.c); p.c.forEach(([x, y]) => block(drag.x - (pw * cell) / 2 + x * cell, drag.y - (ph * cell) / 2 + y * cell, cell, p.col, 0.95)); }
     // schegge e scritte
     fx.forEach((f) => { ctx.globalAlpha = Math.max(0, f.life); ctx.fillStyle = f.c; ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.r); ctx.fillRect(-f.s / 2, -f.s / 2, f.s, f.s); ctx.restore(); });
@@ -171,7 +189,7 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
     } else if (st.left > 0 && --st.left === 0) st.combo = 0;
     st.score += pts; scoreEl.textContent = st.score.toLocaleString('it-IT'); scoreEl.parentElement.classList.remove('bump'); void scoreEl.offsetWidth; scoreEl.parentElement.classList.add('bump');
     if (st.score > best) { if (best > 0 && !st.recordShown) { st.recordShown = true; texts.push({ s: '🏆 NUOVO RECORD!', x: W / 2, y: by + cell * 4, c: '#ffd23f', size: cell * 0.6, t0: t + 500, d: 1800 }); } bestEl.textContent = st.score.toLocaleString('it-IT'); }
-    if (st.tray.every((x) => !x)) { st.tray = deal(st); st.tray.forEach((x) => (x.born = performance.now() + 60)); beep(440, 0.05, 'sine', 0.03); }
+    if (st.tray.every((x) => !x)) { avanti(); beep(440, 0.05, 'sine', 0.03); }
     save();
     if (!st.tray.some((x) => x && canPlace(st.board, x.c))) setTimeout(gameOver, 700);
   }
@@ -192,7 +210,7 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
   /* ---------- tocco ---------- */
   const pos = (e) => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
   cv.addEventListener('pointerdown', (e) => {
-    if (over) return; const [x, y] = pos(e); if (y < trayY - 10) return;
+    if (over) return; const [x, y] = pos(e); if (y < trayY - 10 || y > dopoY + 4) return;
     const i = Math.max(0, Math.min(2, Math.floor((x - (W / 2 - slotW * 1.5)) / slotW))); if (!st.tray[i]) return;
     const lift = cell * (pieceSize(st.tray[i].c)[1] / 2 + 1.3);
     drag = { i, x, y: y - lift, lift, oy: y }; cv.setPointerCapture(e.pointerId); beep(600, 0.03, 'sine', 0.03); navigator.vibrate?.(5);
@@ -206,8 +224,8 @@ export function startBlocchi({ best = 0, onEnd, onClose, skin = null }) {
   root.querySelector('.bk-snd').onclick = (e) => { audio.on = !audio.on; localStorage.setItem('retro-audio', audio.on ? '1' : '0'); e.currentTarget.textContent = audio.on ? '🔊' : '🔇'; };
   addEventListener('resize', resize); resize();
   scoreEl.textContent = st.score.toLocaleString('it-IT'); if (st.score > best) bestEl.textContent = st.score.toLocaleString('it-IT');
-  st.tray.forEach((x) => x && (x.born = performance.now()));
+  [...st.tray, ...st.dopo].forEach((x) => x && (x.born = performance.now()));
   if (!st.tray.some((x) => x && canPlace(st.board, x.c))) setTimeout(gameOver, 600);
   raf = requestAnimationFrame(loop);
-  window.__bk = { get st() { return st; }, geo: () => ({ cell, bx, by, trayY, slotW, W }) }; // per i test automatici
+  window.__bk = { get st() { return st; }, geo: () => ({ cell, bx, by, trayY, slotW, W, H, dopoY }), place, avanti }; // per i test automatici
 }
